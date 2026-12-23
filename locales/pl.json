@@ -2668,6 +2668,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Codzienna praca przy dużym obciążeniu pamięci",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Jak przebiega codzienna praca, gdy coś innego stale odczytuje pamięć główną?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Obliczenia w wielu wątkach jednocześnie",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "O ile więcej oblicza procesor, gdy wykonuje kilka obliczeń jednocześnie?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Jeszcze nie można uruchomić. Wymaga limitu pamięci wynoszącego co najmniej:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Odczyt dużego bloku pamięci wieloma wątkami",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Jak szybko ten komputer może odczytywać swoją pamięć główną i ile wątków do tego potrzeba?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Dokumenty",
       "source": "b4e929d8",
@@ -3216,6 +3251,11 @@
     "research_contribution_other-version": {
       "text": "Zmierzyła go inna wersja aplikacji.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Udostępnianie testów tego rodzaju nie zostało jeszcze zatwierdzone.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

@@ -2668,6 +2668,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Dagligt arbejde ved siden af stort hukommelsesforbrug",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Hvordan går det dagligdags arbejde, mens noget andet hele tiden læser hovedhukommelsen?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Beregning på mange tråde på én gang",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Hvor meget mere beregner processoren, når den udfører flere beregninger samtidig?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Kan ikke køre endnu. Kræver en hukommelsesgrænse på mindst:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Læsning af en stor blok hukommelse med mange tråde",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Hvor hurtigt kan denne computer læse sin hovedhukommelse, og hvor mange tråde kræver det?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Dokumenter",
       "source": "b4e929d8",
@@ -3216,6 +3251,11 @@
     "research_contribution_other-version": {
       "text": "En anden version af appen målte den.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Deling af test af denne slags er endnu ikke godkendt.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

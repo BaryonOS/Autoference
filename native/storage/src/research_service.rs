@@ -14,7 +14,8 @@ use autoference_core::supervision::GuardSession;
 use autoference_core::workload::executor::{execute, ExecError, Limits, PhaseMeasurement};
 use autoference_core::workload::session::{examined, run_session_with, Authorization, Candidate, Earlier,
     End, Examined, NextRun, NothingToRun, Progress, SessionReport, MAX_TOTAL_TIME};
-use autoference_core::workload::{identity::workload_id, reviewed, ValidatedScenario, Workload};
+use autoference_core::workload::reviewed::{self, Kind};
+use autoference_core::workload::ValidatedScenario;
 use serde_json::{json, Value};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
@@ -81,6 +82,8 @@ pub struct ResearchService {
     /// Host readings exist on this system.
     available: bool,
     read: fn() -> Option<HostSafetySample>,
+    /// How many processors this process may use.
+    processors: usize,
     today: fn() -> i64,
     /// All memory of this computer, for the levels on offer.
     memory: Option<u64>,
@@ -193,7 +196,7 @@ impl Running {
             "started_at_ms": self.started_at_ms, "left_ms": self.shared.left_ms() });
         if let (Some(run), Some((_, number))) = (&self.current, self.latest) {
             answer["test"] = number.into();
-            answer["kind"] = run.scenario.manifest().phases.first().and_then(|p| workload_id(p.workload)).into();
+            answer["kind"] = reviewed::kind(run.scenario.manifest()).id().into();
             let (key, value) = reason_keys(run.reason);
             answer["reason"] = json!({ "key": key });
             if let Some(value) = value { answer["reason"]["value"] = value.into(); }
@@ -202,9 +205,8 @@ impl Running {
     }
 }
 
-fn examined_kind(kind: Workload, earlier: &[Earlier]) -> Examined {
-    let entries: Vec<_> = reviewed::candidates(kind).iter().map(|entry|
-        reviewed::question(entry).map_or(Examined::NotYet, |q| examined(&q, earlier))).collect();
+fn examined_kind(kind: Kind, processors: usize, earlier: &[Earlier]) -> Examined {
+    let entries: Vec<_> = reviewed::fitting(kind, processors, u64::MAX).iter().map(|entry| examined(entry, earlier)).collect();
     let all = |wanted| entries.iter().all(|verdict| *verdict == wanted);
     if all(Examined::NotYet) { Examined::NotYet }
     else if all(Examined::Enough) { Examined::Enough }
@@ -213,8 +215,13 @@ fn examined_kind(kind: Workload, earlier: &[Earlier]) -> Examined {
 
 impl ResearchService {
     pub fn new(choices: PathBuf, records: PathBuf) -> Self {
-        Self { available: cfg!(target_os = "linux"), memory: total_memory(), read: read_host, today, choices, records, state: Mutex::default(),
+        Self { available: cfg!(target_os = "linux"), memory: total_memory(), read: read_host, today, choices, records,
+            processors: std::thread::available_parallelism().map_or(1, |count| count.get()), state: Mutex::default(),
             latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
+    }
+
+    fn runs(&self, kind: Kind, memory_ceiling_bytes: u64) -> bool {
+        !reviewed::fitting(kind, self.processors, memory_ceiling_bytes).is_empty()
     }
 
     fn store(&self) -> Result<ExperimentStore, StoreError> {
@@ -251,7 +258,7 @@ impl ResearchService {
             Some((session, number)) => Review::Unreadable(session, number),
             None => {
                 let earlier = store.as_ref().map(ExperimentStore::earlier).transpose()?.unwrap_or_default();
-                Review::Examined(reviewed::KINDS.map(|kind| examined_kind(kind, &earlier)).to_vec())
+                Review::Examined(reviewed::KINDS.map(|kind| examined_kind(kind, self.processors, &earlier)).to_vec())
             }
         };
         state.review = match &review {
@@ -282,7 +289,7 @@ impl ResearchService {
             today = json!({ "allowed_ms": choices.tests.day_ms(), "used_ms": choices.used_on((self.today)()) });
         }
         let Choices { joined, tests_allowed, tests, sharing, .. } = choices;
-        let kinds: Vec<_> = tests.kinds.iter().map(|k| workload_id(*k)).collect();
+        let kinds: Vec<_> = tests.kinds.iter().map(|k| k.id()).collect();
         let mut chosen = json!({ "readable": readable, "tests": { "kinds": kinds,
             "minutes_per_day": tests.minutes_per_day, "memory_ceiling_bytes": tests.memory_ceiling_bytes,
             "memory_free_bytes": tests.memory_free_bytes } });
@@ -307,7 +314,8 @@ impl ResearchService {
                 }
             }
         }
-        let mut kinds: Vec<_> = reviewed::KINDS.iter().map(|k| json!({ "kind": workload_id(*k) })).collect();
+        let offered: Vec<_> = reviewed::KINDS.iter().filter(|kind| self.runs(**kind, u64::MAX)).map(|kind| json!(kind.id())).collect();
+        let mut kinds: Vec<_> = reviewed::KINDS.iter().map(|k| json!({ "kind": k.id() })).collect();
         for (kind, verdict) in kinds.iter_mut().zip(verdicts) {
             kind["examined"] = match verdict {
                 Examined::NotYet => "not-yet",
@@ -315,6 +323,15 @@ impl ResearchService {
                 Examined::Enough => "enough",
             }.into();
         }
+        for (kind, of) in kinds.iter_mut().zip(reviewed::KINDS) {
+            // Said only for a kind that the lowest limit does not allow to run.
+            let needed = reviewed::candidates(of).iter().map(reviewed::needed_bytes).min();
+            if let Some(bytes) = needed.filter(|bytes| *bytes > *choices::MEMORY_CEILING_BYTES.start()) {
+                kind["memory_bytes"] = bytes.into();
+            }
+        }
+        // A kind that was allowed stays in the list, so that the person can end it.
+        kinds.retain(|kind| offered.contains(&kind["kind"]) || chosen["tests"]["kinds"].as_array().is_some_and(|c| c.contains(&kind["kind"])));
         let mut answer = json!({ "schema": STATE_FORMAT, "sharing_open": false,
             "available": self.available && !self.memory_too_small(),
             "choices": chosen, "limits": {
@@ -352,6 +369,7 @@ impl ResearchService {
     }
 
     pub fn allow_tests(&self, tests: Option<Tests>) -> Answer {
+        // A kind that no longer fits stays allowed and does not run; it must not block a tighter limit.
         let tests = tests.filter(|tests| !tests.kinds.is_empty()).ok_or("choice_invalid")?;
         // Before the choice is stored: a failing store must not keep a session running.
         let mut state = lock(&self.state);
@@ -409,7 +427,9 @@ impl ResearchService {
         let earlier = store.earlier().map_err(unavailable)?;
         let authorization = Authorization::new(Duration::from_millis(granted_ms), MAX_TESTS,
             tests.memory_ceiling_bytes, tests.memory_free_bytes).ok_or("choice_invalid")?;
-        let candidates: Vec<_> = tests.kinds.iter().flat_map(|kind| reviewed::candidates(*kind)).collect();
+        let candidates: Vec<_> = tests.kinds.iter()
+            .flat_map(|kind| reviewed::fitting(*kind, self.processors, tests.memory_ceiling_bytes)).collect();
+        if candidates.is_empty() { return Err("session_unavailable"); }
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin,
             allowed_ms: AtomicU64::new(granted_ms) });
         *lock(&self.latest) = Some(Arc::clone(&shared));
@@ -595,17 +615,100 @@ mod tests {
     use super::*;
     use crate::research_choices::tests::{crash, save, Dir};
     use autoference_core::workload::executor::RateSummary;
-    use autoference_core::workload::session::{plan_next, Attempt, Outcome};
+    use autoference_core::workload::session::{engine_version, plan_next, Attempt, EarlierResult, Outcome};
     use autoference_core::workload::Metric;
     use autoference_core::supervision::{linux_limits::SwapCounters, StopReason};
     use rusqlite::Connection;
     use std::sync::mpsc;
 
     const CPU: &str = "cpu-integer";
+    const BESIDE: &str = "everyday-beside-memory";
+
+    #[test]
+    fn two_at_once_is_its_own_permission_and_needs_two_processors() {
+        let dir = Dir::new();
+        let with = |processors| ResearchService { processors, ..ResearchService::new(dir.0.join("choices.sqlite3"),
+            dir.0.join("records.sqlite3")) };
+        let kinds = |service: &ResearchService| service.state()["kinds"].as_array().unwrap().iter()
+            .map(|kind| kind["kind"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let (one, two) = (with(1), with(2));
+        assert_eq!((kinds(&one).len(), kinds(&two).len()), (reviewed::KINDS.len() - 2, reviewed::KINDS.len()));
+        assert!(!kinds(&one).contains(&BESIDE.into()) && kinds(&two).contains(&BESIDE.into()));
+        // One that is allowed already stays in the list, so that the person can end it.
+        one.allow_tests(tests(&[BESIDE], 7)).unwrap();
+        assert!(kinds(&one).contains(&BESIDE.into()));
+        // Everyday work and memory work apart are no permission for both at once.
+        two.allow_tests(tests(&["office-layout", "memory-access"], 7)).unwrap();
+        assert_eq!(two.state()["choices"]["tests"]["kinds"], json!(["office-layout", "memory-access"]));
+        assert!(tests(&["office-layout", "memory-access"], 7).unwrap().kinds.iter()
+            .flat_map(|kind| reviewed::candidates(*kind)).all(|entry| entry.scenario.phases.len() == 1));
+        // Of the questions about threads only those that fit the processors.
+        let threads = |processors| reviewed::fitting(Kind::ManyThreads, processors, u64::MAX).len();
+        assert_eq!([1, 2, 7, 8, 32, 256].map(threads), [0, 1, 2, 3, 5, 5]);
+        two.allow_tests(tests(&[BESIDE], 7)).unwrap();
+        assert_eq!(two.state()["choices"]["tests"]["kinds"], json!([BESIDE]));
+    }
+
+    #[test]
+    fn a_kind_that_no_longer_fits_stays_allowed_and_does_not_run() {
+        const MANY: &str = "many-threads";
+        let dir = Dir::new();
+        let with = |processors| Arc::new(ResearchService { available: true, today: || DAY, memory: None, processors,
+            ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) });
+        let phases = |service: Arc<ResearchService>| {
+            let (send, seen) = mpsc::channel();
+            service.start_with(move |session| {
+                send.send(session.candidates.iter().map(|entry| entry.scenario.phases.len()).collect::<Vec<_>>()).unwrap();
+                finished(session)
+            }).unwrap();
+            wait(&service);
+            seen.recv().unwrap()
+        };
+        with(8).allow_tests(tests(&[CPU, MANY], 7)).unwrap();
+        with(1).allow_tests(tests(&[CPU, MANY], 5)).unwrap();
+        assert_eq!(with(1).state()["choices"]["tests"]["minutes_per_day"], 5);
+        assert_eq!(phases(with(1)), [1]);
+        assert_eq!(phases(with(4)), [1, 4, 6]);
+        with(8).allow_tests(tests(&[MANY], 5)).unwrap();
+        assert_eq!(with(1).start_with(until_stopped), Err("session_unavailable"));
+    }
+
+    #[test]
+    fn a_kind_that_needs_more_memory_runs_only_within_a_higher_limit() {
+        let dir = Dir::new();
+        let service = Arc::new(ResearchService { processors: 4, available: true, today: || DAY, memory: None,
+            ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) });
+        let needed = service.state()["kinds"].as_array().unwrap().iter()
+            .filter_map(|kind| Some((kind["kind"].as_str()?.to_owned(), kind.get("memory_bytes")?.as_u64()?))).collect::<Vec<_>>();
+        let [(whole, bytes)] = &needed[..] else { panic!("{needed:?}") };
+        assert_eq!((whole.as_str(), bytes >> 20), ("whole-memory", 777));
+        let within = |kinds: &[&str], memory_ceiling_bytes| tests(kinds, 7).map(|tests| Tests { memory_ceiling_bytes, ..tests });
+        service.allow_tests(within(&[whole], bytes - 1)).unwrap();
+        assert_eq!(service.start_with(until_stopped), Err("session_unavailable"));
+        for (ceiling, expected) in [(bytes - 1, 1), (*bytes, 1 + 3)] {
+            service.allow_tests(within(&[CPU, whole], ceiling)).unwrap();
+            let (send, seen) = mpsc::channel();
+            service.start_with(move |session| { send.send(session.candidates.len()).unwrap(); finished(session) }).unwrap();
+            wait(&service);
+            assert_eq!(seen.recv().unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn a_kind_is_examined_by_the_questions_that_fit() {
+        let two = &reviewed::fitting(Kind::ManyThreads, 2, u64::MAX)[0];
+        let rate = RateSummary { median: 100.0, minimum: 99.0, spread: 2.0 };
+        let past: Vec<_> = (0..6).map(|n| Earlier { session: n / 2, engine: engine_version(),
+            question: reviewed::question(two).unwrap(), replicate: n,
+            result: EarlierResult::Complete(vec![rate; two.scenario.phases.len()]) }).collect();
+        assert_eq!([1, 2, 4].map(|processors| examined_kind(Kind::ManyThreads, processors, &past)),
+            [Examined::NotYet, Examined::Enough, Examined::Partly]);
+    }
+
     const DAY: i64 = 20_000;
 
     fn service(dir: &Dir) -> Arc<ResearchService> {
-        Arc::new(ResearchService { available: true, today: || DAY, memory: None,
+        Arc::new(ResearchService { available: true, processors: 32, today: || DAY, memory: None,
             ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) })
     }
 

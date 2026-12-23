@@ -1276,7 +1276,10 @@ function paintParticipation(): void {
       box.checked = draft.tests.kinds.includes(box.value);
       const [name, question] = box.nextElementSibling?.children ?? [];
       showParts(name as HTMLElement, [{key: kindKey(box.value)}]);
-      showParts(question as HTMLElement, [{key: questionKey(box.value)}]);
+      const needed = offered.find(({kind}) => kind === box.value)?.memory_bytes ?? 0;
+      showParts(question as HTMLElement, [{key: questionKey(box.value)},
+        ...(needed > draft.tests.memory_ceiling_bytes ? [{key: "research_kind_needs_memory"},
+          new Intl.NumberFormat(language).format(Math.ceil(needed / limitUnits.memory_ceiling_bytes)) + " MiB"] : [])]);
     }
     showParts(element("kinds-none"), draft.open && !draft.tests.kinds.length ? [{key: "research_kinds_none"}] : []);
     const level = levelOf(research, draft.tests);
@@ -1364,7 +1367,7 @@ function paintRecords(): void {
       row.className = "record-row";
       const name = make("p", id, []);
       showParts(name, [{key: "research_test"}, String(number)]);
-      words.append(name, make("p", id + "-result", [...new Set(attempt.phases.map(phase => phase.workload))]
+      words.append(name, make("p", id + "-result", (attempt.kind ? [attempt.kind] : [...new Set(attempt.phases.map(phase => phase.workload))])
         .map((kind): Part => ({key: kindKey(kind)})).concat({key: outcomeKey(attempt)}, attempt.day)));
       if (attempt.readable && attempt.cause) words.append(make("p", id + "-cause", [{key: endKey(attempt.cause)}]));
       if (attempt.contribution) words.append(contributionOf(attempt.contribution, id, `${title} ${id}`));

@@ -2668,6 +2668,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Svakodnevni rad uz veliko opterećenje memorije",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Kako ide svakodnevni rad dok nešto drugo neprestano čita glavnu memoriju?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Računanje na mnogo niti istodobno",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Koliko više procesor izračuna kada istodobno obavlja nekoliko izračuna?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Još se ne može pokrenuti. Potrebno je ograničenje memorije od najmanje:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Čitanje velikog bloka memorije s mnogo niti",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Koliko brzo ovo računalo može čitati svoju glavnu memoriju i koliko je niti za to potrebno?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Dokumenti",
       "source": "b4e929d8",
@@ -3216,6 +3251,11 @@
     "research_contribution_other-version": {
       "text": "Izmjerila ga je druga verzija aplikacije.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Dijeljenje testova ove vrste još nije odobreno.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

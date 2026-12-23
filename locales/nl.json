@@ -2668,6 +2668,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Gewoon werk naast zwaar geheugengebruik",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Hoe verloopt gewoon werk terwijl iets anders steeds het werkgeheugen leest?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Rekenen op veel threads tegelijk",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Hoeveel meer rekent de processor als hij meerdere berekeningen tegelijk doet?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Kan nog niet draaien. Heeft een geheugenlimiet nodig van minstens:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Een groot blok geheugen lezen met veel threads",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Hoe snel kan deze computer zijn werkgeheugen lezen, en hoeveel threads zijn daarvoor nodig?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Documenten",
       "source": "b4e929d8",
@@ -3216,6 +3251,11 @@
     "research_contribution_other-version": {
       "text": "De test is gemeten door een andere versie van de app.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Het delen van dit soort tests is nog niet goedgekeurd.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

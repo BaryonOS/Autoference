@@ -2668,6 +2668,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Ikdienas darbs intensīvas atmiņas lietošanas laikā",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Kā veicas ikdienas darbam, kamēr kaut kas cits nepārtraukti lasa galveno atmiņu?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Rēķināšana daudzos pavedienos vienlaikus",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Cik daudz vairāk procesors aprēķina, kad tas vienlaikus veic vairākus aprēķinus?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Vēl nevar izpildīt. Nepieciešamais atmiņas ierobežojums ir vismaz:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Liela atmiņas bloka lasīšana ar daudziem pavedieniem",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Cik ātri šis dators var nolasīt savu galveno atmiņu, un cik pavedienu tam vajag?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Dokumenti",
       "source": "b4e929d8",
@@ -3216,6 +3251,11 @@
     "research_contribution_other-version": {
       "text": "To izmērīja cita lietotnes versija.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Šāda veida testu kopīgošana vēl nav apstiprināta.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

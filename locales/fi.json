@@ -2668,6 +2668,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Arkinen työ raskaan muistinkäytön rinnalla",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Miten arkinen työ sujuu, kun jokin muu lukee jatkuvasti keskusmuistia?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Laskenta monessa säikeessä yhtä aikaa",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Kuinka paljon enemmän suoritin laskee, kun se tekee useita laskutoimituksia samanaikaisesti?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Ei voi vielä käynnistyä. Tarvittava muistiraja on vähintään:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Suuren muistilohkon lukeminen monella säikeellä",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Kuinka nopeasti tämä tietokone voi lukea keskusmuistiaan, ja kuinka monta säiettä siihen tarvitaan?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Asiakirjat",
       "source": "b4e929d8",
@@ -3216,6 +3251,11 @@
     "research_contribution_other-version": {
       "text": "Sovelluksen toinen versio mittasi sen.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Tämäntyyppisten testien jakamista ei ole vielä hyväksytty.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

@@ -9,6 +9,7 @@ pub mod productivity;
 pub mod media;
 pub mod session;
 pub mod reviewed;
+pub mod change;
 
 /// Structural parser/planner limit, not a physical resource recommendation.
 pub const MAX_PHASES: usize = 64;

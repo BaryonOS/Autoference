@@ -176,10 +176,12 @@ test("every reason and every kind of work has words", () => {
   for (const [reason, key] of [[{key: "never-measured"}, "never-measured"], [{key: "high-spread", value: .4}, "high-spread"],
     [{key: "replication", value: 1}, "replication"], [{key: "replication", value: 0}, "retry"]])
     assert.equal(english(whyKey(state({session: {...running, reason}}))), "research_reason_" + key);
-  const reviewed = read("native/core/src/workload/reviewed.rs").match(/pub const KINDS[^=]*=\s*\[([^\]]+)\]/)[1];
+  const list = read("native/core/src/workload/reviewed.rs");
+  const reviewed = list.match(/pub const KINDS[^=]*=\s*\[([^\]]+)\]/)[1];
   const ids = read("native/core/src/workload/identity.rs");
-  const kinds = quoted(reviewed, /Workload::(\w+)/g).map(name => ids.match(`Workload::${name} => "([a-z-]+)"`)[1]);
-  assert.equal(kinds.length, 7);
+  const kinds = quoted(reviewed, /Workload::(\w+)/g).map(name => ids.match(`Workload::${name} => "([a-z-]+)"`)[1])
+    .concat(quoted(list, /Self::\w+ => Some\("([a-z-]+)"\)/g));
+  assert.equal(kinds.length, reviewed.match(/Kind::/g).length);
   for (const kind of kinds) {
     assert.equal(english(questionKey(kind)), "research_question_" + kind);
     assert.equal(english(kindKey(kind)), "research_kind_" + kind);
@@ -214,9 +216,9 @@ test("every symbol in the page has a rule and a plain drawing, and none is unuse
   const folder = "essential/frontend/assets/signs/";
   const rules = new Map([...read("essential/frontend/style.css")
     .matchAll(/\[data-sign="([a-z-]+)"\] \{ --sign: url\("assets\/signs\/([a-z-]+\.svg)"\); \}/g)].map(([, sign, file]) => [sign, file]));
-  const kinds = [...read("native/core/src/workload/reviewed.rs").match(/KINDS: \[Workload; \d+\] = \[([^\]]+)\]/)[1].matchAll(/Workload::(\w+)/g)]
+  const kinds = [...read("native/core/src/workload/reviewed.rs").match(/pub const KINDS[^=]*=\s*\[([^\]]+)\]/)[1].matchAll(/Workload::(\w+)/g)]
     .map(([, name]) => "kind" + name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase()));
-  assert.equal(kinds.length, 7);
+  assert.equal(kinds.length, 7, "kinds of one workload; the others have no symbol of their own");
   const used = new Set([...page.matchAll(/data-sign="([^"]+)"/g)].map(([, sign]) => sign).concat(kinds));
   assert.deepEqual([...rules.keys()].sort(), [...used].sort());
   const files = readdirSync(new URL("../" + folder, import.meta.url));
