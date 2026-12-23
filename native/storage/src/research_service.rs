@@ -8,6 +8,7 @@ use crate::experiment_record::{attempt_json, end_key, name_running, reason_keys,
 use crate::research_choices::{self as choices, Choices, Halt, Sharing, Tests};
 use crate::workload_measurement::StoreError;
 use crate::Lock;
+use autoference_core::hardware::Class;
 use autoference_core::supervision::linux_limits::HostSafetySample;
 use autoference_core::supervision::GuardSession;
 use autoference_core::workload::executor::{execute, ExecError, Limits, PhaseMeasurement};
@@ -420,7 +421,7 @@ impl ResearchService {
                 if session.left_ms() == 0 { session.stop(); }
                 (service.read)()
             };
-            let mut recording = store.recording();
+            let mut recording = store.recording(Class::read());
             let mut usage = Usage { day, used_ms: used_before_ms, counted_ms: 0 };
             // Under the lock, so that no answer sees the records and the state apart.
             let mut observe = |progress: Progress<'_>| {
@@ -629,7 +630,7 @@ mod tests {
     fn record(service: &ResearchService, used_ms: &[Option<u64>]) {
         let run = next(&reviewed::candidates(reviewed::KINDS[0]), &[]);
         let mut store = service.store().unwrap();
-        let mut recording = store.recording();
+        let mut recording = store.recording(None);
         for (number, used) in (1..).zip(used_ms) {
             recording.observe(Progress::Started { number, run: &run }).unwrap();
             if let Some(used) = used {
@@ -955,6 +956,7 @@ mod tests {
             .map(|a| a["outcome"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
         assert_eq!(outcomes(), ["running", "interrupted", "stopped"]);
         let listed = service.records(None, 9).unwrap();
+        assert_eq!(listed["records"][0]["computer"]["threads"], json!(Class::read().map(|class| class.threads)));
         assert_eq!([0, 1, 2].map(|i| listed["records"][i].get("contribution").is_some()), [false, true, true]);
         assert_eq!(service.state()["records"]["interrupted"], 1);
         let exported: Value = serde_json::from_str(&service.export().unwrap()).unwrap();
