@@ -27,12 +27,14 @@ pub const REVIEWED_REVISION: &str = "aace1f59402c58ada651eb08b736b2edaac597d0";
 pub const REFERENCE_CONTEXT: u32 = 524_288;
 /// The context sizes a person can measure with. Only the last is the v6
 /// reference; the others fit ordinary models and never qualify as v6.
-pub const CONTEXTS: [u32; 5] = [4_096, 8_192, 32_768, 131_072, REFERENCE_CONTEXT];
+pub const CONTEXTS: [u32; 5] = [4_096, DEFAULT_CONTEXT, 32_768, 131_072, REFERENCE_CONTEXT];
+/// What a measurement starts with, and what a chosen model is checked against.
+pub const DEFAULT_CONTEXT: u32 = 8_192;
 
 /// This checks a positive model declaration only. Allocation and occupancy
 /// require separate observations from the supervised runtime.
-pub fn declares_reference_context(reported: Option<u64>) -> bool {
-    reported.is_some_and(|tokens| tokens >= u64::from(REFERENCE_CONTEXT))
+pub fn declares_context(reported: Option<u64>, context: u32) -> bool {
+    reported.is_some_and(|tokens| tokens >= u64::from(context))
 }
 
 const REQUIRED: &[&str] = &[
@@ -407,7 +409,7 @@ impl CpuReferencePlan {
         let spec = (self.config.precision, self.config.batch, self.config.ubatch, self.config.context);
         let (model, memory) = self.model.observe_for_precision(deadline, cancel, Some(spec))?;
         self.runtime.recheck(deadline, cancel)?;
-        if model.context_length_reported.is_none_or(|tokens| tokens < u64::from(self.config.context)) {
+        if !declares_context(model.context_length_reported, self.config.context) {
             return Err(RuntimeError::ModelContextUnestablished);
         }
         let observation = RuntimeObservation {
@@ -623,10 +625,10 @@ mod tests {
     #[test]
     fn declared_context_uses_the_v6_reference_boundary() {
         for value in [None, Some(0), Some(524_287)] {
-            assert!(!declares_reference_context(value));
+            assert!(!declares_context(value, REFERENCE_CONTEXT));
         }
-        assert!(declares_reference_context(Some(524_288)));
-        assert!(declares_reference_context(Some(524_289)));
+        assert!(declares_context(Some(524_288), REFERENCE_CONTEXT));
+        assert!(declares_context(Some(524_289), REFERENCE_CONTEXT));
     }
 
     #[test]

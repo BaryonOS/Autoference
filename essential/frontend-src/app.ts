@@ -847,7 +847,7 @@ async function inspectGguf(): Promise<void> {
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
         !positive(file.file_count) || file.file_count > 128 ||
         !positive(file.tensors) || file.tensors > 200000 ||
-        (file.context !== null && !positive(file.context)) || file.reference_minimum !== 524288 ||
+        (file.context !== null && !positive(file.context)) || file.reference_minimum !== 8192 ||
         file.declares_minimum !== (file.context !== null && file.context >= file.reference_minimum))
       throw new Error("Invalid GGUF report");
     ggufMatched = file.checksums_matched === true;
