@@ -1,6 +1,6 @@
 # Automatic merge-queue admission
 
-The controller is deliberately separate from application development and GitHub's protected merge queue. It runs only trusted main code, reconciles current PR metadata after PR CI completes, on main pushes and on a fifteen-minute recovery schedule, and can be dispatched in read-only mode. GitHub Actions concurrency permits one running reconciler; intermediate events may coalesce. Scheduled runs can be delayed by GitHub.
+The controller is deliberately separate from application development and GitHub's protected merge queue. It runs only trusted main code, reconciles current PR metadata after PR CI completes, on main pushes and on a fifteen-minute recovery schedule, and can be dispatched in read-only mode. GitHub Actions concurrency permits one running reconciler; intermediate events may coalesce. An event the job ignores, such as another completed check, has a group of its own, so it cannot push out a waiting run that counts. Scheduled runs can be delayed by GitHub.
 
 ## One-time setup (repository administrator)
 

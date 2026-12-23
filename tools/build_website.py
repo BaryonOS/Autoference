@@ -132,9 +132,10 @@ def load_bodies(lang, notices):
         structure = Structure(body)
         if not structure.sound or mark[1] == digest(original) and structure.items != Structure(original).items:
             raise ValueError(f"{name}: elements or links differ from the English page")
-        if not structure.items.keys() <= known:
+        fits = structure.items.keys() <= known
+        if not fits:
             notices.append(f"{name}: withdrawn, it has elements or links that no English page has")
-        elif usable(mark[1], mark[2], original, slug in CRITICAL_PAGES, name, notices):
+        if usable(mark[1], mark[2], original, slug in CRITICAL_PAGES, name, notices) and fits:
             bodies[slug] = body
     return bodies
 

@@ -71,9 +71,25 @@ colour, component or drawing is a design decision and is not added here.
 
 ## Publication
 
-Nothing here is published. Publication needs a DNS record and a GitHub Pages
-setting, which are project owner actions, and a deployment step that serves
-`website/public`. The pages contain no tracking and no form. With a second
-language they load one script, `https://baryonos.org/assets/language.js`, which
-closes the menu and shows the suggestion. It stores only that the suggestion was
-answered, in the browser of the visitor.
+Nothing here is published yet. `.github/workflows/website-publish.yml` publishes
+`website/public` of a commit on `main`. It is started by hand, and it first checks
+the site and looks for private data. Afterwards it compares every live file with the
+packed site. To go back, start it with the full SHA of an earlier commit. A run from
+another branch publishes nothing and leaves the packed site as a download for seven days.
+
+The project owner has to set these once, in this order:
+
+1. Settings, Pages: source "GitHub Actions".
+2. Settings, Pages: custom domain `autoference.baryonos.org`. GitHub ignores the
+   `CNAME` file when a workflow publishes.
+3. Settings, Environments, `github-pages`: only the branch `main` may deploy.
+4. DNS: a `CNAME` record from `autoference.baryonos.org` to `baryonos.github.io`.
+5. Settings, Pages: "Enforce HTTPS", as soon as GitHub offers it.
+
+Start the first publication after step 4. Its last job, `verify`, can fail until GitHub has
+issued the certificate; then repeat only that job.
+
+The pages contain no tracking and no form. With a second language they load one
+script, `https://baryonos.org/assets/language.js`, which closes the menu and shows
+the suggestion. It stores only that the suggestion was answered, in the browser of
+the visitor.

@@ -193,7 +193,7 @@ class WebsiteTests(unittest.TestCase):
 
         public, pages, notices = self.translated(change)
         self.assertNotIn(public / "nl" / "faq" / "index.html", pages)
-        self.assertEqual(len(notices), 1)
+        self.assertEqual(len(notices), 2)  # withdrawn and older than the English page
 
     def test_problems_give_a_failing_exit_code(self):
         output = contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO())
