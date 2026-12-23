@@ -377,13 +377,15 @@ mod tests {
         assert_eq!(prove_owned_listener(std::process::id(), port), Ok(first));
         let first = prove_owned_listener(std::process::id(), port).unwrap();
         drop(listener);
-        let replacement = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).expect("rebind the freed port");
-        assert_ne!(prove_owned_listener(std::process::id(), port), Ok(first));
-        drop(replacement);
         // A concurrent test's child, forked but not yet exec'd, may briefly
         // hold a copy of the socket; it closes on exec.
+        let pause = || std::thread::sleep(std::time::Duration::from_millis(10));
+        let replacement = (0..100).find_map(|_| TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(|_| pause()).ok())
+            .expect("rebind the freed port");
+        assert_ne!(prove_owned_listener(std::process::id(), port), Ok(first));
+        drop(replacement);
         let gone = (0..100).any(|_| {
-            std::thread::sleep(std::time::Duration::from_millis(10));
+            pause();
             prove_owned_listener(std::process::id(), port) == Err(E::NoListener)
         });
         assert!(gone, "{:?}", prove_owned_listener(std::process::id(), port));
