@@ -349,7 +349,7 @@ async fn choose(
     };
 
     let progress_label = if model_required { text.checking_session } else if copy { text.saving_copy } else { text.checking_gguf };
-    if !model_required { super::reference_measurement::release_model(&app); }
+    if !model_required { super::reference_measurement::release_model(&app)?; }
     let (progress, cancelled) = progress_dialog(parent, progress_label, cancel);
     let token = cancelled.clone();
     let supplied = !expected.is_empty();

@@ -484,7 +484,7 @@ function readRuntimeFolder(value: unknown): {choice: string; state: string} {
   return {choice: value.choice, state: value.state};
 }
 function paintRuntimeFolder(): void {
-  const busy = trustBusy || status?.os !== "linux";
+  const busy = trustBusy || referenceBusy || status?.os !== "linux";
   (element("runtime-folder-choose") as HTMLButtonElement).disabled = busy;
   (element("runtime-folder-temporary") as HTMLButtonElement).disabled = busy || runtimeFolder?.choice === "temporary";
   // An empty choice marks a failed status read, not a folder that was refused.
@@ -500,6 +500,8 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
   try {
     runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {language} : {}));
     trustedCopy = null;
+    chosen = null;
+    paintReference();
     paintTrust("");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "runtime_folder_cancelled" : typeof reason === "string" && reason in messages.en ? reason : "unavailable");
@@ -512,7 +514,7 @@ let trustState = "";
 function paintTrust(state = trustState): void {
   trustState = state;
   paintRuntimeFolder();
-  (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || status?.os !== "linux";
+  (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || status?.os !== "linux";
   element("trust-revoke").hidden = trustedCopy === null;
   showParts(element("trust-state"), state ? [{key: state}] : []);
 }
@@ -552,6 +554,8 @@ async function answerTrust(confirmed: boolean): Promise<void> {
   try {
     await bridge.invoke<unknown>("confirm_runtime_trust", {identity: offer.identity, confirmed});
     trustedCopy = offer.identity;
+    chosen = null;  // It belongs to the copy trusted before.
+    paintReference();
     paintTrust("trust_granted");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "trust_declined" : reason === "trust_unknown" ? "trust_unknown" :
@@ -630,6 +634,9 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   bar.max = Math.max(planned, 1);
   bar.value = Math.min(done, bar.max);
   showParts(element("reference-state"), referenceParts);
+  // Another model or copy during a run would leave its result with the wrong one.
+  paintGguf();
+  paintTrust();
   paintChosen();
 }
 let chosen: Chosen | null = null;
@@ -670,7 +677,6 @@ async function runReference(compare: boolean): Promise<void> {
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
   const context = Number((element("reference-context") as HTMLSelectElement).value);
   referenceBusy = true;
-  if (compare) chosen = null;
   paintReference([{key: "pending"}]);
   element("reference-cancel").focus();
   const timer = window.setInterval(async () => {
@@ -790,7 +796,7 @@ type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressur
 let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
-  (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
+  (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending" || referenceBusy;
   showParts(element("gguf-state"), [ggufDetails.length ? (ggufMatched ? "gguf_matched" : "gguf_checked") : "", ggufState,
     ggufDetails.some(([label]) => label === "gguf_kv") ? "gguf_kv_limit" : "",
     ggufDetails.some(([label]) => label === "gguf_peak") ? "gguf_peak_note" : ""].filter(Boolean).map(key => ({key})));
@@ -813,12 +819,10 @@ function ggufFailure(reason: unknown): string {
 
 async function inspectGguf(): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || status?.os !== "linux" || connection === "pending" || ggufState === "gguf_pending") return;
+  if (!bridge || status?.os !== "linux" || connection === "pending" || ggufState === "gguf_pending" || referenceBusy) return;
   const revision = inventoryRevision;
   ggufDetails = [];
   ggufState = "gguf_pending";
-  chosen = null;  // It belongs to the model checked before.
-  paintReference();
   paintGguf();
   try {
     const file = await bridge.invoke<unknown>("inspect_selected_gguf", {language});
@@ -860,12 +864,15 @@ async function inspectGguf(): Promise<void> {
       ggufDetails.push(["gguf_pressure", file.cpu_pressure_exceeded == null ? "gguf_pressure_unknown"
         : file.cpu_pressure_exceeded ? "gguf_pressure_high" : "gguf_pressure_low"]);
     }
+    chosen = null;  // It belongs to the model checked before.
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = ggufFailure(reason);
+    // After a cancel the earlier model and its result stay.
+    if (reason !== "cancelled") chosen = null;
   } finally {
     if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
-    paintGguf();
+    paintReference();
     if (revision === inventoryRevision && view === "runtimes") element("inspect-gguf").focus();
   }
 }
