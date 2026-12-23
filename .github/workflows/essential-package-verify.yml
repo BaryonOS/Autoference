@@ -21,6 +21,11 @@ on:
       - 'tests/test_research_campaigns.py'
       - 'tests/test_validation_scheduling.py'
   workflow_dispatch:
+    inputs:
+      attest:
+        description: Record the origin of the Linux package in a public, permanent log (only after the maintainer approved it)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -302,3 +307,22 @@ jobs:
           path: ${{ runner.temp }}/essential-development-bundle
           if-no-files-found: error
           retention-days: 7
+  attest:
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && inputs.attest && github.ref == 'refs/heads/main' && github.triggering_actor == 'simonvanieperen' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: essential-development-Linux-${{ github.sha }}-${{ github.run_attempt }}
+          path: bundle
+      - name: Check the downloaded files
+        run: cd bundle && sha256sum --check SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: bundle/**/*.deb
