@@ -216,3 +216,13 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - It is not shared. `contribution.rs` leaves it out by name, and a test shows that it does not change a contribution.
 - Limits: the class does not say which processor it is, so two computers of one class can differ a lot in speed. It holds no graphics card, because no synthetic work uses one. A record from before this change can be neither opened nor deleted in the app, because a file of an unknown version is never replaced. No release has made one; after the first release a change of this layout needs a migration.
 - Not done: results of another class in the same record still count as measured on this computer, for example after the drive moves to another one.
+
+## Handover to Baryon OS (agreed on 23 December 2026, not built)
+
+The BaryonOS and Autoference workstreams agreed on the shape of `autoference-knowledge-snapshot-v0`, under section 5 of [ADR-006](../architecture/adr-006-baryonos-exclusive-adaptive-engine.md):
+
+- One offline file, in one direction. Baryon OS decides what it does with it and works fully without it. The profile of a computer stays on that computer.
+- It holds data, never commands. No field without a source. "Unknown" is a value of its own and never means "none".
+- Memory means what Baryon OS really uses. Measurements of GGUF models are not settings for Baryon OS, which reads safetensors and has not chosen a runtime.
+- Expected first uses, not decided: the model variant and memory limit, later the number of threads.
+- Example files follow only when a comparing question has real numbers. The type and its validator are W03.1. No code moves between the repositories.
