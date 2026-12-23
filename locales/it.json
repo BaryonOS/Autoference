@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "È previsto che vengano forniti come contributo solo risultati di ricerca scientificamente necessari e non riconducibili a una persona. Questa versione non attiva restrizioni alla partecipazione né la trasmissione di dati di ricerca.",
-      "source": "dff9eb7e",
+      "text": "È previsto che vengano forniti come contributo solo risultati di ricerca scientificamente necessari e non riconducibili a una persona.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -488,14 +488,9 @@
       "source": "b884dc71",
       "status": "ai-verified"
     },
-    "participation": {
-      "text": "Partecipazione alla ricerca",
-      "source": "332bbb73",
-      "status": "ai-verified"
-    },
-    "policy": {
-      "text": "L'applicazione ufficiale Autoference è destinata ai partecipanti al programma di ricerca. L'adesione è volontaria. All'interno del programma il contributo è reciproco: i partecipanti forniscono risultati di ricerca e possono usare le conoscenze costruite a partire da questi risultati. Decidi tu se i risultati vengono inviati automaticamente, contributo per contributo o non vengono inviati affatto; questo non cambia ciò che l'applicazione può fare. Puoi lasciare il programma di ricerca senza perdere funzionalità né le ottimizzazioni locali che hai già. Questa versione non raccoglie né invia dati di ricerca. I diritti MIT esistenti e le risorse locali restano invariati.",
-      "source": "59476dd5",
+    "research_rules": {
+      "text": "L'applicazione ufficiale Autoference è destinata ai partecipanti al programma di ricerca, ma nulla al suo interno ti obbliga ad aderire. Aderire, consentire i test e condividere i risultati sono tre scelte separate. All'interno del programma il contributo è reciproco: i partecipanti forniscono risultati di ricerca e possono usare le conoscenze costruite a partire da questi risultati. Decidi tu se i risultati vengono inviati automaticamente, contributo per contributo o non vengono inviati affatto; questo non cambia ciò che l'applicazione può fare. Puoi lasciare il programma di ricerca senza perdere funzionalità, risultati o le ottimizzazioni locali che hai già. Questa versione conserva i resoconti dei test su questo dispositivo e non invia dati di ricerca. Le condizioni complete del programma non sono ancora definitive. I diritti MIT esistenti e le risorse locali restano invariati.",
+      "source": "eb86d3ed",
       "status": "ai-verified"
     },
     "refresh": {
@@ -2336,6 +2331,941 @@
     "native_service_address": {
       "text": "_Indirizzo e porta esatti su 127.0.0.1 o [::1]\nI servizi possono inoltrare le richieste. Usa solo un servizio di cui ti fidi.",
       "source": "be7f9208",
+      "status": "ai-verified"
+    },
+    "research_now": {
+      "text": "Adesso",
+      "source": "fe18013d",
+      "status": "ai-verified"
+    },
+    "research_participation": {
+      "text": "Partecipazione",
+      "source": "73e0212c",
+      "status": "ai-verified"
+    },
+    "research_state_loading": {
+      "text": "Lettura dello stato dei test…",
+      "source": "5fdae012",
+      "status": "ai-verified"
+    },
+    "research_state_unread": {
+      "text": "Stato dei test sconosciuto",
+      "source": "bbcacc13",
+      "status": "ai-verified"
+    },
+    "research_state_running": {
+      "text": "Test in corso",
+      "source": "e806a291",
+      "status": "ai-verified"
+    },
+    "research_state_stopping": {
+      "text": "Arresto in corso…",
+      "source": "bbe85741",
+      "status": "ai-verified"
+    },
+    "research_state_resting": {
+      "text": "A riposo",
+      "source": "b9500694",
+      "status": "ai-verified"
+    },
+    "research_state_off": {
+      "text": "Test disattivati",
+      "source": "41df5be2",
+      "status": "ai-verified"
+    },
+    "research_state_unavailable": {
+      "text": "Test non disponibili qui",
+      "source": "e9b5f776",
+      "status": "ai-verified"
+    },
+    "research_stop": {
+      "text": "Ferma",
+      "source": "cae7d57b",
+      "status": "ai-verified"
+    },
+    "research_stop_now": {
+      "text": "Ferma adesso",
+      "source": "6ebe3863",
+      "status": "ai-verified"
+    },
+    "research_start_now": {
+      "text": "Avvia adesso",
+      "source": "9ff3a615",
+      "status": "ai-verified"
+    },
+    "research_retry": {
+      "text": "Riprova",
+      "source": "d8b8392e",
+      "status": "ai-verified"
+    },
+    "research_testing_now": {
+      "text": "Test in corso adesso",
+      "source": "fbf2b3d4",
+      "status": "ai-verified"
+    },
+    "research_next": {
+      "text": "Prossimo test",
+      "source": "52788c76",
+      "status": "ai-verified"
+    },
+    "research_off_lead": {
+      "text": "Lavori inventati, solo se lo consenti tu. Mai i tuoi file.",
+      "source": "d2f9f6f8",
+      "status": "ai-verified"
+    },
+    "research_off_action": {
+      "text": "Scegli che cosa si può testare",
+      "source": "9d089849",
+      "status": "ai-verified"
+    },
+    "research_change_limits": {
+      "text": "Modifica i limiti",
+      "source": "9ff1d62e",
+      "status": "ai-verified"
+    },
+    "research_next_lead": {
+      "text": "L'app sceglie la domanda che ha più bisogno di una risposta su questo dispositivo.",
+      "source": "f01cf8ac",
+      "status": "ai-verified"
+    },
+    "research_next_note": {
+      "text": "I test si avviano solo quando premi il pulsante. Poi vengono eseguiti uno dopo l'altro, per un'ora al massimo ed entro i tuoi limiti.",
+      "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_lead": {
+      "text": "I test hanno bisogno di letture che proteggono il dispositivo, e questa app può effettuarle solo su Linux. Tutto il resto funziona come al solito.",
+      "source": "1ef04376",
+      "status": "ai-verified"
+    },
+    "research_unread_lead": {
+      "text": "Non è stato possibile leggere lo stato dei test.",
+      "source": "9a9dddfc",
+      "status": "ai-verified"
+    },
+    "research_new_day": {
+      "text": "Altro tempo per i test da:",
+      "source": "c67db4ea",
+      "status": "ai-verified"
+    },
+    "research_test_number": {
+      "text": "Test numero",
+      "source": "1f913979",
+      "status": "ai-verified"
+    },
+    "research_test_most": {
+      "text": "Al massimo",
+      "source": "6797626f",
+      "status": "ai-verified"
+    },
+    "research_why": {
+      "text": "Perché",
+      "source": "d3ae14a5",
+      "status": "ai-verified"
+    },
+    "research_time_left": {
+      "text": "Tempo rimasto oggi",
+      "source": "b85d203b",
+      "status": "ai-verified"
+    },
+    "research_reason_never-measured": {
+      "text": "Questo non è ancora stato misurato su questo dispositivo.",
+      "source": "1d652d77",
+      "status": "ai-verified"
+    },
+    "research_reason_high-spread": {
+      "text": "L'ultimo risultato variava troppo per essere affidabile.",
+      "source": "17cb9af2",
+      "status": "ai-verified"
+    },
+    "research_reason_replication": {
+      "text": "Un risultato precedente deve essere ripetuto prima che possa contare.",
+      "source": "8825d1fc",
+      "status": "ai-verified"
+    },
+    "research_reason_retry": {
+      "text": "I test precedenti su questo non hanno dato alcun risultato.",
+      "source": "4e906c62",
+      "status": "ai-verified"
+    },
+    "research_unknown_yet": {
+      "text": "Non ancora noto",
+      "source": "347d3069",
+      "status": "ai-verified"
+    },
+    "research_last": {
+      "text": "L'ultima cosa accaduta",
+      "source": "dc413b1b",
+      "status": "ai-verified"
+    },
+    "research_protected": {
+      "text": "Fermato per proteggere il dispositivo",
+      "source": "7c43161b",
+      "status": "ai-verified"
+    },
+    "research_protected_cut": {
+      "text": "Un test interrotto non ha un risultato.",
+      "source": "05887f82",
+      "status": "ai-verified"
+    },
+    "research_last_tests": {
+      "text": "Test in quella sessione",
+      "source": "721faf3d",
+      "status": "ai-verified"
+    },
+    "research_last_unsaved": {
+      "text": "Ciò che è successo nell'ultimo test non è stato salvato.",
+      "source": "1bbccc6c",
+      "status": "ai-verified"
+    },
+    "research_today": {
+      "text": "Questo dispositivo",
+      "source": "d052579c",
+      "status": "ai-verified"
+    },
+    "research_counted_today": {
+      "text": "conteggiato per oggi",
+      "source": "9245d99b",
+      "status": "ai-verified"
+    },
+    "research_allowed_today": {
+      "text": "consentito al giorno",
+      "source": "642a9372",
+      "status": "ai-verified"
+    },
+    "research_tests_finished": {
+      "text": "test terminati",
+      "source": "734fa1ca",
+      "status": "ai-verified"
+    },
+    "research_kind_cpu-integer": {
+      "text": "Calcolo",
+      "source": "025194fb",
+      "status": "ai-verified"
+    },
+    "research_question_cpu-integer": {
+      "text": "Quanto velocemente calcola un core del processore con numeri interi?",
+      "source": "60ed26f0",
+      "status": "ai-verified"
+    },
+    "research_kind_cache-access": {
+      "text": "Memoria veloce del processore",
+      "source": "9ee91f1d",
+      "status": "ai-verified"
+    },
+    "research_question_cache-access": {
+      "text": "Quanto velocemente il processore legge la propria memoria veloce?",
+      "source": "17d4054d",
+      "status": "ai-verified"
+    },
+    "research_kind_memory-access": {
+      "text": "Memoria principale",
+      "source": "e21923b6",
+      "status": "ai-verified"
+    },
+    "research_question_memory-access": {
+      "text": "Quanto velocemente il processore legge la memoria principale?",
+      "source": "f40ff519",
+      "status": "ai-verified"
+    },
+    "research_kind_office-layout": {
+      "text": "Documenti",
+      "source": "b4e929d8",
+      "status": "ai-verified"
+    },
+    "research_question_office-layout": {
+      "text": "Quanto velocemente questo dispositivo può impaginare un documento inventato?",
+      "source": "350429ba",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-layout": {
+      "text": "Pagine web",
+      "source": "8b4df1e9",
+      "status": "ai-verified"
+    },
+    "research_question_browser-layout": {
+      "text": "Quanto velocemente questo dispositivo può disporre il contenuto di una pagina web inventata?",
+      "source": "b534719b",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-image-decode": {
+      "text": "Immagini",
+      "source": "1e624500",
+      "status": "ai-verified"
+    },
+    "research_question_browser-image-decode": {
+      "text": "Quanto velocemente questo dispositivo può decomprimere un'immagine inventata?",
+      "source": "af0aa6ea",
+      "status": "ai-verified"
+    },
+    "research_kind_development-compile-link": {
+      "text": "Compilazione di software",
+      "source": "5826ceea",
+      "status": "ai-verified"
+    },
+    "research_question_development-compile-link": {
+      "text": "Quanto velocemente questo dispositivo può compilare un programma inventato?",
+      "source": "131f8b16",
+      "status": "ai-verified"
+    },
+    "research_question_unknown": {
+      "text": "Una domanda che questa versione non sa esprimere.",
+      "source": "98e9e07b",
+      "status": "ai-verified"
+    },
+    "research_end_finished": {
+      "text": "Non c'era altro da testare in questa sessione.",
+      "source": "e1642111",
+      "status": "ai-verified"
+    },
+    "research_end_runs-used": {
+      "text": "È stato raggiunto il massimo di test per una sessione.",
+      "source": "c4e9501f",
+      "status": "ai-verified"
+    },
+    "research_end_time-used": {
+      "text": "Il tempo rimasto era troppo poco per un altro test.",
+      "source": "4ca2b47e",
+      "status": "ai-verified"
+    },
+    "research_end_person": {
+      "text": "Hai fermato i test, cambiato ciò che è consentito o chiuso l'app.",
+      "source": "cbe0bf12",
+      "status": "ai-verified"
+    },
+    "research_end_cancelled": {
+      "text": "Il test è stato annullato.",
+      "source": "b0b1b60d",
+      "status": "ai-verified"
+    },
+    "research_end_not-recorded": {
+      "text": "Impossibile salvare un test, quindi i test si sono fermati.",
+      "source": "21fed2c2",
+      "status": "ai-verified"
+    },
+    "research_end_failed": {
+      "text": "Un errore dell'app ha messo fine ai test.",
+      "source": "9722b7ce",
+      "status": "ai-verified"
+    },
+    "research_end_setup": {
+      "text": "Il test non era preparato correttamente.",
+      "source": "8745d470",
+      "status": "ai-verified"
+    },
+    "research_end_no-reading": {
+      "text": "Le letture che proteggono il dispositivo mancavano o erano troppo vecchie.",
+      "source": "db997717",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reading": {
+      "text": "Impossibile leggere la memoria libera.",
+      "source": "5fade1e6",
+      "status": "ai-verified"
+    },
+    "research_end_temperature-reading": {
+      "text": "Impossibile leggere la temperatura del processore.",
+      "source": "8374fd26",
+      "status": "ai-verified"
+    },
+    "research_end_pressure-reading": {
+      "text": "L'app non è riuscita a leggere se dei programmi dovevano attendere.",
+      "source": "54f08e67",
+      "status": "ai-verified"
+    },
+    "research_end_swap-reading": {
+      "text": "L'app non è riuscita a leggere se della memoria veniva spostata sul disco.",
+      "source": "42504b09",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reserve": {
+      "text": "C'era troppo poca memoria libera.",
+      "source": "f0a64a54",
+      "status": "ai-verified"
+    },
+    "research_end_cpu-temperature": {
+      "text": "Il processore era troppo caldo.",
+      "source": "6291b289",
+      "status": "ai-verified"
+    },
+    "research_end_memory-pressure": {
+      "text": "Alcuni programmi dovevano attendere memoria.",
+      "source": "a2dfb07b",
+      "status": "ai-verified"
+    },
+    "research_end_io-pressure": {
+      "text": "Alcuni programmi dovevano attendere i dischi.",
+      "source": "b8f25876",
+      "status": "ai-verified"
+    },
+    "research_end_swap-activity": {
+      "text": "Il sistema stava spostando memoria sul disco.",
+      "source": "46ff33e5",
+      "status": "ai-verified"
+    },
+    "research_end_accelerator-unverified": {
+      "text": "Impossibile controllare la scheda grafica.",
+      "source": "97249d95",
+      "status": "ai-verified"
+    },
+    "research_end_controller-lost": {
+      "text": "La sorveglianza del test è andata persa.",
+      "source": "17bd2c99",
+      "status": "ai-verified"
+    },
+    "research_end_deadline": {
+      "text": "Il test è durato più del consentito.",
+      "source": "f9129532",
+      "status": "ai-verified"
+    },
+    "research_end_protocol-fault": {
+      "text": "Il test e la sua sorveglianza non si sono capiti.",
+      "source": "a75a350d",
+      "status": "ai-verified"
+    },
+    "research_end_unsupported": {
+      "text": "Questa versione non può eseguire questo test.",
+      "source": "477febf0",
+      "status": "ai-verified"
+    },
+    "research_end_over-ceiling": {
+      "text": "Il test richiedeva più memoria di quanta ne consenti.",
+      "source": "24e94386",
+      "status": "ai-verified"
+    },
+    "research_end_allocation": {
+      "text": "Il sistema non ha dato al test abbastanza memoria.",
+      "source": "797746b6",
+      "status": "ai-verified"
+    },
+    "research_end_incorrect-output": {
+      "text": "Il test ha dato una risposta sbagliata, quindi non viene conteggiato.",
+      "source": "d4e921da",
+      "status": "ai-verified"
+    },
+    "research_end_unknown": {
+      "text": "Il motivo non è noto.",
+      "source": "03cf3b07",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_unsupported": {
+      "text": "I test non sono disponibili su questo sistema.",
+      "source": "f002a107",
+      "status": "ai-verified"
+    },
+    "research_refused_session_running": {
+      "text": "Ci sono ancora test in corso. Prima fermali.",
+      "source": "9509b96f",
+      "status": "ai-verified"
+    },
+    "research_refused_measurement_running": {
+      "text": "La misurazione di riferimento su CPU è in corso. Avvia i test quando è terminata.",
+      "source": "2f1afa42",
+      "status": "ai-verified"
+    },
+    "research_refused_session_unavailable": {
+      "text": "Non è stato possibile avviare i test.",
+      "source": "7e130bad",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_off": {
+      "text": "I test sono disattivati. Prima consentili in Partecipazione.",
+      "source": "caa9a00a",
+      "status": "ai-verified"
+    },
+    "research_refused_no_time_left": {
+      "text": "Il tempo per i test di oggi è esaurito.",
+      "source": "8f95c7fb",
+      "status": "ai-verified"
+    },
+    "research_refused_choice_invalid": {
+      "text": "Questa scelta non è possibile. Non è stato modificato nulla.",
+      "source": "6b1fc661",
+      "status": "ai-verified"
+    },
+    "research_refused_choices_unavailable": {
+      "text": "Non è stato possibile leggere o salvare le tue scelte.",
+      "source": "beacd0e6",
+      "status": "ai-verified"
+    },
+    "research_refused_records_unavailable": {
+      "text": "Non è stato possibile leggere o modificare i resoconti.",
+      "source": "1a8876c0",
+      "status": "ai-verified"
+    },
+    "research_refused_record_unreadable": {
+      "text": "Un resoconto non è leggibile. Eliminalo prima di avviare un test.",
+      "source": "bdebdffd",
+      "status": "ai-verified"
+    },
+    "research_refused_records_empty": {
+      "text": "Non ci sono ancora resoconti.",
+      "source": "800abfb3",
+      "status": "ai-verified"
+    },
+    "research_refused_sharing_closed": {
+      "text": "La condivisione non è ancora disponibile. Nulla è stato modificato.",
+      "source": "ed9b8113",
+      "status": "ai-verified"
+    },
+    "research_refused_research_unavailable": {
+      "text": "La parte dell'app che esegue i test non ha risposto.",
+      "source": "8bed63d8",
+      "status": "ai-verified"
+    },
+    "research_together": {
+      "text": "Fare ricerca insieme",
+      "source": "518ff6bd",
+      "status": "ai-verified"
+    },
+    "research_member": {
+      "text": "Partecipi",
+      "source": "c39def86",
+      "status": "ai-verified"
+    },
+    "research_flow_device": {
+      "text": "Il tuo dispositivo",
+      "source": "a25bad1f",
+      "status": "ai-verified"
+    },
+    "research_flow_tests": {
+      "text": "Test inventati",
+      "source": "98cc5b41",
+      "status": "ai-verified"
+    },
+    "research_flow_shared": {
+      "text": "Conoscenze condivise",
+      "source": "0da32c89",
+      "status": "ai-verified"
+    },
+    "research_flow_settings": {
+      "text": "Impostazioni migliori",
+      "source": "4306be38",
+      "status": "ai-verified"
+    },
+    "research_together_lead": {
+      "text": "I dispositivi provano lavori inventati e imparano gli uni dagli altri. L'intenzione è che ciò che funziona meglio torni a te.",
+      "source": "8f7fb23f",
+      "status": "ai-verified"
+    },
+    "research_member_lead": {
+      "text": "Grazie. Non viene ancora condiviso nulla, perché la condivisione non è ancora disponibile.",
+      "source": "72cb10d0",
+      "status": "ai-verified"
+    },
+    "research_you_get": {
+      "text": "Ricevi",
+      "source": "4cd8ef20",
+      "status": "ai-verified"
+    },
+    "research_you_get_text": {
+      "text": "Ciò che tutti scoprono, una volta disponibile la condivisione",
+      "source": "3d92b2f4",
+      "status": "ai-verified"
+    },
+    "research_you_give": {
+      "text": "Dai",
+      "source": "7cfd7c1a",
+      "status": "ai-verified"
+    },
+    "research_you_give_text": {
+      "text": "Ciò che scegli qui sotto. Aderire, da solo, non avvia alcun test e non condivide nulla",
+      "source": "9acdfb96",
+      "status": "ai-verified"
+    },
+    "research_you_leave": {
+      "text": "Te ne vai",
+      "source": "0f79d9b8",
+      "status": "ai-verified"
+    },
+    "research_you_leave_text": {
+      "text": "Quando vuoi. I risultati e le impostazioni restano su questo dispositivo",
+      "source": "7fdc0968",
+      "status": "ai-verified"
+    },
+    "research_join": {
+      "text": "Aderisci alla ricerca",
+      "source": "6efb1419",
+      "status": "ai-verified"
+    },
+    "research_leave": {
+      "text": "Lascia la ricerca",
+      "source": "caced2e8",
+      "status": "ai-verified"
+    },
+    "research_join_note": {
+      "text": "Questa versione conserva la tua scelta su questo dispositivo e non la comunica a nessuno.",
+      "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_leave_note": {
+      "text": "Si ferma solo la condivisione. Test, risultati e impostazioni restano come sono.",
+      "source": "679fab4f",
+      "status": "ai-verified"
+    },
+    "research_rules_open": {
+      "text": "Leggi le regole",
+      "source": "7a2370d0",
+      "status": "ai-verified"
+    },
+    "research_rules_close": {
+      "text": "Chiudi le regole",
+      "source": "28d5faa8",
+      "status": "ai-verified"
+    },
+    "research_choices_unread": {
+      "text": "Non è possibile leggere le tue scelte su questo dispositivo, quindi tutto è disattivato.",
+      "source": "c5ad6673",
+      "status": "ai-verified"
+    },
+    "research_choices_reset": {
+      "text": "Salva tutto come disattivato",
+      "source": "c7260d48",
+      "status": "ai-verified"
+    },
+    "research_tests": {
+      "text": "Test su questo dispositivo",
+      "source": "463ccb5c",
+      "status": "ai-verified"
+    },
+    "research_allow": {
+      "text": "Consenti i test",
+      "source": "ad101bd3",
+      "status": "ai-verified"
+    },
+    "research_allow_note": {
+      "text": "Lavori inventati, mai i tuoi file. Funziona anche senza aderire. I test consumano tempo di calcolo ed energia.",
+      "source": "2f5f633c",
+      "status": "ai-verified"
+    },
+    "research_kinds": {
+      "text": "Tipi di test",
+      "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_none": {
+      "text": "Scegli almeno un tipo. Fino ad allora i test restano disattivati.",
+      "source": "88fa17dc",
+      "status": "ai-verified"
+    },
+    "research_limits": {
+      "text": "Limiti",
+      "source": "dffb64dc",
+      "status": "ai-verified"
+    },
+    "research_limit_minutes": {
+      "text": "Minuti al giorno",
+      "source": "fe29f865",
+      "status": "ai-verified"
+    },
+    "research_limit_memory": {
+      "text": "Memoria che un test può usare, in MiB",
+      "source": "d5563336",
+      "status": "ai-verified"
+    },
+    "research_limit_free": {
+      "text": "Memoria che resta libera, in GiB",
+      "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Leggero",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Medio",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Intenso",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "I tuoi limiti",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Imposta ogni limite",
+      "source": "e334551b",
+      "status": "ai-verified"
+    },
+    "research_limits_note": {
+      "text": "Una modifica vale subito. I test in corso che non rientrano più nei limiti si fermano.",
+      "source": "cf263ec8",
+      "status": "ai-verified"
+    },
+    "research_limit_invalid": {
+      "text": "Inserisci un numero intero compreso tra i due indicati. Non è stato modificato nulla.",
+      "source": "fcde9bb1",
+      "status": "ai-verified"
+    },
+    "research_sharing": {
+      "text": "Condivisione risultati",
+      "source": "6a1dd8c0",
+      "status": "ai-verified"
+    },
+    "research_sharing_lead": {
+      "text": "Un dispositivo mostra che cosa funziona qui. Molti mostrano che cosa funziona in generale.",
+      "source": "c7079ed4",
+      "status": "ai-verified"
+    },
+    "research_sharing_how": {
+      "text": "Come vengono condivisi i risultati",
+      "source": "36a062f0",
+      "status": "ai-verified"
+    },
+    "research_share_automatic": {
+      "text": "Automaticamente",
+      "source": "4571a95f",
+      "status": "ai-verified"
+    },
+    "research_share_automatic_note": {
+      "text": "Ogni nuovo resoconto viene inviato quando è pronto.",
+      "source": "bd283e3a",
+      "status": "ai-verified"
+    },
+    "research_share_each-time": {
+      "text": "Decido ogni volta",
+      "source": "153002a8",
+      "status": "ai-verified"
+    },
+    "research_share_each-time_note": {
+      "text": "Prima vedi il resoconto, poi lo invii o lo conservi.",
+      "source": "3c8bbc59",
+      "status": "ai-verified"
+    },
+    "research_share_none": {
+      "text": "Non condividere nulla",
+      "source": "a51ce3f8",
+      "status": "ai-verified"
+    },
+    "research_share_none_note": {
+      "text": "Tutto resta su questo dispositivo.",
+      "source": "f915baf2",
+      "status": "ai-verified"
+    },
+    "research_sharing_closed": {
+      "text": "La condivisione non è ancora disponibile, quindi si può scegliere solo «Non condividere nulla». Tutti i resoconti restano su questo dispositivo.",
+      "source": "b3632aec",
+      "status": "ai-verified"
+    },
+    "research_sharing_unchosen": {
+      "text": "Non è ancora stato scelto nulla, quindi nulla viene condiviso.",
+      "source": "2341a019",
+      "status": "ai-verified"
+    },
+    "research_after_sending": {
+      "text": "Dopo l'invio",
+      "source": "c6605520",
+      "status": "ai-verified"
+    },
+    "research_after_sending_text": {
+      "text": "L'invio non può essere annullato",
+      "source": "f44b269b",
+      "status": "ai-verified"
+    },
+    "research_sample_open": {
+      "text": "Vedi che cosa contiene un resoconto condiviso",
+      "source": "fc315626",
+      "status": "ai-verified"
+    },
+    "research_sample_close": {
+      "text": "Chiudi il resoconto",
+      "source": "8d78d4f1",
+      "status": "ai-verified"
+    },
+    "research_fields": {
+      "text": "Contiene",
+      "source": "7f1d4110",
+      "status": "ai-verified"
+    },
+    "research_fields_text": {
+      "text": "Non ancora deciso. Ogni campo sarà indicato qui prima che si possa condividere",
+      "source": "b83093c7",
+      "status": "ai-verified"
+    },
+    "research_never": {
+      "text": "Mai",
+      "source": "6300ef80",
+      "status": "ai-verified"
+    },
+    "research_never_text": {
+      "text": "File, domande a un'IA, navigazione web, nomi, numeri di serie o quali programmi usi",
+      "source": "a6ef50af",
+      "status": "ai-verified"
+    },
+    "research_goes_to": {
+      "text": "Destinatario",
+      "source": "c485e60e",
+      "status": "ai-verified"
+    },
+    "research_goes_to_text": {
+      "text": "Il servizio di ricerca di Autoference",
+      "source": "f0098bcd",
+      "status": "ai-verified"
+    },
+    "research_kept_for": {
+      "text": "Conservazione",
+      "source": "a6468564",
+      "status": "ai-verified"
+    },
+    "research_kept_for_text": {
+      "text": "Non ancora deciso. La durata sarà indicata qui prima che si possa condividere",
+      "source": "58292f33",
+      "status": "ai-verified"
+    },
+    "research_rare": {
+      "text": "Dispositivo raro",
+      "source": "1af76732",
+      "status": "ai-verified"
+    },
+    "research_rare_text": {
+      "text": "Potrebbe comunque essere riconosciuto",
+      "source": "541480d4",
+      "status": "ai-verified"
+    },
+    "research_records": {
+      "text": "Resoconti su questo dispositivo",
+      "source": "67e1e000",
+      "status": "ai-verified"
+    },
+    "research_outcome_complete": {
+      "text": "Terminato",
+      "source": "7804f7a7",
+      "status": "ai-verified"
+    },
+    "research_outcome_unmeasured": {
+      "text": "Nessun risultato misurabile",
+      "source": "d31b62f7",
+      "status": "ai-verified"
+    },
+    "research_outcome_failed": {
+      "text": "Non ha funzionato",
+      "source": "8d3fdb02",
+      "status": "ai-verified"
+    },
+    "research_outcome_stopped": {
+      "text": "Fermato",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "research_outcome_interrupted": {
+      "text": "Interrotto",
+      "source": "046fb13c",
+      "status": "ai-verified"
+    },
+    "research_outcome_running": {
+      "text": "In corso",
+      "source": "cb9581b3",
+      "status": "ai-verified"
+    },
+    "research_outcome_unreadable": {
+      "text": "Non leggibile",
+      "source": "42e3a5bb",
+      "status": "ai-verified"
+    },
+    "research_records_none": {
+      "text": "Ancora nessuno. Ogni test che si avvia ne crea uno.",
+      "source": "76de83de",
+      "status": "ai-verified"
+    },
+    "research_records_repair": {
+      "text": "Al momento i resoconti non sono leggibili. Dopo un arresto anomalo, avviare i test può ripararli. Eliminando tutto si crea un nuovo file vuoto.",
+      "source": "cd8762e5",
+      "status": "ai-verified"
+    },
+    "research_record_unread": {
+      "text": "Un resoconto non è leggibile. Nessun test può avviarsi finché non viene eliminato.",
+      "source": "cc1d682f",
+      "status": "ai-verified"
+    },
+    "research_delete_unread": {
+      "text": "Elimina questo resoconto",
+      "source": "c20520cc",
+      "status": "ai-verified"
+    },
+    "research_session": {
+      "text": "Sessione",
+      "source": "6959b415",
+      "status": "ai-verified"
+    },
+    "research_test": {
+      "text": "Test",
+      "source": "532eaabd",
+      "status": "ai-verified"
+    },
+    "research_delete": {
+      "text": "Elimina",
+      "source": "e2d0a549",
+      "status": "ai-verified"
+    },
+    "research_delete_session": {
+      "text": "Elimina questa sessione",
+      "source": "627227ba",
+      "status": "ai-verified"
+    },
+    "research_delete_all": {
+      "text": "Elimina tutti i resoconti",
+      "source": "a99319a9",
+      "status": "ai-verified"
+    },
+    "research_more": {
+      "text": "Mostra resoconti precedenti",
+      "source": "aa8fb478",
+      "status": "ai-verified"
+    },
+    "research_json": {
+      "text": "Mostra come JSON",
+      "source": "6a3bb2a8",
+      "status": "ai-verified"
+    },
+    "research_json_close": {
+      "text": "Chiudi JSON",
+      "source": "ff87bc64",
+      "status": "ai-verified"
+    },
+    "research_delete_title": {
+      "text": "Eliminare definitivamente?",
+      "source": "56f612cc",
+      "status": "ai-verified"
+    },
+    "research_delete_what": {
+      "text": "Verrà eliminato",
+      "source": "64353360",
+      "status": "ai-verified"
+    },
+    "research_delete_everything": {
+      "text": "Tutti i resoconti su questo dispositivo",
+      "source": "b1b81b63",
+      "status": "ai-verified"
+    },
+    "research_delete_note": {
+      "text": "L'operazione non può essere annullata e non restituisce tempo di test per oggi.",
+      "source": "489e1e27",
+      "status": "ai-verified"
+    },
+    "research_delete_running": {
+      "text": "Prima si fermano i test in corso che ne fanno parte.",
+      "source": "ed248959",
+      "status": "ai-verified"
+    },
+    "research_keep": {
+      "text": "Conserva",
+      "source": "183f00f4",
+      "status": "ai-verified"
+    },
+    "research_deleted": {
+      "text": "Resoconti eliminati:",
+      "source": "b41ec94c",
+      "status": "ai-verified"
+    },
+    "research_deleted_all": {
+      "text": "I resoconti sono stati eliminati.",
+      "source": "646e7f3c",
       "status": "ai-verified"
     }
   }

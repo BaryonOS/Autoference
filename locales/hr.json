@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Predviđeno je da se prilažu samo rezultati istraživanja koji su znanstveno nužni i koje nije moguće povezati s nekom osobom. Ova verzija ne aktivira ograničenja sudjelovanja ni slanje istraživačkih podataka.",
-      "source": "dff9eb7e",
+      "text": "Predviđeno je da se prilažu samo rezultati istraživanja koji su znanstveno nužni i koje nije moguće povezati s nekom osobom.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -488,14 +488,9 @@
       "source": "b884dc71",
       "status": "ai-verified"
     },
-    "participation": {
-      "text": "Sudjelovanje u istraživanju",
-      "source": "332bbb73",
-      "status": "ai-verified"
-    },
-    "policy": {
-      "text": "Službena aplikacija Autoference namijenjena je sudionicima istraživačkog programa. Pridruživanje je dobrovoljno. Unutar programa doprinos je uzajaman: sudionici prilažu rezultate istraživanja i mogu se koristiti znanjem izgrađenim na temelju tih rezultata. Vi odlučujete hoće li se rezultati slati automatski, za svaki doprinos zasebno ili se uopće neće slati; to ne mijenja ono što aplikacija može. Možete napustiti istraživački program, a da ne izgubite funkcije ni lokalne optimizacije koje već imate. Ova verzija ne prikuplja i ne šalje istraživačke podatke. Postojeća prava iz licence MIT i lokalni resursi ostaju nepromijenjeni.",
-      "source": "59476dd5",
+    "research_rules": {
+      "text": "Službena aplikacija Autoference namijenjena je sudionicima istraživačkog programa, ali ništa u njoj ne zahtijeva da se pridružite. Pridruživanje, dopuštanje testova i dijeljenje rezultata tri su odvojena odabira. Unutar programa doprinos je uzajaman: sudionici prilažu rezultate istraživanja i mogu se koristiti znanjem izgrađenim na temelju tih rezultata. Vi odlučujete hoće li se rezultati slati automatski, za svaki doprinos zasebno ili se uopće neće slati; to ne mijenja ono što aplikacija može. Možete napustiti program, a da ne izgubite funkcije, rezultate ni lokalne optimizacije koje već imate. Ova verzija čuva zapise testova na ovom uređaju i ne šalje istraživačke podatke. Potpuni uvjeti programa još nisu konačni. Postojeća prava iz licence MIT i lokalni resursi ostaju nepromijenjeni.",
+      "source": "eb86d3ed",
       "status": "ai-verified"
     },
     "refresh": {
@@ -2336,6 +2331,941 @@
     "native_service_address": {
       "text": "Točna _adresa i port na 127.0.0.1 ili [::1]\nServisi mogu prosljeđivati zahtjeve. Koristite samo servis kojem vjerujete.",
       "source": "be7f9208",
+      "status": "ai-verified"
+    },
+    "research_now": {
+      "text": "Sada",
+      "source": "fe18013d",
+      "status": "ai-verified"
+    },
+    "research_participation": {
+      "text": "Sudjelovanje",
+      "source": "73e0212c",
+      "status": "ai-verified"
+    },
+    "research_state_loading": {
+      "text": "Čitanje stanja testova…",
+      "source": "5fdae012",
+      "status": "ai-verified"
+    },
+    "research_state_unread": {
+      "text": "Stanje testova nije poznato",
+      "source": "bbcacc13",
+      "status": "ai-verified"
+    },
+    "research_state_running": {
+      "text": "Testiranje",
+      "source": "e806a291",
+      "status": "ai-verified"
+    },
+    "research_state_stopping": {
+      "text": "Zaustavljanje…",
+      "source": "bbe85741",
+      "status": "ai-verified"
+    },
+    "research_state_resting": {
+      "text": "Miruje",
+      "source": "b9500694",
+      "status": "ai-verified"
+    },
+    "research_state_off": {
+      "text": "Testovi su isključeni",
+      "source": "41df5be2",
+      "status": "ai-verified"
+    },
+    "research_state_unavailable": {
+      "text": "Testovi ovdje nisu dostupni",
+      "source": "e9b5f776",
+      "status": "ai-verified"
+    },
+    "research_stop": {
+      "text": "Zaustavi",
+      "source": "cae7d57b",
+      "status": "ai-verified"
+    },
+    "research_stop_now": {
+      "text": "Zaustavi sada",
+      "source": "6ebe3863",
+      "status": "ai-verified"
+    },
+    "research_start_now": {
+      "text": "Pokreni sada",
+      "source": "9ff3a615",
+      "status": "ai-verified"
+    },
+    "research_retry": {
+      "text": "Pokušaj ponovno",
+      "source": "d8b8392e",
+      "status": "ai-verified"
+    },
+    "research_testing_now": {
+      "text": "Upravo se testira",
+      "source": "fbf2b3d4",
+      "status": "ai-verified"
+    },
+    "research_next": {
+      "text": "Sljedeći test",
+      "source": "52788c76",
+      "status": "ai-verified"
+    },
+    "research_off_lead": {
+      "text": "Izmišljeni zadaci, i to samo kada dopustite. Nikada vaše datoteke.",
+      "source": "d2f9f6f8",
+      "status": "ai-verified"
+    },
+    "research_off_action": {
+      "text": "Odaberi što se smije testirati",
+      "source": "9d089849",
+      "status": "ai-verified"
+    },
+    "research_change_limits": {
+      "text": "Promijeni ograničenja",
+      "source": "9ff1d62e",
+      "status": "ai-verified"
+    },
+    "research_next_lead": {
+      "text": "Aplikacija odabire pitanje na koje je za ovaj uređaj najpotrebniji odgovor.",
+      "source": "f01cf8ac",
+      "status": "ai-verified"
+    },
+    "research_next_note": {
+      "text": "Testovi se pokreću samo kada pritisnete gumb. Zatim se izvode jedan za drugim, ukupno najviše jedan sat i unutar vaših ograničenja.",
+      "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_lead": {
+      "text": "Za testiranje su potrebna očitanja koja štite uređaj, a ova ih aplikacija može dobiti samo na sustavu Linux. Sve ostalo radi kao i obično.",
+      "source": "1ef04376",
+      "status": "ai-verified"
+    },
+    "research_unread_lead": {
+      "text": "Stanje testova nije bilo moguće pročitati.",
+      "source": "9a9dddfc",
+      "status": "ai-verified"
+    },
+    "research_new_day": {
+      "text": "Više vremena za testove od:",
+      "source": "c67db4ea",
+      "status": "ai-verified"
+    },
+    "research_test_number": {
+      "text": "Broj testa",
+      "source": "1f913979",
+      "status": "ai-verified"
+    },
+    "research_test_most": {
+      "text": "Najviše",
+      "source": "6797626f",
+      "status": "ai-verified"
+    },
+    "research_why": {
+      "text": "Zašto",
+      "source": "d3ae14a5",
+      "status": "ai-verified"
+    },
+    "research_time_left": {
+      "text": "Danas preostaje",
+      "source": "b85d203b",
+      "status": "ai-verified"
+    },
+    "research_reason_never-measured": {
+      "text": "To na ovom uređaju još nije izmjereno.",
+      "source": "1d652d77",
+      "status": "ai-verified"
+    },
+    "research_reason_high-spread": {
+      "text": "Posljednji je rezultat previše varirao da bi se na njega moglo osloniti.",
+      "source": "17cb9af2",
+      "status": "ai-verified"
+    },
+    "research_reason_replication": {
+      "text": "Raniji rezultat treba ponoviti prije nego što se uračuna.",
+      "source": "8825d1fc",
+      "status": "ai-verified"
+    },
+    "research_reason_retry": {
+      "text": "Raniji testovi ovoga nisu dali rezultat.",
+      "source": "4e906c62",
+      "status": "ai-verified"
+    },
+    "research_unknown_yet": {
+      "text": "Još nije poznato",
+      "source": "347d3069",
+      "status": "ai-verified"
+    },
+    "research_last": {
+      "text": "Što se zadnje dogodilo",
+      "source": "dc413b1b",
+      "status": "ai-verified"
+    },
+    "research_protected": {
+      "text": "Zaustavljeno radi zaštite uređaja",
+      "source": "7c43161b",
+      "status": "ai-verified"
+    },
+    "research_protected_cut": {
+      "text": "Prekinuti test nema rezultat.",
+      "source": "05887f82",
+      "status": "ai-verified"
+    },
+    "research_last_tests": {
+      "text": "Testovi u toj sesiji",
+      "source": "721faf3d",
+      "status": "ai-verified"
+    },
+    "research_last_unsaved": {
+      "text": "Ono što se dogodilo u zadnjem testu nije spremljeno.",
+      "source": "1bbccc6c",
+      "status": "ai-verified"
+    },
+    "research_today": {
+      "text": "Ovaj uređaj",
+      "source": "d052579c",
+      "status": "ai-verified"
+    },
+    "research_counted_today": {
+      "text": "uračunato za danas",
+      "source": "9245d99b",
+      "status": "ai-verified"
+    },
+    "research_allowed_today": {
+      "text": "dopušteno na dan",
+      "source": "642a9372",
+      "status": "ai-verified"
+    },
+    "research_tests_finished": {
+      "text": "završeni testovi",
+      "source": "734fa1ca",
+      "status": "ai-verified"
+    },
+    "research_kind_cpu-integer": {
+      "text": "Računanje",
+      "source": "025194fb",
+      "status": "ai-verified"
+    },
+    "research_question_cpu-integer": {
+      "text": "Koliko brzo jedna jezgra procesora računa s cijelim brojevima?",
+      "source": "60ed26f0",
+      "status": "ai-verified"
+    },
+    "research_kind_cache-access": {
+      "text": "Brza memorija procesora",
+      "source": "9ee91f1d",
+      "status": "ai-verified"
+    },
+    "research_question_cache-access": {
+      "text": "Koliko brzo procesor čita vlastitu brzu memoriju?",
+      "source": "17d4054d",
+      "status": "ai-verified"
+    },
+    "research_kind_memory-access": {
+      "text": "Glavna memorija",
+      "source": "e21923b6",
+      "status": "ai-verified"
+    },
+    "research_question_memory-access": {
+      "text": "Koliko brzo procesor čita glavnu memoriju?",
+      "source": "f40ff519",
+      "status": "ai-verified"
+    },
+    "research_kind_office-layout": {
+      "text": "Dokumenti",
+      "source": "b4e929d8",
+      "status": "ai-verified"
+    },
+    "research_question_office-layout": {
+      "text": "Koliko brzo ovaj uređaj može rasporediti sadržaj izmišljenog dokumenta?",
+      "source": "350429ba",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-layout": {
+      "text": "Web-stranice",
+      "source": "8b4df1e9",
+      "status": "ai-verified"
+    },
+    "research_question_browser-layout": {
+      "text": "Koliko brzo ovaj uređaj može rasporediti sadržaj izmišljene web-stranice?",
+      "source": "b534719b",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-image-decode": {
+      "text": "Slike",
+      "source": "1e624500",
+      "status": "ai-verified"
+    },
+    "research_question_browser-image-decode": {
+      "text": "Koliko brzo ovaj uređaj može raspakirati izmišljenu sliku?",
+      "source": "af0aa6ea",
+      "status": "ai-verified"
+    },
+    "research_kind_development-compile-link": {
+      "text": "Izgradnja softvera",
+      "source": "5826ceea",
+      "status": "ai-verified"
+    },
+    "research_question_development-compile-link": {
+      "text": "Koliko brzo ovaj uređaj može izgraditi izmišljeni program?",
+      "source": "131f8b16",
+      "status": "ai-verified"
+    },
+    "research_question_unknown": {
+      "text": "Pitanje za koje ova verzija nema riječi.",
+      "source": "98e9e07b",
+      "status": "ai-verified"
+    },
+    "research_end_finished": {
+      "text": "U ovoj sesiji više nije bilo ničega za testiranje.",
+      "source": "e1642111",
+      "status": "ai-verified"
+    },
+    "research_end_runs-used": {
+      "text": "Dosegnut je najveći broj testova u jednoj sesiji.",
+      "source": "c4e9501f",
+      "status": "ai-verified"
+    },
+    "research_end_time-used": {
+      "text": "Preostalo vrijeme bilo je prekratko za još jedan test.",
+      "source": "4ca2b47e",
+      "status": "ai-verified"
+    },
+    "research_end_person": {
+      "text": "Zaustavili ste to, promijenili što je dopušteno ili zatvorili aplikaciju.",
+      "source": "cbe0bf12",
+      "status": "ai-verified"
+    },
+    "research_end_cancelled": {
+      "text": "Test je otkazan.",
+      "source": "b0b1b60d",
+      "status": "ai-verified"
+    },
+    "research_end_not-recorded": {
+      "text": "Test nije bilo moguće spremiti pa je testiranje zaustavljeno.",
+      "source": "21fed2c2",
+      "status": "ai-verified"
+    },
+    "research_end_failed": {
+      "text": "Testove je prekinula pogreška u aplikaciji.",
+      "source": "9722b7ce",
+      "status": "ai-verified"
+    },
+    "research_end_setup": {
+      "text": "Test nije bio ispravno postavljen.",
+      "source": "8745d470",
+      "status": "ai-verified"
+    },
+    "research_end_no-reading": {
+      "text": "Očitanja koja štite uređaj nedostajala su ili su bila prestara.",
+      "source": "db997717",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reading": {
+      "text": "Slobodnu memoriju nije bilo moguće očitati.",
+      "source": "5fade1e6",
+      "status": "ai-verified"
+    },
+    "research_end_temperature-reading": {
+      "text": "Temperaturu procesora nije bilo moguće očitati.",
+      "source": "8374fd26",
+      "status": "ai-verified"
+    },
+    "research_end_pressure-reading": {
+      "text": "Aplikacija nije mogla očitati jesu li programi morali čekati.",
+      "source": "54f08e67",
+      "status": "ai-verified"
+    },
+    "research_end_swap-reading": {
+      "text": "Aplikacija nije mogla očitati je li se memorija premještala na disk.",
+      "source": "42504b09",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reserve": {
+      "text": "Bilo je premalo slobodne memorije.",
+      "source": "f0a64a54",
+      "status": "ai-verified"
+    },
+    "research_end_cpu-temperature": {
+      "text": "Procesor je bio pretopao.",
+      "source": "6291b289",
+      "status": "ai-verified"
+    },
+    "research_end_memory-pressure": {
+      "text": "Programi su morali čekati na memoriju.",
+      "source": "a2dfb07b",
+      "status": "ai-verified"
+    },
+    "research_end_io-pressure": {
+      "text": "Programi su morali čekati na diskove.",
+      "source": "b8f25876",
+      "status": "ai-verified"
+    },
+    "research_end_swap-activity": {
+      "text": "Sustav je premještao memoriju na disk.",
+      "source": "46ff33e5",
+      "status": "ai-verified"
+    },
+    "research_end_accelerator-unverified": {
+      "text": "Grafičku karticu nije bilo moguće provjeriti.",
+      "source": "97249d95",
+      "status": "ai-verified"
+    },
+    "research_end_controller-lost": {
+      "text": "Nadzorni proces testa je izgubljen.",
+      "source": "17bd2c99",
+      "status": "ai-verified"
+    },
+    "research_end_deadline": {
+      "text": "Test je trajao dulje nego što smije.",
+      "source": "f9129532",
+      "status": "ai-verified"
+    },
+    "research_end_protocol-fault": {
+      "text": "Test i njegov nadzorni proces nisu se razumjeli.",
+      "source": "a75a350d",
+      "status": "ai-verified"
+    },
+    "research_end_unsupported": {
+      "text": "Ova verzija ne može pokrenuti ovaj test.",
+      "source": "477febf0",
+      "status": "ai-verified"
+    },
+    "research_end_over-ceiling": {
+      "text": "Testu je trebalo više memorije nego što dopuštate.",
+      "source": "24e94386",
+      "status": "ai-verified"
+    },
+    "research_end_allocation": {
+      "text": "Sustav testu nije dao dovoljno memorije.",
+      "source": "797746b6",
+      "status": "ai-verified"
+    },
+    "research_end_incorrect-output": {
+      "text": "Test je dao pogrešan odgovor pa se ne računa.",
+      "source": "d4e921da",
+      "status": "ai-verified"
+    },
+    "research_end_unknown": {
+      "text": "Razlog nije poznat.",
+      "source": "03cf3b07",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_unsupported": {
+      "text": "Testovi nisu dostupni na ovom sustavu.",
+      "source": "f002a107",
+      "status": "ai-verified"
+    },
+    "research_refused_session_running": {
+      "text": "Testovi su još u tijeku. Prvo ih zaustavite.",
+      "source": "9509b96f",
+      "status": "ai-verified"
+    },
+    "research_refused_measurement_running": {
+      "text": "Referentno mjerenje na CPU-u je u tijeku. Testove pokrenite kada završi.",
+      "source": "2f1afa42",
+      "status": "ai-verified"
+    },
+    "research_refused_session_unavailable": {
+      "text": "Testove nije bilo moguće pokrenuti.",
+      "source": "7e130bad",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_off": {
+      "text": "Testovi su isključeni. Prvo ih dopustite u odjeljku Sudjelovanje.",
+      "source": "caa9a00a",
+      "status": "ai-verified"
+    },
+    "research_refused_no_time_left": {
+      "text": "Današnje vrijeme za testove je potrošeno.",
+      "source": "8f95c7fb",
+      "status": "ai-verified"
+    },
+    "research_refused_choice_invalid": {
+      "text": "Taj odabir nije moguć. Ništa nije promijenjeno.",
+      "source": "6b1fc661",
+      "status": "ai-verified"
+    },
+    "research_refused_choices_unavailable": {
+      "text": "Vaše odabire nije bilo moguće pročitati ili spremiti.",
+      "source": "beacd0e6",
+      "status": "ai-verified"
+    },
+    "research_refused_records_unavailable": {
+      "text": "Zapise nije bilo moguće pročitati ili promijeniti.",
+      "source": "1a8876c0",
+      "status": "ai-verified"
+    },
+    "research_refused_record_unreadable": {
+      "text": "Jedan zapis nije moguće pročitati. Izbrišite ga prije pokretanja testa.",
+      "source": "bdebdffd",
+      "status": "ai-verified"
+    },
+    "research_refused_records_empty": {
+      "text": "Još nema zapisa.",
+      "source": "800abfb3",
+      "status": "ai-verified"
+    },
+    "research_refused_sharing_closed": {
+      "text": "Dijeljenje još nije dostupno. Ništa nije promijenjeno.",
+      "source": "ed9b8113",
+      "status": "ai-verified"
+    },
+    "research_refused_research_unavailable": {
+      "text": "Dio aplikacije koji izvodi testove nije odgovorio.",
+      "source": "8bed63d8",
+      "status": "ai-verified"
+    },
+    "research_together": {
+      "text": "Zajedničko istraživanje",
+      "source": "518ff6bd",
+      "status": "ai-verified"
+    },
+    "research_member": {
+      "text": "Sudjelujete",
+      "source": "c39def86",
+      "status": "ai-verified"
+    },
+    "research_flow_device": {
+      "text": "Vaš uređaj",
+      "source": "a25bad1f",
+      "status": "ai-verified"
+    },
+    "research_flow_tests": {
+      "text": "Izmišljeni testovi",
+      "source": "98cc5b41",
+      "status": "ai-verified"
+    },
+    "research_flow_shared": {
+      "text": "Zajedničko znanje",
+      "source": "0da32c89",
+      "status": "ai-verified"
+    },
+    "research_flow_settings": {
+      "text": "Bolje postavke",
+      "source": "4306be38",
+      "status": "ai-verified"
+    },
+    "research_together_lead": {
+      "text": "Uređaji isprobavaju izmišljene zadatke i uče jedni od drugih. Namjera je da vam se vrati ono što najbolje radi.",
+      "source": "8f7fb23f",
+      "status": "ai-verified"
+    },
+    "research_member_lead": {
+      "text": "Hvala. Još se ništa ne dijeli jer dijeljenje još nije dostupno.",
+      "source": "72cb10d0",
+      "status": "ai-verified"
+    },
+    "research_you_get": {
+      "text": "Dobivate",
+      "source": "4cd8ef20",
+      "status": "ai-verified"
+    },
+    "research_you_get_text": {
+      "text": "Ono što svi otkriju kada dijeljenje bude dostupno",
+      "source": "3d92b2f4",
+      "status": "ai-verified"
+    },
+    "research_you_give": {
+      "text": "Dajete",
+      "source": "7cfd7c1a",
+      "status": "ai-verified"
+    },
+    "research_you_give_text": {
+      "text": "Ono što odaberete u nastavku. Samo pridruživanje ne pokreće nijedan test i ne dijeli ništa",
+      "source": "9acdfb96",
+      "status": "ai-verified"
+    },
+    "research_you_leave": {
+      "text": "Odlazite",
+      "source": "0f79d9b8",
+      "status": "ai-verified"
+    },
+    "research_you_leave_text": {
+      "text": "Kada želite. Rezultati i postavke ostaju na ovom uređaju",
+      "source": "7fdc0968",
+      "status": "ai-verified"
+    },
+    "research_join": {
+      "text": "Pridruži se istraživanju",
+      "source": "6efb1419",
+      "status": "ai-verified"
+    },
+    "research_leave": {
+      "text": "Napusti istraživanje",
+      "source": "caced2e8",
+      "status": "ai-verified"
+    },
+    "research_join_note": {
+      "text": "Ova verzija čuva vaš odabir na ovom uređaju i nikome ga ne javlja.",
+      "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_leave_note": {
+      "text": "Prestaje samo dijeljenje. Testovi, rezultati i postavke ostaju kakvi jesu.",
+      "source": "679fab4f",
+      "status": "ai-verified"
+    },
+    "research_rules_open": {
+      "text": "Pročitaj pravila",
+      "source": "7a2370d0",
+      "status": "ai-verified"
+    },
+    "research_rules_close": {
+      "text": "Zatvori pravila",
+      "source": "28d5faa8",
+      "status": "ai-verified"
+    },
+    "research_choices_unread": {
+      "text": "Vaše odabire na ovom uređaju nije moguće pročitati pa je sve isključeno.",
+      "source": "c5ad6673",
+      "status": "ai-verified"
+    },
+    "research_choices_reset": {
+      "text": "Spremi sve kao isključeno",
+      "source": "c7260d48",
+      "status": "ai-verified"
+    },
+    "research_tests": {
+      "text": "Testovi na ovom uređaju",
+      "source": "463ccb5c",
+      "status": "ai-verified"
+    },
+    "research_allow": {
+      "text": "Dopusti testove",
+      "source": "ad101bd3",
+      "status": "ai-verified"
+    },
+    "research_allow_note": {
+      "text": "Izmišljeni zadaci, nikada vaše datoteke. Radi i bez pridruživanja. Testovi troše računalno vrijeme i energiju.",
+      "source": "2f5f633c",
+      "status": "ai-verified"
+    },
+    "research_kinds": {
+      "text": "Vrste testova",
+      "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_none": {
+      "text": "Odaberite barem jednu vrstu. Do tada testovi ostaju isključeni.",
+      "source": "88fa17dc",
+      "status": "ai-verified"
+    },
+    "research_limits": {
+      "text": "Ograničenja",
+      "source": "dffb64dc",
+      "status": "ai-verified"
+    },
+    "research_limit_minutes": {
+      "text": "Minute na dan",
+      "source": "fe29f865",
+      "status": "ai-verified"
+    },
+    "research_limit_memory": {
+      "text": "Memorija koju test smije upotrijebiti, u MiB",
+      "source": "d5563336",
+      "status": "ai-verified"
+    },
+    "research_limit_free": {
+      "text": "Memorija koja ostaje slobodna, u GiB",
+      "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Malo",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Srednje",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Puno",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Vaša vlastita ograničenja",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Postavi svako ograničenje",
+      "source": "e334551b",
+      "status": "ai-verified"
+    },
+    "research_limits_note": {
+      "text": "Promjena vrijedi odmah. Testovi u tijeku koji više ne odgovaraju ograničenjima zaustavljaju se.",
+      "source": "cf263ec8",
+      "status": "ai-verified"
+    },
+    "research_limit_invalid": {
+      "text": "Unesite cijeli broj između dva prikazana broja. Ništa nije promijenjeno.",
+      "source": "fcde9bb1",
+      "status": "ai-verified"
+    },
+    "research_sharing": {
+      "text": "Dijeljenje rezultata",
+      "source": "6a1dd8c0",
+      "status": "ai-verified"
+    },
+    "research_sharing_lead": {
+      "text": "Jedan uređaj pokazuje što radi ovdje. Mnogo uređaja pokazuje što radi općenito.",
+      "source": "c7079ed4",
+      "status": "ai-verified"
+    },
+    "research_sharing_how": {
+      "text": "Kako se rezultati dijele",
+      "source": "36a062f0",
+      "status": "ai-verified"
+    },
+    "research_share_automatic": {
+      "text": "Automatski",
+      "source": "4571a95f",
+      "status": "ai-verified"
+    },
+    "research_share_automatic_note": {
+      "text": "Svaki novi zapis šalje se kada je spreman.",
+      "source": "bd283e3a",
+      "status": "ai-verified"
+    },
+    "research_share_each-time": {
+      "text": "Odlučujem svaki put",
+      "source": "153002a8",
+      "status": "ai-verified"
+    },
+    "research_share_each-time_note": {
+      "text": "Zapis prvo vidite, a zatim ga šaljete ili zadržavate.",
+      "source": "3c8bbc59",
+      "status": "ai-verified"
+    },
+    "research_share_none": {
+      "text": "Ne dijelim ništa",
+      "source": "a51ce3f8",
+      "status": "ai-verified"
+    },
+    "research_share_none_note": {
+      "text": "Sve ostaje na ovom uređaju.",
+      "source": "f915baf2",
+      "status": "ai-verified"
+    },
+    "research_sharing_closed": {
+      "text": "Dijeljenje još nije dostupno pa se može odabrati samo „Ne dijelim ništa”. Svaki zapis ostaje na ovom uređaju.",
+      "source": "b3632aec",
+      "status": "ai-verified"
+    },
+    "research_sharing_unchosen": {
+      "text": "Još ništa nije odabrano pa se ništa ne dijeli.",
+      "source": "2341a019",
+      "status": "ai-verified"
+    },
+    "research_after_sending": {
+      "text": "Nakon slanja",
+      "source": "c6605520",
+      "status": "ai-verified"
+    },
+    "research_after_sending_text": {
+      "text": "To se ne može povući",
+      "source": "f44b269b",
+      "status": "ai-verified"
+    },
+    "research_sample_open": {
+      "text": "Pogledaj što sadrži dijeljeni zapis",
+      "source": "fc315626",
+      "status": "ai-verified"
+    },
+    "research_sample_close": {
+      "text": "Zatvori zapis",
+      "source": "8d78d4f1",
+      "status": "ai-verified"
+    },
+    "research_fields": {
+      "text": "Sadrži",
+      "source": "7f1d4110",
+      "status": "ai-verified"
+    },
+    "research_fields_text": {
+      "text": "Još nije odlučeno. Svako polje bit će navedeno ovdje prije nego što dijeljenje bude dostupno",
+      "source": "b83093c7",
+      "status": "ai-verified"
+    },
+    "research_never": {
+      "text": "Nikada",
+      "source": "6300ef80",
+      "status": "ai-verified"
+    },
+    "research_never_text": {
+      "text": "Datoteke, upiti AI-ju, pregledavanje weba, imena, serijski brojevi ni to koje programe upotrebljavate",
+      "source": "a6ef50af",
+      "status": "ai-verified"
+    },
+    "research_goes_to": {
+      "text": "Primatelj",
+      "source": "c485e60e",
+      "status": "ai-verified"
+    },
+    "research_goes_to_text": {
+      "text": "Istraživački servis Autoference",
+      "source": "f0098bcd",
+      "status": "ai-verified"
+    },
+    "research_kept_for": {
+      "text": "Razdoblje čuvanja",
+      "source": "a6468564",
+      "status": "ai-verified"
+    },
+    "research_kept_for_text": {
+      "text": "Još nije odlučeno. Bit će navedeno ovdje prije nego što dijeljenje bude dostupno",
+      "source": "58292f33",
+      "status": "ai-verified"
+    },
+    "research_rare": {
+      "text": "Rijedak uređaj",
+      "source": "1af76732",
+      "status": "ai-verified"
+    },
+    "research_rare_text": {
+      "text": "Ipak bi mogao biti prepoznat",
+      "source": "541480d4",
+      "status": "ai-verified"
+    },
+    "research_records": {
+      "text": "Zapisi na ovom uređaju",
+      "source": "67e1e000",
+      "status": "ai-verified"
+    },
+    "research_outcome_complete": {
+      "text": "Završeno",
+      "source": "7804f7a7",
+      "status": "ai-verified"
+    },
+    "research_outcome_unmeasured": {
+      "text": "Bez mjerljivog rezultata",
+      "source": "d31b62f7",
+      "status": "ai-verified"
+    },
+    "research_outcome_failed": {
+      "text": "Nije uspjelo",
+      "source": "8d3fdb02",
+      "status": "ai-verified"
+    },
+    "research_outcome_stopped": {
+      "text": "Zaustavljeno",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "research_outcome_interrupted": {
+      "text": "Prekinuto",
+      "source": "046fb13c",
+      "status": "ai-verified"
+    },
+    "research_outcome_running": {
+      "text": "Upravo traje",
+      "source": "cb9581b3",
+      "status": "ai-verified"
+    },
+    "research_outcome_unreadable": {
+      "text": "Ne može se pročitati",
+      "source": "42e3a5bb",
+      "status": "ai-verified"
+    },
+    "research_records_none": {
+      "text": "Još ih nema. Svaki test koji se pokrene stvara jedan.",
+      "source": "76de83de",
+      "status": "ai-verified"
+    },
+    "research_records_repair": {
+      "text": "Zapise trenutačno nije moguće pročitati. Nakon neočekivanog prekida pokretanje testova može ih popraviti. Brisanjem svega nastaje nova, prazna datoteka.",
+      "source": "cd8762e5",
+      "status": "ai-verified"
+    },
+    "research_record_unread": {
+      "text": "Jedan zapis nije moguće pročitati. Dok se ne izbriše, nijedan se test ne može pokrenuti.",
+      "source": "cc1d682f",
+      "status": "ai-verified"
+    },
+    "research_delete_unread": {
+      "text": "Izbriši ovaj zapis",
+      "source": "c20520cc",
+      "status": "ai-verified"
+    },
+    "research_session": {
+      "text": "Sesija",
+      "source": "6959b415",
+      "status": "ai-verified"
+    },
+    "research_test": {
+      "text": "Test",
+      "source": "532eaabd",
+      "status": "ai-verified"
+    },
+    "research_delete": {
+      "text": "Izbriši",
+      "source": "e2d0a549",
+      "status": "ai-verified"
+    },
+    "research_delete_session": {
+      "text": "Izbriši ovu sesiju",
+      "source": "627227ba",
+      "status": "ai-verified"
+    },
+    "research_delete_all": {
+      "text": "Izbriši sve zapise",
+      "source": "a99319a9",
+      "status": "ai-verified"
+    },
+    "research_more": {
+      "text": "Prikaži starije zapise",
+      "source": "aa8fb478",
+      "status": "ai-verified"
+    },
+    "research_json": {
+      "text": "Prikaži kao JSON",
+      "source": "6a3bb2a8",
+      "status": "ai-verified"
+    },
+    "research_json_close": {
+      "text": "Zatvori JSON",
+      "source": "ff87bc64",
+      "status": "ai-verified"
+    },
+    "research_delete_title": {
+      "text": "Trajno izbrisati?",
+      "source": "56f612cc",
+      "status": "ai-verified"
+    },
+    "research_delete_what": {
+      "text": "Bit će izbrisano",
+      "source": "64353360",
+      "status": "ai-verified"
+    },
+    "research_delete_everything": {
+      "text": "Svi zapisi na ovom uređaju",
+      "source": "b1b81b63",
+      "status": "ai-verified"
+    },
+    "research_delete_note": {
+      "text": "To se ne može poništiti, a danas već iskorišteno vrijeme time se ne vraća.",
+      "source": "489e1e27",
+      "status": "ai-verified"
+    },
+    "research_delete_running": {
+      "text": "Testovi u tijeku koji pripadaju tome prvo se zaustavljaju.",
+      "source": "ed248959",
+      "status": "ai-verified"
+    },
+    "research_keep": {
+      "text": "Zadrži",
+      "source": "183f00f4",
+      "status": "ai-verified"
+    },
+    "research_deleted": {
+      "text": "Izbrisani zapisi:",
+      "source": "b41ec94c",
+      "status": "ai-verified"
+    },
+    "research_deleted_all": {
+      "text": "Zapisi su izbrisani.",
+      "source": "646e7f3c",
       "status": "ai-verified"
     }
   }

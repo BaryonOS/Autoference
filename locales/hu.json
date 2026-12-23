@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "A szándék szerint csak olyan kutatási eredményekkel járulnak hozzá a résztvevők, amelyek tudományosan szükségesek, és nem vezethetők vissza személyre. Ez a verzió nem aktivál részvételi korlátozásokat, és nem aktiválja a kutatási adatok továbbítását.",
-      "source": "dff9eb7e",
+      "text": "A szándék szerint csak olyan kutatási eredményekkel járulnak hozzá a résztvevők, amelyek tudományosan szükségesek, és nem vezethetők vissza személyre.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -488,14 +488,9 @@
       "source": "b884dc71",
       "status": "ai-verified"
     },
-    "participation": {
-      "text": "Részvétel a kutatásban",
-      "source": "332bbb73",
-      "status": "ai-verified"
-    },
-    "policy": {
-      "text": "A hivatalos Autoference alkalmazás a kutatási program résztvevői számára készült. A csatlakozás önkéntes. A programon belül a közreműködés kölcsönös: a résztvevők kutatási eredményekkel járulnak hozzá, és használhatják az ezekből felépített tudást. Ön dönti el, hogy az eredmények elküldése automatikusan vagy beküldésenként történjen, vagy egyáltalán ne történjen meg; ez nem változtat azon, hogy mire képes az alkalmazás. Kiléphet a kutatási programból anélkül, hogy funkciókat veszítene, vagy elveszítené a már meglévő helyi optimalizálásokat. Ez a verzió nem gyűjt és nem küld kutatási adatokat. A meglévő MIT-jogok és a helyi tartalmak változatlanok maradnak.",
-      "source": "59476dd5",
+    "research_rules": {
+      "text": "A hivatalos Autoference alkalmazás a kutatási program résztvevői számára készült, de semmi sem kötelezi benne Önt a csatlakozásra. A csatlakozás, a tesztek engedélyezése és az eredmények megosztása három külön választás. A programon belül a közreműködés kölcsönös: a résztvevők kutatási eredményekkel járulnak hozzá, és használhatják az ezekből felépített tudást. Ön dönti el, hogy az eredmények elküldése automatikusan vagy beküldésenként történjen, vagy egyáltalán ne történjen meg; ez nem változtat azon, hogy mire képes az alkalmazás. Kiléphet a programból anélkül, hogy funkciókat, eredményeket vagy a már meglévő helyi optimalizálásokat elveszítené. Ez a verzió ezen az eszközön tárolja a tesztek bejegyzéseit, és nem küld kutatási adatokat. A program teljes feltételei még nem véglegesek. A meglévő MIT-jogok és a helyi tartalmak változatlanok maradnak.",
+      "source": "eb86d3ed",
       "status": "ai-verified"
     },
     "refresh": {
@@ -2336,6 +2331,941 @@
     "native_service_address": {
       "text": "Pontos _cím és port a 127.0.0.1 vagy [::1] címen\nA szolgáltatások továbbíthatják a kéréseket. Csak olyan szolgáltatást használjon, amelyben megbízik.",
       "source": "be7f9208",
+      "status": "ai-verified"
+    },
+    "research_now": {
+      "text": "Most",
+      "source": "fe18013d",
+      "status": "ai-verified"
+    },
+    "research_participation": {
+      "text": "Részvétel",
+      "source": "73e0212c",
+      "status": "ai-verified"
+    },
+    "research_state_loading": {
+      "text": "A tesztek állapotának olvasása…",
+      "source": "5fdae012",
+      "status": "ai-verified"
+    },
+    "research_state_unread": {
+      "text": "A tesztek állapota ismeretlen",
+      "source": "bbcacc13",
+      "status": "ai-verified"
+    },
+    "research_state_running": {
+      "text": "Tesztelés folyik",
+      "source": "e806a291",
+      "status": "ai-verified"
+    },
+    "research_state_stopping": {
+      "text": "Leállítás…",
+      "source": "bbe85741",
+      "status": "ai-verified"
+    },
+    "research_state_resting": {
+      "text": "Nyugalomban",
+      "source": "b9500694",
+      "status": "ai-verified"
+    },
+    "research_state_off": {
+      "text": "A tesztek kikapcsolva",
+      "source": "41df5be2",
+      "status": "ai-verified"
+    },
+    "research_state_unavailable": {
+      "text": "A tesztek itt nem érhetők el",
+      "source": "e9b5f776",
+      "status": "ai-verified"
+    },
+    "research_stop": {
+      "text": "Leállítás",
+      "source": "cae7d57b",
+      "status": "ai-verified"
+    },
+    "research_stop_now": {
+      "text": "Leállítás most",
+      "source": "6ebe3863",
+      "status": "ai-verified"
+    },
+    "research_start_now": {
+      "text": "Indítás most",
+      "source": "9ff3a615",
+      "status": "ai-verified"
+    },
+    "research_retry": {
+      "text": "Újrapróbálás",
+      "source": "d8b8392e",
+      "status": "ai-verified"
+    },
+    "research_testing_now": {
+      "text": "Mostani teszt",
+      "source": "fbf2b3d4",
+      "status": "ai-verified"
+    },
+    "research_next": {
+      "text": "Következő teszt",
+      "source": "52788c76",
+      "status": "ai-verified"
+    },
+    "research_off_lead": {
+      "text": "Kitalált feladatok, csak ha Ön engedélyezi őket. Soha nem az Ön fájljai.",
+      "source": "d2f9f6f8",
+      "status": "ai-verified"
+    },
+    "research_off_action": {
+      "text": "Válassza ki, mit szabad tesztelni",
+      "source": "9d089849",
+      "status": "ai-verified"
+    },
+    "research_change_limits": {
+      "text": "Korlátok módosítása",
+      "source": "9ff1d62e",
+      "status": "ai-verified"
+    },
+    "research_next_lead": {
+      "text": "Az alkalmazás azt a kérdést választja ki, amelyre ezen az eszközön leginkább válasz kell.",
+      "source": "f01cf8ac",
+      "status": "ai-verified"
+    },
+    "research_next_note": {
+      "text": "A tesztek csak akkor indulnak el, ha megnyomja a gombot. Ezután egymás után futnak, legfeljebb egy órán át és az Ön által megadott korlátokon belül.",
+      "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_lead": {
+      "text": "A teszteléshez az eszközt védő mérési adatok kellenek, és ez az alkalmazás csak Linuxon tudja ezeket beolvasni. Minden más a megszokott módon működik.",
+      "source": "1ef04376",
+      "status": "ai-verified"
+    },
+    "research_unread_lead": {
+      "text": "A tesztek állapotát nem sikerült beolvasni.",
+      "source": "9a9dddfc",
+      "status": "ai-verified"
+    },
+    "research_new_day": {
+      "text": "Újabb idő tesztekre ettől:",
+      "source": "c67db4ea",
+      "status": "ai-verified"
+    },
+    "research_test_number": {
+      "text": "A teszt sorszáma",
+      "source": "1f913979",
+      "status": "ai-verified"
+    },
+    "research_test_most": {
+      "text": "Legfeljebb",
+      "source": "6797626f",
+      "status": "ai-verified"
+    },
+    "research_why": {
+      "text": "Miért",
+      "source": "d3ae14a5",
+      "status": "ai-verified"
+    },
+    "research_time_left": {
+      "text": "Mára maradt idő",
+      "source": "b85d203b",
+      "status": "ai-verified"
+    },
+    "research_reason_never-measured": {
+      "text": "Erről még nincs mérés ezen az eszközön.",
+      "source": "1d652d77",
+      "status": "ai-verified"
+    },
+    "research_reason_high-spread": {
+      "text": "A legutóbbi eredmény túlságosan ingadozott, nem megbízható.",
+      "source": "17cb9af2",
+      "status": "ai-verified"
+    },
+    "research_reason_replication": {
+      "text": "Egy korábbi eredményt meg kell ismételni ahhoz, hogy számítson.",
+      "source": "8825d1fc",
+      "status": "ai-verified"
+    },
+    "research_reason_retry": {
+      "text": "Ennek korábbi tesztjei nem adtak eredményt.",
+      "source": "4e906c62",
+      "status": "ai-verified"
+    },
+    "research_unknown_yet": {
+      "text": "Még nem ismert",
+      "source": "347d3069",
+      "status": "ai-verified"
+    },
+    "research_last": {
+      "text": "Mi történt legutóbb",
+      "source": "dc413b1b",
+      "status": "ai-verified"
+    },
+    "research_protected": {
+      "text": "Leállítva az eszköz védelmében",
+      "source": "7c43161b",
+      "status": "ai-verified"
+    },
+    "research_protected_cut": {
+      "text": "A félbeszakadt tesztnek nincs eredménye.",
+      "source": "05887f82",
+      "status": "ai-verified"
+    },
+    "research_last_tests": {
+      "text": "Tesztek abban a munkamenetben",
+      "source": "721faf3d",
+      "status": "ai-verified"
+    },
+    "research_last_unsaved": {
+      "text": "Nem lett mentve, mi történt a legutóbbi tesztben.",
+      "source": "1bbccc6c",
+      "status": "ai-verified"
+    },
+    "research_today": {
+      "text": "Ez az eszköz",
+      "source": "d052579c",
+      "status": "ai-verified"
+    },
+    "research_counted_today": {
+      "text": "a mai napra beszámítva",
+      "source": "9245d99b",
+      "status": "ai-verified"
+    },
+    "research_allowed_today": {
+      "text": "naponta engedélyezve",
+      "source": "642a9372",
+      "status": "ai-verified"
+    },
+    "research_tests_finished": {
+      "text": "befejezett teszt",
+      "source": "734fa1ca",
+      "status": "ai-verified"
+    },
+    "research_kind_cpu-integer": {
+      "text": "Számítás",
+      "source": "025194fb",
+      "status": "ai-verified"
+    },
+    "research_question_cpu-integer": {
+      "text": "Milyen gyorsan számol egy processzormag egész számokkal?",
+      "source": "60ed26f0",
+      "status": "ai-verified"
+    },
+    "research_kind_cache-access": {
+      "text": "A processzor gyors memóriája",
+      "source": "9ee91f1d",
+      "status": "ai-verified"
+    },
+    "research_question_cache-access": {
+      "text": "Milyen gyorsan olvassa a processzor a saját gyors memóriáját?",
+      "source": "17d4054d",
+      "status": "ai-verified"
+    },
+    "research_kind_memory-access": {
+      "text": "Főmemória",
+      "source": "e21923b6",
+      "status": "ai-verified"
+    },
+    "research_question_memory-access": {
+      "text": "Milyen gyorsan olvassa a processzor a főmemóriát?",
+      "source": "f40ff519",
+      "status": "ai-verified"
+    },
+    "research_kind_office-layout": {
+      "text": "Dokumentumok",
+      "source": "b4e929d8",
+      "status": "ai-verified"
+    },
+    "research_question_office-layout": {
+      "text": "Milyen gyorsan tud ez az eszköz elrendezni egy kitalált dokumentumot?",
+      "source": "350429ba",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-layout": {
+      "text": "Weboldalak",
+      "source": "8b4df1e9",
+      "status": "ai-verified"
+    },
+    "research_question_browser-layout": {
+      "text": "Milyen gyorsan tud ez az eszköz elrendezni egy kitalált weboldalt?",
+      "source": "b534719b",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-image-decode": {
+      "text": "Képek",
+      "source": "1e624500",
+      "status": "ai-verified"
+    },
+    "research_question_browser-image-decode": {
+      "text": "Milyen gyorsan tud ez az eszköz kicsomagolni egy kitalált képet?",
+      "source": "af0aa6ea",
+      "status": "ai-verified"
+    },
+    "research_kind_development-compile-link": {
+      "text": "Programfordítás",
+      "source": "5826ceea",
+      "status": "ai-verified"
+    },
+    "research_question_development-compile-link": {
+      "text": "Milyen gyorsan tud ez az eszköz lefordítani egy kitalált programot?",
+      "source": "131f8b16",
+      "status": "ai-verified"
+    },
+    "research_question_unknown": {
+      "text": "Olyan kérdés, amelyre ennek a verziónak nincsenek szavai.",
+      "source": "98e9e07b",
+      "status": "ai-verified"
+    },
+    "research_end_finished": {
+      "text": "Ebben a munkamenetben nem volt több tesztelnivaló.",
+      "source": "e1642111",
+      "status": "ai-verified"
+    },
+    "research_end_runs-used": {
+      "text": "A munkamenet elérte a tesztek maximális számát.",
+      "source": "c4e9501f",
+      "status": "ai-verified"
+    },
+    "research_end_time-used": {
+      "text": "A maradék idő túl rövid volt egy újabb teszthez.",
+      "source": "4ca2b47e",
+      "status": "ai-verified"
+    },
+    "research_end_person": {
+      "text": "Ön leállította, módosította az engedélyeket, vagy bezárta az alkalmazást.",
+      "source": "cbe0bf12",
+      "status": "ai-verified"
+    },
+    "research_end_cancelled": {
+      "text": "A tesztet megszakították.",
+      "source": "b0b1b60d",
+      "status": "ai-verified"
+    },
+    "research_end_not-recorded": {
+      "text": "Egy tesztet nem sikerült menteni, ezért a tesztelés leállt.",
+      "source": "21fed2c2",
+      "status": "ai-verified"
+    },
+    "research_end_failed": {
+      "text": "Az alkalmazás hibája véget vetett a teszteknek.",
+      "source": "9722b7ce",
+      "status": "ai-verified"
+    },
+    "research_end_setup": {
+      "text": "A teszt nem volt helyesen beállítva.",
+      "source": "8745d470",
+      "status": "ai-verified"
+    },
+    "research_end_no-reading": {
+      "text": "Az eszközt védő mérési adatok hiányoztak vagy túl régiek voltak.",
+      "source": "db997717",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reading": {
+      "text": "A szabad memóriát nem sikerült beolvasni.",
+      "source": "5fade1e6",
+      "status": "ai-verified"
+    },
+    "research_end_temperature-reading": {
+      "text": "A processzor hőmérsékletét nem sikerült beolvasni.",
+      "source": "8374fd26",
+      "status": "ai-verified"
+    },
+    "research_end_pressure-reading": {
+      "text": "Az alkalmazás nem tudta beolvasni, kellett-e várniuk a programoknak.",
+      "source": "54f08e67",
+      "status": "ai-verified"
+    },
+    "research_end_swap-reading": {
+      "text": "Az alkalmazás nem tudta beolvasni, került-e memóriatartalom a meghajtóra.",
+      "source": "42504b09",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reserve": {
+      "text": "Túl kevés volt a szabad memória.",
+      "source": "f0a64a54",
+      "status": "ai-verified"
+    },
+    "research_end_cpu-temperature": {
+      "text": "A processzor túl meleg volt.",
+      "source": "6291b289",
+      "status": "ai-verified"
+    },
+    "research_end_memory-pressure": {
+      "text": "A programoknak várniuk kellett a memóriára.",
+      "source": "a2dfb07b",
+      "status": "ai-verified"
+    },
+    "research_end_io-pressure": {
+      "text": "A programoknak várniuk kellett a meghajtókra.",
+      "source": "b8f25876",
+      "status": "ai-verified"
+    },
+    "research_end_swap-activity": {
+      "text": "A rendszer memóriatartalmat helyezett át a meghajtóra.",
+      "source": "46ff33e5",
+      "status": "ai-verified"
+    },
+    "research_end_accelerator-unverified": {
+      "text": "A grafikus kártyát nem sikerült ellenőrizni.",
+      "source": "97249d95",
+      "status": "ai-verified"
+    },
+    "research_end_controller-lost": {
+      "text": "A tesztet figyelő folyamat elveszett.",
+      "source": "17bd2c99",
+      "status": "ai-verified"
+    },
+    "research_end_deadline": {
+      "text": "A teszt a megengedettnél tovább tartott.",
+      "source": "f9129532",
+      "status": "ai-verified"
+    },
+    "research_end_protocol-fault": {
+      "text": "A teszt és az azt figyelő folyamat nem értette egymást.",
+      "source": "a75a350d",
+      "status": "ai-verified"
+    },
+    "research_end_unsupported": {
+      "text": "Ez a verzió nem tudja futtatni ezt a tesztet.",
+      "source": "477febf0",
+      "status": "ai-verified"
+    },
+    "research_end_over-ceiling": {
+      "text": "Több memória kellett a teszthez, mint amit Ön enged.",
+      "source": "24e94386",
+      "status": "ai-verified"
+    },
+    "research_end_allocation": {
+      "text": "A rendszer nem adott elég memóriát a tesztnek.",
+      "source": "797746b6",
+      "status": "ai-verified"
+    },
+    "research_end_incorrect-output": {
+      "text": "A teszt hibás választ adott, ezért nem számít.",
+      "source": "d4e921da",
+      "status": "ai-verified"
+    },
+    "research_end_unknown": {
+      "text": "Az ok nem ismert.",
+      "source": "03cf3b07",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_unsupported": {
+      "text": "A tesztek ezen a rendszeren nem érhetők el.",
+      "source": "f002a107",
+      "status": "ai-verified"
+    },
+    "research_refused_session_running": {
+      "text": "A tesztek még futnak. Előbb állítsa le őket.",
+      "source": "9509b96f",
+      "status": "ai-verified"
+    },
+    "research_refused_measurement_running": {
+      "text": "A CPU-referenciamérés fut. A teszteket akkor indítsa el, ha az már befejeződött.",
+      "source": "2f1afa42",
+      "status": "ai-verified"
+    },
+    "research_refused_session_unavailable": {
+      "text": "A teszteket nem sikerült elindítani.",
+      "source": "7e130bad",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_off": {
+      "text": "A tesztek ki vannak kapcsolva. Előbb engedélyezze őket a Részvétel oldalon.",
+      "source": "caa9a00a",
+      "status": "ai-verified"
+    },
+    "research_refused_no_time_left": {
+      "text": "A mai tesztidő elfogyott.",
+      "source": "8f95c7fb",
+      "status": "ai-verified"
+    },
+    "research_refused_choice_invalid": {
+      "text": "Ez a választás nem lehetséges. Semmi sem változott.",
+      "source": "6b1fc661",
+      "status": "ai-verified"
+    },
+    "research_refused_choices_unavailable": {
+      "text": "A választásait nem sikerült beolvasni vagy menteni.",
+      "source": "beacd0e6",
+      "status": "ai-verified"
+    },
+    "research_refused_records_unavailable": {
+      "text": "A bejegyzéseket nem sikerült beolvasni vagy módosítani.",
+      "source": "1a8876c0",
+      "status": "ai-verified"
+    },
+    "research_refused_record_unreadable": {
+      "text": "Egy bejegyzés nem olvasható. Törölje, mielőtt tesztet indít.",
+      "source": "bdebdffd",
+      "status": "ai-verified"
+    },
+    "research_refused_records_empty": {
+      "text": "Még nincsenek bejegyzések.",
+      "source": "800abfb3",
+      "status": "ai-verified"
+    },
+    "research_refused_sharing_closed": {
+      "text": "A megosztás még nem érhető el. Semmi sem változott.",
+      "source": "ed9b8113",
+      "status": "ai-verified"
+    },
+    "research_refused_research_unavailable": {
+      "text": "Az alkalmazás teszteket futtató része nem válaszolt.",
+      "source": "8bed63d8",
+      "status": "ai-verified"
+    },
+    "research_together": {
+      "text": "Közös kutatás",
+      "source": "518ff6bd",
+      "status": "ai-verified"
+    },
+    "research_member": {
+      "text": "Ön részt vesz",
+      "source": "c39def86",
+      "status": "ai-verified"
+    },
+    "research_flow_device": {
+      "text": "Az Ön eszköze",
+      "source": "a25bad1f",
+      "status": "ai-verified"
+    },
+    "research_flow_tests": {
+      "text": "Kitalált tesztek",
+      "source": "98cc5b41",
+      "status": "ai-verified"
+    },
+    "research_flow_shared": {
+      "text": "Közös tudás",
+      "source": "0da32c89",
+      "status": "ai-verified"
+    },
+    "research_flow_settings": {
+      "text": "Jobb beállítások",
+      "source": "4306be38",
+      "status": "ai-verified"
+    },
+    "research_together_lead": {
+      "text": "Az eszközök kitalált feladatokat próbálnak ki, és tanulnak egymástól. A szándék az, hogy ami a legjobban működik, visszajusson Önhöz.",
+      "source": "8f7fb23f",
+      "status": "ai-verified"
+    },
+    "research_member_lead": {
+      "text": "Köszönjük. Egyelőre semmi sem kerül megosztásra, mert a megosztás még nem érhető el.",
+      "source": "72cb10d0",
+      "status": "ai-verified"
+    },
+    "research_you_get": {
+      "text": "Amit kap",
+      "source": "4cd8ef20",
+      "status": "ai-verified"
+    },
+    "research_you_get_text": {
+      "text": "Amire mindenki rájön, amint elérhető lesz a megosztás",
+      "source": "3d92b2f4",
+      "status": "ai-verified"
+    },
+    "research_you_give": {
+      "text": "Amit ad",
+      "source": "7cfd7c1a",
+      "status": "ai-verified"
+    },
+    "research_you_give_text": {
+      "text": "Amit lent választ. A csatlakozás önmagában nem indít tesztet, és semmit sem oszt meg",
+      "source": "9acdfb96",
+      "status": "ai-verified"
+    },
+    "research_you_leave": {
+      "text": "Kilépés",
+      "source": "0f79d9b8",
+      "status": "ai-verified"
+    },
+    "research_you_leave_text": {
+      "text": "Amikor szeretne. Az eredmények és a beállítások ezen az eszközön maradnak",
+      "source": "7fdc0968",
+      "status": "ai-verified"
+    },
+    "research_join": {
+      "text": "Csatlakozás a kutatáshoz",
+      "source": "6efb1419",
+      "status": "ai-verified"
+    },
+    "research_leave": {
+      "text": "Kilépés a kutatásból",
+      "source": "caced2e8",
+      "status": "ai-verified"
+    },
+    "research_join_note": {
+      "text": "Ez a verzió ezen az eszközön tárolja a választását, és senkivel sem közli.",
+      "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_leave_note": {
+      "text": "Csak a megosztás szűnik meg. A tesztek, az eredmények és a beállítások változatlanok maradnak.",
+      "source": "679fab4f",
+      "status": "ai-verified"
+    },
+    "research_rules_open": {
+      "text": "Szabályok olvasása",
+      "source": "7a2370d0",
+      "status": "ai-verified"
+    },
+    "research_rules_close": {
+      "text": "Szabályok bezárása",
+      "source": "28d5faa8",
+      "status": "ai-verified"
+    },
+    "research_choices_unread": {
+      "text": "Az ezen az eszközön tárolt választásai nem olvashatók, ezért minden ki van kapcsolva.",
+      "source": "c5ad6673",
+      "status": "ai-verified"
+    },
+    "research_choices_reset": {
+      "text": "Minden mentése kikapcsoltként",
+      "source": "c7260d48",
+      "status": "ai-verified"
+    },
+    "research_tests": {
+      "text": "Tesztek ezen az eszközön",
+      "source": "463ccb5c",
+      "status": "ai-verified"
+    },
+    "research_allow": {
+      "text": "Tesztek engedélyezése",
+      "source": "ad101bd3",
+      "status": "ai-verified"
+    },
+    "research_allow_note": {
+      "text": "Kitalált feladatok, soha nem az Ön fájljai. Csatlakozás nélkül is működik. A tesztek számítási időt és energiát használnak.",
+      "source": "2f5f633c",
+      "status": "ai-verified"
+    },
+    "research_kinds": {
+      "text": "Teszttípusok",
+      "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_none": {
+      "text": "Válasszon legalább egy típust. Addig a tesztek kikapcsolva maradnak.",
+      "source": "88fa17dc",
+      "status": "ai-verified"
+    },
+    "research_limits": {
+      "text": "Korlátok",
+      "source": "dffb64dc",
+      "status": "ai-verified"
+    },
+    "research_limit_minutes": {
+      "text": "Perc naponta",
+      "source": "fe29f865",
+      "status": "ai-verified"
+    },
+    "research_limit_memory": {
+      "text": "Egy teszt által használható memória, MiB",
+      "source": "d5563336",
+      "status": "ai-verified"
+    },
+    "research_limit_free": {
+      "text": "Szabadon maradó memória, GiB",
+      "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Kevés",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Közepes",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Sok",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Saját korlátok",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Minden korlát beállítása",
+      "source": "e334551b",
+      "status": "ai-verified"
+    },
+    "research_limits_note": {
+      "text": "A módosítás azonnal érvényes. A korlátokba már nem férő futó tesztek leállnak.",
+      "source": "cf263ec8",
+      "status": "ai-verified"
+    },
+    "research_limit_invalid": {
+      "text": "Adjon meg egy egész számot a két megjelenített szám között. Semmi sem változott.",
+      "source": "fcde9bb1",
+      "status": "ai-verified"
+    },
+    "research_sharing": {
+      "text": "Eredmények megosztása",
+      "source": "6a1dd8c0",
+      "status": "ai-verified"
+    },
+    "research_sharing_lead": {
+      "text": "Egy eszköz azt mutatja meg, mi működik itt. Sok eszköz azt, mi működik általában.",
+      "source": "c7079ed4",
+      "status": "ai-verified"
+    },
+    "research_sharing_how": {
+      "text": "Az eredmények megosztásának módja",
+      "source": "36a062f0",
+      "status": "ai-verified"
+    },
+    "research_share_automatic": {
+      "text": "Automatikusan",
+      "source": "4571a95f",
+      "status": "ai-verified"
+    },
+    "research_share_automatic_note": {
+      "text": "Minden új bejegyzés elküldésre kerül, amint elkészült.",
+      "source": "bd283e3a",
+      "status": "ai-verified"
+    },
+    "research_share_each-time": {
+      "text": "Minden alkalommal én döntök",
+      "source": "153002a8",
+      "status": "ai-verified"
+    },
+    "research_share_each-time_note": {
+      "text": "Először látja a bejegyzést, majd elküldi vagy megtartja.",
+      "source": "3c8bbc59",
+      "status": "ai-verified"
+    },
+    "research_share_none": {
+      "text": "Nem osztok meg semmit",
+      "source": "a51ce3f8",
+      "status": "ai-verified"
+    },
+    "research_share_none_note": {
+      "text": "Minden ezen az eszközön marad.",
+      "source": "f915baf2",
+      "status": "ai-verified"
+    },
+    "research_sharing_closed": {
+      "text": "A megosztás még nem érhető el, ezért csak a „Nem osztok meg semmit” választható. Minden bejegyzés ezen az eszközön marad.",
+      "source": "b3632aec",
+      "status": "ai-verified"
+    },
+    "research_sharing_unchosen": {
+      "text": "Még nincs választás, ezért semmi sem kerül megosztásra.",
+      "source": "2341a019",
+      "status": "ai-verified"
+    },
+    "research_after_sending": {
+      "text": "Elküldés után",
+      "source": "c6605520",
+      "status": "ai-verified"
+    },
+    "research_after_sending_text": {
+      "text": "Nem vonható vissza",
+      "source": "f44b269b",
+      "status": "ai-verified"
+    },
+    "research_sample_open": {
+      "text": "Megosztott bejegyzés tartalmának megtekintése",
+      "source": "fc315626",
+      "status": "ai-verified"
+    },
+    "research_sample_close": {
+      "text": "Bejegyzés bezárása",
+      "source": "8d78d4f1",
+      "status": "ai-verified"
+    },
+    "research_fields": {
+      "text": "Tartalom",
+      "source": "7f1d4110",
+      "status": "ai-verified"
+    },
+    "research_fields_text": {
+      "text": "Még nincs eldöntve. Minden mező itt lesz olvasható, mielőtt a megosztás elérhetővé válik",
+      "source": "b83093c7",
+      "status": "ai-verified"
+    },
+    "research_never": {
+      "text": "Soha",
+      "source": "6300ef80",
+      "status": "ai-verified"
+    },
+    "research_never_text": {
+      "text": "Fájlok, MI-nek feltett kérdések, böngészés, nevek, sorozatszámok, vagy az, hogy milyen programokat használ",
+      "source": "a6ef50af",
+      "status": "ai-verified"
+    },
+    "research_goes_to": {
+      "text": "Címzett",
+      "source": "c485e60e",
+      "status": "ai-verified"
+    },
+    "research_goes_to_text": {
+      "text": "Az Autoference kutatási szolgáltatása",
+      "source": "f0098bcd",
+      "status": "ai-verified"
+    },
+    "research_kept_for": {
+      "text": "Megőrzési idő",
+      "source": "a6468564",
+      "status": "ai-verified"
+    },
+    "research_kept_for_text": {
+      "text": "Még nincs eldöntve. Itt lesz olvasható, mielőtt a megosztás elérhetővé válik",
+      "source": "58292f33",
+      "status": "ai-verified"
+    },
+    "research_rare": {
+      "text": "Ritka eszköz",
+      "source": "1af76732",
+      "status": "ai-verified"
+    },
+    "research_rare_text": {
+      "text": "Még így is felismerhető lehet",
+      "source": "541480d4",
+      "status": "ai-verified"
+    },
+    "research_records": {
+      "text": "Bejegyzések ezen az eszközön",
+      "source": "67e1e000",
+      "status": "ai-verified"
+    },
+    "research_outcome_complete": {
+      "text": "Befejezve",
+      "source": "7804f7a7",
+      "status": "ai-verified"
+    },
+    "research_outcome_unmeasured": {
+      "text": "Nincs mérhető eredmény",
+      "source": "d31b62f7",
+      "status": "ai-verified"
+    },
+    "research_outcome_failed": {
+      "text": "Nem sikerült",
+      "source": "8d3fdb02",
+      "status": "ai-verified"
+    },
+    "research_outcome_stopped": {
+      "text": "Leállítva",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "research_outcome_interrupted": {
+      "text": "Megszakadt",
+      "source": "046fb13c",
+      "status": "ai-verified"
+    },
+    "research_outcome_running": {
+      "text": "Most fut",
+      "source": "cb9581b3",
+      "status": "ai-verified"
+    },
+    "research_outcome_unreadable": {
+      "text": "Nem olvasható",
+      "source": "42e3a5bb",
+      "status": "ai-verified"
+    },
+    "research_records_none": {
+      "text": "Még nincs. Minden elinduló teszt létrehoz egyet.",
+      "source": "76de83de",
+      "status": "ai-verified"
+    },
+    "research_records_repair": {
+      "text": "A bejegyzések most nem olvashatók. Összeomlás után a tesztek indítása helyreállíthatja őket. Minden törlése új, üres fájlt hoz létre.",
+      "source": "cd8762e5",
+      "status": "ai-verified"
+    },
+    "research_record_unread": {
+      "text": "Egy bejegyzés nem olvasható. Amíg nem törli, nem indítható teszt.",
+      "source": "cc1d682f",
+      "status": "ai-verified"
+    },
+    "research_delete_unread": {
+      "text": "E bejegyzés törlése",
+      "source": "c20520cc",
+      "status": "ai-verified"
+    },
+    "research_session": {
+      "text": "Munkamenet",
+      "source": "6959b415",
+      "status": "ai-verified"
+    },
+    "research_test": {
+      "text": "Teszt",
+      "source": "532eaabd",
+      "status": "ai-verified"
+    },
+    "research_delete": {
+      "text": "Törlés",
+      "source": "e2d0a549",
+      "status": "ai-verified"
+    },
+    "research_delete_session": {
+      "text": "E munkamenet törlése",
+      "source": "627227ba",
+      "status": "ai-verified"
+    },
+    "research_delete_all": {
+      "text": "Összes bejegyzés törlése",
+      "source": "a99319a9",
+      "status": "ai-verified"
+    },
+    "research_more": {
+      "text": "Régebbiek megjelenítése",
+      "source": "aa8fb478",
+      "status": "ai-verified"
+    },
+    "research_json": {
+      "text": "JSON megnyitása",
+      "source": "6a3bb2a8",
+      "status": "ai-verified"
+    },
+    "research_json_close": {
+      "text": "JSON bezárása",
+      "source": "ff87bc64",
+      "status": "ai-verified"
+    },
+    "research_delete_title": {
+      "text": "Végleg törli?",
+      "source": "56f612cc",
+      "status": "ai-verified"
+    },
+    "research_delete_what": {
+      "text": "Ez törlődik",
+      "source": "64353360",
+      "status": "ai-verified"
+    },
+    "research_delete_everything": {
+      "text": "Minden bejegyzés ezen az eszközön",
+      "source": "b1b81b63",
+      "status": "ai-verified"
+    },
+    "research_delete_note": {
+      "text": "Ez nem vonható vissza, és nem ad vissza a mai tesztidőből.",
+      "source": "489e1e27",
+      "status": "ai-verified"
+    },
+    "research_delete_running": {
+      "text": "Az ide tartozó futó tesztek előbb leállnak.",
+      "source": "ed248959",
+      "status": "ai-verified"
+    },
+    "research_keep": {
+      "text": "Megtartás",
+      "source": "183f00f4",
+      "status": "ai-verified"
+    },
+    "research_deleted": {
+      "text": "Törölt bejegyzések:",
+      "source": "b41ec94c",
+      "status": "ai-verified"
+    },
+    "research_deleted_all": {
+      "text": "A bejegyzések törölve vannak.",
+      "source": "646e7f3c",
       "status": "ai-verified"
     }
   }

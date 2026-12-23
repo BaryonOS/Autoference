@@ -1,9 +1,12 @@
 import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
+import { deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
+  parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
+  type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests } from "./research-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
-type View = "overview" | "device" | "needs" | "knowledge" | "runtimes" | "settings";
+type View = "overview" | "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
 interface Status {
   schema: "essential-status-v1";
   os: string;
@@ -141,7 +144,7 @@ let modelServiceState = "unknown";
 let modelScanBusy = false;
 let inventoryRevision = 0;
 let view: View = "overview";
-const views: View[] = ["overview", "device", "needs", "knowledge", "runtimes", "settings"];
+const views: View[] = ["overview", "now", "device", "needs", "runtimes", "knowledge", "participation", "settings"];
 const t = (key: string): string => messages[language][key] ?? messages.en[key] ?? messages[language].unknown ?? messages.en.unknown;
 function show(node: HTMLElement, key: string): void {
   node.textContent = t(key);
@@ -573,6 +576,7 @@ async function revokeTrust(): Promise<void> {
 let referenceBusy = false;
 function referenceReason(reason: unknown): string {
   if (typeof reason !== "string") return "reference_failed";
+  if (reason === "reference_busy" && research?.session.state === "running") return refusalKey("session_running");
   if (reason.startsWith("reference_") && reason in messages.en) return reason;
   if (reason.startsWith("runtime-") && reason in messages.en) return reason;
   return reason.startsWith("reference_scope_") ? "reference_scope_unavailable" : "reference_failed";
@@ -947,8 +951,11 @@ function paintGuide(): void {
 }
 function showView(next: View): void {
   view = next;
+  researchMessage = [];
   paint();
   element(view + "-title").focus();
+  if (view === "now" || view === "participation") void readResearch();
+  if (view === "participation") void loadRecords();
 }
 function paintComputeFiles(): void {
   const {rocm, files, state} = computeInspection(inventory?.rocm, inventory?.compute);
@@ -974,6 +981,322 @@ function paintComputeFiles(): void {
   for (const [tool, label] of Object.entries(rocmToolNames)) {
     row(tools, label, status(rocm?.tools.find(hint => hint.tool === tool)?.presence));
   }
+}
+let research: ResearchState | null = null;
+let researchFailed = false;
+let researchMessage: Part[] = [];
+let draft: Draft | null = null;
+let researchAsked = 0;
+let researchShown = 0;
+let researchWaiting = 0;
+let researchQueue: Promise<void> = Promise.resolve();
+let researchTimer: number | undefined;
+let nowAction: Action | undefined;
+let attempts: Attempt[] = [];
+let attemptsNext: AttemptId | undefined;
+let attemptsAsked = 0;
+let attemptsPainted = "";
+let deletion: Deletion | null = null;
+const limitLabels = {minutes_per_day: "research_limit_minutes", memory_ceiling_bytes: "research_limit_memory",
+  memory_free_bytes: "research_limit_free"};
+const limitUnits = {minutes_per_day: 1, memory_ceiling_bytes: 2 ** 20, memory_free_bytes: 2 ** 30};
+
+async function callResearch(command: string, args: Record<string, unknown> = {}): Promise<unknown> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge) throw "research_unavailable";
+  return bridge.invoke<unknown>(command, args);
+}
+// Each of these commands answers with the whole state.
+async function askResearch(command: string, args?: Record<string, unknown>, queued = false): Promise<void> {
+  const asked = ++researchAsked;
+  try {
+    const answer = parseResearchState(await callResearch(command, args).finally(() => { if (queued) researchWaiting--; }));
+    if (!answer) throw "research_unavailable";
+    // A newer answer is already shown, but may not contain this change.
+    if (asked < researchShown) { if (queued) void readResearch(); return; }
+    researchShown = asked;
+    const test = ({session}: ResearchState) => session.state === "running" ? session.test ?? 0 : null;
+    const moved = research !== null && test(research) !== test(answer);
+    research = answer;
+    researchFailed = false;
+    if (!researchWaiting || !answer.choices.readable) draft = draftOf(answer, draft);
+    if (moved && view === "participation") void loadRecords();
+  } catch (reason) {
+    if (command === "research_state") { if (asked > researchShown) researchFailed = true; }
+    else researchMessage = [{key: refusalKey(reason)}];
+    if (queued && !researchWaiting && research) draft = draftOf(research, null);
+  }
+  watchResearch();
+  paintResearch();
+}
+const readResearch = (): Promise<void> => askResearch("research_state");
+// One after another, so that the last choice of the person is the one that is stored.
+function changeResearch(command: string, args?: Record<string, unknown>): void {
+  researchMessage = [];
+  researchWaiting++;
+  const ask = () => askResearch(command, args, true);
+  researchQueue = researchQueue.then(ask, ask);
+  paintResearch();
+}
+// Not in the queue: stopping never waits for another choice.
+function stopResearch(): void {
+  researchMessage = [];
+  void askResearch("stop_research_session");
+}
+function watchResearch(): void {
+  window.clearTimeout(researchTimer);
+  if (!research || document.hidden) return;
+  const wait = research.session.state === "running" ? 0 : nextDay(Date.now()) - Date.now();
+  researchTimer = window.setTimeout(() => { void readResearch(); }, wait + 1000);
+}
+function chooseTests(change: Partial<Tests>): void {
+  if (!draft) return;
+  const tests = {...draft.tests, ...change};
+  draft = {open: true, tests};
+  if (tests.kinds.length) changeResearch("allow_research_tests", {kinds: tests.kinds, minutesPerDay: tests.minutes_per_day,
+    memoryCeilingBytes: tests.memory_ceiling_bytes, memoryFreeBytes: tests.memory_free_bytes});
+  else refuseTests();
+}
+function refuseTests(): void {
+  if (research?.choices.tests.allowed || researchWaiting) changeResearch("disallow_research_tests");
+  else paintResearch();
+}
+async function loadRecords(more = false): Promise<void> {
+  const asked = ++attemptsAsked;
+  let found: ReturnType<typeof parseRecords> = null;
+  try {
+    found = parseRecords(await callResearch("research_records", {limit: more ? 20 : Math.min(100, Math.max(20, attempts.length)),
+      ...(more && attemptsNext ? {beforeSession: attemptsNext.session, beforeNumber: attemptsNext.number} : {})}));
+    if (!found) throw "research_unavailable";
+  } catch (reason) {
+    if (research?.records.state !== "unavailable") researchMessage = [{key: refusalKey(reason)}];
+  }
+  if (asked !== attemptsAsked) return;
+  attempts = [...(more ? attempts : []), ...(found?.records ?? [])];
+  attemptsNext = found?.next;
+  paintResearch();
+}
+function showJson(text: string): void {
+  element("records-json").textContent = text;
+  element("records-json").hidden = !text;
+  paintResearch();
+}
+async function toggleJson(): Promise<void> {
+  if (!element("records-json").hidden) { showJson(""); return; }
+  researchMessage = [];
+  try { showJson(String(await callResearch("export_research_records"))); }
+  catch (reason) { researchMessage = [{key: refusalKey(reason)}]; paintResearch(); }
+}
+function askDeletion(what: Deletion): void {
+  deletion = what;
+  changed.set("delete-confirm", performance.now());
+  showParts(element("delete-what"), deletionParts(what));
+  element("delete-running").hidden = research?.session.state !== "running" || what.what === "attempt" &&
+    !attempts.some(a => a.session === what.session && a.number === what.number && a.outcome === "running");
+  (element("delete-dialog") as HTMLDialogElement).showModal();
+}
+async function deleteRecords(): Promise<void> {
+  const what = deletion;
+  (element("delete-dialog") as HTMLDialogElement).close();
+  if (!what) return;
+  try {
+    const answer = await callResearch("delete_research_records", {...what});
+    if (!objectRecord(answer) || !Number.isSafeInteger(answer.removed)) throw "research_unavailable";
+    researchMessage = deletedParts(what, Number(answer.removed));
+    showJson("");
+  } catch (reason) { researchMessage = [{key: refusalKey(reason)}]; }
+  await Promise.all([readResearch(), loadRecords()]);
+}
+const put = (id: string, key: string): void => showParts(element(id), [{key}]);
+// When a button appeared or got another meaning.
+const changed = new Map<string, number>();
+function mean(id: string, key: string): void {
+  const node = element(id);
+  if (node.dataset.means !== key) changed.set(id, performance.now());
+  node.dataset.means = key;
+  put(id, key);
+}
+function onlyDeliberate(event: MouseEvent | KeyboardEvent): void {
+  const pressed = (event.target as Element).closest<HTMLElement>("button, label:has([type=checkbox], [type=radio]), [type=checkbox], [type=radio]");
+  if (!pressed || pressed.id === "now-stop" || event instanceof KeyboardEvent && event.key !== "Enter") return;
+  if (deliberate(event, performance.now() - (changed.get(pressed.id) ?? -Infinity))) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+// A control that disappears while it has the focus hands it to a stable place.
+function setHidden(id: string, hidden: boolean, next: string): void {
+  const node = element(id);
+  if (node.hidden && !hidden) changed.set(id, performance.now());
+  const focused = hidden && !node.hidden && document.activeElement === node;
+  node.hidden = hidden;
+  if (focused) element(next).focus();
+}
+function duration(ms: number | undefined): Part {
+  if (ms === undefined) return {key: "research_unknown_yet"};
+  const [unit, size] = ms < 60000 ? ["second", 1000] as const : ["minute", 60000] as const;
+  return new Intl.NumberFormat(language, {style: "unit", unit, unitDisplay: "long"}).format(Math.floor(ms / size));
+}
+const amount = (value: number | undefined): Part => value === undefined ? {key: "research_unknown_yet"} :
+  new Intl.NumberFormat(language).format(value);
+function paintNow(): void {
+  const work = workView(research, researchFailed), session = research?.session;
+  const running = session?.state === "running";
+  put("now-work-title", work.heading);
+  put("now-lead", work.lead);
+  const newDay = new Intl.DateTimeFormat(language, {timeStyle: "short"}).format(nextDay(Date.now()));
+  showParts(element("now-note"), work.note ? [{key: work.note}, ...(work.action === "limits" ? [newDay] : [])] : []);
+  element("now-run").hidden = !running;
+  if (research && running) {
+    showParts(element("now-test"), [amount(session.test)]);
+    showParts(element("now-most"), [amount(session.max_tests)]);
+    put("now-why", whyKey(research));
+    showParts(element("now-left"), [duration(leftToday(research))]);
+  }
+  setHidden("now-stop", !running, "now-work-title");
+  nowAction = work.action;
+  if (nowAction) mean("now-action", {start: "research_start_now", choose: "research_off_action", reset: "research_choices_reset", limits: "research_change_limits",
+    retry: "research_retry", "delete-attempt": "research_delete_unread", "delete-everything": "research_delete_all"}[nowAction]);
+  setHidden("now-action", !nowAction, "now-work-title");
+  setHidden("now-delete-all", !work.orDelete, "now-work-title");
+  const last = lastView(research), block = element("now-last");
+  block.hidden = !last;
+  if (last) {
+    // After a stop that protects the device, that comes first.
+    const place = element(last.protected ? "now-work" : "now-today");
+    if (block.nextElementSibling !== place) place.before(block);
+    put("now-last-title", last.protected ? "research_protected" : "research_last");
+    put("now-last-end", last.end);
+    showParts(element("now-last-tests"), [amount(last.tests)]);
+    element("now-last-note").hidden = !last.cut;
+    element("now-last-limits").hidden = !last.protected;
+    element("now-last-unsaved").hidden = !last.unsaved;
+  }
+  showParts(element("today-used"), [duration(research?.today.used_ms)]);
+  showParts(element("today-allowed"), [duration(research?.today.allowed_ms)]);
+  showParts(element("today-tests"), [amount(research?.records.complete)]);
+}
+function paintParticipation(): void {
+  const readable = research?.choices.readable === true, joined = readable && research?.choices.joined === true;
+  setHidden("choices-reset", research?.choices.readable !== false, "participation-title");
+  element("choices-unread").hidden = research?.choices.readable !== false;
+  put("membership-title", joined ? "research_member" : "research_together");
+  put("membership-lead", joined ? "research_member_lead" : "research_together_lead");
+  element("membership-terms").hidden = joined;
+  mean("membership", joined ? "research_leave" : "research_join");
+  put("membership-note", joined ? "research_leave_note" : "research_join_note");
+  (element("membership") as HTMLButtonElement).disabled = !readable;
+  for (const [name, panel] of [["rules", "rules"], ["sample", "sample"], ["records-json", "json"]]) {
+    const open = !element(name).hidden;
+    put(name + "-toggle", "research_" + panel + (panel === "json" ? open ? "_close" : "" : open ? "_close" : "_open"));
+    element(name + "-toggle").setAttribute("aria-expanded", String(open));
+  }
+  element("tests-unavailable").hidden = research?.available !== false;
+  element("tests-choice").hidden = research?.available === false;
+  const allow = element("tests-allow") as HTMLInputElement;
+  allow.disabled = !readable;
+  allow.checked = draft?.open === true;
+  element("tests-open").hidden = !readable || !draft?.open;
+  if (research && draft) {
+    const list = element("tests-kinds"), offered = research.kinds;
+    if (list.childElementCount !== offered.length) list.replaceChildren(...offered.map(({kind}) => {
+      const label = document.createElement("label"), box = document.createElement("input"), words = document.createElement("span");
+      const name = document.createElement("strong"), question = document.createElement("small");
+      label.dataset.sign = "kind-" + kind;
+      box.type = "checkbox"; box.value = kind;
+      question.id = "question-" + kind;
+      box.setAttribute("aria-describedby", question.id);
+      words.append(name, question);
+      label.append(box, words);
+      return label;
+    }));
+    for (const box of list.querySelectorAll<HTMLInputElement>("input")) {
+      box.checked = draft.tests.kinds.includes(box.value);
+      const [name, question] = box.nextElementSibling?.children ?? [];
+      showParts(name as HTMLElement, [{key: kindKey(box.value)}]);
+      showParts(question as HTMLElement, [{key: questionKey(box.value)}]);
+    }
+    showParts(element("kinds-none"), draft.open && !draft.tests.kinds.length ? [{key: "research_kinds_none"}] : []);
+    const level = levelOf(research, draft.tests);
+    // Without levels the exact numbers are the only way; the person may close them again.
+    if (!research.levels && !element("tests-levels").hidden) (element("limits-each") as HTMLDetailsElement).open = true;
+    element("tests-levels").hidden = !research.levels;
+    for (const {name, ...limits} of research.levels ?? []) {
+      const option = document.querySelector<HTMLInputElement>(`[name="tests-level"][value="${name}"]`);
+      if (option) option.checked = name === level;
+      showParts(element(`level-${name}-note`), limitNames.flatMap((limit, index) =>
+        [...(index ? ["\n"] : []), {key: limitLabels[limit]}, amount(limits[limit] / limitUnits[limit])]));
+    }
+    showParts(element("level-own"), research.levels && !level ? [{key: "research_level_own"}] : []);
+    for (const name of limitNames) {
+      const input = element(name) as HTMLInputElement, [low, high] = research.limits[name].map(value => value / limitUnits[name]);
+      [input.min, input.max] = [String(low), String(high)];
+      showParts(element(name + "-range"), [amount(low), "–", amount(high)]);
+      // Not while the person types in it.
+      if (document.activeElement !== input) input.value = String(draft.tests[name] / limitUnits[name]);
+    }
+  }
+  for (const {way, chosen, closed} of sharingView(research)) {
+    const option = document.querySelector<HTMLInputElement>(`[name="research-sharing"][value="${way}"]`);
+    if (option) [option.checked, option.disabled] = [chosen, closed];
+  }
+  element("sharing-unchosen").hidden = !readable || research?.choices.sharing !== undefined;
+}
+function paintRecords(): void {
+  const records = research?.records, unreadable = records?.state === "attempt-unreadable";
+  element("records-unread").hidden = !unreadable && records?.state !== "unavailable";
+  put("records-unread", unreadable ? "research_record_unread" : "research_records_repair");
+  setHidden("records-delete-unread", !unreadable, "records-title");
+  for (const name of outcomes) showParts(element("count-" + name), [amount(records?.[name])]);
+  const none = records?.state === "ready" && !attempts.length && outcomes.every(name => records[name] === 0);
+  element("records-none").hidden = !none;
+  setHidden("records-json-toggle", none || records?.state === "unavailable", "records-title");
+  setHidden("records-delete-all", none, "records-title");
+  setHidden("records-more", !attemptsNext, "records-title");
+  const painted = JSON.stringify([language, attempts]);
+  if (painted === attemptsPainted) return;
+  attemptsPainted = painted;
+  const list = element("records-list"), focused = list.contains(document.activeElement) ? document.activeElement?.id : undefined;
+  const make = (tag: string, id: string, parts: Part[]): HTMLElement => {
+    const node = document.createElement(tag);
+    node.id = id;
+    showParts(node, parts, " · ");
+    return node;
+  };
+  const remover = (id: string, key: string, named: string, what: Deletion): HTMLElement => {
+    const button = make("button", id, [{key}]) as HTMLButtonElement;
+    button.type = "button";
+    button.setAttribute("aria-labelledby", `${id} ${named}`);
+    button.addEventListener("click", () => askDeletion(what));
+    return button;
+  };
+  list.replaceChildren(...[...new Set(attempts.map(a => a.session))].flatMap(session => {
+    const own = attempts.filter(a => a.session === session), title = `session-${session}`;
+    const head = document.createElement("div"), rows = document.createElement("ul");
+    head.className = "record-row";
+    const heading = make("h4", title, []);
+    showParts(heading, [{key: "research_session"}, String(session)]);
+    head.append(heading, remover(`delete-${title}`, "research_delete_session", title, {what: "session", session}));
+    rows.append(...own.map(attempt => {
+      const {number} = attempt, id = `attempt-${session}-${number}`, row = document.createElement("li"), words = document.createElement("div");
+      row.className = "record-row";
+      const name = make("p", id, []);
+      showParts(name, [{key: "research_test"}, String(number)]);
+      words.append(name, make("p", id + "-result", [...new Set(attempt.phases.map(phase => phase.workload))]
+        .map((kind): Part => ({key: kindKey(kind)})).concat({key: outcomeKey(attempt)}, attempt.day)));
+      if (attempt.readable && attempt.cause) words.append(make("p", id + "-cause", [{key: endKey(attempt.cause)}]));
+      row.append(words, remover(`delete-${id}`, "research_delete", `${title} ${id}`, {what: "attempt", session, number}));
+      return row;
+    }));
+    return [head, rows];
+  }));
+  if (focused) (document.getElementById(focused) ?? element("records-title")).focus();
+}
+function paintResearch(): void {
+  const line = topLine(research, researchFailed);
+  put("research-status", line.key);
+  setHidden("research-stop", !line.stop, view + "-title");
+  showParts(element("research-message"), researchFailed && research ? [{key: refusalKey("research_unavailable")}] : researchMessage);
+  paintNow(); paintParticipation(); paintRecords();
 }
 function paint(): void {
   document.documentElement.lang = language;
@@ -1010,6 +1333,7 @@ function paint(): void {
   chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();
+  paintResearch();
   for (const name of views) element(name).hidden = view !== name;
   document.querySelectorAll<HTMLElement>("nav [data-view]").forEach(node => {
     if (node.dataset.view === view) node.setAttribute("aria-current", "page");
@@ -1165,7 +1489,60 @@ element("inspect-service").addEventListener("click", () => { void inspectModels(
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});
 element("learn-gguf").addEventListener("click",()=>{void analyzeLearning(true);});
 element("learning-execution").addEventListener("change",()=>{localLearning=null;learningState="unknown";paintLearning();});
+for (const id of ["now", "participation", "delete-dialog"]) for (const press of ["click", "keydown"] as const)
+  element(id).addEventListener(press, onlyDeliberate, true);
+element("research-stop").addEventListener("click", stopResearch);
+element("now-stop").addEventListener("click", stopResearch);
+element("now-action").addEventListener("click", () => {
+  const unreadable = research?.records.attempt;
+  if (nowAction === "start") { if (!researchWaiting) changeResearch("start_research_session"); }
+  else if (nowAction === "retry") void readResearch();
+  else if (nowAction === "reset") changeResearch("disallow_research_tests");
+  else if (nowAction === "delete-everything") askDeletion({what: "everything"});
+  else if (nowAction === "delete-attempt" && unreadable) askDeletion({what: "attempt", ...unreadable});
+  else showView("participation");
+});
+element("now-delete-all").addEventListener("click", () => askDeletion({what: "everything"}));
+element("now-last-limits").addEventListener("click", () => showView("participation"));
+document.addEventListener("visibilitychange", () => { if (document.hidden) watchResearch(); else void readResearch(); });
+element("choices-reset").addEventListener("click", () => changeResearch("disallow_research_tests"));
+element("membership").addEventListener("click", () =>
+  changeResearch("set_research_membership", {joined: research?.choices.joined !== true}));
+for (const name of ["rules", "sample"]) element(name + "-toggle").addEventListener("click", () => {
+  element(name).hidden = !element(name).hidden;
+  paintResearch();
+});
+element("tests-allow").addEventListener("change", event => {
+  if ((event.target as HTMLInputElement).checked) { chooseTests({}); return; }
+  if (draft) draft = {open: false, tests: {...draft.tests, kinds: []}};
+  refuseTests();
+});
+element("tests-kinds").addEventListener("change", () => chooseTests({kinds:
+  Array.from(element("tests-kinds").querySelectorAll<HTMLInputElement>("input:checked"), box => box.value)}));
+element("tests-levels").addEventListener("change", event => {
+  const level = research?.levels?.find(({name}) => name === (event.target as HTMLInputElement).value);
+  if (level) chooseTests(limitsOf(level));
+});
+for (const name of limitNames) {
+  const input = element(name) as HTMLInputElement;
+  input.addEventListener("change", () => {
+    if (input.checkValidity()) chooseTests({[name]: Number(input.value) * limitUnits[name]});
+    else { researchMessage = [{key: "research_limit_invalid"}]; paintResearch(); }
+  });
+  input.addEventListener("blur", paintResearch);
+}
+element("sharing-ways").addEventListener("change", event =>
+  changeResearch("set_research_sharing", {sharing: (event.target as HTMLInputElement).value}));
+element("records-delete-unread").addEventListener("click", () => {
+  if (research?.records.attempt) askDeletion({what: "attempt", ...research.records.attempt});
+});
+element("records-delete-all").addEventListener("click", () => askDeletion({what: "everything"}));
+element("records-more").addEventListener("click", () => { void loadRecords(true); });
+element("records-json-toggle").addEventListener("click", () => { void toggleJson(); });
+element("delete-keep").addEventListener("click", () => { (element("delete-dialog") as HTMLDialogElement).close(); });
+element("delete-confirm").addEventListener("click", () => { void deleteRecords(); });
 paintLanguageMenu();
 void refresh();
+void readResearch();
 void loadNeeds();
 export {};

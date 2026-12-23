@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-22",
+  "task": "F04.3",
+  "source_commit": "eb69d209989f51c66da6f80c41c7992f4ce930c6",
+  "status": "in_progress",
+  "summary": "AutoQueue subscribes to completed checks to continue after the review bot. Every other completed check used the same concurrency group, in which GitHub keeps one waiting run, so an ignored check could replace a waiting run that counts. Eleven waiting runs were cancelled within three minutes after the merge. Ignored events now have a group of their own. The policy test pins the expression; the hosted effect remains to be observed after the merge.",
+  "evidence": [
+    ".github/workflows/auto-queue.yml",
+    "tests/test_auto_queue_policy.py",
+    "docs/development/automatic-merge-queue.md"
+  ]
+}

@@ -28,3 +28,7 @@ The [collective research register](collective-learning.md) adds RQ-09–RQ-22 / 
 ## General adaptive optimization extension
 
 [GR-P1](../protocols/general-adaptive-optimization-v1.md) defines prospective GR-H01–GR-H07 for domain-aware experimental coverage, component effects and causal distinction, unseen hardware transfer, representative generated workloads, dynamic policy comparisons, offline consumer overhead and cumulative collective cost. Existing inference and collective questions remain unchanged; no completed experiment is retrospectively preregistered.
+
+## Search backend comparison
+
+[SB-P1](../protocols/search-backend-comparison-v1.md) is the proposed protocol for register task O06.1. It asks whether the built-in surrogate, and later a Rust port of it, can replace the optional Optuna backend at matched budgets, with manual, random and one-factor comparators. It is not frozen and no result exists. H-01 to H-08 remain unchanged.

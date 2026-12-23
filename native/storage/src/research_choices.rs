@@ -69,6 +69,16 @@ impl Default for Tests {
     }
 }
 
+/// The three levels on offer for a computer with this much memory, within the
+/// bounds. Design choices, not measured.
+pub fn levels(total_bytes: u64) -> [(&'static str, Tests); 3] {
+    let within = |bytes: u64, bounds: RangeInclusive<u64>| bytes.clamp(*bounds.start(), *bounds.end());
+    [("light", 30, 256, 2), ("middle", 60, 1024, 3), ("much", 180, 4096, 4)].map(|(name, minutes_per_day, mib, part)|
+        (name, Tests { kinds: vec![], minutes_per_day,
+            memory_ceiling_bytes: within(mib << 20, MEMORY_CEILING_BYTES),
+            memory_free_bytes: within(total_bytes.div_ceil(part << 30) << 30, MEMORY_FREE_BYTES) }))
+}
+
 impl Tests {
     /// `None` for an unknown or repeated kind of work or a limit out of range.
     pub fn new<'a>(kinds: impl Iterator<Item = &'a str>, minutes_per_day: u32,
