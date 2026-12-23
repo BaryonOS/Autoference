@@ -643,7 +643,7 @@ async function runReference(): Promise<void> {
   }, 1000);
   try {
     const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes});
-    if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v2") throw "reference_failed";
+    if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v3") throw "reference_failed";
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
   } catch (reason) {

@@ -1,0 +1,115 @@
+//! Compare the thread settings of one model by repeating the supervised
+//! reference run (`reference_run`). One time limit covers the whole
+//! comparison. The first refusal ends it without a verdict.
+use autoference_core::thread_settings::{self, Threads, Times, Verdict};
+use serde_json::{json, Value};
+use std::time::{Duration, Instant};
+
+pub const SCHEMA: &str = "essential-settings-comparison-v1";
+
+/// `measure(setting, time left)` is one supervised run; `progress` receives
+/// the finished and planned runs. The planned number is known after the
+/// first run, which says how many settings this computer has.
+pub fn compare(
+    limit: Duration,
+    mut measure: impl FnMut(usize, Duration) -> Result<Value, &'static str>,
+    mut progress: impl FnMut(usize, usize),
+) -> Result<Value, &'static str> {
+    const FAILED: &str = "reference_supervisor_failed";
+    let end = Instant::now() + limit;
+    let mut run = |setting| {
+        let left = end.saturating_duration_since(Instant::now());
+        if left.is_zero() { Err("reference_deadline") } else { measure(setting, left) }
+    };
+    let first = run(0)?;
+    let settings = first["settings"].as_u64().and_then(|n| usize::try_from(n).ok())
+        .filter(|n| (1..=8).contains(n)).ok_or(FAILED)?;
+    let planned = settings * thread_settings::ROUNDS;
+    let same = |value: &Value| ["model_sha256", "runtime_identity", "placement", "settings"].iter()
+        .all(|key| value[*key] == first[*key]);
+    let mut threads: Vec<Option<Threads>> = vec![None; settings];
+    let mut rounds = vec![vec![None; settings]; thread_settings::ROUNDS];
+    let mut done = 0;
+    for (round, times) in rounds.iter_mut().enumerate() {
+        for setting in thread_settings::order(settings, round) {
+            let value = if done == 0 { first.clone() } else { run(setting)? };
+            let count = |i: usize| value["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
+            let used = Threads { generation: count(0).ok_or(FAILED)?, prompt: count(1).ok_or(FAILED)? };
+            // The model, the AI software or the processors changed meanwhile.
+            if !same(&value) || threads[setting].is_some_and(|earlier| earlier != used) {
+                return Err("reference_changed");
+            }
+            threads[setting] = Some(used);
+            times[setting] = Some(Times::from_manifest(&value["measurement"]).ok_or(FAILED)?);
+            done += 1;
+            progress(done, planned);
+        }
+    }
+    let better = match thread_settings::verdict(settings, &rounds) {
+        Verdict::Unfinished => return Err(FAILED),
+        Verdict::KeepStandard => Value::Null,
+        Verdict::Better { setting, least_saving } => json!({"setting": setting, "least_saving": least_saving}),
+    };
+    let listed: Vec<_> = threads.iter().enumerate().map(|(setting, used)| json!({
+        "threads": used.map(|t| [t.generation, t.prompt]),
+        "seconds": rounds.iter().map(|round| round[setting].map(|t| [t.cold, t.warm])).collect::<Vec<_>>(),
+    })).collect();
+    Ok(json!({"schema": SCHEMA, "model_sha256": first["model_sha256"], "runtime_identity": first["runtime_identity"],
+        "placement": first["placement"], "settings": listed, "better": better}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn measured(setting: usize, seconds: f64) -> Value {
+        let phase = json!({"metrics": {"wall": {"median": seconds}}});
+        let threads = [[14, 28], [14, 14], [7, 28]][setting];
+        json!({"model_sha256": "a", "runtime_identity": "b", "placement": "cpuset", "settings": 3,
+            "threads": threads,
+            "measurement": {"results": {"cold": phase, "warm": phase}}})
+    }
+
+    #[test]
+    fn every_setting_runs_three_times_and_the_faster_one_is_named() {
+        let mut runs = Vec::new();
+        let mut seen = Vec::new();
+        let result = compare(Duration::from_secs(60), |setting, _| {
+            runs.push(setting);
+            Ok(measured(setting, [10.0, 8.0, 12.0][setting]))
+        }, |done, planned| seen.push((done, planned))).unwrap();
+        assert_eq!(runs, [0, 1, 2, 2, 1, 0, 0, 1, 2]);
+        assert_eq!((seen[0], seen.len(), seen[8]), ((1, 9), 9, (9, 9)));
+        assert_eq!(result["better"]["setting"], 1);
+        assert_eq!(result["settings"][1], json!({"threads": [14, 14], "seconds": [[8.0, 8.0], [8.0, 8.0], [8.0, 8.0]]}));
+    }
+
+    #[test]
+    fn no_clear_difference_keeps_the_standard() {
+        let result = compare(Duration::from_secs(60), |setting, _| Ok(measured(setting, 10.0)), |_, _| ()).unwrap();
+        assert_eq!(result["better"], Value::Null);
+    }
+
+    #[test]
+    fn a_refusal_a_change_or_no_time_gives_no_verdict() {
+        let mut runs = 0;
+        let refused = compare(Duration::from_secs(60), |setting, _| {
+            runs += 1;
+            if runs == 4 { Err("reference_cancelled") } else { Ok(measured(setting, 10.0)) }
+        }, |_, _| ());
+        assert_eq!((refused, runs), (Err("reference_cancelled"), 4));
+        let mut runs = 0;
+        for key in ["model_sha256", "runtime_identity", "placement", "threads"] {
+            runs = 0;
+            let changed = compare(Duration::from_secs(60), |setting, _| {
+                runs += 1;
+                let mut value = measured(setting, 10.0);
+                if runs == 4 { value[key] = if key == "threads" { json!([1, 1]) } else { json!("other") }; }
+                Ok(value)
+            }, |_, _| ());
+            assert_eq!(changed, Err("reference_changed"), "{key}");
+        }
+        assert_eq!(runs, 4);
+        assert_eq!(compare(Duration::ZERO, |_, _| panic!("no run without time"), |_, _| ()), Err("reference_deadline"));
+    }
+}

@@ -56,7 +56,7 @@ fn an_imported_trusted_runtime_runs_once_in_a_delegated_user_scope_and_is_torn_d
         return;
     }
     let value = result.expect("the supervised run refused");
-    assert_eq!(value["schema"], "essential-reference-measurement-v2");
+    assert_eq!(value["schema"], "essential-reference-measurement-v3");
     // No cpuset in a user scope here: the weaker placement is reported.
     let weaker = value["placement"] == "affinity";
     assert_eq!(value["isolation_weaker"], weaker);
@@ -196,7 +196,7 @@ fn model() -> Vec<u8> {
 
 /// Only the deadline crosses the request; the supervisor derives the rest.
 fn inputs() -> ReferenceInputs {
-    ReferenceInputs { deadline: Duration::from_secs(60) }
+    ReferenceInputs { deadline: Duration::from_secs(60), setting: 0 }
 }
 
 struct Dir(PathBuf);
