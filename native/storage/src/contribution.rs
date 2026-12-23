@@ -1,16 +1,27 @@
 //! W04 what one attempt of the local experiment record would contribute, shown
-//! before anything could be sent. This build has no recipient and sends
-//! nothing. The rounding and what stays traceable are explained in
+//! before anything could be sent, and a log of what the person decided about
+//! it. This build has no recipient and sends nothing. The rounding and what stays traceable are explained in
 //! `docs/architecture/anonymous-contribution-dataflow.md`.
 use crate::experiment_record::{RecordedAttempt, RecordedPhase};
+use crate::workload_measurement::{initialize_erasable, StoreError};
 use autoference_core::workload::executor::RateSummary;
 use autoference_core::workload::session::{engine_version, Candidate, STEADY_SPREAD};
 use autoference_core::workload::{identity, reviewed, Metric};
 use autoference_core::{canonical_json, digest};
+use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 
 pub const FORMAT: &str = "workload-contribution-v1";
 const MAX_BYTES: usize = 1024;
+const APP_ID: i64 = 0x4155_434c; // AUCL
+/// No time, attempt or session: an entry says what was decided, not when or
+/// about which attempt.
+const SCHEMA: &str = "CREATE TABLE decision(
+    number INTEGER PRIMARY KEY,
+    contribution TEXT NOT NULL,
+    digest TEXT NOT NULL CHECK(length(digest)=64),
+    decision TEXT NOT NULL CHECK(decision IN ('kept-back','chosen-sharing-closed'))
+    ) STRICT";
 
 /// Every field of a contribution with its scientific need.
 pub const FIELDS: [(&str, &str); 8] = [
@@ -148,9 +159,80 @@ fn seal(content: &Value) -> Result<Preview, Refusal> {
     Ok(Preview { text, digest: digest(content).ok_or(Refusal::TooLarge)? })
 }
 
+/// ADR-011: automatic sharing covers only results made after it was chosen.
+/// Both values are the session and number of an attempt: the newest in the
+/// record at that moment, and the one to judge. An attempt has its place from
+/// its start, so one that was running then is not covered, and the clock of
+/// the computer has no part in it.
+pub fn made_after_choice(newest_then: Option<(u32, u32)>, attempt: (u32, u32)) -> bool {
+    newest_then < Some(attempt)
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Decision {
+    KeptBack,
+    /// Chosen to send, not sent: sharing is closed. This is no permission to
+    /// send it later; that needs a new choice.
+    ChosenSharingClosed,
+}
+
+impl Decision {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::KeptBack => "kept-back",
+            Self::ChosenSharingClosed => "chosen-sharing-closed",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Decided {
+    /// Order in this log only.
+    pub number: i64,
+    pub contribution: String,
+    pub digest: String,
+    pub decision: Decision,
+}
+
+pub struct ContributionLog {
+    conn: Connection,
+}
+
+impl ContributionLog {
+    /// Initializes an empty database; any other existing content is refused.
+    pub fn open(mut conn: Connection) -> Result<Self, StoreError> {
+        initialize_erasable(&mut conn, APP_ID, &[SCHEMA])?;
+        Ok(Self { conn })
+    }
+
+    pub fn decide(&mut self, preview: &Preview, decision: Decision) -> Result<(), StoreError> {
+        self.conn.execute("INSERT INTO decision(contribution,digest,decision) VALUES(?1,?2,?3)",
+            params![preview.text, preview.digest, decision.key()])?;
+        Ok(())
+    }
+
+    /// Every decision, oldest first.
+    pub fn list(&self) -> Result<Vec<Decided>, StoreError> {
+        Ok(self.conn.prepare("SELECT number,contribution,digest,decision='kept-back' FROM decision ORDER BY number")?
+            .query_map([], |r| Ok(Decided { number: r.get(0)?, contribution: r.get(1)?, digest: r.get(2)?,
+                decision: if r.get(3)? { Decision::KeptBack } else { Decision::ChosenSharingClosed } }))?
+            .collect::<Result<_, _>>()?)
+    }
+
+    /// One listed entry, or everything. The digest is compared because a
+    /// number can be used again after its entry is deleted.
+    pub fn delete(&mut self, entry: Option<&Decided>) -> Result<usize, StoreError> {
+        Ok(self.conn.execute("DELETE FROM decision WHERE ?1 IS NULL OR (number=?1 AND digest=?2)",
+            params![entry.map(|e| e.number), entry.map(|e| &e.digest)])?)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::experiment_record::tests::{open, record, session, Dir, DONE};
+    use autoference_core::workload::executor::PhaseMeasurement;
+    use autoference_core::workload::session::Outcome;
     use autoference_core::workload::Workload;
 
     /// An invented complete attempt at the first question of this kind.
@@ -171,6 +253,13 @@ mod tests {
         let mut attempt = attempt(Workload::CpuInteger);
         change(&mut attempt);
         preview(&attempt)
+    }
+
+    fn with_outcome(outcome: &str, cause: &str) -> Result<Preview, Refusal> {
+        changed(|a| {
+            (a.outcome, a.cause) = (outcome.into(), Some(cause.into()));
+            a.phases[0].rate = None;
+        })
     }
 
     fn with_rate(median: f64, spread: f64) -> Result<Value, Refusal> {
@@ -231,10 +320,7 @@ mod tests {
 
     #[test]
     fn a_negative_result_gives_its_outcome_without_a_cause() {
-        let failed = |cause: &str| changed(|a| {
-            (a.outcome, a.cause) = ("failed".into(), Some(cause.into()));
-            a.phases[0].rate = None;
-        });
+        let failed = |cause: &str| with_outcome("failed", cause);
         let expected = failed("allocation").unwrap();
         for cause in ["repetitions", "unsupported", "overlap", "plan"] {
             assert_eq!(failed(cause).as_ref(), Ok(&expected), "{cause}");
@@ -251,7 +337,7 @@ mod tests {
         type Edit = fn(&mut RecordedAttempt);
         let cases: [(Edit, Refusal); 10] = [
             (|a| a.readable = false, Refusal::Unreadable),
-            (|a| (a.outcome, a.cause) = ("stopped".into(), Some("person".into())), Refusal::NotFinished),
+            (|a| a.outcome = "stopped".into(), Refusal::NotFinished),
             (|a| a.outcome = "interrupted".into(), Refusal::NotFinished),
             (|a| a.outcome = "running".into(), Refusal::NotFinished),
             (|a| a.outcome = "unmeasured".into(), Refusal::Unmeasured),
@@ -308,6 +394,96 @@ mod tests {
         for (spread, name) in [(0.0, "within-12-percent"), (12.0, "within-12-percent"),
             (12.1, "above-12-percent"), (900.0, "above-12-percent")] {
             assert_eq!(with_rate(100.0, spread).unwrap()["spread"], name);
+        }
+    }
+
+    /// An invented complete result for work that is on the reviewed list.
+    fn result(workload: Workload) -> Outcome {
+        let memory = matches!(workload, Workload::CacheAccess | Workload::MemoryAccess);
+        Outcome::Complete(vec![PhaseMeasurement { phase_index: 0, correct_units: 4096, repetitions: 5,
+            metric: if memory { Metric::BytesPerSecond } else { Metric::CorrectWorkPerSecond },
+            first_pass_ns: Some(1),
+            rate: Some(RateSummary { median: 5000.0, minimum: 4900.0, spread: 200.0 }) }])
+    }
+
+    /// With an estimate that fits in the invented session.
+    fn entries(kind: Workload) -> Vec<Candidate> {
+        reviewed::candidates(kind).into_iter().map(|entry| Candidate { upper_ms: 10, ..entry }).collect()
+    }
+
+    #[test]
+    fn a_recorded_attempt_at_every_reviewed_question_has_a_preview() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let entries: Vec<_> = reviewed::KINDS.into_iter().flat_map(entries).collect();
+        let runs = entries.len() as u32;
+        record(&mut store, &session(&entries, &[], runs, DONE,
+            |run| result(run.scenario.manifest().phases[0].workload))).unwrap();
+        let previews: std::collections::BTreeSet<_> = store.newest(None, 99).unwrap().iter()
+            .map(|attempt| preview(attempt).unwrap().digest).collect();
+        assert_eq!(previews.len(), entries.len());
+    }
+
+    #[test]
+    fn automatic_counts_only_attempts_started_after_the_choice() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let entries = entries(Workload::CpuInteger);
+        let newest = |store: &crate::experiment_record::ExperimentStore|
+            store.newest(None, 1).unwrap().first().map(|a| (a.session, a.number));
+        let add = |store: &mut _| record(store, &session(&entries, &[], 2, DONE, |_| result(Workload::CpuInteger))).unwrap();
+        assert!(made_after_choice(newest(&store), (1, 1)), "chosen before the first attempt");
+        add(&mut store);
+        let then = newest(&store);
+        assert_eq!(then, Some((1, 2)));
+        add(&mut store);
+        let covered: Vec<_> = store.newest(None, 99).unwrap().iter().map(|a| (a.session, a.number))
+            .filter(|attempt| made_after_choice(then, *attempt)).collect();
+        assert_eq!(covered, [(2, 2), (2, 1)]);
+        assert!(!made_after_choice(then, (1, 2)), "running or finished at the moment of the choice");
+        assert!(made_after_choice(then, (1, 3)), "the next attempt of that session");
+    }
+
+    fn log(dir: &Dir) -> ContributionLog {
+        ContributionLog::open(Connection::open(dir.file()).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn the_log_keeps_the_previewed_bytes_and_the_decision_and_nothing_else() {
+        let dir = Dir::new();
+        let (one, other) = (changed(|_| ()).unwrap(), with_outcome("failed", "allocation").unwrap());
+        log(&dir).decide(&one, Decision::KeptBack).unwrap();
+        log(&dir).decide(&other, Decision::ChosenSharingClosed).unwrap();
+        let entry = |number, preview: &Preview, decision| Decided { number, decision,
+            contribution: preview.text().into(), digest: preview.digest().into() };
+        assert_eq!(log(&dir).list().unwrap(), [entry(1, &one, Decision::KeptBack),
+            entry(2, &other, Decision::ChosenSharingClosed)]);
+        let log = log(&dir);
+        let columns: Vec<String> = log.conn.prepare("SELECT name FROM pragma_table_info('decision')").unwrap()
+            .query_map([], |r| r.get(0)).unwrap().collect::<Result<_, _>>().unwrap();
+        assert_eq!(columns, ["number", "contribution", "digest", "decision"]);
+        for sent in ["sent", "chosen", "automatic", ""] {
+            assert!(log.conn.execute("UPDATE decision SET decision=?1", [sent]).is_err(), "{sent}");
+        }
+    }
+
+    #[test]
+    fn the_person_can_delete_one_entry_or_everything_and_the_text_is_gone() {
+        let dir = Dir::new();
+        let (one, other) = (changed(|_| ()).unwrap(), with_outcome("failed", "allocation").unwrap());
+        let mut log = log(&dir);
+        for preview in [&one, &other] { log.decide(preview, Decision::KeptBack).unwrap(); }
+        let last = log.list().unwrap().pop().unwrap();
+        assert_eq!(log.delete(Some(&last)), Ok(1));
+        log.decide(&one, Decision::KeptBack).unwrap();
+        assert_eq!(log.list().unwrap()[1].number, last.number, "the number is used again");
+        assert_eq!(log.delete(Some(&last)), Ok(0), "an old entry does not delete the new one");
+        assert_eq!(log.delete(None), Ok(2));
+        assert_eq!(log.list(), Ok(vec![]));
+        let files: Vec<u8> = std::fs::read_dir(dir.file().parent().unwrap()).unwrap()
+            .flat_map(|file| std::fs::read(file.unwrap().path()).unwrap()).collect();
+        for text in [one.text(), other.text()] {
+            assert!(!files.windows(text.len()).any(|found| found == text.as_bytes()));
         }
     }
 }
