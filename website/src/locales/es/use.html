@@ -1,0 +1,32 @@
+<!-- source: e7f857bf status: ai-verified -->
+<h2>¿Qué está disponible para su uso?</h2>
+<p><strong>Estado: experimental.</strong> El software de investigación puede ejecutarse desde una copia del repositorio en Linux. No hay ningún instalador ni ninguna versión firmada para uso general. Autoference Essential existe como paquete de desarrollo sin firmar; la aplicación no está lista para su uso.</p>
+
+<h2>¿Qué se necesita?</h2>
+<ul>
+  <li>Linux, utilizado como usuario corriente sin derechos de administrador.</li>
+  <li>Python 3.10 o posterior, la versión 2 de los grupos de control, un gestor de usuario de systemd que funcione y telemetría del sistema legible.</li>
+  <li>Memoria suficiente para un contexto de 524 288 tokens. El software rechaza un contexto menor y no lo reduce para que un modelo quepa.</li>
+  <li>Uno o varios archivos de modelo en formato GGUF, que ya estén en el ordenador.</li>
+  <li>Un ejecutable de llama-server compatible, que ya esté en el ordenador.</li>
+</ul>
+
+<h2>¿Cómo se inicia?</h2>
+<p>Copia el repositorio e inicia el modo guiado:</p>
+<ol class="guide-steps">
+  <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
+  <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
+</ol>
+<p>Elige un ejecutable y un modelo por su número. El modo guiado elabora primero un plan sin cargar el modelo. Después ofrece terminar sin cargar ningún modelo o autorizar una prueba de rendimiento de la duración que se elija, por ejemplo una validación rápida de hasta 10 minutos o una ejecución exploratoria de hasta 45 minutos. Se niega a iniciar una prueba de rendimiento cuando el plan ha fallado, hay otro proceso de inferencia activo o la telemetría no es segura.</p>
+
+<h2>¿Dónde se guardan los resultados?</h2>
+<p>En un directorio de salida privado, de forma predeterminada <code>~/ai/autotuner-results</code>. La opción <code>--output</code> selecciona otro directorio y <code>python3 autotune.py --help</code> enumera todas las opciones.</p>
+
+<h2>¿Qué licencia se aplica?</h2>
+<p>El software de investigación existente está disponible bajo la licencia MIT. La delimitación de la licencia para la futura aplicación oficial se describe en el aviso del repositorio.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/usage.md">Instalación y funcionamiento <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Aviso de licencia <span aria-hidden="true">↗</span></a>
+  <a href="/faq/">Preguntas y resolución de problemas <span aria-hidden="true">→</span></a>
+</div>

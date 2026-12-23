@@ -1,0 +1,33 @@
+<!-- source: 08d4c19d status: machine-translated -->
+<h2>Autoference télécharge-t-il des modèles ou des logiciels ?</h2>
+<p>Non. Le logiciel de recherche utilise les modèles et le serveur d’inférence déjà présents sur l’ordinateur.</p>
+
+<h2>Modifie-t-il des pilotes, des micrologiciels ou des paramètres système ?</h2>
+<p>Non. Le logiciel de recherche ne modifie aucun de ces éléments.</p>
+
+<h2>Rendra-t-il un modèle plus rapide ?</h2>
+<p>Pas nécessairement. Une exécution cherche une meilleure configuration dans les limites de son budget de temps et rend compte de ce qu’elle a mesuré. Il est possible qu’elle ne trouve aucune amélioration par rapport à la référence, et ce résultat est lui aussi consigné.</p>
+
+<h2>Pourquoi une exécution refuse-t-elle de démarrer ?</h2>
+<p>Chaque refus protège le système ou la mesure. Vérifiez les points suivants :</p>
+<ul>
+  <li>un autre processus d’inférence, de banc d’essai ou de téléchargement est en cours ;</li>
+  <li>la mémoire libre ou l’espace disque est insuffisant ;</li>
+  <li>la température ou la charge du système dépasse la limite de sûreté ;</li>
+  <li>la télémétrie n’est pas disponible, si bien que l’exécution ne pourrait pas être surveillée ;</li>
+  <li>l’isolation des processus n’a pas pu être mise en place, par exemple parce que les groupes de contrôle version 2 ou le gestionnaire utilisateur systemd sont absents ;</li>
+  <li>le modèle a une disposition de la mémoire que le planificateur ne connaît pas.</li>
+</ul>
+<p>Le logiciel ne réduit ni le contexte ni la précision pour contourner un refus. Certains messages de refus sont actuellement rédigés en néerlandais.</p>
+
+<h2>Fonctionne-t-il sous Windows ou macOS ?</h2>
+<p>Le logiciel de recherche fonctionne uniquement sous Linux. Windows et macOS sont des cibles de l’application de bureau en cours de développement ; aucun des deux n’est vérifié.</p>
+
+<h2>Comment signaler un problème de sécurité ?</h2>
+<p>En privé, par la voie indiquée dans la politique de sécurité. Ne publiez pas de détails exploitables dans un ticket public.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/usage.md">Installation et exploitation <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Politique de sécurité <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/issues">Tickets <span aria-hidden="true">↗</span></a>
+</div>
