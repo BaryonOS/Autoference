@@ -3,7 +3,7 @@ import {readdirSync, readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
 import {allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, parseRecords, parseResearchState,
-  questionKey, refusalKey, sharingView, topLine, whyKey, workView} from "../essential/frontend/research-presentation.js";
+  questionKey, refusalKey, sharingView, topLine, whyKey, workView, unavailableKey} from "../essential/frontend/research-presentation.js";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const page = read("essential/frontend/index.html");
@@ -76,6 +76,11 @@ test("sharing is closed: three equal ways, and only nothing can be chosen", () =
   assert.equal(parseResearchState({...answer(), sharing_open: true}), null);
   assert.deepEqual(sharingView(state({choices: {sharing: "none"}})).map(option => option.chosen), [false, false, true]);
   assert.match(page, /aria-describedby="sharing-closed sharing-unchosen"/);
+});
+test("a computer without tests gives its own reason", () => {
+  assert.equal(unavailableKey(state({available: false})), english("research_unavailable_lead"));
+  assert.equal(unavailableKey(state({available: false, unavailable: "memory"})), english("research_unavailable_memory"));
+  assert.equal(parseResearchState(answer({unavailable: "weather"})), null);
 });
 test("what is not known is not zero", () => {
   assert.equal(leftToday(state({today: {allowed_ms: 600000}})), undefined);

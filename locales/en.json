@@ -1669,6 +1669,9 @@
       "text": "Tests start only when you press the button. They then run one after another, for one hour at most and within your limits.",
       "critical": true
     },
+    "research_unavailable_memory": {
+      "text": "Testing always keeps part of the memory free to protect the device, and this device has too little memory for that. Everything else works as usual."
+    },
     "research_unavailable_lead": {
       "text": "Testing needs readings that protect the device, and this app can take them only on Linux. Everything else works as usual."
     },

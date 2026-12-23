@@ -3,7 +3,7 @@ import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
-  type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests } from "./research-presentation.js";
+  type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type View = "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
@@ -1191,6 +1191,7 @@ function paintParticipation(): void {
     put(name + "-toggle", "research_" + panel + (panel === "json" ? open ? "_close" : "" : open ? "_close" : "_open"));
     element(name + "-toggle").setAttribute("aria-expanded", String(open));
   }
+  if (research?.available === false) put("tests-unavailable", unavailableKey(research));
   element("tests-unavailable").hidden = research?.available !== false;
   element("tests-choice").hidden = research?.available === false;
   const allow = element("tests-allow") as HTMLInputElement;

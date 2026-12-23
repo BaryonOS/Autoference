@@ -259,6 +259,11 @@ impl ResearchService {
         Ok((totals, review))
     }
 
+    /// The guard would refuse every test, because it always keeps this much free.
+    fn memory_too_small(&self) -> bool {
+        self.memory.is_some_and(|total| total <= *choices::MEMORY_FREE_BYTES.start())
+    }
+
     pub fn state(&self) -> Value { self.describe(&mut lock(&self.state)) }
 
     fn describe(&self, state: &mut State) -> Value {
@@ -308,13 +313,15 @@ impl ResearchService {
                 Examined::Enough => "enough",
             }.into();
         }
-        let mut answer = json!({ "schema": STATE_FORMAT, "available": self.available, "sharing_open": false,
+        let mut answer = json!({ "schema": STATE_FORMAT, "sharing_open": false,
+            "available": self.available && !self.memory_too_small(),
             "choices": chosen, "limits": {
                 "minutes_per_day": [choices::MINUTES_PER_DAY.start(), choices::MINUTES_PER_DAY.end()],
                 "memory_ceiling_bytes": [choices::MEMORY_CEILING_BYTES.start(), choices::MEMORY_CEILING_BYTES.end()],
                 "memory_free_bytes": [choices::MEMORY_FREE_BYTES.start(), choices::MEMORY_FREE_BYTES.end()] },
             "session": state.running.as_ref().map_or_else(|| json!({ "state": "idle" }), Running::describe),
             "today": today, "kinds": kinds, "records": records });
+        if self.available && self.memory_too_small() { answer["unavailable"] = "memory".into(); }
         if let Some(levels) = levels {
             answer["levels"] = levels.iter().map(|(name, tests)| json!({ "name": name,
                 "minutes_per_day": tests.minutes_per_day, "memory_ceiling_bytes": tests.memory_ceiling_bytes,
@@ -381,7 +388,7 @@ impl ResearchService {
 
     fn start_with(self: &Arc<Self>, run: impl FnOnce(Session) -> Result<SessionReport, Halt>
         + Send + 'static) -> Answer {
-        if !self.available { return Err("tests_unsupported"); }
+        if !self.available || self.memory_too_small() { return Err("tests_unsupported"); }
         let mut state = lock(&self.state);
         let begin = Instant::now();
         let load = || choices::load_repaired(&self.choices).map_err(|_| "choices_unavailable");
@@ -694,6 +701,22 @@ mod tests {
         large.allow_tests(tests(&[CPU], 7)).unwrap();
         large.refuse_tests().unwrap();
         assert_eq!(large.state()["choices"]["tests"]["minutes_per_day"], 7);
+    }
+
+    #[test]
+    fn a_computer_without_more_memory_than_the_guard_keeps_free_says_so_and_starts_nothing() {
+        let dir = Dir::new();
+        for (memory, enough) in [(None, true), (Some((8 << 30) + 1), true), (Some(8 << 30), false)] {
+            let here = Arc::new(ResearchService { available: true, today: || DAY, memory,
+                ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) });
+            let state = here.state();
+            assert_eq!((&state["available"], state.get("unavailable")),
+                (&json!(enough), (!enough).then(|| json!("memory")).as_ref()), "{memory:?}");
+            if !enough {
+                here.allow_tests(tests(&[CPU], 7)).unwrap();
+                assert_eq!(here.start_with(until_stopped), Err("tests_unsupported"));
+            }
+        }
     }
 
     #[test]

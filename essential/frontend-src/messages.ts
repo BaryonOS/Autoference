@@ -27,7 +27,7 @@ export const languageNames: Record<Language, string> = {
   "sv": "Svenska"
 };
 // Languages users may choose; see offered() in tools/localisation.py.
-export const offeredLanguages: readonly Language[] = ["en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "ga", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv"];
+export const offeredLanguages: readonly Language[] = ["en"];
 export const messages: Record<Language, Record<string, string>> = {
   "en": {
     "skip": "Skip to content",
@@ -450,6 +450,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_change_limits": "Change the limits",
     "research_next_lead": "The app picks the question that most needs an answer on this device.",
     "research_next_note": "Tests start only when you press the button. They then run one after another, for one hour at most and within your limits.",
+    "research_unavailable_memory": "Testing always keeps part of the memory free to protect the device, and this device has too little memory for that. Everything else works as usual.",
     "research_unavailable_lead": "Testing needs readings that protect the device, and this app can take them only on Linux. Everything else works as usual.",
     "research_unread_lead": "The state of the tests could not be read.",
     "research_new_day": "More time for tests from:",
