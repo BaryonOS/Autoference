@@ -230,7 +230,7 @@ mod tests {
 
     fn scenario(seed: u64) -> Scenario {
         let phase = |workload, start_ms, working_set_bytes, locality, depends_on| Phase {
-            workload, generator_version: 1, depends_on, start_ms, duration_ms: 100,
+            workload, generator_version: workload.definition().generator_version, depends_on, start_ms, duration_ms: 100,
             max_units: 4096, workers: 1, working_set_bytes, locality, arrival: Arrival::FixedWork,
         };
         Scenario {

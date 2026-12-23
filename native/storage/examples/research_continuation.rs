@@ -28,20 +28,20 @@ fn read() -> Option<autoference_core::supervision::linux_limits::HostSafetySampl
     None
 }
 
-fn candidate(workload: Workload, working_set_bytes: u64, locality: Locality) -> Candidate {
+fn candidate(workload: Workload, max_units: u32, working_set_bytes: u64, locality: Locality) -> Candidate {
     Candidate { upper_ms: UPPER_MS, scenario: Scenario { version: SCENARIO_VERSION,
         family: ScenarioFamily::Component, seed: 0, replicate: 0,
         environment: DeclaredEnvironment::SoftwareFixture, warmup_ms: 0, cooldown_ms: 0,
-        phases: vec![Phase { workload, generator_version: 1, depends_on: vec![], start_ms: 0,
-            duration_ms: 1000, max_units: 1 << 18, workers: 1, working_set_bytes, locality,
+        phases: vec![Phase { workload, generator_version: workload.definition().generator_version,
+            depends_on: vec![], start_ms: 0, duration_ms: 1000, max_units, workers: 1, working_set_bytes, locality,
             arrival: Arrival::FixedWork }],
         envelope: Envelope { max_elapsed_ms: UPPER_MS, max_workers: 1,
             max_working_set_bytes: 32 << 20, max_work_units: 1 << 18 } } }
 }
 
 fn two_sessions(store: &mut ExperimentStore) -> Result<(), String> {
-    let candidates = [candidate(Workload::CpuInteger, 0, Locality::None),
-        candidate(Workload::MemoryAccess, 32 << 20, Locality::Scattered)];
+    let candidates = [candidate(Workload::CpuInteger, 1 << 18, 0, Locality::None),
+        candidate(Workload::MemoryAccess, 8192, 32 << 20, Locality::Scattered)];
     println!("software fixture, not for publication");
     for _ in 0..2 {
         let earlier = store.earlier().map_err(|e| format!("{e:?}"))?;
