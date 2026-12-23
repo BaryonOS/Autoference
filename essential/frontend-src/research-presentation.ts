@@ -161,6 +161,10 @@ export const nextDay = (now: number): number => (Math.floor(now / 86400000) + 1)
 export const deliberate = (press: {detail: number; repeat?: boolean}, sinceChange: number): boolean =>
   press.detail <= 1 && !press.repeat && sinceChange >= 1000;
 
+/** Nothing is allowed while tests are off, whatever level is on offer. */
+export const allowedADay = (state: ResearchState): number | undefined =>
+  state.choices.readable && !testsOn(state) ? 0 : state.today.allowed_ms;
+
 /** Milliseconds, or undefined while either side is not known. */
 export function leftToday({today}: ResearchState): number | undefined {
   return today.allowed_ms === undefined || today.used_ms === undefined ? undefined

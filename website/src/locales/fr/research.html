@@ -1,0 +1,44 @@
+<!-- source: be36c513 status: ai-verified -->
+<h2>Quel est le but ?</h2>
+<p>Autoference a vocation à devenir un moteur d’expérimentation qui détermine par lui-même quelles combinaisons de matériel, de logiciels et de paramètres conviennent à quelles conditions, et pourquoi. Il devrait repérer ce qui n’est pas encore connu, concevoir une expérience, l’exécuter dans des limites fixées par l’utilisateur et mettre le résultat à l’épreuve avant de s’y fier. L’IA locale est le premier domaine d’utilisation parce qu’elle apporte un avantage direct au participant. Elle n’est pas la limite de la recherche.</p>
+<p>Le travail de bureau, les jeux, les médias, la compilation de logiciels, le stockage, le réseau, la consommation d’énergie et la chaleur sont des domaines visés. Il en va de même des combinaisons de tâches et du passage d’une tâche à une autre.</p>
+
+<h2>Qu’est-ce qui fonctionne aujourd’hui ?</h2>
+<p><strong>État : expérimental.</strong> Le logiciel de recherche sous Linux couvre uniquement l’IA locale.</p>
+<ul>
+  <li><strong>Choix de l’expérience suivante.</strong> Une heuristique met en balance l’amélioration attendue, l’incertitude et la nouveauté d’un candidat avec son coût. Une partie de l’exploration est réservée à des candidats aléatoires et inhabituels.</li>
+  <li><strong>Limites.</strong> Une exécution dispose d’un budget de temps. La charge du système est vérifiée avant le démarrage, et une surveillance indépendante suit la mémoire, la température ainsi que la pression sur la mémoire et le stockage pendant l’exécution.</li>
+  <li><strong>Validation.</strong> Les meilleurs candidats sont chargés et mesurés de nouveau. Les candidats qui ne satisfont pas aux critères sont répertoriés séparément. Cela se passe sur le même ordinateur, au cours de la même session ; aucun autre appareil n’a reproduit de résultat.</li>
+</ul>
+<p>Aucun résultat de mesure n’a été publié.</p>
+
+<h2>Qu’est-ce qui n’existe que sous forme de code testé ?</h2>
+<p><strong>État : expérimental.</strong> Ces parties sont testées avec des données synthétiques. Aucune fonction destinée aux utilisateurs ne s’appuie encore sur elles ; certaines peuvent être exécutées comme commandes de développement sur des exemples générés.</p>
+<ul>
+  <li><strong>Charges de travail synthétiques.</strong> Un générateur décrit des tâches artificielles, afin que la recherche ne dépende pas de ce que fait une personne. Seules les tâches portant sur le processeur, la mémoire et le cache peuvent être exécutées.</li>
+  <li><strong>Retour à une configuration de confiance.</strong> La logique est testée, mais rien dans le produit n’active une configuration.</li>
+  <li><strong>Connaissances collectives.</strong> Un registre, la détection des expériences en double et des modèles prédictifs sont testés avec des exemples générés. Rien n’est partagé entre ordinateurs.</li>
+</ul>
+
+<h2>Qu’est-ce qui reste un but ?</h2>
+<p><strong>État : prévu.</strong></p>
+<ul>
+  <li>Des expériences hors de l’IA locale qui utilisent la carte graphique, l’affichage, le stockage ou le réseau.</li>
+  <li>Des tâches qui s’exécutent en même temps, et le coût du changement de paramètres entre les tâches.</li>
+  <li>Des plages horaires de recherche et des budgets d’énergie définis par l’utilisateur.</li>
+  <li>Des connaissances construites à partir des contributions des participants, avec une réplication indépendante.</li>
+  <li>Une vue d’ensemble des expériences propres à un participant, des questions auxquelles il a contribué à répondre et des combinaisons qui nécessitent davantage d’études.</li>
+  <li>Un aperçu exact de ce qui serait partagé, avant tout partage.</li>
+</ul>
+
+<h2>La recherche observe-t-elle l’utilisateur ?</h2>
+<p>Non. Il est prévu que les expériences utilisent uniquement des tâches générées, jamais de fichiers personnels, de prompts ni d’historique de navigation. La page <a href="/privacy/">Confidentialité et connaissances partagées</a> décrit la participation, qui n’est pas active.</p>
+
+<h2>Autoference gère-t-il l’ensemble du système ?</h2>
+<p>Non. Sur les systèmes d’exploitation existants, il a vocation à faire de la recherche et à mener des expériences bornées et réversibles. L’adaptation permanente à l’échelle du système appartient à Baryon OS seul, où elle n’est pas encore construite. La page <a href="/baryonos/">Autoference et Baryon OS</a> explique la limite.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/architecture/adr-003-autonomous-workload-research.md">Compte rendu de la décision sur l’étude des charges de travail <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/architecture/adr-005-general-adaptive-optimization.md">Compte rendu de la décision sur l’optimisation générale <span aria-hidden="true">↗</span></a>
+  <a href="/evidence/">Bancs d’essai et preuves <span aria-hidden="true">→</span></a>
+</div>
