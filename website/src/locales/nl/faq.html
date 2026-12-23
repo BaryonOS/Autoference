@@ -1,0 +1,33 @@
+<!-- source: 08d4c19d status: ai-verified -->
+<h2>Downloadt Autoference modellen of software?</h2>
+<p>Nee. De onderzoekssoftware gebruikt de modellen en de inferentieserver die al op de computer staan.</p>
+
+<h2>Wijzigt het stuurprogramma’s, firmware of systeeminstellingen?</h2>
+<p>Nee. De onderzoekssoftware wijzigt niets daarvan.</p>
+
+<h2>Wordt een model er sneller van?</h2>
+<p>Niet noodzakelijk. Een run zoekt binnen het tijdbudget naar een betere configuratie en rapporteert wat er is gemeten. Het kan zijn dat er geen verbetering ten opzichte van de referentie wordt gevonden, en ook die uitkomst wordt vastgelegd.</p>
+
+<h2>Waarom weigert een run te starten?</h2>
+<p>Elke weigering beschermt het systeem of de meting. Controleer deze punten:</p>
+<ul>
+  <li>er draait een ander inferentie-, benchmark- of downloadproces;</li>
+  <li>er is te weinig vrij geheugen of te weinig vrije schijfruimte;</li>
+  <li>de temperatuur of de systeembelasting ligt boven de veilige grens;</li>
+  <li>er is geen telemetrie beschikbaar, waardoor de run niet bewaakt zou kunnen worden;</li>
+  <li>de procesisolatie kon niet worden opgezet, bijvoorbeeld omdat control groups versie 2 of de gebruikersinstantie van systemd ontbreekt;</li>
+  <li>het model heeft een geheugenindeling die de planner niet kent.</li>
+</ul>
+<p>De software verkleint de context niet en verlaagt de precisie niet om langs een weigering te komen. Sommige weigeringsmeldingen zijn op dit moment in het Nederlands geschreven.</p>
+
+<h2>Draait het op Windows of macOS?</h2>
+<p>De onderzoekssoftware draait alleen op Linux. Windows en macOS zijn doelplatforms van de desktopapplicatie in ontwikkeling; geen van beide is geverifieerd.</p>
+
+<h2>Hoe wordt een beveiligingsprobleem gemeld?</h2>
+<p>Vertrouwelijk, via de route in het beveiligingsbeleid. Zet geen details die misbruik mogelijk maken in een openbare issue.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/usage.md">Installatie en bediening <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Beveiligingsbeleid <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/issues">Issues <span aria-hidden="true">↗</span></a>
+</div>

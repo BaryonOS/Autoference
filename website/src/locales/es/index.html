@@ -1,0 +1,27 @@
+<!-- source: 95b75c25 status: ai-verified -->
+<h2>¿Qué es Autoference?</h2>
+<p>Autoference es un programa de investigación distribuida, en desarrollo, sobre la forma en que el hardware, el software y los ajustes funcionan en conjunto. Su objetivo es un motor que diseñe sus propios experimentos, los realice dentro de los límites fijados por el usuario y aprenda qué configuración conviene en qué condiciones, y por qué. La intención es que ese conocimiento lo construyan de forma colectiva quienes decidan participar.</p>
+<p>La IA local es el primer campo de aplicación. La velocidad a la que se ejecuta un modelo en un ordenador determinado, y la memoria que necesita, dependen del modelo, su representación numérica, la memoria, el motor de ejecución y los ajustes. El software actual explora esas interacciones dentro de un presupuesto de tiempo fijo, mide cada configuración candidata y conserva el registro de cómo se hizo la medición.</p>
+<p><strong>Estado: experimental.</strong> El software de investigación abarca solo la IA local. Se ejecuta en Linux con un modelo y un servidor de inferencia que ya están en el ordenador. La aplicación de escritorio, Autoference Essential, está en desarrollo y aún no ofrece recomendaciones verificadas, ni instala ni ejecuta modelos. El motor de investigación más amplio es un objetivo; la página <a href="/research/">El motor de investigación</a> distingue lo que funciona, lo que se ha sometido a pruebas y lo que está previsto.</p>
+
+<h2>¿Qué problema aborda?</h2>
+<p>Los perfiles manuales, las recomendaciones de los fabricantes y las pruebas de rendimiento que cambian un solo ajuste cada vez son puntos de partida útiles. No revelan necesariamente cómo interactúan los ajustes: uno que parece poco eficaz por sí solo puede ayudar en una configuración distinta. Autoference trata esto como una premisa que hay que poner a prueba, no como un resultado establecido.</p>
+
+<h2>¿Qué lo distingue?</h2>
+<ul>
+  <li><strong>La calidad es una restricción.</strong> La calidad del modelo, la estabilidad del sistema y la integridad de los datos son límites, no valores que se puedan sacrificar a cambio de velocidad. Una ejecución no reduce el contexto ni la precisión para que una configuración quepa.</li>
+  <li><strong>Rechazo antes que riesgo.</strong> Un modelo se carga solo después de comprobar la memoria, la temperatura, la carga y el aislamiento de procesos. Si no se puede demostrar que el aislamiento funciona, la ejecución no se inicia.</li>
+  <li><strong>Se conserva el registro completo.</strong> Los resultados negativos y no concluyentes se conservan junto con los positivos.</li>
+  <li><strong>El sistema no se toca.</strong> El software de investigación no descarga ningún modelo ni ningún software, y no cambia ningún controlador, firmware ni ajuste del sistema.</li>
+</ul>
+
+<h2>¿Qué no afirma?</h2>
+<p>Este sitio no publica ninguna comparación de rendimiento, ningún ahorro de energía medido ni ninguna lista de hardware compatible. Los beneficios que se esperan de la búsqueda adaptativa y de los resultados de investigación compartidos son hipótesis mientras la evidencia registrada no indique otra cosa.</p>
+
+<div class="guide-links">
+  <a href="/research/">El motor de investigación <span aria-hidden="true">→</span></a>
+  <a href="/how-it-works/">Cómo funciona <span aria-hidden="true">→</span></a>
+  <a href="/use/">Instalación y uso <span aria-hidden="true">→</span></a>
+  <a href="/baryonos/">Autoference y Baryon OS <span aria-hidden="true">→</span></a>
+  <a href="https://github.com/BaryonOS/Autoference">Repositorio del código fuente <span aria-hidden="true">↗</span></a>
+</div>

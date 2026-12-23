@@ -1,0 +1,27 @@
+<!-- source: 136ecb5f status: ai-verified -->
+<h2>Que fait une exécution ?</h2>
+<ol>
+  <li><strong>Inspecter.</strong> Le logiciel dresse la liste des modèles présents sur l’ordinateur et vérifie les conditions préalables : une télémétrie exploitable, suffisamment de mémoire et d’espace disque, des températures et une charge sûres, aucun autre processus d’inférence ou de banc d’essai, et un test d’isolation qui fonctionne.</li>
+  <li><strong>Planifier.</strong> Un plan statique estime la mémoire dont chaque partie du modèle a besoin. Une disposition de la mémoire inconnue ou une estimation non sûre est refusée.</li>
+  <li><strong>Fixer une référence.</strong> Une configuration prudente et nommée sert de point de comparaison pour tout ce qui suit.</li>
+  <li><strong>Explorer.</strong> Dans les limites du budget de temps, des configurations candidates sont mesurées par rapport à la référence. La durée par défaut est de 45 minutes pour le mode adaptatif et de 10 minutes pour le mode rapide.</li>
+  <li><strong>Valider.</strong> La validation finale réserve du temps pour l’ensemble complet des étapes obligatoires et consigne, pour chaque critère, si un candidat y a satisfait.</li>
+  <li><strong>Consigner.</strong> Les résultats, le plan et les conditions de l’exécution sont écrits dans un répertoire de sortie privé.</li>
+</ol>
+<p><strong>État : expérimental.</strong> Ces étapes décrivent le logiciel de recherche sous Linux.</p>
+
+<h2>Comment un modèle est-il choisi ?</h2>
+<p>Le logiciel de recherche utilise des modèles déjà présents sur l’ordinateur ; l’utilisateur en choisit un dans une liste numérotée. Les conseils sur le modèle qui convient à une machine donnée relèvent d’Autoference Essential. La version de développement affiche des conseils, mais ceux-ci ne sont pas vérifiés.</p>
+
+<h2>Qu’est-ce qui maintient une exécution dans ses limites ?</h2>
+<p>Une surveillance indépendante fonctionne à côté du banc d’essai. Elle fait respecter les limites de temps, vérifie que le processus parent est actif et confirme le nettoyage. Le banc d’essai s’exécute dans son propre groupe de contrôle, avec une limite de mémoire, sans swap, avec un quota de processeur et une limite du nombre de tâches. Les limites de mémoire, de swap et de processeur, l’appartenance au groupe et l’affinité de processeur sont relues avant l’exécution. Lorsque l’isolation échoue, il n’existe aucune solution de repli vers un lancement sans limites.</p>
+<p>Ces contrôles ont des limites. Les groupes de contrôle n’imposent pas de plafond strict à la mémoire graphique, la surveillance ne peut pas garantir l’arrêt lors d’une défaillance du noyau ou du matériel, et les tests logiciels ne couvrent que des chemins simulés. Autoference est un logiciel de recherche à un stade précoce et ne constitue pas une certification de sûreté du matériel.</p>
+
+<h2>Pourquoi mesurer des configurations inattendues ?</h2>
+<p>Le projet réserve une partie du budget expérimental à des configurations que les hypothèses existantes classeraient en bas de liste, et appelle cela la sérendipité organisée. Ce terme désigne une affectation délibérée de ressources. Il ne désigne pas un nouvel algorithme d’optimisation établi.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/safety-and-quality.md">Invariants de sûreté et de qualité <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/research/methodology/search.md">Méthodologie d’exploration <span aria-hidden="true">↗</span></a>
+  <a href="/evidence/">Bancs d’essai et preuves <span aria-hidden="true">→</span></a>
+</div>
