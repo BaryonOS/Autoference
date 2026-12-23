@@ -273,6 +273,8 @@ export const messages: Record<Language, Record<string, string>> = {
     "settings_unavailable": "The setting could not be saved or read.",
     "reference_deadline": "The time limit ended before the comparison was complete. Nothing was kept.",
     "reference_changed": "The model, the AI software or the available processors changed. Compare again.",
+    "reference_computer_busy": "Other programs used too much memory or disk, so the measurement stopped. Close programs you do not need and try again. Nothing was kept.",
+    "reference_too_warm": "The processor became too warm, so the measurement stopped. Let the computer cool down and try again. Nothing was kept.",
     "reference_cancel": "Stop measuring",
     "reference_running": "Measuring on the CPU. Completed steps:",
     "reference_cancelling": "Stopping and cleaning up…",

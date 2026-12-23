@@ -1,11 +1,15 @@
 //! Compare the thread settings of one model by repeating the supervised
 //! reference run (`reference_run`). One time limit covers the whole
-//! comparison. The first refusal ends it without a verdict.
+//! comparison. A run stopped because other programs needed the memory or the
+//! disk is repeated a few times, and the result says how often. Any other
+//! refusal ends the comparison without a verdict.
 use autoference_core::thread_settings::{self, Threads, Times, Verdict};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
 pub const SCHEMA: &str = "essential-settings-comparison-v1";
+/// Repeats allowed in one whole comparison.
+const REPEATS: usize = 3;
 
 /// `measure(setting, time left)` is one supervised run; `progress` receives
 /// the finished and planned runs. The planned number is known after the
@@ -17,9 +21,16 @@ pub fn compare(
 ) -> Result<Value, &'static str> {
     const FAILED: &str = "reference_supervisor_failed";
     let end = Instant::now() + limit;
-    let mut run = |setting| {
+    let mut repeated = 0;
+    let mut run = |setting| loop {
         let left = end.saturating_duration_since(Instant::now());
-        if left.is_zero() { Err("reference_deadline") } else { measure(setting, left) }
+        if left.is_zero() {
+            return Err("reference_deadline");
+        }
+        match measure(setting, left) {
+            Err("reference_computer_busy") if repeated < REPEATS => repeated += 1,
+            result => return result,
+        }
     };
     let first = run(0)?;
     let settings = first["settings"].as_u64().and_then(|n| usize::try_from(n).ok())
@@ -55,7 +66,8 @@ pub fn compare(
         "seconds": rounds.iter().map(|round| round[setting].map(|t| [t.cold, t.warm])).collect::<Vec<_>>(),
     })).collect();
     Ok(json!({"schema": SCHEMA, "model_sha256": first["model_sha256"], "runtime_identity": first["runtime_identity"],
-        "placement": first["placement"], "context": first["context"], "settings": listed, "better": better}))
+        "placement": first["placement"], "context": first["context"], "settings": listed, "better": better,
+        "repeated": repeated}))
 }
 
 #[cfg(test)]
@@ -88,6 +100,21 @@ mod tests {
     fn no_clear_difference_keeps_the_standard() {
         let result = compare(Duration::from_secs(60), |setting, _| Ok(measured(setting, 10.0)), |_, _| ()).unwrap();
         assert_eq!(result["better"], Value::Null);
+    }
+
+    #[test]
+    fn a_busy_moment_repeats_that_run_a_few_times_and_is_reported() {
+        let busy = |refusals: usize| {
+            let mut runs = Vec::new();
+            let result = compare(Duration::from_secs(60), |setting, _| {
+                runs.push(setting);
+                if (2..2 + refusals).contains(&runs.len()) { Err("reference_computer_busy") } else { Ok(measured(setting, 10.0)) }
+            }, |_, _| ());
+            (result, runs)
+        };
+        let (result, runs) = busy(3);
+        assert_eq!((result.unwrap()["repeated"].as_u64(), runs), (Some(3), vec![0, 1, 1, 1, 1, 2, 2, 1, 0, 0, 1, 2]));
+        assert_eq!(busy(4), (Err("reference_computer_busy"), vec![0, 1, 1, 1, 1]));
     }
 
     #[test]

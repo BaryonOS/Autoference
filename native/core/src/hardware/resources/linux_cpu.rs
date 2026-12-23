@@ -105,6 +105,17 @@ impl Scan<'_> {
         None
     }
 
+    /// Repeat a call the kernel asks to repeat, until the scan's deadline.
+    fn retry<T>(&self, mut call: impl FnMut() -> rustix::io::Result<T>) -> Option<T> {
+        loop {
+            self.check()?;
+            match call() {
+                Err(rustix::io::Errno::AGAIN) => std::thread::yield_now(),
+                result => return result.ok(),
+            }
+        }
+    }
+
     fn controllers(&self, root: &File) -> Option<BTreeMap<String, File>> {
         self.check()?;
         let class = File::from(
@@ -125,7 +136,9 @@ impl Scan<'_> {
             if name != format!("hwmon{index}") || seen.len() >= 128 {
                 return None;
             }
-            let file = File::from(
+            // The class link holds "..", so the kernel answers AGAIN when a
+            // rename or mount elsewhere races the confined walk (openat2(2)).
+            let file = File::from(self.retry(|| {
                 openat2(
                     root,
                     format!("class/hwmon/{name}"),
@@ -133,8 +146,7 @@ impl Scan<'_> {
                     Mode::empty(),
                     CONFINED,
                 )
-                .ok()?,
-            );
+            })?);
             if !seen.insert(file.metadata().ok()?.ino()) {
                 return None;
             }
@@ -287,6 +299,20 @@ mod tests {
     }
     fn deadline() -> Instant {
         Instant::now() + Duration::from_secs(3)
+    }
+
+    #[test]
+    fn a_raced_walk_is_repeated_only_until_the_deadline() {
+        use rustix::io::Errno;
+        let cancel = AtomicBool::new(false);
+        let scan = |ms| Scan { deadline: Instant::now() + Duration::from_millis(ms), cancel: &cancel };
+        let mut calls = 0;
+        assert_eq!(scan(5_000).retry(|| { calls += 1; if calls < 3 { Err(Errno::AGAIN) } else { Ok(7) } }), Some(7));
+        assert_eq!(calls, 3);
+        calls = 0;
+        assert_eq!(scan(5_000).retry(|| -> rustix::io::Result<()> { calls += 1; Err(Errno::NOENT) }), None);
+        assert_eq!(calls, 1);
+        assert_eq!(scan(20).retry(|| -> rustix::io::Result<()> { Err(Errno::AGAIN) }), None);
     }
 
     #[test]

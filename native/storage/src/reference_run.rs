@@ -25,16 +25,18 @@ use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
     hardware::resources::CapacityComparison,
     hardware::cpu_reserve::{self, CpuReserve},
+    inference_measurement::GuardedStreamError,
     local_model::AuthorizedLocalSelection,
     thread_settings,
     runtime::{
         CONTEXTS,
-        import::ImportedRuntime, owned_session::CompletionError, trust::{RuntimeClosure, TrustState},
+        import::ImportedRuntime, loopback::ReadyError, owned_session::{CompletionError, Ownership}, trust::{RuntimeClosure, TrustState},
         CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError, RuntimePin,
     },
     supervision::{
         launch::LAUNCHER_CEILING,
         linux_limits::{
+            SafetyRefusal,
             host_resources::{DiskBudget, HostField, HostResourceError},
             scope::prepare::{CpuPlanWatchError, CpuWatchError},
             CgroupBudget, CpuReferenceSafety, Placement,
@@ -89,6 +91,7 @@ pub const REASONS: &[&str] = &[
     "runtime-ancestor-group-writable", "runtime-ancestor-world-writable", "runtime-root",
     "runtime-executable-not-member", "runtime-invalid-name", "runtime-changed", "runtime-unmapped-library",
     "reference_deadline", "reference_changed", "reference_context_too_large",
+    "reference_computer_busy", "reference_too_warm",
     "runtime-link-escapes", "runtime-not-elf", "runtime-not-private", "runtime-unsupported", "runtime-io",
 ];
 
@@ -490,13 +493,33 @@ fn runtime_code(error: RuntimeError) -> &'static str {
     }
 }
 
+/// The host reading that refused, at whichever step the monitor reported it.
+fn host_refusal(error: &CpuRunError) -> Option<&HostResourceError> {
+    let monitor = match error {
+        CpuRunError::Monitor(monitor)
+        | CpuRunError::Ready(ReadyError::Owned(Ownership::Monitor(monitor)))
+        | CpuRunError::Completion(CompletionError::Ownership(Ownership::Monitor(monitor))
+            | CompletionError::Stream(GuardedStreamError::Caller(monitor))) => monitor,
+        _ => return None,
+    };
+    match monitor {
+        CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(host)))
+        | CpuMonitorError::RefusedReport(CpuPlanWatchError::Watch(CpuWatchError::Host(host)), _) => Some(host),
+        _ => None,
+    }
+}
+
 fn run_code(error: CpuRunError) -> &'static str {
+    // What the person can act on gets its own message, before the general ones.
+    match host_refusal(&error) {
+        Some(HostResourceError::Capacity(HostField::Memory, CapacityComparison::Insufficient)
+            | HostResourceError::Safety(SafetyRefusal::RamReserve)) => return "reference_memory_insufficient",
+        Some(HostResourceError::Safety(SafetyRefusal::SwapActivity | SafetyRefusal::MemoryPressure
+            | SafetyRefusal::IoPressure)) => return "reference_computer_busy",
+        Some(HostResourceError::Safety(SafetyRefusal::CpuTemperature)) => return "reference_too_warm",
+        _ => {}
+    }
     match error {
-        // The host's free memory above the reserve cannot hold the ceiling:
-        // an expected refusal on smaller hosts, so it gets its own message.
-        CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(
-            HostResourceError::Capacity(HostField::Memory, CapacityComparison::Insufficient)))))
-            => "reference_memory_insufficient",
         CpuRunError::Monitor(_) => "reference_monitor_refused",
         CpuRunError::Entropy => "reference_entropy",
         CpuRunError::Args(error) | CpuRunError::Closure(error) => runtime_code(error),
@@ -511,6 +534,21 @@ fn run_code(error: CpuRunError) -> &'static str {
 mod tests {
     use super::*;
     use autoference_core::advisor::preflight::PreflightCapacity;
+
+    #[test]
+    fn a_refusal_by_the_host_is_named_at_every_step() {
+        let refused = |safety| CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(
+            HostResourceError::Safety(safety))));
+        let stream = |safety| CpuRunError::Completion(CompletionError::Stream(GuardedStreamError::Caller(refused(safety))));
+        assert_eq!(run_code(stream(SafetyRefusal::SwapActivity)), "reference_computer_busy");
+        assert_eq!(run_code(CpuRunError::Monitor(refused(SafetyRefusal::IoPressure))), "reference_computer_busy");
+        assert_eq!(run_code(CpuRunError::Ready(ReadyError::Owned(Ownership::Monitor(refused(SafetyRefusal::CpuTemperature))))),
+            "reference_too_warm");
+        assert_eq!(run_code(stream(SafetyRefusal::MissingSwap)), "reference_measurement_failed");
+        for reason in ["reference_computer_busy", "reference_too_warm"] {
+            assert!(REASONS.contains(&reason));
+        }
+    }
 
     #[test]
     fn the_request_carries_only_the_deadline_and_a_place_in_the_list() {

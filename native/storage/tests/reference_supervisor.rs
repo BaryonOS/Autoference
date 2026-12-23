@@ -15,6 +15,9 @@
 use autoference_core::hardware::cpu_reserve;
 use autoference_core::runtime::REFERENCE_CONTEXT;
 use autoference_core::supervision::user_scope::SYSTEMD_RUN;
+use autoference_core::thread_settings::Threads;
+use autoference_storage::chosen_settings::ChosenSettings;
+use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs, JOURNAL_FILE};
 use autoference_storage::runtime_trust::{offer_import, Answer, RuntimeTrustStore, STORE_FILE};
 use autoference_storage::runtime_journal::{RecoveryStatus, RuntimeJournal};
@@ -304,4 +307,39 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         assert!(matches!(status, Ok(RecoveryStatus::Clean { .. })), "{status:?}");
     }
     Some((result, progress, record))
+}
+
+/// A whole comparison with a real llama-server and model, run by hand:
+/// `AUTOFERENCE_TRIAL_SERVER=… AUTOFERENCE_TRIAL_MODEL=… cargo test -p
+/// autoference-storage --test reference_supervisor real_ -- --ignored --nocapture`.
+/// It grants trust to that server in a temporary folder only.
+#[test]
+#[ignore = "needs a llama-server of the reviewed revision and a model"]
+fn a_real_server_and_model_are_compared_saved_and_undone() {
+    let path = |name: &str| PathBuf::from(std::env::var_os(name).unwrap_or_else(|| panic!("set {name}")));
+    let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap().join("debug/examples/cpu_reference_fixture");
+    let base = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap());
+    let dir = private_dir(base.join(format!("autoference-trial-{}", std::process::id())));
+    let state = private_dir(dir.0.join("state"));
+    let cancel = AtomicBool::new(false);
+    let (offer, held) = offer_import(&path("AUTOFERENCE_TRIAL_SERVER"), &dir.0.join("runtimes"),
+        Instant::now() + Duration::from_secs(60), &cancel).unwrap();
+    let identity = offer.identity().to_owned();
+    RuntimeTrustStore::open_at(&state.0.join(STORE_FILE)).unwrap()
+        .grant(Some(offer), Answer { identity: &identity, confirmed: true }).unwrap();
+    let model = File::open(path("AUTOFERENCE_TRIAL_MODEL")).unwrap();
+    let state_folder = File::open(&state.0).unwrap();
+    let context = 4_096;
+    let result = reference_compare::compare(Duration::from_secs(1800), |setting, deadline| {
+        let handover = Handover { model: &model, runtime: &held, state: &state_folder };
+        run_supervised(&fixture, handover, &ReferenceInputs { deadline, setting, context }, &cancel, |_, _| ())
+    }, |done, planned| eprintln!("{done}/{planned}")).unwrap();
+    eprintln!("{result:#}");
+    assert_eq!((result["schema"].as_str(), result["context"].as_u64()), (Some(reference_compare::SCHEMA), Some(context.into())));
+    let mut store = ChosenSettings::open(&dir.0.join("chosen.sqlite3")).unwrap();
+    let (model, runtime) = (result["model_sha256"].as_str().unwrap(), result["runtime_identity"].as_str().unwrap());
+    let threads = Threads { generation: 1, prompt: 1 };
+    store.choose(model, runtime, context, threads).unwrap();
+    assert_eq!(store.current(model, runtime, context), Ok(Some(threads)));
+    assert_eq!(store.undo(model, runtime, context), Ok(None));
 }
