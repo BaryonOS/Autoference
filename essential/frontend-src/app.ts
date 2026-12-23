@@ -501,7 +501,9 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
     runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {language} : {}));
     trustedCopy = null;
     chosen = null;
+    dropRemembered();
     paintReference();
+    await readRemembered(false);  // The new folder has a choice of its own.
     paintTrust("");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "runtime_folder_cancelled" : typeof reason === "string" && reason in messages.en ? reason : "unavailable");
@@ -702,7 +704,10 @@ async function readRemembered(forget: boolean): Promise<void> {
     if (!forget) trustedCopy = hex64(value.trusted) ? value.trusted : null;
     chosen = parseChosen(value.settings);
     chosenFailure = null;
-  } catch { /* the choices are asked for again */ }
+  } catch (reason) {
+    // At a start the choices are asked for again; a refused removal is said.
+    if (forget) paintTrust(typeof reason === "string" && reason in messages.en ? reason : "unavailable");
+  }
   paintReference();
 }
 async function runReference(compare: boolean): Promise<void> {

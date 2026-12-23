@@ -38,7 +38,7 @@ pub fn name(file: &File) -> Option<String> {
 }
 
 fn stamp(file: &File) -> Option<Value> {
-    let meta = file.metadata().ok().filter(|meta| meta.is_file())?;
+    let meta = file.metadata().ok().filter(|meta| meta.is_file() || meta.is_dir())?;
     // The change time also moves when the modification time was set back.
     Some(json!([meta.ino(), meta.len(), meta.mtime(), meta.mtime_nsec(), meta.ctime(), meta.ctime_nsec()]))
 }
@@ -50,7 +50,8 @@ fn below(folder: &File, name: &str) -> PathBuf {
 /// Replace what is remembered in `folder`, the open private folder.
 pub fn save(folder: &File, choice: &LastChoice) -> std::io::Result<()> {
     let model = choice.model.as_ref().and_then(|file| Some(json!({"path": location(file)?, "stamp": stamp(file)?})));
-    let runtime = choice.runtime.as_ref().and_then(|copy| Some(json!([name(&copy.directory)?, name(&copy.executable)?])));
+    let runtime = choice.runtime.as_ref().and_then(|copy| Some(json!(
+        [name(&copy.directory)?, name(&copy.executable)?, stamp(&copy.directory)?, stamp(&copy.executable)?])));
     let value = json!({"schema": SCHEMA, "model": model, "runtime": runtime, "identity": choice.identity, "comparison": choice.comparison});
     let staged = below(folder, &format!("{FILE}.new"));
     let _ = std::fs::remove_file(&staged);
@@ -99,7 +100,9 @@ fn runtime(folder: &File, value: &Value) -> Option<ImportedRuntime> {
     }
     let directory = open(folder, &format!("runtimes/{directory}"), OFlags::DIRECTORY)?;
     let executable = open(&directory, executable, OFlags::empty())?;
-    executable.metadata().ok()?.is_file().then_some(ImportedRuntime { directory, executable })
+    // A replaced program or a file added beside it makes it another copy than the one compared.
+    (executable.metadata().ok()?.is_file() && stamp(&directory)? == value[2] && stamp(&executable)? == value[3])
+        .then_some(ImportedRuntime { directory, executable })
 }
 
 fn open(folder: &File, name: &str, flags: OFlags) -> Option<File> {
@@ -145,6 +148,20 @@ mod tests {
         clear(&open).unwrap();
         let none = load(&open);
         assert!(none.model.is_none() && none.runtime.is_none() && none.comparison.is_none());
+    }
+
+    #[test]
+    fn a_replaced_program_or_library_is_not_restored() {
+        let (root, open) = folder("replaced");
+        let copy = root.0.join("runtimes/runtime-1");
+        for file in ["llama-server", "libllama.so"] {
+            save(&open, &chosen(&root.0)).unwrap();
+            assert!(load(&open).comparison.is_some());
+            std::fs::write(copy.join("new"), "y").unwrap();
+            std::fs::rename(copy.join("new"), copy.join(file)).unwrap();
+            let found = load(&open);
+            assert!(found.model.is_some() && found.runtime.is_none() && found.identity.is_none() && found.comparison.is_none(), "{file}");
+        }
     }
 
     #[test]

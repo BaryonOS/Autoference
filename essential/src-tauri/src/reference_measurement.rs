@@ -89,12 +89,11 @@ pub(crate) fn revoked(app: &tauri::AppHandle, identity: &str) {
     }
 }
 
-// One at a time, so that a save cannot bring back what was just forgotten.
-static REMEMBERED: Mutex<()> = Mutex::new(());
-
 /// Keep the held choice for the next start. A failure only means asking again.
+/// Under the lock of the folder switch, as in `remembered`, so a save cannot bring back
+/// what was just forgotten and nothing comes from the folder used before.
 pub(crate) fn remember(app: &tauri::AppHandle) {
-    let Ok(_one) = REMEMBERED.lock() else { return };
+    let Ok(_switch) = super::RUNTIME_FOLDER_SWITCH.lock() else { return };
     let Ok((folder, _)) = super::runtime_folder(app) else { return };
     let _ = last_choice::save(&folder, &held(app));
 }
@@ -111,15 +110,18 @@ fn held(app: &tauri::AppHandle) -> LastChoice {
 /// Fill what is empty from the last start, or with `forget` clear it all.
 /// The WebView receives file names only, never a path.
 pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'static str> {
-    let _one = REMEMBERED.lock().map_err(|_| "unavailable")?;
+    let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
     let folder = super::runtime_folder(app).map(|(folder, _)| folder);
     let found = match (&folder, forget) {
         (Ok(folder), true) => {
             last_choice::clear(folder).map_err(|_| "unavailable")?;
+            super::forget_held_runtime(app); // Also an offer that waits for an answer.
             LastChoice::default()
         }
         (Ok(folder), false) => last_choice::load(folder),
-        (Err(_), _) => LastChoice::default(),
+        // Nothing can be removed there, so nothing may seem forgotten.
+        (Err(code), true) => return Err(*code),
+        (Err(_), false) => LastChoice::default(),
     };
     fn fill<T>(slot: &Mutex<Option<T>>, found: Option<T>, forget: bool) -> bool {
         slot.lock().is_ok_and(|mut slot| {

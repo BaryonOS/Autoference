@@ -147,9 +147,11 @@ for this comparison, including for one file. A mismatch returns only a fixed
 error. A true `checksums_matched` means the
 bytes read matched all supplied values. A false or absent flag gives no
 such assurance. A match cannot establish the source of the supplied values.
-The app saves no path, name, model bytes, digest or header text. Neither a
-match nor reported context authenticates the model, reserves resources
-or permits execution. Other native choosers remain unimplemented.
+The app saves no model bytes, model digest or header text. After a confirmed
+check it remembers where the model is, in its private folder on this computer,
+until another model is checked or the person selects **Forget these choices**.
+Neither a match nor reported context authenticates the model, reserves resources
+or permits execution.
 Test only with generated files on the isolated software desktop.
 
 ## Linux custom folder and runtime checks
