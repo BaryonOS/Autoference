@@ -847,3 +847,6 @@ mod tests {
         assert_eq!(only(&card, &processor), [Value("--device", "Vulkan0".into()), Value("--gpu-layers", "9999".into())]);
     }
 }
+
+/// Read-only external integration policy; no provider execution or control.
+pub mod external;
