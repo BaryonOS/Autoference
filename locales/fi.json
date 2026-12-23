@@ -29,8 +29,8 @@
       "status": "ai-verified"
     },
     "development": {
-      "text": "Kehitysversio · tutkimus vain offline-tilassa",
-      "source": "f2c13e32",
+      "text": "Testiversio · tietoja ei lähetetä",
+      "source": "610c69be",
       "status": "ai-verified"
     },
     "welcome": {

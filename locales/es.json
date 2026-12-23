@@ -29,8 +29,8 @@
       "status": "ai-verified"
     },
     "development": {
-      "text": "Versión de desarrollo · límite de investigación sin conexión",
-      "source": "f2c13e32",
+      "text": "Versión de prueba · no se envían datos",
+      "source": "610c69be",
       "status": "ai-verified"
     },
     "welcome": {

@@ -29,8 +29,8 @@
       "status": "ai-verified"
     },
     "development": {
-      "text": "Έκδοση ανάπτυξης · έρευνα μόνο εκτός σύνδεσης",
-      "source": "f2c13e32",
+      "text": "Δοκιμαστική έκδοση · δεν αποστέλλονται δεδομένα",
+      "source": "610c69be",
       "status": "ai-verified"
     },
     "welcome": {

@@ -2,8 +2,8 @@
   "bundle": {
     "active": true,
     "category": "Utility",
-    "shortDescription": "Autoference Essential development build",
-    "longDescription": "Development-only native local AI inventory and preferences. Not a validated inference or research distribution.",
+    "shortDescription": "Autoference Essential test version",
+    "longDescription": "Test version. Compares settings for local AI on this computer. It brings no AI software or model, sends no data and has no automatic updates.",
     "copyright": "BaryonOS contributors",
     "licenseFile": "../../LICENSE"
   }

@@ -29,8 +29,8 @@
       "status": "ai-verified"
     },
     "development": {
-      "text": "Entwicklungsversion · nur Offline-Forschung",
-      "source": "f2c13e32",
+      "text": "Testversion · es werden keine Daten gesendet",
+      "source": "610c69be",
       "status": "ai-verified"
     },
     "welcome": {
