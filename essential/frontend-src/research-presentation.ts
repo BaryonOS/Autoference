@@ -10,6 +10,8 @@ export interface AttemptId { session: number; number: number }
 export const outcomes = ["complete", "unmeasured", "failed", "stopped", "interrupted"] as const;
 export interface ResearchState {
   available: boolean;
+  /** Why not, when it is not the system. */
+  unavailable?: "memory";
   sharing_open: false;
   choices: {readable: boolean; joined?: boolean; sharing?: string; tests: Tests & {allowed?: boolean}};
   limits: Record<Limit, [number, number]>;
@@ -48,6 +50,7 @@ export const levelOf = ({levels}: ResearchState, tests: Limits): string | undefi
 
 export function parseResearchState(value: unknown): ResearchState | null {
   if (!record(value) || value.schema !== "essential-research-state-v1" || !flag(value.available) ||
+      !maybe(value.unavailable, why => why === "memory") ||
       value.sharing_open !== false) return null;
   const {choices, limits, levels, session, today, kinds, records, last} = value;
   if (!record(choices) || !flag(choices.readable) || !maybe(choices.joined, flag) ||
@@ -127,6 +130,9 @@ export function outcomeKey(attempt: Attempt): string {
 const testsOn = (state: ResearchState): boolean =>
   state.choices.readable && state.choices.tests.allowed === true && state.choices.tests.kinds.length > 0;
 
+export const unavailableKey = (state: ResearchState): string =>
+  state.unavailable === "memory" ? "research_unavailable_memory" : "research_unavailable_lead";
+
 /** The line at the top of every place. Stop is there while a test runs, and when that is not known. */
 export function topLine(state: ResearchState | null, failed: boolean): {key: string; stop: boolean} {
   const line = (name: string, stop = false) => ({key: "research_state_" + name, stop});
@@ -144,7 +150,7 @@ export function workView(state: ResearchState | null, failed: boolean): Work {
     : {heading: key("next"), lead: key("state_loading")};
   if (state.session.state === "running") return {heading: key("testing_now"),
     lead: state.session.test === undefined ? key("state_loading") : questionKey(state.session.kind)};
-  if (!state.available) return {heading: key("state_unavailable"), lead: key("unavailable_lead")};
+  if (!state.available) return {heading: key("state_unavailable"), lead: unavailableKey(state)};
   if (!state.choices.readable) return {heading: key("state_off"), lead: key("choices_unread"), action: "reset"};
   if (state.records.state === "unavailable")
     return {heading: key("next"), lead: key("records_repair"),

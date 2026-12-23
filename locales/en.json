@@ -11,10 +11,6 @@
       "text": "Learn collectively. Optimize individually.",
       "context": "Product tagline under the logo"
     },
-    "overview": {
-      "text": "Overview",
-      "context": "Navigation label for the first view"
-    },
     "knowledge": {
       "text": "Local knowledge",
       "context": "Navigation label: research knowledge stored on this device"
@@ -29,10 +25,6 @@
     },
     "development": {
       "text": "Development build · offline research boundary"
-    },
-    "start": {
-      "text": "GETTING STARTED",
-      "context": "Small capitals above the welcome heading"
     },
     "welcome": {
       "text": "Your local AI starts here"
@@ -1744,6 +1736,9 @@
     "research_next_note": {
       "text": "Tests start only when you press the button. They then run one after another, for one hour at most and within your limits.",
       "critical": true
+    },
+    "research_unavailable_memory": {
+      "text": "Testing always keeps part of the memory free to protect the device, and this device has too little memory for that. Everything else works as usual."
     },
     "research_unavailable_lead": {
       "text": "Testing needs readings that protect the device, and this app can take them only on Linux. Everything else works as usual."

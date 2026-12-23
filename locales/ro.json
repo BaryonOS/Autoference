@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Prezentare generală",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Cunoștințe locale",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Versiune de dezvoltare · limită de cercetare offline",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "PRIMII PAȘI",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2536,6 +2526,11 @@
     "research_next_note": {
       "text": "Testele pornesc numai când apăsați butonul. Apoi rulează unul după altul, cel mult o oră și în limitele stabilite de dvs.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Testele lasă întotdeauna liberă o parte din memoria RAM pentru a proteja dispozitivul, iar acest dispozitiv are prea puțină memorie RAM pentru asta. Restul funcționează ca de obicei.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

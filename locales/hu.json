@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Áttekintés",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Helyi tudás",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Fejlesztői verzió · offline kutatási határ",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "ELSŐ LÉPÉSEK",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2536,6 +2526,11 @@
     "research_next_note": {
       "text": "A tesztek csak akkor indulnak el, ha megnyomja a gombot. Ezután egymás után futnak, legfeljebb egy órán át és az Ön által megadott korlátokon belül.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "A tesztelés az eszköz védelmében mindig szabadon hagyja a memória (RAM) egy részét, és ehhez ebben az eszközben túl kevés a memória. Minden más a megszokott módon működik.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
