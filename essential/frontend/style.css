@@ -139,7 +139,7 @@ button.main:not(:disabled):hover { background: var(--text); border-color: var(--
 #records-list ul { list-style: none; margin: 0; padding-inline-start: 1rem; }
 .record-row > div { flex: 1 1 11rem; min-width: 0; }
 .record-row p { margin: 0; }
-.record-row summary { padding-block: .7rem; color: var(--text); cursor: pointer; }
+.record-row summary, #chosen-options summary { padding-block: .7rem; color: var(--text); cursor: pointer; }
 .record-row pre { margin-block: .5rem; }
 .record-row p:first-child { color: var(--text); }
 #records-json, #records-list pre { max-height: 24rem; overflow: auto; padding: .75rem; border: 1px solid var(--border); border-radius: .4rem; white-space: pre-wrap; }
