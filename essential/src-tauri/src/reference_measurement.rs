@@ -7,7 +7,7 @@ use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::last_choice::{self, LastChoice};
 use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
-use autoference_core::thread_settings::Threads;
+use autoference_core::{hardware::graphics_card::GraphicsCard, thread_settings::Threads};
 use autoference_storage::reference_limit::TimeLimit;
 use autoference_storage::research_service::ResearchService;
 use serde_json::{json, Value};
@@ -190,13 +190,13 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
             return run_supervised(&program, handover(), &inputs, &run.cancel, show).map_err(|reason| reference_compare::named(reason, end));
         }
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-        let result = reference_compare::compare(inputs.deadline,
-            |setting, deadline| {
+        let result = reference_compare::compare(inputs.deadline, GraphicsCard::find().is_some(),
+            |setting, card, deadline| {
                 let start = std::time::Instant::now();
                 let busy = reference_compare::others_busy();
                 let deadline = deadline.saturating_sub(start.elapsed());
                 if deadline.is_zero() { return Err("reference_deadline"); }
-                let mut value = run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context }, &run.cancel, |_, _| ())?;
+                let mut value = run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context, card }, &run.cancel, |_, _| ())?;
                 value["busy"] = json!(busy);
                 Ok(value)
             },
@@ -206,7 +206,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         remember(&worker);
         // The comparison is done and held, so it is shown even when the saved setting cannot be read.
         settings(&worker).or_else(|_| Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":result,
-            "chosen":null, "flags":null, "unreadable":true})))
+            "chosen":null, "chosen_card":false, "flags":null, "unreadable":true})))
     })
     .await
     .unwrap_or(Err("unavailable"));
@@ -240,9 +240,10 @@ fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let chosen = store(app)?.current(model, runtime, context).map_err(|_| "settings_unreadable")?;
     // All that was measured with, so the options do the same in llama.cpp itself.
     let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
-        --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --device none --no-kv-offload", t.generation, t.prompt));
+        --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
+        if t.card { "--gpu-layers 9999" } else { "--device none --no-kv-offload" }));
     Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
-        "chosen":chosen.map(|t| [t.generation, t.prompt]), "flags":flags, "unreadable":false}))
+        "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false}))
 }
 
 pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
@@ -250,7 +251,8 @@ pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let (model, runtime, context) = identity(&comparison)?;
     let place = comparison["better"]["setting"].as_u64().and_then(|n| usize::try_from(n).ok()).ok_or("settings_none_better")?;
     let count = |i: usize| comparison["settings"][place]["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
-    let threads = Threads { generation: count(0).ok_or("settings_unreadable")?, prompt: count(1).ok_or("settings_unreadable")? };
+    let threads = Threads { generation: count(0).ok_or("settings_unreadable")?, prompt: count(1).ok_or("settings_unreadable")?,
+        card: comparison["settings"][place]["card"] == true };
     store(app)?.choose(model, runtime, context, threads).map_err(|_| "settings_not_saved")?;
     settings(app)
 }

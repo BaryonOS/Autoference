@@ -84,7 +84,7 @@ pub(crate) fn compare_allocation(observed:&RuntimeObservation,estimate:Option<&C
         return MismatchedAllocation;
     }
     // A total CPU budget must also leave room for non-cache allocations.
-    let peak = geometry.as_ref().and_then(|m| m.host_bytes);
+    let peak = geometry.as_ref().and_then(|m| m.required_host(observed.config.on_card()));
     if estimate.required_host_bytes==0 || geometry.is_some_and(|m| estimate.required_host_bytes<=m.cache_bytes)
         || peak.is_some_and(|bytes| estimate.required_host_bytes < bytes) {
         return InvalidAllocation;
@@ -128,7 +128,7 @@ mod tests {
             self.plan_for(&model(context, false), KvPrecision::Q8_0)
         }
         fn plan_for(&self,bytes:&[u8],precision:KvPrecision)->(CpuReferencePlan,CpuAllocationEstimate) {
-            let config=CpuReferenceConfig{threads:2,threads_batch:4,batch:256,ubatch:128,precision,context:REFERENCE_CONTEXT};
+            let config=CpuReferenceConfig{threads:2,threads_batch:4,batch:256,ubatch:128,precision,context:REFERENCE_CONTEXT, card: None };
             let flags=["--model","--host","--port","--api-key","--no-webui","--ctx-size",
                 "--parallel","--threads","--threads-batch","--batch-size","--ubatch-size",
                 "--device","--no-kv-offload","--cache-type-k","--cache-type-v",
