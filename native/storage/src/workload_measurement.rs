@@ -211,7 +211,7 @@ mod tests {
         ScenarioFamily, Workload, SCENARIO_VERSION};
     use std::time::{Duration, Instant};
 
-    const LIMITS: Limits = Limits { memory_ceiling_bytes: 1 << 20, repetitions: 3 };
+    const LIMITS: Limits = Limits { memory_ceiling_bytes: 1 << 20, repetitions: 3, repetition_ms: 0 };
 
     fn scenario(seed: u64) -> Scenario {
         let phase = |workload, start_ms, working_set_bytes, locality, depends_on| Phase {

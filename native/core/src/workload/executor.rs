@@ -23,6 +23,10 @@ pub struct Limits {
     pub memory_ceiling_bytes: u64,
     /// Measured repetitions after the first pass, which is reported apart.
     pub repetitions: u32,
+    /// A repetition goes through the units again until it has this much measured
+    /// time. In less than a millisecond, how fast a core wakes up can weigh more
+    /// than the work. Zero is one pass.
+    pub repetition_ms: u32,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -74,10 +78,10 @@ pub struct PhaseMeasurement {
 /// replayed; phases run back to back as fixed work and are listed in start order.
 /// Phases with the same start and duration run together, each on its own thread.
 /// Measuring starts when all have had their first pass, and one that has its
-/// repetitions goes on, unmeasured, until the last one has them too. A measured
-/// pass in which another phase of the group did not finish a batch leaves that
-/// phase without a rate, because it may have run alone: on a busy computer, or
-/// when a pass is shorter than a batch of the other work. Checking the output
+/// repetitions goes on, unmeasured, until the last one has them too. A pass in
+/// which another phase of the group did not finish a batch does not count,
+/// because it may have run alone: on a busy computer, or when a pass is shorter
+/// than a batch of the other work. Too much of that leaves the phase without a rate. Checking the output
 /// between two batches is no load of the declared kind. The system places the
 /// threads: nothing says whether they share a core. A partial
 /// overlap is refused. The whole scope is checked first, and all seeds,
@@ -138,7 +142,7 @@ fn execute_with(
         let indices = measured.len()..measured.len() + group.len();
         let first = indices.start;
         let together = Together { batches: group.iter().map(|_| AtomicUsize::new(0)).collect(), ..Together::default() };
-        let run = |index: usize| run_phase(plan, index, &prepared[index], limits.repetitions, guard, cancel, &evaluate,
+        let run = |index: usize| run_phase(plan, index, &prepared[index], limits, guard, cancel, &evaluate,
             (&together, index - first));
         if group.len() == 1 {
             measured.push(run(indices.start)?);
@@ -216,7 +220,7 @@ fn run_phase(
     plan: &ValidatedScenario,
     phase_index: usize,
     input: &Prepared,
-    repetitions: u32,
+    Limits { repetitions, repetition_ms, .. }: Limits,
     guard: &GuardSession,
     cancel: &AtomicBool,
     evaluate: &impl Fn(Workload, Option<&[u64]>, &GeneratedItem) -> Option<u64>,
@@ -245,12 +249,20 @@ fn run_phase(
     let elapsed = pass(&|| false)?;
     if !elapsed.is_zero() { first_pass_ns = u64::try_from(elapsed.as_nanos()).ok(); }
     go_on_until_all(&together.begun)?;
+    let least = Duration::from_millis(repetition_ms.into());
     for _ in 0..repetitions {
-        let before = together.finished();
-        let elapsed = pass(&|| false)?;
-        let accompanied = before.iter().zip(together.finished()).all(|(before, after)| after > *before);
-        if accompanied && !elapsed.is_zero() {
-            rates.push(f64::from(phase.max_units) * bytes_per_unit / elapsed.as_secs_f64());
+        let (mut together_for, mut alone_for, mut passes) = (Duration::ZERO, Duration::ZERO, 0_u32);
+        loop {
+            let before = together.finished();
+            let elapsed = pass(&|| false)?;
+            if before.iter().zip(together.finished()).all(|(before, after)| after > *before) {
+                together_for += elapsed;
+                passes += 1;
+            } else { alone_for += elapsed; }
+            if elapsed.is_zero() || together_for.max(alone_for) >= least { break; }
+        }
+        if passes > 0 && !together_for.is_zero() && together_for >= least {
+            rates.push(f64::from(phase.max_units) * f64::from(passes) * bytes_per_unit / together_for.as_secs_f64());
         }
     }
     go_on_until_all(&together.measured)?;
@@ -340,7 +352,7 @@ mod tests {
     use crate::workload::{DeclaredEnvironment, Envelope, Locality, Phase, Scenario, ScenarioFamily,
         SCENARIO_VERSION};
 
-    const LIMITS: Limits = Limits { memory_ceiling_bytes: 1 << 20, repetitions: 3 };
+    const LIMITS: Limits = Limits { memory_ceiling_bytes: 1 << 20, repetitions: 3, repetition_ms: 0 };
 
     fn plan() -> ValidatedScenario {
         let phase = |workload, start_ms, working_set_bytes, locality, depends_on| Phase {
@@ -545,6 +557,24 @@ mod tests {
         };
         let measured = execute_with(&together(), LIMITS, &guard(60_000), &AtomicBool::new(false), standing).unwrap();
         assert_eq!(measured[0].rate, None);
+    }
+
+    #[test]
+    fn a_repetition_goes_through_the_units_until_it_is_long_enough() {
+        let units = AtomicUsize::new(0);
+        let counted = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            if workload == Workload::CpuInteger { units.fetch_add(1, Ordering::Relaxed); }
+            evaluate(workload, memory, item)
+        };
+        let start = Instant::now();
+        let measured = execute_with(&plan(), Limits { repetition_ms: 5, ..LIMITS }, &guard(30_000),
+            &AtomicBool::new(false), counted).unwrap();
+        let elapsed = start.elapsed();
+        assert!(elapsed >= Duration::from_millis(3 * 5), "{elapsed:?}");
+        // All passes of a repetition count, not only the last one.
+        let least = units.load(Ordering::Relaxed) as f64 / elapsed.as_secs_f64();
+        assert_eq!(measured[0].metric, Metric::CorrectWorkPerSecond);
+        assert!(measured[0].rate.as_ref().unwrap().median * 3.0 > least, "{measured:?} {least}");
     }
 
     #[test]

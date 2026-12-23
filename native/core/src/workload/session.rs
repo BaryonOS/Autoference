@@ -23,6 +23,8 @@ pub const MAX_MEMORY_CEILING_BYTES: u64 = 16 << 30;
 pub const MAX_RAM_RESERVE_BYTES: u64 = 1 << 40;
 /// Measured passes in every run, so that spreads are comparable.
 pub const REPETITIONS: u32 = 5;
+/// Long enough for the clock of a core to settle, short enough for many tests.
+const REPETITION_MS: u32 = 20;
 /// Largest range divided by median of a steady result. A complete result above
 /// it is repeated first and does not count towards `Examined::Enough`.
 pub const STEADY_SPREAD: f64 = 0.12;
@@ -457,7 +459,7 @@ fn run_with<E>(
 ) -> Result<SessionReport, E> {
     let start = Instant::now();
     let limits = Limits { memory_ceiling_bytes: authorization.memory_ceiling_bytes,
-        repetitions: REPETITIONS };
+        repetitions: REPETITIONS, repetition_ms: REPETITION_MS };
     let admitted = CpuReferenceSafety::new(authorization.ram_reserve_bytes, timing.maximum_age)
         .map_err(GuardStop::Refused)
         .and_then(|safety| {
