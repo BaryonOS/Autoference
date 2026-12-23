@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Przegląd",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Wiedza lokalna",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Wersja deweloperska · granica badań offline",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "PIERWSZE KROKI",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2431,6 +2421,11 @@
     "research_next_note": {
       "text": "Testy zaczynają się tylko wtedy, gdy naciśniesz przycisk. Potem działają jeden po drugim, najwyżej przez godzinę i w granicach Twoich limitów.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Podczas testów część pamięci operacyjnej zawsze pozostaje wolna, aby chronić urządzenie, a to urządzenie ma na to za mało pamięci operacyjnej. Wszystko inne działa jak zwykle.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

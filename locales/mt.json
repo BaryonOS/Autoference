@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Ħarsa ġenerali",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Għarfien lokali",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Verżjoni tal-iżvilupp · limitu tar-riċerka offline",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "BIEX TIBDA",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2433,8 +2423,13 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "L-ittestjar dejjem iħalli ħielsa parti mill-memorja RAM biex jipproteġi l-apparat, u dan l-apparat għandu ftit wisq memorja RAM għal dan. Il-bqija kollha taħdem bħas-soltu.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
-      "text": "L-ittestjar jeħtieġ qarjiet li jipproteġu l-apparat, u din l-app tista' teħodhom biss fuq Linux. Il-bqija kollu jaħdem bħas-soltu.",
+      "text": "L-ittestjar jeħtieġ qarjiet li jipproteġu l-apparat, u din l-app tista' teħodhom biss fuq Linux. Il-bqija kollha taħdem bħas-soltu.",
       "source": "1ef04376",
       "status": "ai-verified"
     },

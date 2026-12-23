@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Общ преглед",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Локални знания",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Версия за разработка · изследване само офлайн",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "ПЪРВИ СТЪПКИ",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2431,6 +2421,11 @@
     "research_next_note": {
       "text": "Тестовете започват само когато натиснете бутона. След това се изпълняват един след друг, най-много един час и в рамките на вашите ограничения.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "При тестването част от оперативната памет винаги остава свободна, за да се предпази устройството, а това устройство има твърде малко оперативна памет за това. Всичко останало работи както обикновено.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

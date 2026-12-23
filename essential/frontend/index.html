@@ -23,14 +23,13 @@
         <p data-i18n="subtitle">Learn collectively. Optimize individually.</p>
       </header>
       <nav aria-label="Application" id="navigation">
-        <button type="button" data-view="overview" aria-current="page" data-i18n="overview">Overview</button>
-        <button type="button" data-view="now" data-sign="now" data-i18n="research_now">Now</button>
-        <button type="button" data-view="device" data-i18n="device">Device</button>
+        <button type="button" data-view="now" aria-current="page" data-sign="now" data-i18n="research_now">Now</button>
+        <button type="button" data-view="device" data-sign="device" data-i18n="device">Device</button>
         <button type="button" data-view="needs" data-i18n="needs">Your needs</button>
-        <button type="button" data-view="runtimes" data-i18n="runtimes">Local AI</button>
-        <button type="button" data-view="knowledge" data-i18n="knowledge">Local knowledge</button>
+        <button type="button" data-view="runtimes" data-sign="assistant" data-i18n="runtimes">Local AI</button>
+        <button type="button" data-view="knowledge" data-sign="search" data-i18n="knowledge">Local knowledge</button>
         <button type="button" data-view="participation" data-sign="people" data-i18n="research_participation">Participation</button>
-        <button type="button" data-view="settings" data-i18n="settings">Settings</button>
+        <button type="button" data-view="settings" data-sign="settings" data-i18n="settings">Settings</button>
       </nav>
       <p class="build-label" data-i18n="development">Development build · offline research boundary</p>
     </aside>
@@ -45,24 +44,7 @@
           <p id="language-state" role="status" aria-live="polite"></p>
         </div>
       </div>
-      <section id="overview" data-panel aria-labelledby="overview-title">
-        <p class="eyebrow" data-i18n="start">GETTING STARTED</p>
-        <h2 id="overview-title" tabindex="-1" data-i18n="welcome">Your local AI starts here</h2>
-        <p data-i18n="intro">Check what this device already has before choosing or downloading a model.</p>
-        <p class="notice" data-i18n="boundary">This development build cannot start inference, optimize a configuration or transmit research data.</p>
-        <h3 id="guide-title" data-i18n="guide_title">Set up local AI in three steps</h3>
-        <p data-i18n="guide_intro">Tell us what you want to do, review what this device reports, and optionally look for existing local AI.</p>
-        <button id="guide-next" type="button">Choose or update your preferences</button>
-        <ol class="guide-steps" aria-labelledby="guide-title">
-          <li><strong data-i18n="guide_goal">Choose your goal</strong><span id="guide-goal-state">—</span></li>
-          <li><strong data-i18n="guide_device">Review this device</strong><span id="guide-device-state">—</span></li>
-          <li><strong data-i18n="guide_ai">Check existing local AI (optional)</strong><span id="guide-ai-state">—</span></li>
-        </ol>
-        <h3 data-i18n="research_purpose_title">Why Autoference exists</h3>
-        <p data-i18n="research_purpose">Helping you choose and safely optimize local AI is the first intended benefit. The broader research studies hardware and software using controlled generated tests, not your personal activity.</p>
-        <p data-i18n="research_boundary">Validated research may eventually inform BaryonOS's native system-wide adaptation. On other operating systems Autoference is limited to local AI optimization and authorized, bounded, reversible experiments, not continuous system-wide tuning. These future benefits have not been established.</p>
-      </section>
-      <section id="now" data-panel hidden aria-labelledby="now-title">
+      <section id="now" data-panel aria-labelledby="now-title">
         <h2 id="now-title" tabindex="-1" data-i18n="research_now">Now</h2>
         <article class="block" id="now-work" aria-labelledby="now-work-title">
           <h3 id="now-work-title" tabindex="-1" data-sign="test">—</h3>
@@ -98,6 +80,24 @@
             <div data-sign="test"><dt data-i18n="research_tests_finished">tests finished</dt><dd id="today-tests">—</dd></div>
           </dl>
         </article>
+        <article class="block" aria-labelledby="now-setup-title">
+          <h3 id="now-setup-title" data-i18n="welcome">Your local AI starts here</h3>
+          <p data-i18n="intro">Check what this device already has before choosing or downloading a model.</p>
+          <p class="notice" data-i18n="boundary">This development build cannot start inference, optimize a configuration or transmit research data.</p>
+          <h4 id="guide-title" data-i18n="guide_title">Set up local AI in three steps</h4>
+          <p data-i18n="guide_intro">Tell us what you want to do, review what this device reports, and optionally look for existing local AI.</p>
+          <button id="guide-next" type="button">Choose or update your preferences</button>
+          <ol class="guide-steps" aria-labelledby="guide-title">
+            <li><strong data-i18n="guide_goal">Choose your goal</strong><span id="guide-goal-state">—</span></li>
+            <li><strong data-i18n="guide_device">Review this device</strong><span id="guide-device-state">—</span></li>
+            <li><strong data-i18n="guide_ai">Check existing local AI (optional)</strong><span id="guide-ai-state">—</span></li>
+          </ol>
+        </article>
+        <article class="block" aria-labelledby="now-purpose-title">
+          <h3 id="now-purpose-title" data-i18n="research_purpose_title">Why Autoference exists</h3>
+          <p data-i18n="research_purpose">Helping you choose and safely optimize local AI is the first intended benefit. The broader research studies hardware and software using controlled generated tests, not your personal activity.</p>
+          <p data-i18n="research_boundary">Validated research may eventually inform BaryonOS's native system-wide adaptation. On other operating systems Autoference is limited to local AI optimization and authorized, bounded, reversible experiments, not continuous system-wide tuning. These future benefits have not been established.</p>
+        </article>
       </section>
       <section id="participation" data-panel hidden aria-labelledby="participation-title">
         <h2 id="participation-title" tabindex="-1" data-i18n="research_participation">Participation</h2>
@@ -108,27 +108,27 @@
         <article class="block" aria-labelledby="membership-title">
           <h3 id="membership-title" tabindex="-1" data-sign="people">—</h3>
           <ol class="flow">
-            <li data-sign="device" data-i18n="research_flow_device">Your device</li>
-            <li data-sign="test" data-i18n="research_flow_tests">Made-up tests</li>
-            <li data-sign="people" data-i18n="research_flow_shared">Shared knowledge</li>
-            <li data-sign="better" data-i18n="research_flow_settings">Better settings</li>
+            <li><span class="ring" data-sign="device"></span><span data-i18n="research_flow_device">Your device</span></li>
+            <li><span class="ring" data-sign="test"></span><span data-i18n="research_flow_tests">Made-up tests</span></li>
+            <li><span class="ring" data-sign="people"></span><span data-i18n="research_flow_shared">Shared knowledge</span></li>
+            <li><span class="ring" data-sign="better"></span><span data-i18n="research_flow_settings">Better settings</span></li>
           </ol>
           <p id="membership-lead" class="lead">—</p>
           <dl id="membership-terms">
-            <dt data-i18n="research_you_get">You get</dt><dd data-i18n="research_you_get_text">What everyone finds out, once sharing is open</dd>
-            <dt data-i18n="research_you_give">You give</dt><dd data-i18n="research_you_give_text">What you choose below. Joining alone starts no test and shares nothing</dd>
-            <dt data-i18n="research_you_leave">You leave</dt><dd data-i18n="research_you_leave_text">When you want. Results and settings stay on this device</dd>
+            <dt data-sign="better" data-i18n="research_you_get">You get</dt><dd data-i18n="research_you_get_text">What everyone finds out, once sharing is open</dd>
+            <dt data-sign="time" data-i18n="research_you_give">You give</dt><dd data-i18n="research_you_give_text">What you choose below. Joining alone starts no test and shares nothing</dd>
+            <dt data-sign="leave" data-i18n="research_you_leave">You leave</dt><dd data-i18n="research_you_leave_text">When you want. Results and settings stay on this device</dd>
           </dl>
           <div class="actions">
-            <button id="membership" type="button" class="main" aria-describedby="membership-note">—</button>
-            <button id="rules-toggle" type="button" aria-controls="rules" aria-expanded="false">—</button>
+            <button id="membership" type="button" class="main" data-sign="people" aria-describedby="membership-note">—</button>
+            <button id="rules-toggle" type="button" data-sign="record" aria-controls="rules" aria-expanded="false">—</button>
           </div>
           <p id="membership-note">—</p>
           <p id="rules" hidden data-i18n="research_rules">The official Autoference application is meant for participants in the research programme, but nothing in it requires you to join. Joining, allowing tests and sharing results are three separate choices. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme without losing functions, results or the local optimizations you already have. This build keeps test records on this device and does not send research data. The full terms of the programme are not final yet. Existing MIT rights and local assets are unchanged.</p>
         </article>
         <article class="block" aria-labelledby="tests-title">
           <h3 id="tests-title" data-sign="test" data-i18n="research_tests">Tests on this device</h3>
-          <p id="tests-unavailable" data-i18n="research_unavailable_lead">Testing needs readings that protect the device, and this app can take them only on Linux. Everything else works as usual.</p>
+          <p id="tests-unavailable" hidden></p>
           <div id="tests-choice">
             <label for="tests-allow"><span data-i18n="research_allow">Allow tests</span><input type="checkbox" role="switch" id="tests-allow" aria-describedby="tests-allow-note"></label>
             <p id="tests-allow-note" data-i18n="research_allow_note">Made-up work, never your files. Works without joining too. Tests use computing time and energy.</p>
@@ -141,9 +141,9 @@
               <fieldset>
                 <legend data-i18n="research_limits">Limits</legend>
                 <div id="tests-levels" class="choices">
-                  <label><input type="radio" name="tests-level" value="light" aria-describedby="level-light-note"><span><strong data-i18n="research_level_light">Light</strong><small id="level-light-note"></small></span></label>
-                  <label><input type="radio" name="tests-level" value="middle" aria-describedby="level-middle-note"><span><strong data-i18n="research_level_middle">Middle</strong><small id="level-middle-note"></small></span></label>
-                  <label><input type="radio" name="tests-level" value="much" aria-describedby="level-much-note"><span><strong data-i18n="research_level_much">Much</strong><small id="level-much-note"></small></span></label>
+                  <label data-sign="level-light"><input type="radio" name="tests-level" value="light" aria-describedby="level-light-note"><span><strong data-i18n="research_level_light">Light</strong><small id="level-light-note"></small></span></label>
+                  <label data-sign="level-middle"><input type="radio" name="tests-level" value="middle" aria-describedby="level-middle-note"><span><strong data-i18n="research_level_middle">Middle</strong><small id="level-middle-note"></small></span></label>
+                  <label data-sign="level-much"><input type="radio" name="tests-level" value="much" aria-describedby="level-much-note"><span><strong data-i18n="research_level_much">Much</strong><small id="level-much-note"></small></span></label>
                 </div>
                 <p id="level-own" role="status"></p>
                 <details id="limits-each">

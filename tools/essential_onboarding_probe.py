@@ -158,11 +158,11 @@ def probe(page, url, output):
     expect(page.locator(".skip")).to_be_focused()
     page.keyboard.press("Enter")
     expect(page.locator("#content")).to_be_focused()
-    capture(page, output, "overview-en")
+    capture(page, output, "now-en")
 
     open_panel(page, "Choose or update your preferences", "#needs-title")
     expect(page.locator('nav [data-view="needs"]')).to_have_attribute("aria-current", "page")
-    assert not page.locator("#overview").is_visible()
+    assert not page.locator("#now").is_visible()
     page.keyboard.press("Tab")
     expect(page.get_by_role("combobox", name="Main use")).to_be_focused()
     page.get_by_role("button", name="Save preferences", exact=True).press("Enter")
@@ -212,7 +212,7 @@ def probe(page, url, output):
         "This does not establish that no model exists.")
     expect(page.locator(".model-hypothesis")).to_have_count(0)
     expect(page.get_by_text("No model entries reported")).to_have_count(0)
-    open_panel(page, "Overview", "#overview-title")
+    open_panel(page, "Now", "#now-title")
     expect(page.locator("#guide-ai-state")).to_have_text(
         "Local service metadata is unavailable or unsupported.")
     assert page.evaluate("window.__fixture.calls.filter(c => c === 'inspect_local_models').length") == 1
@@ -231,7 +231,7 @@ def probe(page, url, output):
         "No matching hints in the inspected entries. Other models or services may exist.")
     assert page.evaluate("window.__fixture.calls.filter(c => c === 'inspect_local_models').length") == 2
     capture(page, output, "local-ai-en")
-    open_panel(page, "Overview", "#overview-title")
+    open_panel(page, "Now", "#now-title")
     expect(page.locator("#guide-device-state")).to_contain_text("Reviewed this session.")
     expect(page.locator("#guide-ai-state")).to_have_text(
         "Metadata scan completed; compatibility is not verified.")
@@ -256,11 +256,11 @@ def probe(page, url, output):
     expect(page.locator('[data-i18n="research_boundary"]')).to_contain_text(
         "Deze toekomstige voordelen zijn nog niet aangetoond.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
-    capture(page, output, "overview-nl")
+    capture(page, output, "now-nl")
     open_panel(page, "Jouw wensen", "#needs-title")
     expect(page.locator("#needs-responsiveness")).to_have_value("high")
     capture(page, output, "needs-nl")
-    open_panel(page, "Overzicht", "#overview-title")
+    open_panel(page, "Nu", "#now-title")
     page.evaluate("window.__fixture.hardwareUnavailable = true")
     page.get_by_role("button", name="Apparaat controleren").press("Enter")
     expect(page.locator("#guide-device-state")).to_have_text(

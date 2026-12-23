@@ -1,5 +1,15 @@
 # Essential application — persistent development handover
 
+## Symbols and order of the places checkpoint · 2026-12-23
+
+`claude/u-autoference-signs`, stacked on `claude/u-research-pages`. Not merged.
+
+- Now is the first place. Overview is gone: its guide, its notice about this build and its text about the purpose are blocks on Now. The design moves the other older places later: Your needs and Local AI into Models, Local knowledge into Research. Until then the order is Now, Device, Your needs, Local AI, Local knowledge, Participation, Settings.
+- The 24 symbols are unchanged files of the approved design, drawn as CSS masks in the colour of the text. `NOTICE.md` says what is licensed and what is known about their origin. Your needs has no symbol, because the design has none for it.
+- Buttons stay 44 px high, where the design says 36, because a larger target is easier to hit.
+- Left out, because the software cannot do it yet: power, graphics card and heat limits, pausing, tests that start by themselves, and using a tested setting.
+- Checked in a browser with synthetic answers: all 24 languages at 320 and 800 px without overflow or broken words. Not checked: the native window, forced colours, a screen reader. `essential_onboarding_probe.py` was changed but not run.
+
 ## Pages Now and Participation checkpoint · 2026-12-23
 
 `claude/u-research-pages`, stacked on `claude/u-research-service`. Not merged.
@@ -24,7 +34,7 @@
 - A session or a reference measurement holds a lock on `research-records-v1.lock` next to the records. A second copy of the application answers `session_running`; within one copy a start answers `measurement_running` and a measurement `reference_busy`. A refusal in the other copy ends the session before its next test.
 - State, list and export open the files read-only and create none. After a crash in the middle of a write they call that file unreadable until the next start or change, which undoes the interrupted write and goes on.
 - Only the person replaces a file that is damaged: removing everything replaces the records (`removed` is then 0, because the number is not known), and switching tests off replaces the choices with everything off. When only the row of choices cannot be read, switching off makes everything off, membership and sharing included, as the button says; only the time used stays where it is readable. A file with another schema, such as that of a later version, or one that is locked, not accessible or a symbolic link, is unavailable and left alone.
-- Open: the guard always keeps 8 GiB free, so a computer with no more memory than that refuses every test with "Too little memory was free", while Participation still offers levels. The page has to say it beforehand; the present sentence for a computer without tests names Linux as the reason, so this needs a sentence of its own.
+- The guard always keeps 8 GiB free. A computer with no more memory than that could never run a test, so the state says `available: false` with `unavailable: "memory"`, Now and Participation give that reason, and a start is refused. An unknown memory total does not block anything.
 - Removing anything is refused with `session_running` while another copy runs a session or a measurement.
 - Switching tests off, removing a running kind of work, or tightening a limit beyond what the session was given stops it. The end of the application does too, and waits at most five seconds in all; it asks the session to stop before it waits for anything. The records call each of these stops `person`.
 - Every attempt is recorded when it starts and when it ends. When that fails the session ends with `not-recorded` and `saved: false`. An unreadable attempt blocks new sessions until the person removes it; the state names it.

@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Overzicht",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Lokale kennis",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Ontwikkelversie · offline onderzoeksgrens",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "AAN DE SLAG",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2431,6 +2421,11 @@
     "research_next_note": {
       "text": "Tests starten alleen als je op de knop drukt. Daarna lopen ze na elkaar, hoogstens één uur en binnen je grenzen.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Bij het testen blijft altijd een deel van het werkgeheugen vrij om het apparaat te beschermen, en daarvoor heeft dit apparaat te weinig werkgeheugen. Al het andere werkt zoals gewoonlijk.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

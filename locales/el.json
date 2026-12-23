@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Επισκόπηση",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Τοπική γνώση",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Έκδοση ανάπτυξης · έρευνα μόνο εκτός σύνδεσης",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "ΠΡΩΤΑ ΒΗΜΑΤΑ",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2431,6 +2421,11 @@
     "research_next_note": {
       "text": "Οι δοκιμές ξεκινούν μόνο όταν πατήσετε το κουμπί. Έπειτα εκτελούνται η μία μετά την άλλη, για μία ώρα το πολύ και εντός των ορίων σας.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Οι δοκιμές αφήνουν πάντα ελεύθερο ένα μέρος της μνήμης RAM για να προστατεύεται η συσκευή, και αυτή η συσκευή έχει πολύ λίγη μνήμη RAM για αυτό. Όλα τα άλλα λειτουργούν κανονικά.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
