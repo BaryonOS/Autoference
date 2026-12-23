@@ -15,6 +15,37 @@ pub struct HardwareInventory {
     pub gpus: Vec<GpuHint>,
 }
 
+/// The kind of computer, coarse on purpose: many computers share one. Each number
+/// is rounded up to a power of two. Which processor it is, and so how fast, is not in it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Class {
+    pub isa: String,
+    pub cores: u32,
+    pub threads: u32,
+    pub memory_gib: u32,
+}
+
+impl Class {
+    fn of(cores: usize, threads: usize, memory_bytes: u64) -> Option<Self> {
+        let up = |count: u64| u32::try_from(count).ok().filter(|count| *count > 0)?.checked_next_power_of_two();
+        Some(Self { isa: std::env::consts::ARCH.into(), cores: up(cores as u64)?, threads: up(threads as u64)?,
+            memory_gib: up(memory_bytes.div_ceil(1 << 30))? })
+    }
+
+    /// Of this computer; `None` when the system does not tell.
+    pub fn read() -> Option<Self> {
+        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+        {
+            use sysinfo::{CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
+            let system = System::new_with_specifics(RefreshKind::nothing().with_cpu(CpuRefreshKind::nothing())
+                .with_memory(MemoryRefreshKind::nothing().with_ram())).ok()?;
+            Self::of(System::physical_core_count().ok()?, system.cpus().len(), system.total_memory())
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+        None
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GpuHint {
     pub vendor: Option<String>,
@@ -97,6 +128,19 @@ pub mod qwen4exp_workspace;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_class_holds_only_rounded_numbers() {
+        let of = |cores, threads, bytes| Class::of(cores, threads, bytes)
+            .map(|class| (class.cores, class.threads, class.memory_gib));
+        assert_eq!(of(6, 12, (15 << 30) + 1), Some((8, 16, 16)));
+        assert_eq!(of(16, 32, 64 << 30), Some((16, 32, 64)));
+        assert_eq!(of(1, 1, 1), Some((1, 1, 1)));
+        assert!(of(0, 1, 1).is_none() && of(1, 0, 1).is_none() && of(1, 1, 0).is_none());
+        assert!(Class::of(1, 1, u64::MAX).is_none());
+        #[cfg(target_os = "linux")]
+        assert!(Class::read().unwrap().threads.is_power_of_two());
+    }
+
     #[test]
     fn memory_preserves_unknown_and_zero_available() {
         assert_eq!(memory(0, 0), (None, None));
