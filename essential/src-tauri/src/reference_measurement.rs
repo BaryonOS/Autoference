@@ -3,7 +3,10 @@
 //! receives none. The model is the single file last inspected in the native
 //! picker. The runtime is the imported copy the user last trusted.
 use autoference_core::runtime::import::ImportedRuntime;
+use autoference_storage::chosen_settings::ChosenSettings;
+use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
+use autoference_core::thread_settings::Threads;
 use autoference_storage::reference_limit::TimeLimit;
 use autoference_storage::research_service::ResearchService;
 use serde_json::{json, Value};
@@ -32,11 +35,17 @@ pub(crate) struct ReferenceRun {
     progress: AtomicU64,
 }
 
+/// The last finished comparison. Only a setting it found better can be chosen,
+/// so the WebView names a place in it and never a number of threads.
+#[derive(Default)]
+struct Compared(Mutex<Option<Value>>);
+
 pub(crate) fn manage(app: &tauri::AppHandle) {
     app.manage(PendingCopy::default());
     app.manage(HeldModel::default());
     app.manage(HeldRuntime::default());
     app.manage(ReferenceRun::default());
+    app.manage(Compared::default());
 }
 
 /// Called by `confirm_runtime_trust` whatever the answer: the pending copy is
@@ -63,7 +72,9 @@ fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
     Some(ImportedRuntime { directory: runtime.directory.try_clone().ok()?, executable: runtime.executable.try_clone().ok()? })
 }
 
-pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> Result<Value, &'static str> {
+/// One measurement of the standard setting, or with `compare` a comparison of
+/// every setting within the same single limit.
+pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, compare: bool) -> Result<Value, &'static str> {
     let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok());
     let model = model.ok_or("reference_model_not_selected")?;
     let runtime = app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?));
@@ -90,10 +101,18 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> 
         let _research = research;
         let run = worker.state::<ReferenceRun>();
         let state = File::open(&folder).map_err(|_| "unavailable")?;
-        let handover = Handover { model: &model, runtime: &runtime, state: &state };
-        run_supervised(&program, handover, &inputs, &run.cancel, |done, planned| {
-            run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
-        })
+        let handover = || Handover { model: &model, runtime: &runtime, state: &state };
+        let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
+        if !compare {
+            return run_supervised(&program, handover(), &inputs, &run.cancel, show);
+        }
+        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let result = reference_compare::compare(inputs.deadline,
+            |setting, deadline| run_supervised(&program, handover(), &ReferenceInputs { deadline, setting }, &run.cancel, |_, _| ()),
+            |done, planned| show(count(done), count(planned)))?;
+        *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result);
+        drop(run);
+        settings(&worker)
     })
     .await
     .unwrap_or(Err("unavailable"));
@@ -101,6 +120,49 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> 
     let _gate = run.gate.lock();
     run.running.store(false, Ordering::Release);
     result
+}
+
+fn store(app: &tauri::AppHandle) -> Result<ChosenSettings, &'static str> {
+    let folder = app.path().app_config_dir().map_err(|_| "settings_unavailable")?;
+    std::fs::create_dir_all(&folder).map_err(|_| "settings_unavailable")?;
+    ChosenSettings::open(&folder.join("chosen-settings-v1.sqlite3")).map_err(|_| "settings_unavailable")
+}
+
+fn compared(app: &tauri::AppHandle) -> Result<Value, &'static str> {
+    app.state::<Compared>().0.lock().ok().and_then(|held| held.clone()).ok_or("settings_not_compared")
+}
+
+fn identity(comparison: &Value) -> Result<(&str, &str), &'static str> {
+    Ok((comparison["model_sha256"].as_str().ok_or("settings_unavailable")?,
+        comparison["runtime_identity"].as_str().ok_or("settings_unavailable")?))
+}
+
+/// The comparison, and the setting now in use for its model and AI software.
+/// `flags` are the arguments for the same setting in llama.cpp's own server.
+fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
+    let comparison = compared(app)?;
+    let (model, runtime) = identity(&comparison)?;
+    let chosen = store(app)?.current(model, runtime).map_err(|_| "settings_unavailable")?;
+    Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
+        "chosen":chosen.map(|t| [t.generation, t.prompt]),
+        "flags":chosen.map(|t| format!("--threads {} --threads-batch {}", t.generation, t.prompt))}))
+}
+
+pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
+    let comparison = compared(app)?;
+    let (model, runtime) = identity(&comparison)?;
+    let place = comparison["better"]["setting"].as_u64().and_then(|n| usize::try_from(n).ok()).ok_or("settings_none_better")?;
+    let count = |i: usize| comparison["settings"][place]["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
+    let threads = Threads { generation: count(0).ok_or("settings_unavailable")?, prompt: count(1).ok_or("settings_unavailable")? };
+    store(app)?.choose(model, runtime, threads).map_err(|_| "settings_unavailable")?;
+    settings(app)
+}
+
+pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
+    let comparison = compared(app)?;
+    let (model, runtime) = identity(&comparison)?;
+    store(app)?.undo(model, runtime).map_err(|_| "settings_unavailable")?;
+    settings(app)
 }
 
 pub fn progress(app: &tauri::AppHandle) -> Value {

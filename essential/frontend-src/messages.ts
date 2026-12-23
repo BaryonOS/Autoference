@@ -27,7 +27,7 @@ export const languageNames: Record<Language, string> = {
   "sv": "Svenska"
 };
 // Languages users may choose; see offered() in tools/localisation.py.
-export const offeredLanguages: readonly Language[] = ["en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "ga", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv"];
+export const offeredLanguages: readonly Language[] = ["en"];
 export const messages: Record<Language, Record<string, string>> = {
   "en": {
     "skip": "Skip to content",
@@ -257,6 +257,19 @@ export const messages: Record<Language, Record<string, string>> = {
     "reference_inference_disabled": "Measurements are switched off in this build. Nothing starts.",
     "reference_limits_unavailable": "The time limits could not be read, so no measurement can start.",
     "reference_run": "Run reference measurement",
+    "compare_run": "Compare settings",
+    "compare_note": "Comparing runs the model several times with different numbers of processor threads. The model, its context and its precision stay the same. One maximum time covers all runs.",
+    "compare_running": "Comparing settings. Finished runs:",
+    "compare_better": "Another setting was faster in every round. Time saved, at least:",
+    "compare_same": "No other setting was clearly faster. The standard setting stays the best known choice.",
+    "settings_use": "Save this setting",
+    "settings_undo": "Go back to the previous setting",
+    "settings_standard": "Saved for this model: the standard setting.",
+    "settings_saved": "Saved for this model: the faster setting.",
+    "settings_flags_note": "Autoference does not change other programs. To use this setting in llama.cpp yourself, add this to its command:",
+    "settings_unavailable": "The setting could not be saved or read.",
+    "reference_deadline": "The time limit ended before the comparison was complete. Nothing was kept.",
+    "reference_changed": "The model, the AI software or the available processors changed. Compare again.",
     "reference_cancel": "Stop measuring",
     "reference_running": "Measuring on the CPU. Completed steps:",
     "reference_cancelling": "Stopping and cleaning up…",

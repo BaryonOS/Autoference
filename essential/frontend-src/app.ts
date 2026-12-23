@@ -609,7 +609,9 @@ let referenceParts: Part[] = [];
 function paintReference(parts?: Part[], done = 0, planned = 0): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
-  (element("reference-run") as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux" || !enabled;
+  for (const id of ["reference-run", "compare-run"]) {
+    (element(id) as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux" || !enabled;
+  }
   if (parts) referenceParts = parts;
   else if (!referenceBusy && !enabled && connection !== "pending") {
     referenceParts = [{key: referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable"}];
@@ -620,8 +622,41 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   bar.max = Math.max(planned, 1);
   bar.value = Math.min(done, bar.max);
   showParts(element("reference-state"), referenceParts);
+  paintChosen();
 }
-async function runReference(): Promise<void> {
+/// The last comparison, with the setting saved for its model and AI software.
+interface Chosen { better: number | null; saving: number; saved: string | null }
+let chosen: Chosen | null = null;
+let chosenFailure: string | null = null;
+function parseChosen(value: unknown): Chosen | null {
+  if (!objectRecord(value) || value.schema !== "essential-chosen-settings-v1" || !objectRecord(value.comparison)) return null;
+  const {better, settings} = value.comparison;
+  if (!Array.isArray(settings) || !(value.flags === null || typeof value.flags === "string")) return null;
+  if (better === null) return {better: null, saving: 0, saved: value.flags};
+  if (!objectRecord(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
+  return {better: better.setting, saving: better.least_saving, saved: value.flags};
+}
+function paintChosen(): void {
+  element("chosen-settings").hidden = chosen === null;
+  if (!chosen) return;
+  const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
+  showParts(element("chosen-state"), [
+    ...(chosen.better === null ? [{key: "compare_same"}] : [{key: "compare_better"}, percent.format(Math.floor(chosen.saving * 100) / 100) + "."]),
+    {key: chosenFailure ?? (chosen.saved === null ? "settings_standard" : "settings_saved")}]);
+  element("chosen-flags").textContent = chosen.saved ?? "";
+  element("chosen-flags-note").hidden = chosen.saved === null;
+  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || chosen.better === null;
+  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || chosen.saved === null;
+}
+async function chooseSettings(undo: boolean): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || referenceBusy || !chosen) return;
+  chosenFailure = null;
+  try { chosen = parseChosen(await bridge.invoke<unknown>("choose_settings", {undo})) ?? chosen; }
+  catch { chosenFailure = "settings_unavailable"; }
+  paintChosen();
+}
+async function runReference(compare: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || status?.os !== "linux" || referenceBusy) return;
   const limit = (element("reference-limit") as HTMLSelectElement).value;
@@ -638,11 +673,20 @@ async function runReference(): Promise<void> {
       if (!referenceBusy || !objectRecord(progress) || progress.running !== true) return;
       const done = Number(progress.completed), planned = Number(progress.planned);
       if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || planned < 1) return;
-      paintReference([{key: "reference_running"}, `${done} / ${planned}`], done, planned);
+      paintReference([{key: compare ? "compare_running" : "reference_running"}, `${done} / ${planned}`], done, planned);
     } catch { /* the run's own result reports failures */ }
   }, 1000);
   try {
-    const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes});
+    const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, compare});
+    if (compare) {
+      const parsed = parseChosen(result);
+      if (!parsed) throw "reference_failed";
+      chosen = parsed;
+      chosenFailure = null;
+      referenceBusy = false;
+      paintReference([{key: "reference_done"}]);
+      return;
+    }
     if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v3") throw "reference_failed";
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
@@ -653,8 +697,8 @@ async function runReference(): Promise<void> {
     window.clearInterval(timer);
     referenceBusy = false;
     paintReference();
+    element(compare ? "compare-run" : "reference-run").focus();
   }
-  element("reference-run").focus();
 }
 async function cancelReference(): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -1502,7 +1546,10 @@ element("trust-cancel").addEventListener("click", () => { (element("trust-dialog
 // Escape, Cancel and closing all answer "no": the pending offer is consumed either way.
 element("trust-dialog").addEventListener("close", () => { if (trustOffer) void answerTrust(false); });
 element("trust-revoke").addEventListener("click", () => { void revokeTrust(); });
-element("reference-run").addEventListener("click", () => { void runReference(); });
+element("reference-run").addEventListener("click", () => { void runReference(false); });
+element("compare-run").addEventListener("click", () => { void runReference(true); });
+element("settings-use").addEventListener("click", () => { void chooseSettings(false); });
+element("settings-undo").addEventListener("click", () => { void chooseSettings(true); });
 element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });
 element("reference-cancel").addEventListener("click", () => { void cancelReference(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });

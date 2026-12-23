@@ -763,6 +763,50 @@
     "reference_run": {
       "text": "Run reference measurement"
     },
+    "compare_run": {
+      "text": "Compare settings"
+    },
+    "compare_note": {
+      "text": "Comparing runs the model several times with different numbers of processor threads. The model, its context and its precision stay the same. One maximum time covers all runs."
+    },
+    "compare_running": {
+      "text": "Comparing settings. Finished runs:",
+      "context": "Precedes a number"
+    },
+    "compare_better": {
+      "text": "Another setting was faster in every round. Time saved, at least:",
+      "context": "Precedes a percentage"
+    },
+    "compare_same": {
+      "text": "No other setting was clearly faster. The standard setting stays the best known choice."
+    },
+    "settings_use": {
+      "text": "Save this setting",
+      "context": "Button"
+    },
+    "settings_undo": {
+      "text": "Go back to the previous setting",
+      "context": "Button"
+    },
+    "settings_standard": {
+      "text": "Saved for this model: the standard setting."
+    },
+    "settings_saved": {
+      "text": "Saved for this model: the faster setting."
+    },
+    "settings_flags_note": {
+      "text": "Autoference does not change other programs. To use this setting in llama.cpp yourself, add this to its command:",
+      "context": "Precedes command options; llama.cpp is a name"
+    },
+    "settings_unavailable": {
+      "text": "The setting could not be saved or read."
+    },
+    "reference_deadline": {
+      "text": "The time limit ended before the comparison was complete. Nothing was kept."
+    },
+    "reference_changed": {
+      "text": "The model, the AI software or the available processors changed. Compare again."
+    },
     "reference_cancel": {
       "text": "Stop measuring"
     },

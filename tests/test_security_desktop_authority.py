@@ -16,7 +16,7 @@ COMMANDS = frozenset({
     "hardware_inventory", "model_cache_inventory", "load_requirements",
     "save_requirements", "inspect_local_models", "inspect_selected_gguf", "inspect_selected_location", "inspect_selected_service", "analyze_local_learning",
     "prepare_runtime_trust", "confirm_runtime_trust", "revoke_runtime_trust",
-    "run_reference_measurement", "reference_measurement_progress", "cancel_reference_measurement",
+    "run_reference_measurement", "choose_settings", "reference_measurement_progress", "cancel_reference_measurement",
     "reference_time_limits", "runtime_folder_status", "use_temporary_runtime_folder", "choose_runtime_folder",
     "research_state", "set_research_membership", "allow_research_tests", "disallow_research_tests",
     "set_research_sharing", "start_research_session", "stop_research_session",
@@ -163,7 +163,8 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         # user's time limit: a preset name and, for manual, a minute count,
         # both parsed and bounded natively (`TimeLimit::parse`).
         expected = {
-            "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>",
+            "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>,compare:bool",
+            "choose_settings": "app:tauri::AppHandle,undo:bool",
             "reference_measurement_progress": "app:tauri::AppHandle",
             "cancel_reference_measurement": "app:tauri::AppHandle",
             "reference_time_limits": "",
