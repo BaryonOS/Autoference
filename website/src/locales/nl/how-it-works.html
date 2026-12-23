@@ -1,0 +1,27 @@
+<!-- source: 136ecb5f status: ai-verified -->
+<h2>Wat doet een run?</h2>
+<ol>
+  <li><strong>Inspecteren.</strong> De software toont een lijst van de modellen op de computer en controleert de voorwaarden vooraf: bruikbare telemetrie, genoeg geheugen en schijfruimte, veilige temperaturen en belasting, geen ander inferentie- of benchmarkproces en een werkende isolatietest.</li>
+  <li><strong>Plannen.</strong> Een statisch plan schat het geheugen dat elk onderdeel van het model nodig heeft. Een onbekende geheugenindeling of een onveilige schatting wordt geweigerd.</li>
+  <li><strong>Een referentie vastleggen.</strong> Een behoudende, benoemde configuratie dient als vergelijkingsbasis voor alles wat volgt.</li>
+  <li><strong>Zoeken.</strong> Binnen het tijdbudget worden kandidaat-configuraties gemeten en met de referentie vergeleken. De adaptieve modus staat standaard op 45 minuten en de snelle modus op 10.</li>
+  <li><strong>Valideren.</strong> De eindvalidatie reserveert tijd voor de volledige verplichte fasen en legt per criterium vast of een kandidaat zich heeft gekwalificeerd.</li>
+  <li><strong>Vastleggen.</strong> De resultaten, het plan en de omstandigheden van de run worden naar een privé-uitvoermap geschreven.</li>
+</ol>
+<p><strong>Status: experimenteel.</strong> Deze stappen beschrijven de onderzoekssoftware op Linux.</p>
+
+<h2>Hoe wordt een model gekozen?</h2>
+<p>De onderzoekssoftware werkt met modellen die al op de computer staan; de gebruiker kiest er een uit een genummerde lijst. Advies over welk model bij een bepaalde computer past, hoort bij Autoference Essential. De ontwikkelversie toont advies, maar dat advies is niet geverifieerd.</p>
+
+<h2>Wat houdt een run binnen de grenzen?</h2>
+<p>Naast de benchmark draait een onafhankelijke bewaking. Die handhaaft tijdslimieten, controleert of het bovenliggende proces nog actief is en bevestigt het opruimen. De benchmark draait in een eigen control group met een geheugenlimiet, zonder swap, met een processorquotum en met een limiet op het aantal taken. De limieten voor geheugen, swap en processor, het lidmaatschap van de groep en de processoraffiniteit worden vóór de uitvoering teruggelezen. Als de isolatie mislukt, wordt er niet teruggevallen op een onbegrensde start.</p>
+<p>Deze maatregelen hebben beperkingen. Control groups dwingen geen harde bovengrens voor grafisch geheugen af, de bewaking kan beëindiging niet garanderen bij een kernel- of hardwarefout, en de softwaretests dekken alleen gesimuleerde paden. Autoference is onderzoekssoftware in een vroeg stadium en geen veiligheidscertificering voor hardware.</p>
+
+<h2>Waarom onverwachte configuraties meten?</h2>
+<p>Het project reserveert een deel van het experimentele budget voor configuraties die op grond van bestaande aannames laag zouden eindigen, en noemt dit georganiseerde serendipiteit. De term staat voor een bewuste toewijzing van middelen. Hij staat niet voor een nieuw, gevestigd optimalisatiealgoritme.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/safety-and-quality.md">Invarianten voor veiligheid en kwaliteit <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/research/methodology/search.md">Zoekmethodologie <span aria-hidden="true">↗</span></a>
+  <a href="/evidence/">Benchmarks en bewijs <span aria-hidden="true">→</span></a>
+</div>

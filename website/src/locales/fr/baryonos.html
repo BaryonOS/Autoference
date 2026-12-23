@@ -1,0 +1,15 @@
+<!-- source: 23690427 status: ai-verified -->
+<h2>Quel est le lien entre les deux ?</h2>
+<p><strong>État : orientation à long terme.</strong> La fonction native de Baryon OS n’est pas mise en œuvre, et l’interface entre les deux n’existe pas encore.</p>
+<p>Autoference est développé parallèlement au système d’exploitation Baryon OS. Sur les systèmes d’exploitation existants, son logiciel de recherche cherche de meilleurs paramètres pour l’IA locale, ce qui est expérimental ; des expériences de recherche plus larges, bornées et réversibles, sont prévues. Dans Baryon OS, il est prévu que la même recherche alimente une fonction native qui choisit les paramètres système et les adapte au matériel et à la charge de travail.</p>
+
+<h2>Où se situe la limite ?</h2>
+<p>La configuration adaptative persistante à l’échelle du système appartient à Baryon OS seul. Sur un autre système d’exploitation, Autoference ne remplace pas l’ordonnanceur, ne gère pas les services et ne maintient pas de paramètres système modifiés après une expérience. Cette limite évite des privilèges et des charges de maintenance qui diffèrent pour chaque système hôte. Elle ne revient pas à affirmer que d’autres systèmes ne peuvent pas s’adapter.</p>
+
+<h2>Qu’est-ce qui passe de l’un à l’autre ?</h2>
+<p>Il est prévu que les preuves et les paramètres candidats passent par une interface portable et versionnée. Baryon OS devra décider nativement de ce qu’il faut appliquer et faire respecter ses propres limites. Un résultat mesuré sur un autre système d’exploitation peut suggérer une hypothèse ; il ne peut pas certifier le comportement natif.</p>
+
+<div class="guide-links">
+  <a href="https://baryonos.org/">Site web de Baryon OS <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/architecture/adr-006-baryonos-exclusive-adaptive-engine.md">Compte rendu de la décision sur le périmètre <span aria-hidden="true">↗</span></a>
+</div>
