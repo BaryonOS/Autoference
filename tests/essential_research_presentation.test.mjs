@@ -5,7 +5,7 @@ import {messages} from "../essential/frontend/messages.js";
 import {allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, parseRecords, parseResearchState,
   questionKey, refusalKey, sharingView, topLine, unavailableKey, unshared, whyKey, workView} from "../essential/frontend/research-presentation.js";
 
-const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const page = read("essential/frontend/index.html");
 const service = read("native/storage/src/research_service.rs").split("#[cfg(test)]")[0];
 const store = read("native/storage/src/experiment_record.rs").split("#[cfg(test)]")[0];
