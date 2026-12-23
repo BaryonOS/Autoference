@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Šīs salīdzināšanas laikā procesoru izmantoja arī citas programmas, tāpēc nenoslogotā datorā rezultāts var atšķirties. Salīdziniet vēlreiz, kad nekas cits nedarbojas.",
+      "text": "Šīs salīdzināšanas laikā procesoru izmantoja arī citas programmas, tāpēc nenoslogotā datorā rezultāts var atšķirties. Salīdziniet vēlreiz, kad dators nebūs aizņemts ar ko citu.",
       "source": "ad948582",
       "status": "ai-verified"
     },

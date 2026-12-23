@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Počas tohto porovnania používali procesor aj iné programy, takže na nevyťaženom počítači môže byť výsledok iný. Porovnajte znova, keď nič iné nebude bežať.",
+      "text": "Počas tohto porovnania používali procesor aj iné programy, takže na nevyťaženom počítači môže byť výsledok iný. Porovnajte znova, keď počítač nebude zaneprázdnený ničím iným.",
       "source": "ad948582",
       "status": "ai-verified"
     },

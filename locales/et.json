@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Selle võrdluse ajal kasutasid protsessorit ka teised programmid, seega võib tulemus koormamata arvutis olla teistsugune. Võrdle uuesti, kui miski muu ei tööta.",
+      "text": "Selle võrdluse ajal kasutasid protsessorit ka teised programmid, seega võib tulemus koormamata arvutis olla teistsugune. Võrdle uuesti, kui arvuti ei ole millegi muuga hõivatud.",
       "source": "ad948582",
       "status": "ai-verified"
     },

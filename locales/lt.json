@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Per šį palyginimą procesorių naudojo ir kitos programos, todėl neapkrautame kompiuteryje rezultatas gali skirtis. Palyginkite dar kartą, kai niekas kitas neveiks.",
+      "text": "Per šį palyginimą procesorių naudojo ir kitos programos, todėl neapkrautame kompiuteryje rezultatas gali skirtis. Palyginkite dar kartą, kai kompiuteris nebus užimtas niekuo kitu.",
       "source": "ad948582",
       "status": "ai-verified"
     },

@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Andre programmer brugte processoren under denne sammenligning, så resultatet kan være anderledes på en computer uden anden belastning. Sammenlign igen, når intet andet kører.",
+      "text": "Andre programmer brugte processoren under denne sammenligning, så resultatet kan være anderledes på en computer uden anden belastning. Sammenlign igen, når computeren ikke er optaget af andet.",
       "source": "ad948582",
       "status": "ai-verified"
     },

@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Durante questo confronto altri programmi usavano il processore, quindi il risultato può essere diverso su un computer senza altro carico. Ripeti il confronto quando nient'altro è in esecuzione.",
+      "text": "Durante questo confronto altri programmi usavano il processore, quindi il risultato può essere diverso su un computer senza altro carico. Ripeti il confronto quando il computer non è occupato con altro.",
       "source": "ad948582",
       "status": "ai-verified"
     },

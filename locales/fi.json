@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Muut ohjelmat käyttivät suoritinta tämän vertailun aikana, joten tulos voi olla erilainen tietokoneella, jota mikään muu ei kuormita. Vertaa uudelleen, kun mikään muu ei ole käynnissä.",
+      "text": "Muut ohjelmat käyttivät suoritinta tämän vertailun aikana, joten tulos voi olla erilainen tietokoneella, jota mikään muu ei kuormita. Vertaa uudelleen, kun mikään muu ei kuormita tietokonetta.",
       "source": "ad948582",
       "status": "ai-verified"
     },
