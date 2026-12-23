@@ -8,6 +8,17 @@ The source imported from InferenceAutotuner v0.1.1, its tests, parameter catalog
 
 New, original scientific documentation (README, Markdown research and technical documents, roadmap, contribution and governance documents) is licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/), to the extent that the project holds the relevant rights. This scope does not relicense third-party quotations, cited material, original imported software artifacts or material governed by another license. No third-party model weights, source trees or data have been imported. The schema and synthetic fixture are project-created tooling/examples under MIT; no empirical dataset has been released. CC0 1.0 is a preferred future license for original datasets only following rights, consent and privacy review.
 
+## Colours and symbols of the application design
+
+The owner decided on 22 December 2026 that the colours and symbols of the approved Autoference design are available under MIT. In this repository that covers exactly:
+
+- the symbols in `essential/frontend/assets/signs/`, unchanged copies of the design files. They were drawn for Baryon OS and Autoference, in part with AI;
+- the colour values in the `:root` blocks of `essential/frontend/style.css`.
+
+The marks, logos and names of Baryon OS and Autoference, and everything else of Baryon OS, are not covered and stay reserved. The drawing data of the symbols was compared with Lucide 1.8.0 and Phosphor; only plain straight lines were the same. Other sets were not compared, and this is no statement about the rights of others.
+
+## Other components
+
 The Python standard library is supplied under its own license. Optional Optuna is a separately installed MIT-licensed dependency (version 4.8.0 tested); llama.cpp is a separately supplied engine under its own MIT terms. Transitive optional dependencies retain their respective licenses. The software neither vendors those projects nor bundles their model files. See [references](research/literature/references.md).
 
 BaryonOS is the verified repository organization and project attribution entity. Individual authorship, affiliations and ORCID identifiers have not been independently established for publication and are not inferred. Development and initial documentation involved AI-assisted implementation and research support under maintainer direction. AI assistance is not an independent scientific validator or a human author. No peer review, institutional endorsement or archival DOI is claimed.

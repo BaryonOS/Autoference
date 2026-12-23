@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
 import {deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, parseRecords, parseResearchState,
@@ -192,4 +192,19 @@ test("records keep their outcome, and a deletion names what goes", () => {
   assert.match(messages.en.research_delete_note, /cannot be undone/);
   assert.deepEqual(deletedParts({what: "session", session: 3}, 2), [{key: english("research_deleted")}, "2"]);
   assert.deepEqual(deletedParts({what: "everything"}, 0), [{key: english("research_deleted_all")}]);
+});
+
+test("every symbol in the page has a rule and a plain drawing, and none is unused", () => {
+  const folder = "essential/frontend/assets/signs/";
+  const rules = new Map([...read("essential/frontend/style.css")
+    .matchAll(/\[data-sign="([a-z-]+)"\] \{ --sign: url\("assets\/signs\/([a-z-]+\.svg)"\); \}/g)].map(([, sign, file]) => [sign, file]));
+  const kinds = [...read("native/core/src/workload/reviewed.rs").match(/KINDS: \[Workload; \d+\] = \[([^\]]+)\]/)[1].matchAll(/Workload::(\w+)/g)]
+    .map(([, name]) => "kind" + name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase()));
+  assert.equal(kinds.length, 7);
+  const used = new Set([...page.matchAll(/data-sign="([^"]+)"/g)].map(([, sign]) => sign).concat(kinds));
+  assert.deepEqual([...rules.keys()].sort(), [...used].sort());
+  const files = readdirSync(new URL("../" + folder, import.meta.url));
+  assert.deepEqual(files.sort(), [...new Set(rules.values())].sort());
+  for (const file of files) assert.match(read(folder + file),
+    /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"[^<>]*>\s*(<(path|circle|rect|ellipse|line)( [a-z0-9-]+="[^"<>&]*")+\s*\/>\s*)+<\/svg>\s*$/, file);
 });

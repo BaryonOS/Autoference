@@ -25,12 +25,12 @@
       <nav aria-label="Application" id="navigation">
         <button type="button" data-view="overview" aria-current="page" data-i18n="overview">Overview</button>
         <button type="button" data-view="now" data-sign="now" data-i18n="research_now">Now</button>
-        <button type="button" data-view="device" data-i18n="device">Device</button>
+        <button type="button" data-view="device" data-sign="device" data-i18n="device">Device</button>
         <button type="button" data-view="needs" data-i18n="needs">Your needs</button>
-        <button type="button" data-view="runtimes" data-i18n="runtimes">Local AI</button>
-        <button type="button" data-view="knowledge" data-i18n="knowledge">Local knowledge</button>
+        <button type="button" data-view="runtimes" data-sign="assistant" data-i18n="runtimes">Local AI</button>
+        <button type="button" data-view="knowledge" data-sign="search" data-i18n="knowledge">Local knowledge</button>
         <button type="button" data-view="participation" data-sign="people" data-i18n="research_participation">Participation</button>
-        <button type="button" data-view="settings" data-i18n="settings">Settings</button>
+        <button type="button" data-view="settings" data-sign="settings" data-i18n="settings">Settings</button>
       </nav>
       <p class="build-label" data-i18n="development">Development build · offline research boundary</p>
     </aside>
@@ -108,20 +108,20 @@
         <article class="block" aria-labelledby="membership-title">
           <h3 id="membership-title" tabindex="-1" data-sign="people">—</h3>
           <ol class="flow">
-            <li data-sign="device" data-i18n="research_flow_device">Your device</li>
-            <li data-sign="test" data-i18n="research_flow_tests">Made-up tests</li>
-            <li data-sign="people" data-i18n="research_flow_shared">Shared knowledge</li>
-            <li data-sign="better" data-i18n="research_flow_settings">Better settings</li>
+            <li><span class="ring" data-sign="device"></span><span data-i18n="research_flow_device">Your device</span></li>
+            <li><span class="ring" data-sign="test"></span><span data-i18n="research_flow_tests">Made-up tests</span></li>
+            <li><span class="ring" data-sign="people"></span><span data-i18n="research_flow_shared">Shared knowledge</span></li>
+            <li><span class="ring" data-sign="better"></span><span data-i18n="research_flow_settings">Better settings</span></li>
           </ol>
           <p id="membership-lead" class="lead">—</p>
           <dl id="membership-terms">
-            <dt data-i18n="research_you_get">You get</dt><dd data-i18n="research_you_get_text">What everyone finds out, once sharing is open</dd>
-            <dt data-i18n="research_you_give">You give</dt><dd data-i18n="research_you_give_text">What you choose below. Joining alone starts no test and shares nothing</dd>
-            <dt data-i18n="research_you_leave">You leave</dt><dd data-i18n="research_you_leave_text">When you want. Results and settings stay on this device</dd>
+            <dt data-sign="better" data-i18n="research_you_get">You get</dt><dd data-i18n="research_you_get_text">What everyone finds out, once sharing is open</dd>
+            <dt data-sign="time" data-i18n="research_you_give">You give</dt><dd data-i18n="research_you_give_text">What you choose below. Joining alone starts no test and shares nothing</dd>
+            <dt data-sign="leave" data-i18n="research_you_leave">You leave</dt><dd data-i18n="research_you_leave_text">When you want. Results and settings stay on this device</dd>
           </dl>
           <div class="actions">
-            <button id="membership" type="button" class="main" aria-describedby="membership-note">—</button>
-            <button id="rules-toggle" type="button" aria-controls="rules" aria-expanded="false">—</button>
+            <button id="membership" type="button" class="main" data-sign="people" aria-describedby="membership-note">—</button>
+            <button id="rules-toggle" type="button" data-sign="record" aria-controls="rules" aria-expanded="false">—</button>
           </div>
           <p id="membership-note">—</p>
           <p id="rules" hidden data-i18n="research_rules">The official Autoference application is meant for participants in the research programme, but nothing in it requires you to join. Joining, allowing tests and sharing results are three separate choices. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme without losing functions, results or the local optimizations you already have. This build keeps test records on this device and does not send research data. The full terms of the programme are not final yet. Existing MIT rights and local assets are unchanged.</p>
@@ -141,9 +141,9 @@
               <fieldset>
                 <legend data-i18n="research_limits">Limits</legend>
                 <div id="tests-levels" class="choices">
-                  <label><input type="radio" name="tests-level" value="light" aria-describedby="level-light-note"><span><strong data-i18n="research_level_light">Light</strong><small id="level-light-note"></small></span></label>
-                  <label><input type="radio" name="tests-level" value="middle" aria-describedby="level-middle-note"><span><strong data-i18n="research_level_middle">Middle</strong><small id="level-middle-note"></small></span></label>
-                  <label><input type="radio" name="tests-level" value="much" aria-describedby="level-much-note"><span><strong data-i18n="research_level_much">Much</strong><small id="level-much-note"></small></span></label>
+                  <label data-sign="level-light"><input type="radio" name="tests-level" value="light" aria-describedby="level-light-note"><span><strong data-i18n="research_level_light">Light</strong><small id="level-light-note"></small></span></label>
+                  <label data-sign="level-middle"><input type="radio" name="tests-level" value="middle" aria-describedby="level-middle-note"><span><strong data-i18n="research_level_middle">Middle</strong><small id="level-middle-note"></small></span></label>
+                  <label data-sign="level-much"><input type="radio" name="tests-level" value="much" aria-describedby="level-much-note"><span><strong data-i18n="research_level_much">Much</strong><small id="level-much-note"></small></span></label>
                 </div>
                 <p id="level-own" role="status"></p>
                 <details id="limits-each">
