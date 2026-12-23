@@ -839,7 +839,8 @@ async function inspectGguf(): Promise<void> {
   const revision = inventoryRevision;
   ggufDetails = [];
   ggufState = "gguf_pending";
-  chosen = null;  // It belongs to the model checked before.
+  chosen = null;  // This and the names of last time belong to the model checked before.
+  rememberedNames = [];
   paintReference();
   paintGguf();
   try {
