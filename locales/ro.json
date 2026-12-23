@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Versiunea acestui format și a aplicației, ce sarcină inventată a fost, cum s-a încheiat, cât de rapidă a fost în trepte rotunjite și dacă repetările au coincis",
-      "source": "c079912a",
+      "text": "Planificat, nu definitiv: versiunea acestui format și a aplicației, ce sarcină inventată a fost, cum s-a încheiat, cât de rapidă a fost în trepte rotunjite și dacă repetările au coincis",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Exact acest text și nimic altceva. Acum nu se trimite nimic.",
-      "source": "3f6a5da3",
+      "text": "Acum nu se trimite nimic. Conform planului actual, partajarea ar trimite exact acest text. Serviciul care îl primește ar vedea și adresa dvs. IP și ora.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

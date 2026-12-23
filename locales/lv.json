@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Šī formāta un lietotnes versija, kāds izdomāts uzdevums tas bija, kā tas beidzās, cik ātrs tas bija noapaļotās pakāpēs un vai atkārtojumi sakrita",
-      "source": "c079912a",
+      "text": "Plānots, nav galīgs: šī formāta un lietotnes versija, kāds izdomāts uzdevums tas bija, kā tas beidzās, cik ātrs tas bija noapaļotās pakāpēs un vai atkārtojumi sakrita",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Tieši šis teksts un nekas cits. Tagad nekas netiek nosūtīts.",
-      "source": "3f6a5da3",
+      "text": "Tagad nekas netiek nosūtīts. Saskaņā ar pašreizējo plānu kopīgošana nosūtītu tieši šo tekstu. Pakalpojums, kas to saņem, redzētu arī jūsu IP adresi un laiku.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

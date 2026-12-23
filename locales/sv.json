@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Versionen av det här formatet och av appen, vilken påhittad uppgift det var, hur den slutade, hur snabb den var i avrundade steg och om upprepningarna stämde överens",
-      "source": "c079912a",
+      "text": "Planerat, inte slutgiltigt: versionen av det här formatet och av appen, vilken påhittad uppgift det var, hur den slutade, hur snabb den var i avrundade steg och om upprepningarna stämde överens",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Exakt den här texten och inget annat. Ingenting skickas nu.",
-      "source": "3f6a5da3",
+      "text": "Ingenting skickas nu. Enligt den nuvarande planen skulle delning skicka exakt den här texten. Tjänsten som tar emot den skulle också se din IP-adress och tidpunkten.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

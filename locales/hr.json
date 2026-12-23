@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Verzija ovog formata i aplikacije, koji je to izmišljeni zadatak bio, kako je završio, koliko je bio brz u zaokruženim koracima i jesu li se ponavljanja podudarala",
-      "source": "c079912a",
+      "text": "Planirano, nije konačno: verzija ovog formata i aplikacije, koji je to izmišljeni zadatak bio, kako je završio, koliko je bio brz u zaokruženim koracima i jesu li se ponavljanja podudarala",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Točno ovaj tekst i ništa drugo. Sada se ništa ne šalje.",
-      "source": "3f6a5da3",
+      "text": "Sada se ništa ne šalje. Prema trenutačnom planu dijeljenje bi poslalo točno ovaj tekst. Servis koji ga primi vidio bi i vašu IP adresu i vrijeme.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

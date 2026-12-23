@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "De versie van deze indeling en van de app, welk verzonnen werk het was, hoe het eindigde, hoe snel het ging, afgerond op stappen, en of de herhalingen overeenkwamen",
-      "source": "c079912a",
+      "text": "Gepland, nog niet definitief: de versie van deze indeling en van de app, welk verzonnen werk het was, hoe het eindigde, hoe snel het ging, afgerond op stappen, en of de herhalingen overeenkwamen",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Precies deze tekst en niets anders. Er wordt nu niets verzonden.",
-      "source": "3f6a5da3",
+      "text": "Er wordt nu niets verzonden. Volgens het huidige plan zou delen precies deze tekst verzenden. De dienst die hem ontvangt, zou ook je IP-adres en het tijdstip zien.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

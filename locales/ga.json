@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Leagan na formáide seo agus leagan na haipe, cén obair chumtha a bhí ann, conas a chríochnaigh sí, cé chomh tapa is a bhí sí i gcéimeanna slánaithe, agus cé acu a bhí nó nach raibh na hathdhéanaimh ag teacht lena chéile",
-      "source": "c079912a",
+      "text": "Beartaithe, níl sé críochnaitheach: leagan na formáide seo agus leagan na haipe, cén obair chumtha a bhí ann, conas a chríochnaigh sí, cé chomh tapa is a bhí sí i gcéimeanna slánaithe, agus cé acu a bhí nó nach raibh na hathdhéanaimh ag teacht lena chéile",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "An téacs seo go díreach agus gan aon rud eile. Níl aon rud á sheoladh anois.",
-      "source": "3f6a5da3",
+      "text": "Níl aon rud á sheoladh anois. De réir an phlean reatha, is é an téacs seo go díreach a sheolfadh an chomhroinnt. D'fheicfeadh an tseirbhís a gheobhadh é do sheoladh IP agus an t-am freisin.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Versionen af dette format og af appen, hvilken opdigtet opgave det var, hvordan den endte, hvor hurtig den var i afrundede trin, og om gentagelserne stemte overens",
-      "source": "c079912a",
+      "text": "Planlagt, ikke endeligt: versionen af dette format og af appen, hvilken opdigtet opgave det var, hvordan den endte, hvor hurtig den var i afrundede trin, og om gentagelserne stemte overens",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Præcis denne tekst og intet andet. Intet sendes nu.",
-      "source": "3f6a5da3",
+      "text": "Intet sendes nu. Efter den nuværende plan ville deling sende præcis denne tekst. Tjenesten, der modtager den, ville også se din IP-adresse og tidspunktet.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

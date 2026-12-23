@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Die Version dieses Formats und der App, welche erfundene Aufgabe es war, wie sie endete, wie schnell sie in gerundeten Stufen war und ob die Wiederholungen übereinstimmten",
-      "source": "c079912a",
+      "text": "Geplant, nicht endgültig: die Version dieses Formats und der App, welche erfundene Aufgabe es war, wie sie endete, wie schnell sie in gerundeten Stufen war und ob die Wiederholungen übereinstimmten",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Genau dieser Text und nichts anderes. Jetzt wird nichts gesendet.",
-      "source": "3f6a5da3",
+      "text": "Jetzt wird nichts gesendet. Nach dem aktuellen Plan würde beim Teilen genau dieser Text gesendet. Der Dienst, der ihn empfängt, würde auch deine IP-Adresse und die Uhrzeit sehen.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

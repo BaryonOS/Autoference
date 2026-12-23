@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Il-verżjoni ta' dan il-format u tal-app, liema xogħol ivvintat kien, kif intemm, kemm kien mgħaġġel f'passi arrotondati, u jekk ir-ripetizzjonijiet qablux",
-      "source": "c079912a",
+      "text": "Ippjanat, mhux finali: il-verżjoni ta' dan il-format u tal-app, liema xogħol ivvintat kien, kif intemm, kemm kien mgħaġġel f'passi arrotondati, u jekk ir-ripetizzjonijiet qablux",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Eżattament din il-kitba u xejn aktar. Issa ma jintbagħat xejn.",
-      "source": "3f6a5da3",
+      "text": "Issa ma jintbagħat xejn. Skont il-pjan attwali, il-kondiviżjoni tkun tibgħat eżattament din il-kitba. Is-servizz li jirċeviha jkun jara wkoll l-indirizz IP tiegħek u l-ħin.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

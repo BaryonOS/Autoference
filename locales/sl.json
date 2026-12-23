@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Različica te oblike zapisa in aplikacije, katera izmišljena naloga je bila, kako se je končala, kako hitra je bila v zaokroženih korakih in ali so se ponovitve ujemale",
-      "source": "c079912a",
+      "text": "Načrtovano, ni dokončno: različica te oblike zapisa in aplikacije, katera izmišljena naloga je bila, kako se je končala, kako hitra je bila v zaokroženih korakih in ali so se ponovitve ujemale",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Natanko to besedilo in nič drugega. Zdaj se nič ne pošilja.",
-      "source": "3f6a5da3",
+      "text": "Zdaj se nič ne pošilja. Po trenutnem načrtu bi deljenje poslalo natanko to besedilo. Storitev, ki ga prejme, bi videla tudi vaš naslov IP in čas.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

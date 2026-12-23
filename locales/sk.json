@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Verzia tohto formátu a aplikácie, o akú vymyslenú úlohu išlo, ako sa skončila, aká bola rýchla v zaokrúhlených krokoch a či sa opakovania zhodovali",
-      "source": "c079912a",
+      "text": "Plánované, nie konečné: verzia tohto formátu a aplikácie, o akú vymyslenú úlohu išlo, ako sa skončila, aká bola rýchla v zaokrúhlených krokoch a či sa opakovania zhodovali",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Presne tento text a nič iné. Teraz sa nič neodosiela.",
-      "source": "3f6a5da3",
+      "text": "Teraz sa nič neodosiela. Podľa súčasného plánu by zdieľanie odoslalo presne tento text. Služba, ktorá ho prijme, by videla aj vašu IP adresu a čas.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Selle vormingu ja rakenduse versioon, milline väljamõeldud ülesanne see oli, kuidas see lõppes, kui kiire see oli ümardatud astmetes ja kas kordused langesid kokku",
-      "source": "c079912a",
+      "text": "Kavandatud, mitte lõplik: selle vormingu ja rakenduse versioon, milline väljamõeldud ülesanne see oli, kuidas see lõppes, kui kiire see oli ümardatud astmetes ja kas kordused langesid kokku",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Täpselt see tekst ja mitte midagi muud. Praegu ei saadeta midagi.",
-      "source": "3f6a5da3",
+      "text": "Praegu ei saadeta midagi. Praeguse kava järgi saadaks jagamine täpselt selle teksti. Teenus, mis selle vastu võtab, näeks ka sinu IP-aadressi ja kellaaega.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

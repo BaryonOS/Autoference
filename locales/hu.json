@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Ennek a formátumnak és az alkalmazásnak a verziója, melyik kitalált feladat volt, hogyan végződött, milyen gyors volt kerekített lépésekben, és hogy az ismétlések egyeztek-e",
-      "source": "c079912a",
+      "text": "Tervezett, nem végleges: ennek a formátumnak és az alkalmazásnak a verziója, melyik kitalált feladat volt, hogyan végződött, milyen gyors volt kerekített lépésekben, és hogy az ismétlések egyeztek-e",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Pontosan ez a szöveg, és semmi más. Most semmi sem kerül elküldésre.",
-      "source": "3f6a5da3",
+      "text": "Most semmi sem kerül elküldésre. A jelenlegi terv szerint a megosztás pontosan ezt a szöveget küldené el. Az azt fogadó szolgáltatás az Ön IP-címét és az időpontot is látná.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "La version de ce format et celle de l'application, de quelle tâche inventée il s'agissait, comment elle s'est terminée, sa vitesse par paliers arrondis et si les répétitions concordaient",
-      "source": "c079912a",
+      "text": "Prévu, pas définitif : la version de ce format et celle de l'app, de quelle tâche inventée il s'agissait, comment elle s'est terminée, sa vitesse par paliers arrondis et si les répétitions concordaient",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Exactement ce texte et rien d'autre. Rien n'est envoyé maintenant.",
-      "source": "3f6a5da3",
+      "text": "Rien n'est envoyé maintenant. Selon le plan actuel, le partage enverrait exactement ce texte. Le service qui le reçoit verrait aussi votre adresse IP et l'heure.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {
@@ -3114,7 +3114,7 @@
       "status": "ai-verified"
     },
     "research_contribution_other-version": {
-      "text": "Une autre version de l'application l'a mesuré.",
+      "text": "Une autre version de l'app l'a mesuré.",
       "source": "40b8e468",
       "status": "ai-verified"
     },

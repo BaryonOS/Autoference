@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Šio formato ir programos versija, kokia tai buvo išgalvota užduotis, kaip ji baigėsi, kokia ji buvo greita suapvalintomis pakopomis ir ar kartojimai sutapo",
-      "source": "c079912a",
+      "text": "Planas, negalutinis: šio formato ir programos versija, kokia tai buvo išgalvota užduotis, kaip ji baigėsi, kokia ji buvo greita suapvalintomis pakopomis ir ar kartojimai sutapo",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Tiksliai šis tekstas ir nieko daugiau. Dabar nieko nesiunčiama.",
-      "source": "3f6a5da3",
+      "text": "Dabar nieko nesiunčiama. Pagal dabartinį planą dalijantis būtų išsiųstas būtent šis tekstas. Jį gaunanti paslauga taip pat matytų jūsų IP adresą ir laiką.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {

@@ -3084,8 +3084,8 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "La versione di questo formato e dell'app, quale lavoro inventato era, com'è finito, quanto è stato veloce in valori arrotondati e se le ripetizioni concordavano",
-      "source": "c079912a",
+      "text": "Previsto, non definitivo: la versione di questo formato e dell'app, quale lavoro inventato era, com'è finito, quanto è stato veloce in valori arrotondati e se le ripetizioni concordavano",
+      "source": "98b5ad47",
       "status": "ai-verified"
     },
     "research_contribution": {
@@ -3094,8 +3094,8 @@
       "status": "ai-verified"
     },
     "research_contribution_note": {
-      "text": "Esattamente questo testo e nient'altro. Ora non viene inviato nulla.",
-      "source": "3f6a5da3",
+      "text": "Ora non viene inviato nulla. Secondo il piano attuale, la condivisione invierebbe esattamente questo testo. Il servizio che lo riceve vedrebbe anche il tuo indirizzo IP e l'ora.",
+      "source": "df8dbe15",
       "status": "ai-verified"
     },
     "research_contribution_none": {
