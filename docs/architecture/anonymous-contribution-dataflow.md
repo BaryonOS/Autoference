@@ -136,7 +136,10 @@ The engine version has no row in the field table of the
 a question reference is the digest of a public, released scenario.
 
 **Outcomes.** Complete, failed and wrong output are contributed; the last two
-have no phases and no cause. Refused are attempts that were stopped,
+have no phases and no cause. A test runs every question on the present reviewed
+list, so in practice only a refused memory allocation is left as a reason for
+`failed`: without its cause it can still hint at a computer that is short of
+memory. Refused are attempts that were stopped,
 interrupted, unmeasured or unreadable, attempts ended by the memory limit that
 the person chose, other engine versions, work that is not on the reviewed list,
 rates outside 10 to 10^15 per second, and more than 1024 bytes.

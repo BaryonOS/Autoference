@@ -44,7 +44,7 @@ NETWORK_FILES = frozenset({
 CLIENT_CRATE = "native/models/"
 UPLOAD = re.compile(r"(?:\.|::)(?:post|put|patch|request|multipart|body|json|form|execute)\(|Method::(?:POST|PUT|PATCH|from_bytes)")
 RESEARCH = re.compile(r"anonymous_contribution|collective_empirical|collective_outbox|offline_outbox|offline_collective"
-                      r"|(?:::|\{)\s*(?:participation|contribution)\b|\b(?:participation|contribution)::")
+                      r"|(?:::|[{,])\s*(?:participation|contribution)\b|\b(?:participation|contribution)::")
 # Every direct dependency, so that a new one is looked at first.
 DEPENDENCIES = frozenset({
     "autoference-contracts", "autoference-core", "autoference-models", "autoference-storage",
@@ -105,6 +105,7 @@ class NoResearchTransmissionTest(unittest.TestCase):
             (client, "use autoference_core::anonymous_contribution;"),
             (client, "use autoference_contracts::collective_empirical;"),
             (client, "use autoference_storage::contribution;"),
+            (client, "use autoference_storage::{preferences, contribution};"),
             (client, 'client.execute(request)'),
             (outbox, "std::os::unix::net::UnixDatagram::unbound()"),
             (outbox, 'Command::new("curl")'),
