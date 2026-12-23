@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Računanje koje može koristiti cijeli procesor",
-      "source": "4a0ec9f1",
+      "text": "Računanje na mnogo niti istodobno",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Čitanje velikog bloka memorije cijelim procesorom",
-      "source": "53914826",
+      "text": "Čitanje velikog bloka memorije s mnogo niti",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

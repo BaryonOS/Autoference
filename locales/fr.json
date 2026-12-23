@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Calcul pouvant utiliser tout le processeur",
-      "source": "4a0ec9f1",
+      "text": "Calcul sur de nombreux threads à la fois",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Lecture d'un grand bloc de mémoire avec tout le processeur",
-      "source": "53914826",
+      "text": "Lecture d'un grand bloc de mémoire avec de nombreux threads",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

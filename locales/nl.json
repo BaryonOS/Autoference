@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Rekenen dat de hele processor kan gebruiken",
-      "source": "4a0ec9f1",
+      "text": "Rekenen op veel threads tegelijk",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Een groot blok geheugen lezen met de hele processor",
-      "source": "53914826",
+      "text": "Een groot blok geheugen lezen met veel threads",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

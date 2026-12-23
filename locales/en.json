@@ -1782,8 +1782,8 @@
       "context": "Question that a test of this kind answers"
     },
     "research_kind_many-threads": {
-      "text": "Calculation that can use the whole processor",
-      "context": "Name of a kind of test that a person allows: the same calculation on more and more threads, up to all of them, so other programs can be slower meanwhile"
+      "text": "Calculation on many threads at once",
+      "context": "Name of a kind of test that a person allows: the same calculation on more and more threads, up to nearly all or all of them, so other programs can be slower meanwhile"
     },
     "research_question_many-threads": {
       "text": "How much more does the processor calculate when it does several calculations at the same time?",
@@ -1791,11 +1791,11 @@
     },
     "research_kind_needs_memory": {
       "text": "Cannot run yet. It needs a memory limit of at least:",
-      "context": "Shown under a kind of test when the memory limit that the person set is too low for it; an amount such as 0.76 GiB follows"
+      "context": "Shown under a kind of test when the memory limit that the person set is too low for it; an amount such as 777 MiB follows"
     },
     "research_kind_whole-memory": {
-      "text": "Reading a large block of memory with the whole processor",
-      "context": "Name of a kind of test that a person allows: more and more threads read the main memory at the same time, up to all of them, so other programs can be slower meanwhile"
+      "text": "Reading a large block of memory with many threads",
+      "context": "Name of a kind of test that a person allows: more and more threads read the main memory at the same time, up to nearly all or all of them, so other programs can be slower meanwhile"
     },
     "research_question_whole-memory": {
       "text": "How fast can this computer read its main memory, and how many threads does that take?",

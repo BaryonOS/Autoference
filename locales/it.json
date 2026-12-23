@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Calcolo che può usare tutto il processore",
-      "source": "4a0ec9f1",
+      "text": "Calcolo su molti thread contemporaneamente",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Lettura di un grande blocco di memoria con tutto il processore",
-      "source": "53914826",
+      "text": "Lettura di un grande blocco di memoria con molti thread",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

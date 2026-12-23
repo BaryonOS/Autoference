@@ -314,6 +314,7 @@ impl ResearchService {
                 }
             }
         }
+        let offered: Vec<_> = reviewed::KINDS.iter().filter(|kind| self.runs(**kind, u64::MAX)).map(|kind| json!(kind.id())).collect();
         let mut kinds: Vec<_> = reviewed::KINDS.iter().map(|k| json!({ "kind": k.id() })).collect();
         for (kind, verdict) in kinds.iter_mut().zip(verdicts) {
             kind["examined"] = match verdict {
@@ -329,8 +330,8 @@ impl ResearchService {
                 kind["memory_bytes"] = bytes.into();
             }
         }
-        let mut offered = reviewed::KINDS.iter().map(|kind| self.runs(*kind, u64::MAX));
-        kinds.retain(|_| offered.next() == Some(true));
+        // A kind that was allowed stays in the list, so that the person can end it.
+        kinds.retain(|kind| offered.contains(&kind["kind"]) || chosen["tests"]["kinds"].as_array().is_some_and(|c| c.contains(&kind["kind"])));
         let mut answer = json!({ "schema": STATE_FORMAT, "sharing_open": false,
             "available": self.available && !self.memory_too_small(),
             "choices": chosen, "limits": {
@@ -369,8 +370,7 @@ impl ResearchService {
 
     pub fn allow_tests(&self, tests: Option<Tests>) -> Answer {
         // A kind that no longer fits stays allowed and does not run; it must not block a tighter limit.
-        let tests = tests.filter(|tests| tests.kinds.iter().any(|kind| self.runs(*kind, tests.memory_ceiling_bytes)))
-            .ok_or("choice_invalid")?;
+        let tests = tests.filter(|tests| !tests.kinds.is_empty()).ok_or("choice_invalid")?;
         // Before the choice is stored: a failing store must not keep a session running.
         let mut state = lock(&self.state);
         if let Some(running) = &state.running { running.restrict(&tests); }
@@ -429,7 +429,7 @@ impl ResearchService {
             tests.memory_ceiling_bytes, tests.memory_free_bytes).ok_or("choice_invalid")?;
         let candidates: Vec<_> = tests.kinds.iter()
             .flat_map(|kind| reviewed::fitting(*kind, self.processors, tests.memory_ceiling_bytes)).collect();
-        if candidates.is_empty() { return Err("tests_off"); }
+        if candidates.is_empty() { return Err("session_unavailable"); }
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin,
             allowed_ms: AtomicU64::new(granted_ms) });
         *lock(&self.latest) = Some(Arc::clone(&shared));
@@ -634,7 +634,9 @@ mod tests {
         let (one, two) = (with(1), with(2));
         assert_eq!((kinds(&one).len(), kinds(&two).len()), (reviewed::KINDS.len() - 2, reviewed::KINDS.len()));
         assert!(!kinds(&one).contains(&BESIDE.into()) && kinds(&two).contains(&BESIDE.into()));
-        assert_eq!(one.allow_tests(tests(&[BESIDE], 7)), Err("choice_invalid"));
+        // One that is allowed already stays in the list, so that the person can end it.
+        one.allow_tests(tests(&[BESIDE], 7)).unwrap();
+        assert!(kinds(&one).contains(&BESIDE.into()));
         // Everyday work and memory work apart are no permission for both at once.
         two.allow_tests(tests(&["office-layout", "memory-access"], 7)).unwrap();
         assert_eq!(two.state()["choices"]["tests"]["kinds"], json!(["office-layout", "memory-access"]));
@@ -668,7 +670,7 @@ mod tests {
         assert_eq!(phases(with(1)), [1]);
         assert_eq!(phases(with(4)), [1, 4, 6]);
         with(8).allow_tests(tests(&[MANY], 5)).unwrap();
-        assert_eq!(with(1).start_with(until_stopped), Err("tests_off"));
+        assert_eq!(with(1).start_with(until_stopped), Err("session_unavailable"));
     }
 
     #[test]
@@ -681,7 +683,8 @@ mod tests {
         let [(whole, bytes)] = &needed[..] else { panic!("{needed:?}") };
         assert_eq!((whole.as_str(), bytes >> 20), ("whole-memory", 777));
         let within = |kinds: &[&str], memory_ceiling_bytes| tests(kinds, 7).map(|tests| Tests { memory_ceiling_bytes, ..tests });
-        assert_eq!(service.allow_tests(within(&[whole], bytes - 1)), Err("choice_invalid"));
+        service.allow_tests(within(&[whole], bytes - 1)).unwrap();
+        assert_eq!(service.start_with(until_stopped), Err("session_unavailable"));
         for (ceiling, expected) in [(bytes - 1, 1), (*bytes, 1 + 3)] {
             service.allow_tests(within(&[CPU, whole], ceiling)).unwrap();
             let (send, seen) = mpsc::channel();

@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Računanje, ki lahko uporabi celoten procesor",
-      "source": "4a0ec9f1",
+      "text": "Računanje v veliko nitih hkrati",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Branje velikega bloka pomnilnika s celotnim procesorjem",
-      "source": "53914826",
+      "text": "Branje velikega bloka pomnilnika z veliko nitmi",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

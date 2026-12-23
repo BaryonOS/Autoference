@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Calcul care poate folosi întregul procesor",
-      "source": "4a0ec9f1",
+      "text": "Calcul pe multe fire de execuție simultan",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Citirea unui bloc mare de memorie cu întregul procesor",
-      "source": "53914826",
+      "text": "Citirea unui bloc mare de memorie cu multe fire de execuție",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Ríomhanna ar féidir leo an próiseálaí iomlán a úsáid",
-      "source": "4a0ec9f1",
+      "text": "Ríomhanna ar go leor snáitheanna ag an am céanna",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Bloc mór cuimhne a léamh leis an bpróiseálaí iomlán",
-      "source": "53914826",
+      "text": "Bloc mór cuimhne a léamh le go leor snáitheanna",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

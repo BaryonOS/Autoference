@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Výpočty, které mohou využít celý procesor",
-      "source": "4a0ec9f1",
+      "text": "Výpočty v mnoha vláknech současně",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Čtení velkého bloku paměti celým procesorem",
-      "source": "53914826",
+      "text": "Čtení velkého bloku paměti mnoha vlákny",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

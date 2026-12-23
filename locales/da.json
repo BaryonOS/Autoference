@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Beregning, der kan bruge hele processoren",
-      "source": "4a0ec9f1",
+      "text": "Beregning på mange tråde på én gang",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Læsning af en stor blok hukommelse med hele processoren",
-      "source": "53914826",
+      "text": "Læsning af en stor blok hukommelse med mange tråde",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

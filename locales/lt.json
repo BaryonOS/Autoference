@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Skaičiavimas, galintis naudoti visą procesorių",
-      "source": "4a0ec9f1",
+      "text": "Skaičiavimas daugelyje gijų vienu metu",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Didelio atminties bloko skaitymas visu procesoriumi",
-      "source": "53914826",
+      "text": "Didelio atminties bloko skaitymas daugeliu gijų",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

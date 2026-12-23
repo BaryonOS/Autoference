@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Υπολογισμοί που μπορούν να χρησιμοποιήσουν ολόκληρο τον επεξεργαστή",
-      "source": "4a0ec9f1",
+      "text": "Υπολογισμοί σε πολλά νήματα ταυτόχρονα",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Ανάγνωση μεγάλου τμήματος μνήμης με ολόκληρο τον επεξεργαστή",
-      "source": "53914826",
+      "text": "Ανάγνωση μεγάλου τμήματος μνήμης με πολλά νήματα",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

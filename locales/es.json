@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Cálculo que puede usar todo el procesador",
-      "source": "4a0ec9f1",
+      "text": "Cálculo en muchos hilos a la vez",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Lectura de un bloque grande de memoria con todo el procesador",
-      "source": "53914826",
+      "text": "Lectura de un bloque grande de memoria con muchos hilos",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

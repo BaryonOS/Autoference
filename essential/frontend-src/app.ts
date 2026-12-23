@@ -1218,7 +1218,8 @@ function paintParticipation(): void {
       showParts(name as HTMLElement, [{key: kindKey(box.value)}]);
       const needed = offered.find(({kind}) => kind === box.value)?.memory_bytes ?? 0;
       showParts(question as HTMLElement, [{key: questionKey(box.value)},
-        ...(needed > draft.tests.memory_ceiling_bytes ? [{key: "research_kind_needs_memory"}, memory(needed)] : [])]);
+        ...(needed > draft.tests.memory_ceiling_bytes ? [{key: "research_kind_needs_memory"},
+          new Intl.NumberFormat(language).format(Math.ceil(needed / limitUnits.memory_ceiling_bytes)) + " MiB"] : [])]);
     }
     showParts(element("kinds-none"), draft.open && !draft.tests.kinds.length ? [{key: "research_kinds_none"}] : []);
     const level = levelOf(research, draft.tests);

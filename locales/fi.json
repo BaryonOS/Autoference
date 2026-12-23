@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Laskenta, joka voi käyttää koko suoritinta",
-      "source": "4a0ec9f1",
+      "text": "Laskenta monessa säikeessä yhtä aikaa",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Suuren muistilohkon lukeminen koko suorittimella",
-      "source": "53914826",
+      "text": "Suuren muistilohkon lukeminen monella säikeellä",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Rechnen, das den ganzen Prozessor nutzen kann",
-      "source": "4a0ec9f1",
+      "text": "Rechnen auf vielen Threads gleichzeitig",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Lesen eines großen Speicherblocks mit dem ganzen Prozessor",
-      "source": "53914826",
+      "text": "Lesen eines großen Blocks im Arbeitsspeicher mit vielen Threads",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

@@ -211,7 +211,7 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 ## 2026-12-23: how fast a large block of memory is read
 
 - `Kind::WholeMemory` (`whole-memory`) reads 768 MiB in order with 1, 2, 4, 8, 16 and 32 threads; each thread reads its own equal part. The answer is the sum of their rates.
-- Why: work that has to read all of a large block again and again, such as a language model that runs on the processor and reads nearly all its weights for each word part, cannot go faster than this rate divided by the size of the block. It is a ceiling, not a prediction. It does not depend on a file format or a runtime.
+- Why: work that has to read all of a large block again and again, such as a language model that runs on the processor and reads nearly all its weights for each word part, is limited by about this rate divided by the size of the block. It is the fastest rate seen with the tried numbers of threads: an indication, not a bound and not a prediction. It does not depend on a file format or a runtime.
 - It needs 777 MiB. A person whose memory limit is lower can allow it, and it then does not run; the page says which limit it needs. The levels Middle and Much are high enough.
 - `change::answering` gives the rates that answer a question: of the work an entry starts with, one for each time that it ran. Equal work at the same time counts together.
 - Limits: one thread fills all parts, so on a computer with several processor sockets they may all lie near one of them. A processor with more than about 200 MiB of cache for one group of cores reads part of it from cache.

@@ -22,8 +22,9 @@ pub enum Kind {
     BesideMemory,
     /// Calculation on more and more threads at the same time.
     ManyThreads,
-    /// Reading a large block of memory with more and more threads. Its rate is a
-    /// ceiling for work that has to read all of a large block again and again.
+    /// Reading a large block of memory with more and more threads. The
+    /// fastest rate seen indicates what limits work that reads all of such a block
+    /// again and again.
     WholeMemory,
 }
 

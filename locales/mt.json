@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Kalkolu li jista' juża l-proċessur kollu",
-      "source": "4a0ec9f1",
+      "text": "Kalkolu fuq ħafna threads fl-istess ħin",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Qari ta' blokk kbir ta' memorja bil-proċessur kollu",
-      "source": "53914826",
+      "text": "Qari ta' blokk kbir ta' memorja b'ħafna threads",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

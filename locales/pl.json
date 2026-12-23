@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Obliczenia, które mogą wykorzystać cały procesor",
-      "source": "4a0ec9f1",
+      "text": "Obliczenia w wielu wątkach jednocześnie",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Odczyt dużego bloku pamięci całym procesorem",
-      "source": "53914826",
+      "text": "Odczyt dużego bloku pamięci wieloma wątkami",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {

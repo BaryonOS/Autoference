@@ -2574,8 +2574,8 @@
       "status": "ai-verified"
     },
     "research_kind_many-threads": {
-      "text": "Arvutamine, mis võib kasutada kogu protsessorit",
-      "source": "4a0ec9f1",
+      "text": "Arvutamine paljudes lõimedes korraga",
+      "source": "e90de59d",
       "status": "ai-verified"
     },
     "research_question_many-threads": {
@@ -2589,8 +2589,8 @@
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
-      "text": "Suure mälubloki lugemine kogu protsessoriga",
-      "source": "53914826",
+      "text": "Suure mälubloki lugemine paljude lõimedega",
+      "source": "e33e4cde",
       "status": "ai-verified"
     },
     "research_question_whole-memory": {
