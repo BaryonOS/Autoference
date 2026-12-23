@@ -39,7 +39,7 @@ fn candidate(family: ScenarioFamily, seed: u64, workloads: &[(Workload, u32)]) -
             Workload::CpuInteger => (0, Locality::None),
             _ => (productivity::DECLARED_SCRATCH_PER_WORKER, Locality::None),
         };
-        Phase { workload, generator_version: 1, depends_on: index.checked_sub(1).into_iter().collect(),
+        Phase { workload, generator_version: workload.definition().generator_version, depends_on: index.checked_sub(1).into_iter().collect(),
             start_ms: 1000 * index as u64, duration_ms: 1000, max_units, workers: 1,
             working_set_bytes, locality, arrival: Arrival::FixedWork }
     }).collect();
@@ -68,10 +68,10 @@ fn main() -> std::process::ExitCode {
     };
     let candidates = [
         candidate(ScenarioFamily::Component, seed, &[(Workload::CpuInteger, 1 << 18)]),
-        candidate(ScenarioFamily::Component, seed, &[(Workload::MemoryAccess, 1 << 18)]),
+        candidate(ScenarioFamily::Component, seed, &[(Workload::MemoryAccess, 8192)]),
         candidate(ScenarioFamily::Office, seed, &[(Workload::OfficeLayout, 4096)]),
         candidate(ScenarioFamily::Mixed, seed,
-            &[(Workload::DevelopmentCompileLink, 4096), (Workload::MemoryAccess, 1 << 18)]),
+            &[(Workload::DevelopmentCompileLink, 4096), (Workload::MemoryAccess, 8192)]),
     ];
     let authorization = Authorization::new(TOTAL_TIME, MAX_RUNS, MEMORY_CEILING_BYTES, RAM_RESERVE_BYTES)
         .expect("the constants above are within the limits");

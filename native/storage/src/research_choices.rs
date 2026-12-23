@@ -302,7 +302,7 @@ pub(crate) mod tests {
     fn limits_out_of_range_and_unknown_or_repeated_kinds_are_refused() {
         let new = |kinds: &[&str], minutes, ceiling, free|
             Tests::new(kinds.iter().copied(), minutes, ceiling, free).is_some();
-        let (ceiling, free) = (64 << 20, 8 << 30);
+        let (ceiling, free) = (256 << 20, 8 << 30);
         assert!(new(&["cpu-integer"], 1, ceiling, free) && new(&["cpu-integer"], 1440, 16 << 30, 1 << 40));
         assert!(!new(&["inference-v6"], 1, ceiling, free) && !new(&["cpu-integer", "cpu-integer"], 1, ceiling, free));
         assert!(!new(&[], 0, ceiling, free) && !new(&[], 1441, ceiling, free));

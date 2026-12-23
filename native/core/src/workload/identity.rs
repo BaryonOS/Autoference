@@ -225,7 +225,7 @@ mod tests {
     use crate::workload::{Envelope, Phase, Scenario, SCENARIO_VERSION};
 
     fn phase(workload: Workload) -> Phase {
-        Phase { workload, generator_version: 1, depends_on: vec![], start_ms: 0,
+        Phase { workload, generator_version: workload.definition().generator_version, depends_on: vec![], start_ms: 0,
             duration_ms: 20, max_units: 4, workers: 1, working_set_bytes: 0,
             locality: Locality::None, arrival: Arrival::FixedWork }
     }

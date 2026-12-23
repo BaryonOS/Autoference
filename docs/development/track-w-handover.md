@@ -160,3 +160,12 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - The system places the threads. A result does not say whether two phases shared a core, so it says nothing yet about why they slow each other down.
 - A panic in one phase is only noticed at the time limit.
 - Open: no reviewed question uses this. A useful one measures both kinds alone and together in one attempt, needs permission for both kinds, and needs a CPU reserve that counts two busy threads. Work next to a local AI program needs the supervised process, not this executor.
+
+## 2026-12-23: memory work that reads memory
+
+- Before, a unit of `CacheAccess` or `MemoryAccess` read one word of eight bytes and loaded its own list item of 48 bytes to do so. So the rate was mostly that of the list. A pass in order made 262,144 reads and so covered only the first 2 MiB of its 32 MiB, and 32 MiB fits in the cache of many processors.
+- Now a unit reads 512 words (`READS_PER_UNIT`), in the declared order, and gives their sum. The planner and the executor find the words each in their own way. This is generator version 2 of both kinds, so all their questions are new and older attempts are not mixed in.
+- The reviewed memory questions use 240 MiB. The largest cache we looked at that one core can use, on desktop processors with stacked cache, is 96 MiB. A pass in order reads all of it. A scattered pass makes four million reads, spread over all of it. On a server processor whose cores share a larger cache, the question still measures that cache.
+- The smallest memory limit that a person can choose is therefore 256 MiB, which is also the limit of the level "light". It was 64 MiB.
+- What it is not: the bandwidth of the memory, because one thread reads, or its latency, because reads that do not depend on each other overlap. In the scattered cache question, working out each address weighs in the result.
+- No rate was recorded as evidence. The first look was on a busy computer; repeat it in an agreed quiet window.

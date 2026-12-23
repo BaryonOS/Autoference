@@ -464,7 +464,7 @@ mod tests {
     /// Integer work, then memory reads.
     fn candidate(seed: u64) -> Candidate {
         let phase = |workload, start_ms, working_set_bytes, locality, depends_on| Phase {
-            workload, generator_version: 1, depends_on, start_ms, duration_ms: 100, max_units: 4096,
+            workload, generator_version: workload.definition().generator_version, depends_on, start_ms, duration_ms: 100, max_units: 4096,
             workers: 1, working_set_bytes, locality, arrival: Arrival::FixedWork };
         Candidate { upper_ms: 10, scenario: Scenario { version: SCENARIO_VERSION,
             family: ScenarioFamily::Component, seed, replicate: 0,

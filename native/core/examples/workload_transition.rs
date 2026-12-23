@@ -17,7 +17,7 @@ const LIMITS: Limits = Limits { memory_ceiling_bytes: 96 << 20, repetitions: 5, 
 
 fn scenario(seed: u64) -> Scenario {
     let phase = |workload, start_ms, max_units, working_set_bytes, locality, depends_on| Phase {
-        workload, generator_version: 1, depends_on, start_ms, duration_ms: 10_000,
+        workload, generator_version: workload.definition().generator_version, depends_on, start_ms, duration_ms: 10_000,
         max_units, workers: 1, working_set_bytes, locality, arrival: Arrival::FixedWork,
     };
     let development = |start_ms, depends_on|
@@ -28,7 +28,7 @@ fn scenario(seed: u64) -> Scenario {
         environment: DeclaredEnvironment::SoftwareFixture, warmup_ms: 0, cooldown_ms: 0,
         phases: vec![
             development(0, vec![]),
-            phase(Workload::MemoryAccess, 10_000, 1 << 18, 64 << 20, Locality::Scattered, vec![0]),
+            phase(Workload::MemoryAccess, 10_000, 8192, 64 << 20, Locality::Scattered, vec![0]),
             development(20_000, vec![1]),
         ],
         envelope: Envelope { max_elapsed_ms: MAX_ELAPSED_MS, max_workers: 1,

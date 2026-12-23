@@ -6,7 +6,7 @@ use super::{identity, productivity, Arrival, DeclaredEnvironment, Envelope, Loca
     ScenarioFamily, Workload, SCENARIO_VERSION};
 
 /// Enough for the working set and the inputs of every entry.
-pub const MEMORY_BYTES: u64 = 64 << 20;
+pub const MEMORY_BYTES: u64 = 256 << 20;
 const UPPER_MS: u64 = 3000;
 
 pub const KINDS: [Workload; 7] = [Workload::CpuInteger, Workload::CacheAccess, Workload::MemoryAccess,
@@ -15,22 +15,25 @@ pub const KINDS: [Workload; 7] = [Workload::CpuInteger, Workload::CacheAccess, W
 
 /// The scenarios of one kind of work; empty for a kind that is not in `KINDS`.
 pub fn candidates(kind: Workload) -> Vec<Candidate> {
-    const PROXY: &[(u64, Locality)] = &[(productivity::DECLARED_SCRATCH_PER_WORKER, Locality::None)];
-    let (family, max_units, working_sets): (_, u32, &[(u64, Locality)]) = match kind {
-        Workload::CpuInteger => (ScenarioFamily::Component, 1 << 18, &[(0, Locality::None)]),
-        Workload::CacheAccess => (ScenarioFamily::Component, 1 << 18,
-            &[(256 << 10, Locality::Sequential), (256 << 10, Locality::Scattered)]),
-        Workload::MemoryAccess => (ScenarioFamily::Component, 1 << 18,
-            &[(32 << 20, Locality::Sequential), (32 << 20, Locality::Scattered)]),
-        Workload::OfficeLayout => (ScenarioFamily::Office, 4096, PROXY),
-        Workload::BrowserLayout | Workload::BrowserImageDecode => (ScenarioFamily::Browser, 4096, PROXY),
-        Workload::DevelopmentCompileLink => (ScenarioFamily::Development, 4096, PROXY),
+    const PROXY: &[(u64, Locality, u32)] = &[(productivity::DECLARED_SCRATCH_PER_WORKER, Locality::None, 4096)];
+    let (family, work): (_, &[(u64, Locality, u32)]) = match kind {
+        Workload::CpuInteger => (ScenarioFamily::Component, &[(0, Locality::None, 1 << 18)]),
+        Workload::CacheAccess => (ScenarioFamily::Component,
+            &[(256 << 10, Locality::Sequential, 4096), (256 << 10, Locality::Scattered, 4096)]),
+        // Well above the 96 MiB of cache that one core can use on desktop
+        // processors with stacked cache. A pass in order reads all of it once; a scattered pass
+        // makes four million reads, spread over all of it.
+        Workload::MemoryAccess => (ScenarioFamily::Component,
+            &[(240 << 20, Locality::Sequential, 61_440), (240 << 20, Locality::Scattered, 8192)]),
+        Workload::OfficeLayout => (ScenarioFamily::Office, PROXY),
+        Workload::BrowserLayout | Workload::BrowserImageDecode => (ScenarioFamily::Browser, PROXY),
+        Workload::DevelopmentCompileLink => (ScenarioFamily::Development, PROXY),
         _ => return vec![],
     };
-    working_sets.iter().map(|&(working_set_bytes, locality)| Candidate { upper_ms: UPPER_MS,
+    work.iter().map(|&(working_set_bytes, locality, max_units)| Candidate { upper_ms: UPPER_MS,
         scenario: Scenario { version: SCENARIO_VERSION, family, seed: 0, replicate: 0,
             environment: DeclaredEnvironment::SoftwareFixture, warmup_ms: 0, cooldown_ms: 0,
-            phases: vec![Phase { workload: kind, generator_version: 1, depends_on: vec![], start_ms: 0,
+            phases: vec![Phase { workload: kind, generator_version: kind.definition().generator_version, depends_on: vec![], start_ms: 0,
                 duration_ms: UPPER_MS, max_units, workers: 1, working_set_bytes, locality,
                 arrival: Arrival::FixedWork }],
             envelope: Envelope { max_elapsed_ms: UPPER_MS, max_workers: 1,
