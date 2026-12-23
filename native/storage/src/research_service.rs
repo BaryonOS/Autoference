@@ -492,8 +492,8 @@ impl ResearchService {
             state = self.stopped(state, Instant::now() + LONGEST_STOP);
             if state.running.is_some() { return Err("session_running"); }
         }
-        // Another copy may be writing. The own measurement holds the lock itself.
-        let _alone = (what == Deletion::Everything && state.measuring.is_none())
+        // Another copy may be writing. The own session or measurement holds the lock itself.
+        let _alone = (state.running.is_none() && state.measuring.is_none())
             .then(|| self.reserve(&state)).transpose()?;
         let removed = match self.remove(what) {
             // The way out for the person; how many there were cannot be known.
@@ -1325,12 +1325,14 @@ mod tests {
     }
 
     #[test]
-    fn everything_is_not_deleted_while_another_copy_runs_a_session() {
+    fn nothing_is_deleted_while_another_copy_runs_a_session() {
         let dir = Dir::new();
         let (first, second) = (service(&dir), service(&dir));
         first.allow_tests(tests(&[CPU], 7)).unwrap();
         start_until_stopped(&first);
-        assert_eq!(second.delete(Deletion::Everything), Err("session_running"));
+        for what in [Deletion::Everything, Deletion::Session(1), Deletion::Attempt { session: 1, number: 1 }] {
+            assert_eq!(second.delete(what), Err("session_running"));
+        }
         first.stop();
         assert_eq!(wait(&first)["last"]["saved"], true);
         assert_eq!(second.delete(Deletion::Everything).unwrap()["removed"], 1);
