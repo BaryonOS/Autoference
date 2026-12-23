@@ -1854,6 +1854,34 @@
       "text": "How fast does the processor read the main memory?",
       "context": "Question that a test of this kind answers"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Everyday work beside heavy memory use",
+      "context": "Name of a kind of test: both run at the same time"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "How does everyday work go while something else keeps reading the main memory?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_kind_many-threads": {
+      "text": "Calculation on many threads at once",
+      "context": "Name of a kind of test that a person allows: the same calculation on more and more threads, up to nearly all or all of them, so other programs can be slower meanwhile"
+    },
+    "research_question_many-threads": {
+      "text": "How much more does the processor calculate when it does several calculations at the same time?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_kind_needs_memory": {
+      "text": "Cannot run yet. It needs a memory limit of at least:",
+      "context": "Shown under a kind of test when the memory limit that the person set is too low for it; an amount such as 777 MiB follows"
+    },
+    "research_kind_whole-memory": {
+      "text": "Reading a large block of memory with many threads",
+      "context": "Name of a kind of test that a person allows: more and more threads read the main memory at the same time, up to nearly all or all of them, so other programs can be slower meanwhile"
+    },
+    "research_question_whole-memory": {
+      "text": "How fast can this computer read its main memory, and how many threads does that take?",
+      "context": "Question that a test of this kind answers"
+    },
     "research_kind_office-layout": {
       "text": "Documents",
       "context": "Name of a kind of test"
@@ -2292,6 +2320,10 @@
     },
     "research_contribution_other-version": {
       "text": "Another version of the app measured it.",
+      "context": "Reason after “Nothing from this test would be shared.”"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Sharing tests of this kind has not been approved yet.",
       "context": "Reason after “Nothing from this test would be shared.”"
     },
     "research_contribution_unclear": {

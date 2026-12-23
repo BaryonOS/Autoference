@@ -2688,6 +2688,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Gnáthobair le linn úsáid throm cuimhne",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Conas a éiríonn leis an ngnáthobair fad is atá rud éigin eile ag léamh na príomhchuimhne gan stad?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Ríomhanna ar go leor snáitheanna ag an am céanna",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Cé mhéad níos mó a ríomhann an próiseálaí nuair a dhéanann sé roinnt ríomhanna ag an am céanna?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Ní féidir í a rith fós. Teastaíonn teorainn chuimhne de seo ar a laghad:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Bloc mór cuimhne a léamh le go leor snáitheanna",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Cé chomh tapa is féidir leis an ríomhaire seo a phríomhchuimhne a léamh, agus cé mhéad snáithe a theastaíonn chuige sin?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Doiciméid",
       "source": "b4e929d8",
@@ -3236,6 +3271,11 @@
     "research_contribution_other-version": {
       "text": "Leagan eile den aip a thomhais í.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Níor ceadaíodh fós tástálacha den chineál seo a chomhroinnt.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

@@ -2688,6 +2688,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Travail quotidien pendant une forte utilisation de la mémoire",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Comment se passe le travail quotidien pendant qu'autre chose lit sans cesse la mémoire principale ?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Calcul sur de nombreux threads à la fois",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Combien de calculs en plus le processeur fait-il lorsqu'il en exécute plusieurs en même temps ?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Ne peut pas encore s'exécuter. Nécessite une limite de mémoire d'au moins :",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Lecture d'un grand bloc de mémoire avec de nombreux threads",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "À quelle vitesse cet ordinateur peut-il lire sa mémoire principale, et combien de threads faut-il pour cela ?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Documents",
       "source": "b4e929d8",
@@ -3236,6 +3271,11 @@
     "research_contribution_other-version": {
       "text": "Une autre version de l'app l'a mesuré.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Le partage des tests de ce type n'a pas encore été approuvé.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

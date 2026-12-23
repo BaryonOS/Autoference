@@ -19,14 +19,13 @@ export interface ResearchState {
   session: {state: "idle"} | {state: "running"; stopping: boolean; max_tests: number;
     test?: number; kind?: string; reason?: {key: string; value?: number}};
   today: {allowed_ms?: number; used_ms?: number};
-  kinds: {kind: string}[];
+  kinds: {kind: string; memory_bytes?: number}[];
   records: {state: "ready" | "unavailable" | "attempt-unreadable"; attempt?: AttemptId}
     & Partial<Record<typeof outcomes[number], number>>;
   last?: {end: string; tests: number; saved?: boolean};
 }
 export interface Attempt extends AttemptId {
-  day: string; outcome: string; cause?: string; readable: boolean; phases: {workload: string}[];
-  /** The exact text that sharing would send, or why there is none. */
+  day: string; outcome: string; cause?: string; readable: boolean; kind?: string | null; phases: {workload: string}[];
   /** Not there while the test runs. */
   contribution?: {text?: string; refused?: string};
 }
@@ -68,7 +67,8 @@ export function parseResearchState(value: unknown): ResearchState | null {
       count(session.max_tests) && maybe(session.test, count) && maybe(session.kind, text) &&
       maybe(session.reason, reason => record(reason) && text(reason.key)))) return null;
   if (!record(today) || !maybe(today.allowed_ms, count) || !maybe(today.used_ms, count) ||
-      !Array.isArray(kinds) || !kinds.every(kind => record(kind) && text(kind.kind))) return null;
+      !Array.isArray(kinds) || !kinds.every(kind => record(kind) && text(kind.kind) &&
+        maybe(kind.memory_bytes, value => typeof value === "number"))) return null;
   if (!record(records) || !["ready", "unavailable", "attempt-unreadable"].includes(String(records.state)) ||
       !outcomes.every(name => maybe(records[name], count)) ||
       records.state === "attempt-unreadable" && !attemptId(records.attempt)) return null;
@@ -77,7 +77,7 @@ export function parseResearchState(value: unknown): ResearchState | null {
 }
 
 /** Why nothing from a test would be shared. */
-export const unshared = ["no-result", "own-limit", "other-version", "unclear"];
+export const unshared = ["no-result", "own-limit", "other-version", "not-reviewed", "unclear"];
 export function parseRecords(value: unknown): {records: Attempt[]; next?: AttemptId} | null {
   if (!record(value) || value.schema !== "essential-research-records-v1" || !Array.isArray(value.records) ||
       !maybe(value.next, attemptId)) return null;
@@ -107,7 +107,8 @@ const refusals = ["tests_unsupported", "session_running", "measurement_running",
   "no_time_left", "choice_invalid", "choices_unavailable", "records_unavailable", "record_unreadable",
   "records_empty", "sharing_closed", "research_unavailable"];
 const kinds = ["cpu-integer", "cache-access", "memory-access", "office-layout", "browser-layout",
-  "browser-image-decode", "development-compile-link"];
+  "browser-image-decode", "development-compile-link", "everyday-beside-memory",
+  "many-threads", "whole-memory"];
 const own = (table: Record<string, string>, key: string): string =>
   Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
 

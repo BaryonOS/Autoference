@@ -2688,6 +2688,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Lavoro quotidiano durante un uso intenso della memoria",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Come procede il lavoro quotidiano mentre qualcos'altro legge di continuo la memoria principale?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Calcolo su molti thread contemporaneamente",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Quanto calcola in più il processore quando esegue più calcoli contemporaneamente?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Non può ancora essere eseguito. Richiede un limite di memoria di almeno:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Lettura di un grande blocco di memoria con molti thread",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Quanto velocemente questo computer può leggere la sua memoria principale e quanti thread servono per farlo?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Documenti",
       "source": "b4e929d8",
@@ -3236,6 +3271,11 @@
     "research_contribution_other-version": {
       "text": "Lo ha misurato un'altra versione dell'app.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "La condivisione dei test di questo tipo non è ancora stata approvata.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

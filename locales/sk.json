@@ -2688,6 +2688,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Bežná práca pri veľkom vyťažení pamäte",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Ako ide bežná práca, keď niečo iné neustále číta hlavnú pamäť?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Výpočty v mnohých vláknach súčasne",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "O koľko viac toho procesor vypočíta, keď vykonáva niekoľko výpočtov naraz?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Zatiaľ sa nedá spustiť. Potrebuje limit pamäte aspoň:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Čítanie veľkého bloku pamäte mnohými vláknami",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Ako rýchlo dokáže tento počítač čítať svoju hlavnú pamäť a koľko vlákien je na to potrebných?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Dokumenty",
       "source": "b4e929d8",
@@ -3236,6 +3271,11 @@
     "research_contribution_other-version": {
       "text": "Zmerala ho iná verzia aplikácie.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Zdieľanie testov tohto druhu zatiaľ nebolo schválené.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

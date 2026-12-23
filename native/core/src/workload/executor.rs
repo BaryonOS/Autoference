@@ -75,10 +75,16 @@ pub struct PhaseMeasurement {
     pub first_pass_ns: Option<u64>,
 }
 
+/// The memory that one phase holds from before the first phase until the last one ends.
+pub fn held_bytes(phase: &Phase) -> u64 {
+    phase.working_set_bytes.saturating_add(u64::from(phase.max_units) * size_of::<GeneratedItem>() as u64)
+}
+
 /// Run every phase in index order: one first pass, reported separately, then
 /// the measured repetitions. Declared start offsets, warmup and cooldown are not
 /// replayed; phases run back to back as fixed work and are listed in start order.
-/// Phases with the same start and duration run together, each on its own thread.
+/// Every phase runs on a new thread, also one that runs alone, so that alone and
+/// together differ in nothing else. Phases with the same start and duration run at the same time.
 /// Measuring starts when all have had their first pass, and one that has its
 /// repetitions goes on, unmeasured, until the last one has them too. So a phase
 /// only pauses when the system pauses it, and that time counts: a rate is all
@@ -128,8 +134,7 @@ fn execute_with(
             return Err(ExecError::Overlap { phase: phase_index });
         }
         previous_end = phase.start_ms.saturating_add(phase.duration_ms);
-        held = held.saturating_add(phase.working_set_bytes)
-            .saturating_add(u64::from(phase.max_units) * size_of::<GeneratedItem>() as u64);
+        held = held.saturating_add(held_bytes(phase));
         // Validation lets phases reuse memory; here every buffer exists at once.
         working_sets = working_sets.saturating_add(phase.working_set_bytes);
         if held > limits.memory_ceiling_bytes
@@ -147,10 +152,6 @@ fn execute_with(
         let together = Together { batches: group.iter().map(|_| AtomicUsize::new(0)).collect(), ..Together::default() };
         let run = |index: usize| run_phase(plan, index, &prepared[index], limits, guard, cancel, &evaluate,
             (&together, index - first));
-        if group.len() == 1 {
-            measured.push(run(indices.start)?);
-            continue;
-        }
         let run = &run;
         measured.extend(std::thread::scope(|scope| {
             let threads: Vec<_> = indices.map(|index| std::thread::Builder::new().spawn_scoped(scope, move || run(index))
@@ -486,6 +487,22 @@ mod tests {
             (scenario.phases[1].working_set_bytes, scenario.phases[1].locality) = (8 * words, locality);
             let measured = execute(&scenario.validate().unwrap(), LIMITS, &guard(30_000), &AtomicBool::new(false));
             assert_eq!(measured.map(|m| m[1].correct_units), Ok(4096), "{words} {locality:?}");
+        }
+    }
+
+    #[test]
+    fn work_alone_and_work_together_both_run_on_a_new_thread() {
+        let threads = std::sync::Mutex::new(std::collections::HashSet::new());
+        let seen = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            threads.lock().unwrap().insert(std::thread::current().id());
+            evaluate(workload, memory, item)
+        };
+        for plan in [plan(), together()] {
+            threads.lock().unwrap().clear();
+            execute_with(&plan, LIMITS, &guard(30_000), &AtomicBool::new(false), seen).unwrap();
+            let threads = threads.lock().unwrap();
+            assert_eq!(threads.len(), plan.manifest().phases.len());
+            assert!(!threads.contains(&std::thread::current().id()));
         }
     }
 

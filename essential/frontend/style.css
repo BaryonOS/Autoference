@@ -199,6 +199,8 @@ nav button[aria-current="page"] { box-shadow: inset 3px 0 var(--text); }
 [data-sign="level-light"] { --sign: url("assets/signs/try-saver.svg"); }
 [data-sign="level-middle"] { --sign: url("assets/signs/v-precision.svg"); }
 [data-sign="level-much"] { --sign: url("assets/signs/af-bolt.svg"); }
+/* A kind without a symbol of its own keeps its name in line with the others. */
+[data-sign^="kind-"] { --sign: linear-gradient(transparent, transparent); }
 [data-sign="kind-cpu-integer"] { --sign: url("assets/signs/sys-chip.svg"); }
 [data-sign="kind-cache-access"] { --sign: url("assets/signs/v-work-layers.svg"); }
 [data-sign="kind-memory-access"] { --sign: url("assets/signs/v-work-layers.svg"); }

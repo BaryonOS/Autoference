@@ -159,7 +159,7 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - An error, a cancel or the time limit ends every phase of the group with the same cause. A partial overlap is still refused, because declared start offsets are not replayed.
 - The system places the threads. A result does not say whether two phases shared a core, so it says nothing yet about why they slow each other down.
 - A panic in one phase is only noticed at the time limit.
-- Open: no reviewed question uses this. A useful one measures both kinds alone and together in one attempt, needs permission for both kinds, and needs a CPU reserve that counts two busy threads. Work next to a local AI program needs the supervised process, not this executor.
+- Work next to a local AI program needs the supervised process, not this executor.
 
 ## 2026-12-23: preview of a contribution and a local log of decisions
 
@@ -187,3 +187,50 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - The smallest memory limit that a person can choose is therefore 256 MiB. It was 64 MiB. A stored choice below 256 MiB counts as unreadable from now on: tests are off until the person switches them off and chooses again. No release has stored such a choice.
 - What it is not: the bandwidth of the memory, because one thread reads, or its latency, because reads that do not depend on each other overlap. In the scattered cache question, working out each address weighs in the result.
 - No rate was recorded as evidence. The first look was on a busy computer; repeat it in an agreed quiet window.
+
+## 2026-12-23: the first question with two kinds of work at once
+
+- `reviewed::Kind` is what a person allows. `Kind::BesideMemory` (`everyday-beside-memory`) is a permission of its own: allowing office work and memory work apart does not allow both at the same time.
+- Four questions, one for each kind of everyday work: the work alone, the same work beside a thread that reads 240 MiB without a pause, and the work alone again. The two times alone show what changed by itself, so a slowdown can be told from drift.
+- `workload::change` divides the rate beside something else by the rate alone. Its range compares the slowest repetition on one side with the fastest on the other, over both times alone, so a computer that became slower by itself widens it. It is a range that was seen, not a confidence interval. The record and its export show it as `change`; it is worked out again from the stored rates each time. No page shows it yet, and results of several attempts are not combined.
+- Every phase now runs on a new thread, also one that runs alone. Before, work alone ran on the thread of the caller, and in a first look on a busy computer three of the four kinds of everyday work then seemed 1.3 to 1.6 times faster beside heavy memory use. With new threads that was gone. The likely cause is how memory is given to a thread; it was not examined.
+- Not offered with fewer than two available processors (`reviewed::fitting`): then the result says mostly who got the processor.
+- The everyday work is generated and small. It fits in the cache, so a small slowdown here says nothing about real programs with large data.
+- The answer is judged by the compared work only, because what runs beside it may vary without changing the answer. A kind that no longer fits the processors stays allowed and does not run.
+- Open: a processor reserve. These questions may use every processor of the computer, so other programs can be slower meanwhile; the page does not say so yet.
+- Open: what a contribution of such a result would hold. It has four medians instead of one, which makes a computer easier to recognise.
+
+## 2026-12-23: the first question that compares a setting
+
+- `Kind::ManyThreads` (`many-threads`) asks how much more is calculated on 2, 4, 8, 16 and 32 threads than on one. Only the numbers that fit the available processors are asked. It is a permission of its own, because it can keep every processor busy for a moment.
+- No new way of running was needed: so many threads are so many equal phases at the same time, and `change` adds their rates.
+- The answer is about calculation that shares nothing. Work that shares memory, a cache or a lock gains less, and can lose.
+- The system places the threads. Nothing says whether two of them share a core, and other programs take processors too.
+- Not measured yet.
+
+## 2026-12-23: how fast a large block of memory is read
+
+- `Kind::WholeMemory` (`whole-memory`) reads 768 MiB in order with 1, 2, 4, 8, 16 and 32 threads; each thread reads its own equal part. The answer is the sum of their rates.
+- Why: work that has to read all of a large block again and again, such as a language model that runs on the processor and reads nearly all its weights for each word part, is limited by about this rate divided by the size of the block. It is the fastest rate seen with the tried numbers of threads: an indication, not a bound and not a prediction. It does not depend on a file format or a runtime.
+- It needs 777 MiB. A person whose memory limit is lower can allow it, and it then does not run; the page says which limit it needs. The levels Middle and Much are high enough.
+- `change::answering` gives the rates that answer a question: of the work an entry starts with, one for each time that it ran. Equal work at the same time counts together.
+- Limits: one thread fills all parts, so on a computer with several processor sockets they may all lie near one of them. A processor with more than about 200 MiB of cache for one group of cores reads part of it from cache.
+- Tried once on a busy computer to see that it runs. Not measured yet.
+
+## 2026-12-23: every attempt keeps the class of its computer
+
+- The first step towards knowledge that another program can use (W03.1): a rate says little without the kind of computer it came from.
+- `hardware::Class` is the processor type, and the cores, threads and memory in GiB, each rounded up to a power of two. The last step, 32 cores, 64 threads or 128 GiB, holds everything above it. It is read once at the start of a session and stored with each attempt; the export shows it as `computer`. It stays empty when the system does not tell.
+- It is not shared. `contribution.rs` leaves it out by name, and a test shows that it does not change a contribution.
+- Limits: the class does not say which processor it is, so two computers of one class can differ a lot in speed. It holds no graphics card, because no synthetic work uses one. A record from before this change can be neither opened nor deleted in the app, because a file of an unknown version is never replaced. No release has made one; after the first release a change of this layout needs a migration.
+- Not done: results of another class in the same record still count as measured on this computer, for example after the drive moves to another one.
+
+## Handover to Baryon OS (agreed on 23 December 2026, not built)
+
+The BaryonOS and Autoference workstreams agreed on the shape of `autoference-knowledge-snapshot-v0`, under section 5 of [ADR-006](../architecture/adr-006-baryonos-exclusive-adaptive-engine.md):
+
+- One offline file, in one direction. Baryon OS decides what it does with it and works fully without it. The profile of a computer stays on that computer.
+- It holds data, never commands. No field without a source. "Unknown" is a value of its own and never means "none".
+- Memory means what Baryon OS really uses. Measurements of GGUF models are not settings for Baryon OS, which reads safetensors and has not chosen a runtime.
+- Expected first uses, not decided: the model variant and memory limit, later the number of threads.
+- Example files follow only when a comparing question has real numbers. The type and its validator are W03.1. No code moves between the repositories.

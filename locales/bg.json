@@ -2688,6 +2688,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Ежедневна работа при интензивно използване на паметта",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Как върви ежедневната работа, докато нещо друго непрекъснато чете основната памет?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Изчисления в много нишки едновременно",
+      "source": "e90de59d",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Колко повече изчислява процесорът, когато прави няколко изчисления едновременно?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Все още не може да се изпълни. Необходимо е ограничение за паметта от поне:",
+      "source": "a10a38e0",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Четене на голям блок памет с много нишки",
+      "source": "e33e4cde",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Колко бързо може този компютър да чете основната си памет и колко нишки са нужни за това?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Документи",
       "source": "b4e929d8",
@@ -3236,6 +3271,11 @@
     "research_contribution_other-version": {
       "text": "Измерила го е друга версия на приложението.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Споделянето на тестове от този вид все още не е одобрено.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

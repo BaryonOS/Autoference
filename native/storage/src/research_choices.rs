@@ -6,7 +6,7 @@
 use crate::reference_limit::TimeLimit;
 use crate::workload_measurement::{check_schema, initialize, StoreError};
 use autoference_core::workload::session::{MAX_MEMORY_CEILING_BYTES, MAX_RAM_RESERVE_BYTES};
-use autoference_core::workload::{identity::workload_id, reviewed, Workload};
+use autoference_core::workload::reviewed::{self, Kind};
 use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 use std::ops::RangeInclusive;
 use std::path::Path;
@@ -55,7 +55,7 @@ impl Sharing {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Tests {
-    pub kinds: Vec<Workload>,
+    pub kinds: Vec<Kind>,
     pub minutes_per_day: u32,
     pub memory_ceiling_bytes: u64,
     pub memory_free_bytes: u64,
@@ -83,7 +83,7 @@ impl Tests {
     /// `None` for an unknown or repeated kind of work or a limit out of range.
     pub fn new<'a>(kinds: impl Iterator<Item = &'a str>, minutes_per_day: u32,
         memory_ceiling_bytes: u64, memory_free_bytes: u64) -> Option<Self> {
-        let kinds = kinds.map(|id| reviewed::KINDS.into_iter().find(|k| workload_id(*k) == Some(id)))
+        let kinds = kinds.map(|id| reviewed::KINDS.into_iter().find(|k| k.id() == Some(id)))
             .collect::<Option<Vec<_>>>()?;
         (kinds.iter().enumerate().all(|(index, kind)| !kinds[..index].contains(kind))
             && MINUTES_PER_DAY.contains(&minutes_per_day)
@@ -213,7 +213,7 @@ fn transact<E: From<StoreError>>(path: &Path, read: impl FnOnce(&Connection) -> 
 
 fn write(conn: &Connection, choices: &Choices) -> Result<(), StoreError> {
     let signed = |value| i64::try_from(value).map_err(|_| StoreError::InvalidRecord);
-    let kinds: Vec<_> = choices.tests.kinds.iter().filter_map(|k| workload_id(*k)).collect();
+    let kinds: Vec<_> = choices.tests.kinds.iter().filter_map(|k| k.id()).collect();
     conn.execute("INSERT OR REPLACE INTO choices VALUES(1,?1,?2,?3,?4,?5,?6,?7,?8,?9)",
         params![choices.joined, choices.tests_allowed, kinds.join(","), choices.tests.minutes_per_day,
             signed(choices.tests.memory_ceiling_bytes)?, signed(choices.tests.memory_free_bytes)?,

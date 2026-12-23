@@ -5,6 +5,7 @@
 //! No storage, network, setting or admission authority; the report holds local
 //! observations only.
 
+use super::change::answering;
 use super::executor::{execute, ExecError, Limits, PhaseMeasurement, RateSummary};
 use super::{identity, Scenario, ValidatedScenario};
 use crate::research_selection as selection;
@@ -173,11 +174,12 @@ pub struct SessionReport {
     pub end: End,
 }
 
-/// The crate and scenario-content version that produced a result, and how long
-/// it measured, because results of another length are not comparable. The
+/// The crate and scenario-content version that produced a result, how long it
+/// measured, and that every phase had its own thread, because results that were
+/// measured in another way are not comparable. The
 /// generator version of every phase is already part of the question reference.
 pub fn engine_version() -> String {
-    format!("{}+{}+{REPETITIONS}x{REPETITION_MS}ms", env!("CARGO_PKG_VERSION"), identity::SCENARIO_CONTENT_SCHEMA)
+    format!("{}+{}+{REPETITIONS}x{REPETITION_MS}ms+own-thread", env!("CARGO_PKG_VERSION"), identity::SCENARIO_CONTENT_SCHEMA)
 }
 
 /// An attempt of an earlier session, reduced to what later choices need.
@@ -212,13 +214,14 @@ pub enum Examined {
 /// How well one question has been examined. The latest `ENOUGH_WINDOW` complete
 /// results of the current engine version decide, and all of them must agree,
 /// also one that varies too much to count. `earlier` must be in order.
-pub fn examined(question: &str, earlier: &[Earlier]) -> Examined {
+pub fn examined(entry: &Candidate, earlier: &[Earlier]) -> Examined {
+    let Some(question) = super::reviewed::question(entry) else { return Examined::NotYet };
     let engine = engine_version();
     let (mut complete, mut current) = (false, vec![]);
     for past in earlier.iter().filter(|e| e.question == question) {
         if let EarlierResult::Complete(rates) = &past.result {
             complete = true;
-            if past.engine == engine { current.push((Some(past.session), rates.clone())); }
+            if past.engine == engine { current.push((Some(past.session), answering(&entry.scenario.phases, rates))); }
         }
     }
     match judge(&current) {
@@ -228,7 +231,8 @@ pub fn examined(question: &str, earlier: &[Earlier]) -> Examined {
     }
 }
 
-/// The session, `None` for the running one, and the rate of every phase.
+/// The session, `None` for the running one, and the rates that answer the
+/// question: what runs beside the work may vary without changing the answer.
 type Complete = (Option<u32>, Vec<RateSummary>);
 
 struct Judgement {
@@ -279,7 +283,7 @@ impl<'a> History<'a> {
             if past.engine != engine { continue; }
             history.tries += 1;
             match &past.result {
-                EarlierResult::Complete(rates) => history.complete.push((Some(past.session), rates.clone())),
+                EarlierResult::Complete(rates) => history.complete.push((Some(past.session), answering(&candidate.scenario.phases, rates))),
                 EarlierResult::Unsuccessful => history.unsuccessful = MAX_UNSUCCESSFUL - 1,
                 EarlierResult::Cancelled => {}
             }
@@ -290,7 +294,8 @@ impl<'a> History<'a> {
             history.tries += 1;
             if let Outcome::Complete(phases) = &attempt.outcome {
                 history.complete_now += 1;
-                history.complete.push((None, phases.iter().filter_map(|p| p.rate).collect()));
+                let rates: Vec<_> = phases.iter().filter_map(|p| p.rate).collect();
+                history.complete.push((None, answering(&candidate.scenario.phases, &rates)));
             } else if attempt.outcome != Outcome::Stopped(StopReason::Cancelled) {
                 history.unsuccessful += 1;
             }
@@ -777,7 +782,7 @@ mod tests {
                 number += 1;
                 Outcome::Complete(result(index + 1, number))
             });
-            (attempts.len(), examined(&question(&this[0]), &past))
+            (attempts.len(), examined(&this[0], &past))
         })
     }
 
@@ -826,7 +831,7 @@ mod tests {
                 play(&candidates, &mut past, 4, seed, |run| Outcome::Complete(measured(
                     if run.scenario.manifest().seed == varying { 0.5 } else { 0.01 })));
             }
-            assert_eq!(examined(&steady, &past), Examined::Enough);
+            assert_eq!(examined(&candidates[1 - varying as usize], &past), Examined::Enough);
             assert!(past.iter().any(|e| e.session == 4 && e.question != steady), "it still gets its turn");
         }
     }
@@ -842,7 +847,7 @@ mod tests {
                     Outcome::Stopped(StopReason::Cancelled)
                 } else { Outcome::Complete(measured(0.01)) });
             }
-            assert_eq!(examined(&other, &past), Examined::Enough);
+            assert_eq!(examined(&candidates[1 - stopped as usize], &past), Examined::Enough);
             assert!(past.iter().filter(|e| e.question != other).count() >= 3, "it is not given up");
         }
     }
@@ -850,7 +855,7 @@ mod tests {
     #[test]
     fn a_varying_question_that_the_guard_then_stops_does_not_end_every_session_first() {
         let candidates = [candidate(0, 10), candidate(1, 10)];
-        let (varying, other) = (question(&candidates[0]), question(&candidates[1]));
+        let varying = question(&candidates[0]);
         let mut past = vec![earlier(&candidates[0], 1, 0, complete(100.0, 50.0)),
             earlier(&candidates[1], 1, 0, complete(100.0, 100.0))];
         for _ in 0..12 {
@@ -858,7 +863,7 @@ mod tests {
                 Outcome::Stopped(StopReason::Cancelled)
             } else { Outcome::Complete(measured(0.01)) });
         }
-        assert_eq!(examined(&other, &past), Examined::Enough);
+        assert_eq!(examined(&candidates[1], &past), Examined::Enough);
     }
 
     #[test]
@@ -892,12 +897,33 @@ mod tests {
     }
 
     #[test]
+    fn a_comparison_is_judged_by_the_compared_work() {
+        use super::super::reviewed::{self, Kind};
+        let rate = |minimum: f64, spread: f64| RateSummary { median: 100.0, minimum, spread };
+        let (steady, varying) = (rate(99.0, 2.0), rate(50.0, 90.0));
+        let judge = |kind, results: [Vec<RateSummary>; 2]| {
+            let entry = reviewed::candidates(kind).swap_remove(0);
+            let past: Vec<_> = (0..4).map(|n| earlier(&entry, n, n,
+                EarlierResult::Complete(results[n as usize % 2].clone()))).collect();
+            examined(&entry, &past)
+        };
+        let beside = |work, reader| vec![steady, work, reader, steady];
+        assert_eq!(judge(Kind::BesideMemory, [beside(steady, varying), beside(steady, rate(10.0, 5.0))]),
+            Examined::Enough, "the memory reader may vary");
+        assert_eq!(judge(Kind::BesideMemory, [beside(varying, steady), beside(varying, steady)]), Examined::Partly);
+        // Two threads that swap a fast and a slow core do the same work together.
+        let (fast, slow) = (rate(120.0, 2.0), rate(80.0, 2.0));
+        assert_eq!(judge(Kind::ManyThreads, [vec![steady, fast, slow, steady], vec![steady, slow, fast, steady]]),
+            Examined::Enough);
+    }
+
+    #[test]
     fn enough_needs_steady_agreeing_results_of_this_version_from_two_sessions() {
         let (this, other) = (candidate(0, 10), candidate(1, 10));
         let judge = |results: &[(u32, EarlierResult)]| {
             let past: Vec<_> = (0..).zip(results).map(|(n, (session, result))|
                 earlier(&this, *session, n, result.clone())).collect();
-            examined(&question(&this), &past)
+            examined(&this, &past)
         };
         let steady = || complete(100.0, 12.0);
         assert_eq!(judge(&[(1, steady()), (1, steady()), (2, steady())]), Examined::Enough);
@@ -920,20 +946,20 @@ mod tests {
 
         let mut past: Vec<_> = [1, 1, 2].iter().zip(0..).map(|(&session, n)|
             earlier(&this, session, n, steady())).collect();
-        assert_eq!(examined(&question(&this), &past), Examined::Enough);
-        assert_eq!(examined(&question(&other), &past), Examined::NotYet);
+        assert_eq!(examined(&this, &past), Examined::Enough);
+        assert_eq!(examined(&other, &past), Examined::NotYet);
         past.iter_mut().for_each(|e| e.engine = "0.0.0".into());
-        assert_eq!(examined(&question(&this), &past), Examined::Partly);
+        assert_eq!(examined(&this, &past), Examined::Partly);
     }
 
     #[test]
-    fn every_phase_must_be_steady_and_agree() {
-        let this = candidate(0, 10);
+    fn every_compared_rate_must_be_steady_and_agree() {
+        let this = super::super::reviewed::candidates(super::super::reviewed::Kind::BesideMemory).swap_remove(0);
         let judge = |second: [RateSummary; 3]| {
             let first = RateSummary { median: 100.0, minimum: 100.0, spread: 1.0 };
             let past: Vec<_> = [1, 1, 2].iter().zip(0..).zip(second).map(|((&session, n), second)|
-                earlier(&this, session, n, EarlierResult::Complete(vec![first, second]))).collect();
-            examined(&question(&this), &past)
+                earlier(&this, session, n, EarlierResult::Complete(vec![first, second, first, first]))).collect();
+            examined(&this, &past)
         };
         let rate = |minimum, spread| RateSummary { median: 10.0, minimum, spread };
         assert_eq!(judge([rate(10.0, 1.0); 3]), Examined::Enough);
