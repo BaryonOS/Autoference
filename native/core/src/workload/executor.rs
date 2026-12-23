@@ -282,6 +282,7 @@ fn run_phase(
         first_pass_ns })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn timed_pass(
     phase_index: usize,
     workload: Workload,
