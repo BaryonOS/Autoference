@@ -1,0 +1,171 @@
+{
+  "format": 1,
+  "locale": "de",
+  "messages": {
+    "nav.skip": {
+      "text": "Zum Inhalt springen",
+      "source": "ac576a66",
+      "status": "ai-verified"
+    },
+    "nav.label": {
+      "text": "Hauptnavigation",
+      "source": "e1bfe7ec",
+      "status": "ai-verified"
+    },
+    "nav.pages": {
+      "text": "Alle Seiten",
+      "source": "90354212",
+      "status": "ai-verified"
+    },
+    "brand.by": {
+      "text": "von Baryon OS",
+      "source": "4cfe04a8",
+      "status": "ai-verified"
+    },
+    "nav.index": {
+      "text": "Übersicht",
+      "source": "d4b1ea57",
+      "status": "ai-verified"
+    },
+    "nav.how-it-works": {
+      "text": "Funktionsweise",
+      "source": "9c870aa6",
+      "status": "ai-verified"
+    },
+    "nav.use": {
+      "text": "Nutzung",
+      "source": "c36d819e",
+      "status": "ai-verified"
+    },
+    "nav.faq": {
+      "text": "Fragen",
+      "source": "9a72221a",
+      "status": "ai-verified"
+    },
+    "index.description": {
+      "text": "Eine Forschungsplattform, die untersucht, wie Hardware, Software und Einstellungen zusammenwirken. Lokale KI ist ihr erstes Einsatzgebiet.",
+      "source": "4dc7cdc1",
+      "status": "ai-verified"
+    },
+    "how-it-works.title": {
+      "text": "Funktionsweise",
+      "source": "9c870aa6",
+      "status": "ai-verified"
+    },
+    "how-it-works.description": {
+      "text": "Was ein Lauf prüft, plant, misst und aufzeichnet und was ihn in seinen Grenzen hält.",
+      "source": "0afda6e8",
+      "status": "ai-verified"
+    },
+    "use.title": {
+      "text": "Installation und Nutzung",
+      "source": "c5566d0d",
+      "status": "ai-verified"
+    },
+    "use.description": {
+      "text": "Was die Forschungssoftware benötigt, wie sie gestartet wird und wo die Ergebnisse gespeichert werden.",
+      "source": "53132f6c",
+      "status": "ai-verified"
+    },
+    "faq.title": {
+      "text": "Fragen und Fehlerbehebung",
+      "source": "cd7aefaa",
+      "status": "ai-verified"
+    },
+    "faq.description": {
+      "text": "Kurze Antworten zu Downloads, Systemänderungen, verweigerten Starts und Plattformen.",
+      "source": "d3aaa2cd",
+      "status": "ai-verified"
+    },
+    "research.title": {
+      "text": "Die Forschungs-Engine",
+      "source": "20819eca",
+      "status": "ai-verified"
+    },
+    "research.description": {
+      "text": "Was die Engine herausfinden soll, was heute funktioniert und was noch ein Ziel ist.",
+      "source": "b855ad1e",
+      "status": "ai-verified"
+    },
+    "hardware.title": {
+      "text": "Hardware und Backends",
+      "source": "e1808464",
+      "status": "ai-verified"
+    },
+    "hardware.description": {
+      "text": "Was heute läuft, welche Plattformen Ziele sind und was nicht bestätigt ist.",
+      "source": "cc6a9b72",
+      "status": "ai-verified"
+    },
+    "evidence.title": {
+      "text": "Benchmarks und Belege",
+      "source": "37e7394d",
+      "status": "ai-verified"
+    },
+    "evidence.description": {
+      "text": "Wie Ergebnisse aufgezeichnet werden und welche Aussagen diese Website nicht trifft.",
+      "source": "bed7decd",
+      "status": "ai-verified"
+    },
+    "privacy.title": {
+      "text": "Datenschutz und geteiltes Wissen",
+      "source": "1bf0da4a",
+      "status": "ai-verified"
+    },
+    "privacy.description": {
+      "text": "Was den Computer heute verlässt und wie geteilte Forschungsergebnisse funktionieren sollen.",
+      "source": "64a3cd7d",
+      "status": "ai-verified"
+    },
+    "baryonos.title": {
+      "text": "Autoference und Baryon OS",
+      "source": "018090b0",
+      "status": "ai-verified"
+    },
+    "baryonos.description": {
+      "text": "Wie sich die Forschungsplattform zum Betriebssystem verhält und wo die Grenze liegt.",
+      "source": "2f1f27b1",
+      "status": "ai-verified"
+    },
+    "footer.tagline": {
+      "text": "Forschung zu Hardware, Software und Einstellungen",
+      "source": "b4b8a2e0",
+      "status": "ai-verified"
+    },
+    "footer.source": {
+      "text": "Quellcode",
+      "source": "bf046c73",
+      "status": "ai-verified"
+    },
+    "footer.vulnerability": {
+      "text": "Sicherheitslücke melden",
+      "source": "3805db21",
+      "status": "ai-verified"
+    },
+    "footer.licensing": {
+      "text": "Lizenzierung",
+      "source": "75b38c87",
+      "status": "ai-verified"
+    },
+    "language.heading": {
+      "text": "Sprache",
+      "source": "a4fe6526",
+      "status": "ai-verified"
+    },
+    "language.offer": {
+      "text": "Diese Seite auf Deutsch ansehen",
+      "source": "69c6d860",
+      "status": "ai-verified"
+    },
+    "language.close": {
+      "text": "Schließen",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "translation.method": {
+      "text": "Übersetzungen werden von getrennten KI-Modellen erstellt und geprüft. Sofern nicht anders angegeben, hat kein Mensch sie geprüft.",
+      "source": "292d9670",
+      "status": "ai-verified"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+<!-- source: 95b75c25 status: ai-verified -->
+<h2>Was ist Autoference?</h2>
+<p>Autoference ist ein verteiltes Forschungsprogramm, das sich in Entwicklung befindet und untersucht, wie Hardware, Software und Einstellungen zusammenwirken. Sein Ziel ist eine Engine, die ihre eigenen Experimente entwirft, sie innerhalb der vom Nutzer gesetzten Grenzen durchführt und lernt, welche Konfiguration zu welchen Bedingungen passt und warum. Dieses Wissen soll gemeinsam von Menschen aufgebaut werden, die sich für eine Teilnahme entscheiden.</p>
+<p>Lokale KI ist das erste Einsatzgebiet. Wie schnell ein Modell auf einem bestimmten Computer läuft und wie viel Arbeitsspeicher es braucht, hängt vom Modell, seiner Zahlendarstellung, dem Arbeitsspeicher, dem Ausführungs-Backend und den Einstellungen ab. Die aktuelle Software durchsucht diese Wechselwirkungen innerhalb eines festen Zeitbudgets, misst jeden Kandidaten und hält fest, wie die Messung zustande kam.</p>
+<p><strong>Status: experimentell.</strong> Die Forschungssoftware deckt nur lokale KI ab. Sie läuft unter Linux mit einem Modell und einem Inferenzserver, die bereits auf dem Computer vorhanden sind. Die Desktop-Anwendung Autoference Essential ist in Entwicklung; sie gibt noch keine bestätigten Empfehlungen und kann Modelle noch nicht installieren oder ausführen. Die umfassendere Forschungs-Engine ist ein Ziel; die Seite <a href="/research/">Die Forschungs-Engine</a> unterscheidet, was funktioniert, was getestet ist und was geplant ist.</p>
+
+<h2>Um welches Problem geht es?</h2>
+<p>Manuell erstellte Profile, Empfehlungen von Herstellern und Benchmarks, die jeweils nur eine Einstellung ändern, sind nützliche Ausgangspunkte. Sie zeigen nicht unbedingt, wie Einstellungen zusammenwirken: Eine Einstellung, die für sich genommen schwach erscheint, kann in einer anderen Konfiguration helfen. Autoference behandelt dies als Annahme, die zu prüfen ist, nicht als gesichertes Ergebnis.</p>
+
+<h2>Was zeichnet Autoference aus?</h2>
+<ul>
+  <li><strong>Qualität ist eine Randbedingung.</strong> Modellqualität, Systemstabilität und Datenintegrität sind Grenzen und keine Werte, die gegen Geschwindigkeit eingetauscht werden. Ein Lauf verringert weder Kontext noch Präzision, um eine Konfiguration passend zu machen.</li>
+  <li><strong>Lieber verweigern als riskieren.</strong> Ein Modell wird erst geladen, nachdem Arbeitsspeicher, Temperatur, Last und Prozessisolierung geprüft wurden. Lässt sich nicht zeigen, dass die Isolierung funktioniert, startet der Lauf nicht.</li>
+  <li><strong>Alle Aufzeichnungen bleiben erhalten.</strong> Negative und nicht eindeutige Ergebnisse werden zusammen mit den positiven aufbewahrt.</li>
+  <li><strong>Das System bleibt unangetastet.</strong> Die Forschungssoftware lädt weder Modelle noch Software herunter und ändert weder Treiber noch Firmware oder Systemeinstellungen.</li>
+</ul>
+
+<h2>Was wird nicht behauptet?</h2>
+<p>Diese Website veröffentlicht keinen Leistungsvergleich, keine gemessene Energieeinsparung und keine Liste unterstützter Hardware. Der erwartete Nutzen der adaptiven Suche und geteilter Forschungsergebnisse ist eine Hypothese, solange die aufgezeichneten Belege nichts anderes zeigen.</p>
+
+<div class="guide-links">
+  <a href="/research/">Die Forschungs-Engine <span aria-hidden="true">→</span></a>
+  <a href="/how-it-works/">Funktionsweise <span aria-hidden="true">→</span></a>
+  <a href="/use/">Installation und Nutzung <span aria-hidden="true">→</span></a>
+  <a href="/baryonos/">Autoference und Baryon OS <span aria-hidden="true">→</span></a>
+  <a href="https://github.com/BaryonOS/Autoference">Quellcode-Repository <span aria-hidden="true">↗</span></a>
+</div>

@@ -1,4 +1,4 @@
-<!-- source: e7f857bf status: ai-verified -->
+<!-- source: e9be63c4 status: ai-verified -->
 <h2>Wat is er beschikbaar voor gebruik?</h2>
 <p><strong>Status: experimenteel.</strong> De onderzoekssoftware kan op Linux worden uitgevoerd vanuit een kopie van de repository. Er is geen installatieprogramma en geen ondertekende release voor algemeen gebruik. Autoference Essential bestaat als niet-ondertekend ontwikkelpakket en is niet klaar voor gebruik.</p>
 
@@ -17,7 +17,7 @@
   <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
   <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
 </ol>
-<p>Kies een uitvoerbaar bestand en een model op nummer. De begeleide modus maakt eerst een plan zonder het model te laden. Daarna is er de keuze om af te sluiten zonder een model te laden, of om toestemming te geven voor een benchmark met een gekozen duur, bijvoorbeeld een snelle validatie van maximaal 10 minuten of een verkennende run van maximaal 45 minuten. De begeleide modus weigert een benchmark te starten als het plan is mislukt, een ander inferentieproces actief is of de telemetrie onveilig is.</p>
+<p>Kies een uitvoerbaar bestand en een model op nummer. De begeleide modus maakt eerst een plan zonder het model te laden. Daarna is er de keuze om af te sluiten zonder een model te laden, of om toestemming te geven voor een benchmark met een gekozen duur, bijvoorbeeld een snelle validatie van maximaal 10 minuten of een verkennende run van maximaal 45 minuten. De begeleide modus weigert een benchmark te starten als het plan is mislukt, een ander inferentieproces actief is of de telemetrie een onveilige toestand laat zien.</p>
 
 <h2>Waar komen de resultaten terecht?</h2>
 <p>In een privé-uitvoermap, standaard <code>~/ai/autotuner-results</code>. Met de optie <code>--output</code> kies je een andere map, en <code>python3 autotune.py --help</code> toont alle opties.</p>

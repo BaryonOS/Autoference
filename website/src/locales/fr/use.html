@@ -1,4 +1,4 @@
-<!-- source: e7f857bf status: ai-verified -->
+<!-- source: e9be63c4 status: ai-verified -->
 <h2>Qu’est-ce qui est disponible ?</h2>
 <p><strong>État : expérimental.</strong> Le logiciel de recherche peut être exécuté sous Linux à partir d’une copie du dépôt. Il n’existe ni programme d’installation ni version signée destinée à un usage général. Autoference Essential existe sous la forme d’un paquet de développement non signé et n’est pas prêt à être utilisé.</p>
 
@@ -17,7 +17,7 @@
   <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
   <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
 </ol>
-<p>Choisissez un exécutable et un modèle par leur numéro. Le guide établit d’abord un plan sans charger le modèle. Il propose ensuite de terminer sans charger de modèle, ou d’autoriser un banc d’essai d’une durée choisie, par exemple une validation rapide de 10 minutes au maximum ou une exécution exploratoire de 45 minutes au maximum. Il refuse de démarrer un banc d’essai lorsque le plan a échoué, qu’un autre processus d’inférence est actif ou que la télémétrie n’est pas sûre.</p>
+<p>Choisissez un exécutable et un modèle par leur numéro. Le guide établit d’abord un plan sans charger le modèle. Il propose ensuite de terminer sans charger de modèle, ou d’autoriser un banc d’essai d’une durée choisie, par exemple une validation rapide de 10 minutes au maximum ou une exécution exploratoire de 45 minutes au maximum. Il refuse de démarrer un banc d’essai lorsque le plan a échoué, qu’un autre processus d’inférence est actif ou que la télémétrie signale un état non sûr.</p>
 
 <h2>Où vont les résultats ?</h2>
 <p>Dans un répertoire de sortie privé, par défaut <code>~/ai/autotuner-results</code>. L’option <code>--output</code> sélectionne un autre répertoire, et <code>python3 autotune.py --help</code> affiche la liste de toutes les options.</p>
