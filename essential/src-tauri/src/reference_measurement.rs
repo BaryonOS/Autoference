@@ -192,7 +192,9 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         let result = reference_compare::compare(inputs.deadline,
             |setting, deadline| {
+                let start = std::time::Instant::now();
                 let busy = reference_compare::others_busy();
+                let deadline = deadline.saturating_sub(start.elapsed());
                 let mut value = run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context }, &run.cancel, |_, _| ())?;
                 value["busy"] = json!(busy);
                 Ok(value)

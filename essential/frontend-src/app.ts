@@ -674,7 +674,7 @@ function paintChosen(): void {
 // Selecting first also leaves the options marked when the system refuses the copy.
 function copySettings(): void {
   window.getSelection()?.selectAllChildren(element("chosen-flags"));
-  if (document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}]);
+  if (document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}, ...(chosen?.busy ? [{key: "compare_busy"}] : [])]);
 }
 async function chooseSettings(undo: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
