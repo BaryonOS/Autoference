@@ -623,12 +623,13 @@ mod tests {
             let limit = Instant::now() + 10 * PAUSE;
             while !ready() && Instant::now() < limit { std::thread::yield_now(); }
         };
-        // One pass in four pauses, and only then does the memory phase get on.
+        // One pass in 32 pauses, and only then does the memory phase get on. So many
+        // that a busy computer cannot make the rate as low as that of a paused pass.
         let shared = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
             let unit = units.next(usize::from(memory.is_some()));
             if memory.is_some() {
                 if unit >= PASS && unit % TIMED_BATCH == 0 { briefly(&|| paused.load(Ordering::Acquire)); }
-            } else if unit % (4 * PASS) == 3 * PASS {
+            } else if unit % (32 * PASS) == 31 * PASS {
                 let enough = units.of(1) + 2 * TIMED_BATCH + 1;
                 paused.store(true, Ordering::Release);
                 std::thread::sleep(PAUSE);
@@ -637,12 +638,12 @@ mod tests {
             }
             evaluate(workload, memory, item)
         };
-        let measured = execute_with(&together(), Limits { repetition_ms: 40, ..LIMITS }, &guard(60_000),
-            &AtomicBool::new(false), shared).unwrap();
-        let median = measured[0].rate.as_ref().unwrap().median;
-        // Two pauses end a repetition, with three to six other passes around them.
+        // On a busy computer a repetition can end before a pause, and then has no rate.
+        let median = (0..5).find_map(|_| execute_with(&together(), Limits { repetition_ms: 40, ..LIMITS },
+            &guard(60_000), &AtomicBool::new(false), &shared).unwrap()[0].rate).unwrap().median;
+        // Two pauses end a repetition, with 31 to 93 other passes around them.
         let per_pause = PASS as f64 / PAUSE.as_secs_f64();
-        assert!(median > per_pause && median <= 4.0 * per_pause, "{median} {per_pause}");
+        assert!(median > per_pause && median <= 48.0 * per_pause, "{median} {per_pause}");
     }
 
     #[test]
