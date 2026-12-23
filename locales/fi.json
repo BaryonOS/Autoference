@@ -1927,6 +1927,416 @@
       "text": "Sovellus",
       "source": "e7ad522e",
       "status": "ai-verified"
+    },
+    "chat_unavailable": {
+      "text": "Paikallinen keskustelu ei ole käytettävissä tässä versiossa.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Tehtävän tila natiivisovelluksessa on tuntematon. Tarvitaan uusi havainto.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Odotetaan natiivisovelluksen hyväksyntää.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Käynnistetään – ei vielä käynnissä.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Paikallinen tehtävä on käynnissä.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Pysäytetään – odotetaan natiivisovelluksen siivousta.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Vastaus päättyi – odotetaan natiivisovelluksen siivousta.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Tehtävässä tapahtui virhe – odotetaan natiivisovelluksen siivousta.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Tehtävä peruttu.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Natiivisovellus ei hyväksynyt tehtävää.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Tehtävä valmis; siivous vahvistettu.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Tehtävä epäonnistui.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Natiivisovelluksessa tarvitaan palautus; uutta tehtävää ei ole turvallista käynnistää.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Pysäytystä pyydetty – odotetaan tilaa natiivisovellukselta.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Pysäytyspyyntö epäonnistui. Yritä uudelleen.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Näytetty vastaus voi olla epätäydellinen.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Pysäytä paikallinen tehtävä",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Paikallinen vastaus",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Peruuta",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Valitse paikallinen GGUF-tiedosto",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "Koko paikallinen _polku .gguf-tiedostoon\nJos malli on jaettu osiin, anna jokainen osa järjestyksessä. Jatka viimeisen osan jälkeen.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Tarkista mallikansio",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "Koko paikallinen _polku kansioon\nLaskee tämän kansion GGUF-merkinnät lukematta tiedostoja tai alikansioita.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Tarkista ajoympäristön tiedosto",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "Koko paikallinen _polku ajoympäristöön\nTarkistaa tiedostonimen ja suoritusbitit. Tiedostoa ei suoriteta.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Kopioi ajoympäristö",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "Koko paikallinen _polku ajoympäristöön\nAjoympäristö ja sen vieressä olevat kirjastot kopioidaan Autoferencen yksityiseen kansioon. Mitään ei suoriteta.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Valitse Autoferencen ajoympäristökansio",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "Koko paikallinen _polku kansioon\nVain sinä saat pystyä avaamaan sen ja kaikki sen yläpuolella olevat kansiot. Autoference luo puuttuvan kansion mutta ei koskaan muuta olemassa olevaa.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Jatka",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Tarkista",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "_Lisää seuraava osa",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "Odotettu _SHA-256 (valinnainen)\nAnna 64 heksadesimaalimerkkiä, jos haluat lukea tiedoston ja laskea sen tiivisteen paikallisesti\n(enintään 1 GiB). Jätä tyhjäksi, jos et halua sisältöä luettavan.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "Tämän tiedoston odotettu _SHA-256 (valinnainen)\nAnna 64 heksadesimaalimerkkiä jokaiselle osalle tai jätä kaikki tyhjiksi.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Tallennetut _kopiot…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Jätä tämä tyhjäksi. Ensimmäisellä osalla ei ole tarkistussummaa.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Tarkista SHA-256. Anna täsmälleen 64 heksadesimaalimerkkiä.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Valitse GGUF-osa {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Tarkistetaan ajoympäristöä…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Vahvista mallin tarkistus",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Tarkista ja kouluta",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Säilytä kopio…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Valitut tiedostot · {count} (tavuja yhteensä: {bytes})\nLuetaanko nämä tiedostot ja lasketaanko niiden tiivisteet paikallisesti?\nPaikallinen ennustin ({target}) koulutetaan ja arvioidaan vain, jos malli vastaa viimeisintä valmistunutta istuntoa.\nMallia ei suoriteta. Mitään tietoja ei jaeta.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Valitut tiedostot · {count} (tavuja yhteensä: {bytes})\nLuetaanko tiedostot ja lasketaanko niiden tiivisteet paikallisesti valitussa järjestyksessä?\nJos välimuistin koko voidaan arvioida, käytettävissä oleva RAM-muisti, muistipaine ja I/O-paine tarkistetaan kerran.\nMallia ei suoriteta eikä jaeta.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Jokaista SHA-256-arvoa verrataan antamaasi arvoon.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hybridi",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Tarkistetaan ja tallennetaan kopiota…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "Tarkistetaan GGUF-tiedostoa ja paikallista istuntoa…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "Tarkistetaan GGUF-tiedostoa…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Etsitään tallennettuja kopioita…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Tallennetut kopiot",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Kopioita ei ole vielä tallennettu.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Sulje",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Valitse _kopio. Tiedostot ja tallennustiedot tarkistetaan vahvistuksen jälkeen.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Edellinen",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Seuraava",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · tiedostoja: {count} · tavuja: {bytes}",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Korjaa keskeytynyt kopio",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Yksityisen kopion osa {number} – varmistettuja tavuja: {keep}.\nHylätäänkö seuraavat tavut (määrä: {tail}) ja kopioidaanko ne uudelleen?\nAlkuperäinen säilyy koskemattomana.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Korjaa",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Vahvista paikallinen kopio",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Tarkistetaanko valitut tiedostot ja tallennetaanko ne Autoferencen yksityiseen tallennustilaan (tavuja: {bytes})?\nOlemassa oleva kopio tarkistetaan tai sen kopiointia jatketaan.\nAlkuperäinen säilyy koskemattomana. Mallia ei suoriteta eikä jaeta.\nJatka vain, jos sinulla on lupa kopioida tämä malli.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Tallenna kopio",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Korjaus peruttu",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Keskeytynyt osa jätettiin ennalleen.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Paikallinen kopio tallennettu",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Autoference varmisti ja tallensi koko mallin.\nAlkuperäinen on ennallaan.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Paikallinen kopio varmistettu",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Sama malli on jo yksityisessä tallennustilassa.\nToista kopiota ei tehty.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Tarkista mallien tallennustila",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Tallenna Tarpeesi-näkymässä kohta ”Tallennustila malleille”.\nVaraa riittävästi vapaata tilaa koko mallille ja lisäksi 2 GiB varatilaa.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Kopiointi peruttu",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "Toiminto peruttiin. Yksityinen kopio voi olla osittainen tai jo tallennettu; Tallennetut kopiot -ikkuna näyttää, mitä säilytettiin. Alkuperäiset ovat ennallaan.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Kopiointi aikakatkaistiin",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Aikaraja saavutettiin. Yksityinen kopio voi olla osittainen tai jo tallennettu; Tallennetut kopiot -ikkuna näyttää, mitä säilytettiin. Alkuperäiset ovat ennallaan.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Kopiota ei ole vahvistettu",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Yksityistä kopiota ei voitu varmistaa.\nTarkista paikallinen tallennustila ja yritä uudelleen samoilla tiedostoilla.\nAlkuperäiset ovat ennallaan.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Kopio pysyy tallennettuna; tarkistuksen tietoja ei näytetä.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Tarkista yksi paikallinen palvelu",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Pyydä metatiedot",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Palvelu- ja HTTP-pyynnöt",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "Tarkka _osoite ja portti osoitteessa 127.0.0.1 tai [::1]\nPalvelut voivat välittää pyyntöjä eteenpäin. Käytä vain palvelua, johon luotat.",
+      "source": "be7f9208",
+      "status": "ai-verified"
     }
   }
 }

@@ -101,8 +101,6 @@ try {
     languageState = "language_saved";
   }
 } catch { languageState = "language_session_only"; }
-// The chat view still carries its own English and Dutch table.
-const chatLanguage = (): "en" | "nl" => language === "nl" ? "nl" : "en";
 const languageMenu = element("language") as HTMLSelectElement;
 // A language that is not offered is listed only when it was the saved choice at start.
 const listedLanguages = (Object.keys(messages) as Language[]).filter(tag => offeredLanguages.includes(tag) || tag === language)
@@ -118,7 +116,7 @@ function paintLanguageMenu(): void {
   }));
   languageMenu.value = language;
 }
-const chatPresentation = new LocalChatPresentation(element("chat-presentation"), chatLanguage());
+const chatPresentation = new LocalChatPresentation(element("chat-presentation"), language);
 let connection = "pending";
 let status: Status | null = null;
 let knowledge: Knowledge | null = null;
@@ -226,7 +224,7 @@ async function analyzeLearning(matchGguf=false):Promise<void>{
   try{
     const bridge=window.__TAURI__?.core;if(!bridge)throw new Error("Native bridge unavailable");
     const result=await bridge.invoke<LearningReport>("analyze_local_learning",{
-      scope:scope.value,matchGguf,dutch:language==="nl"});
+      scope:scope.value,matchGguf,language});
     if(result.schema!=="essential-local-learning-v1"||result.scope!==scope.value||
       result.model_match_required!==matchGguf||
       result.source!=="latest_completed_local_session"||result.objective!=="cold_screen_combined"||
@@ -495,7 +493,7 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
   trustBusy = true;
   paintTrust("pending");
   try {
-    runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {dutch: language === "nl"} : {}));
+    runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {language} : {}));
     trustedCopy = null;
     paintTrust("");
   } catch (reason) {
@@ -519,7 +517,7 @@ async function prepareTrust(): Promise<void> {
   trustBusy = true;
   paintTrust("pending");
   try {
-    const offer = await bridge.invoke<unknown>("prepare_runtime_trust", {dutch: language === "nl"});
+    const offer = await bridge.invoke<unknown>("prepare_runtime_trust", {language});
     if (!objectRecord(offer) || Object.keys(offer).length !== 5 || offer.schema !== "essential-runtime-trust-offer-v1" ||
         !hex64(offer.identity) || offer.backend !== "llama.cpp" || typeof offer.revision !== "string" ||
         offer.signature_verified !== false) throw new Error("Invalid trust offer");
@@ -685,7 +683,7 @@ async function inspectLocation(folder: boolean): Promise<void> {
   locationResult = null;
   paintLocation();
   try {
-    const report = await bridge.invoke<unknown>("inspect_selected_location", {dutch:language === "nl", folder});
+    const report = await bridge.invoke<unknown>("inspect_selected_location", {language, folder});
     if (revision !== inventoryRevision) return;
     if (!objectRecord(report) || Object.keys(report).length !== 4 || report.schema !== "essential-location-v1" ||
         report.compatibility_verified !== false || report.execution_enabled !== false ||
@@ -766,7 +764,7 @@ async function inspectGguf(): Promise<void> {
   ggufState = "gguf_pending";
   paintGguf();
   try {
-    const file = await bridge.invoke<unknown>("inspect_selected_gguf", {dutch:language === "nl"});
+    const file = await bridge.invoke<unknown>("inspect_selected_gguf", {language});
     const positive = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
     if (!objectRecord(file) || file.schema !== "essential-selected-gguf-v1" ||
         Object.keys(file).some(key => !ggufFields.has(key)) ||
@@ -890,7 +888,7 @@ async function inspectModels(selected = false): Promise<void> {
     const bridge=window.__TAURI__?.core;
     if (!bridge) throw new Error("Native bridge unavailable");
     const response = selected ?
-      await bridge.invoke<ServiceModels>("inspect_selected_service", {dutch:language === "nl"}) :
+      await bridge.invoke<ServiceModels>("inspect_selected_service", {language}) :
       await bridge.invoke<ServiceModels>("inspect_local_models");
     if (inventoryAtStart !== inventoryRevision) return;
     if (response.schema!=="essential-local-models-v1"||response.inference_enabled!==false||
@@ -1009,7 +1007,7 @@ function paint(): void {
     rows.append(label, value);
   }
   paintHardware(); paintCaches(); paintLocation(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles();
-  chatPresentation.setLanguage(chatLanguage());
+  chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();
   for (const name of views) element(name).hidden = view !== name;
