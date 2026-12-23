@@ -5,6 +5,7 @@ export interface Tests {
   kinds: string[]; minutes_per_day: number; memory_ceiling_bytes: number; memory_free_bytes: number;
 }
 type Limit = Exclude<keyof Tests, "kinds">;
+type Limits = Omit<Tests, "kinds">;
 export interface AttemptId { session: number; number: number }
 export const outcomes = ["complete", "unmeasured", "failed", "stopped", "interrupted"] as const;
 export interface ResearchState {
@@ -12,6 +13,7 @@ export interface ResearchState {
   sharing_open: false;
   choices: {readable: boolean; joined?: boolean; sharing?: string; tests: Tests & {allowed?: boolean}};
   limits: Record<Limit, [number, number]>;
+  levels?: ({name: string} & Limits)[];
   session: {state: "idle"} | {state: "running"; stopping: boolean; max_tests: number;
     test?: number; kind?: string; reason?: {key: string; value?: number}};
   today: {allowed_ms?: number; used_ms?: number};
@@ -34,10 +36,17 @@ const flag = (value: unknown): value is boolean => typeof value === "boolean";
 const attemptId = (value: unknown): boolean => record(value) && count(value.session) && count(value.number);
 export const limitNames: Limit[] = ["minutes_per_day", "memory_ceiling_bytes", "memory_free_bytes"];
 
+export const levelNames = ["light", "middle", "much"];
+export const limitsOf = ({minutes_per_day, memory_ceiling_bytes, memory_free_bytes}: Limits): Limits =>
+  ({minutes_per_day, memory_ceiling_bytes, memory_free_bytes});
+/** The level with exactly these limits; none when the person set own ones. */
+export const levelOf = ({levels}: ResearchState, tests: Limits): string | undefined =>
+  levels?.find(level => limitNames.every(name => level[name] === tests[name]))?.name;
+
 export function parseResearchState(value: unknown): ResearchState | null {
   if (!record(value) || value.schema !== "essential-research-state-v1" || !flag(value.available) ||
       value.sharing_open !== false) return null;
-  const {choices, limits, session, today, kinds, records, last} = value;
+  const {choices, limits, levels, session, today, kinds, records, last} = value;
   if (!record(choices) || !flag(choices.readable) || !maybe(choices.joined, flag) ||
       !maybe(choices.sharing, way => sharingWays.includes(way as SharingWay))) return null;
   const tests = choices.tests;
@@ -47,6 +56,8 @@ export function parseResearchState(value: unknown): ResearchState | null {
     const range = limits[name];
     if (!count(tests[name]) || !Array.isArray(range) || range.length !== 2 || !range.every(count)) return null;
   }
+  if (!maybe(levels, known => Array.isArray(known) && known.length === levelNames.length && known.every((level, index) =>
+      record(level) && level.name === levelNames[index] && limitNames.every(name => count(level[name]))))) return null;
   if (!record(session) || session.state !== "idle" && !(session.state === "running" && flag(session.stopping) &&
       count(session.max_tests) && maybe(session.test, count) && maybe(session.kind, text) &&
       maybe(session.reason, reason => record(reason) && text(reason.key)))) return null;

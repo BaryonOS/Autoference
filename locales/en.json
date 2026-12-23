@@ -246,7 +246,7 @@
       "critical": true
     },
     "research_exchange": {
-      "text": "Only research results that are scientifically necessary and cannot be traced to a person are meant to be contributed. This build does not activate participation restrictions or research transmission.",
+      "text": "Only research results that are scientifically necessary and cannot be traced to a person are meant to be contributed.",
       "critical": true
     },
     "research_boundary": {
@@ -2090,6 +2090,26 @@
     "research_limit_free": {
       "text": "Memory that stays free, in GiB",
       "context": "Label; the lowest and highest number follow"
+    },
+    "research_level_light": {
+      "text": "Light",
+      "context": "Name of the lowest of three levels of testing: Light, Middle, Much"
+    },
+    "research_level_middle": {
+      "text": "Middle",
+      "context": "Name of the second of three levels of testing: Light, Middle, Much"
+    },
+    "research_level_much": {
+      "text": "Much",
+      "context": "Name of the highest of three levels of testing: Light, Middle, Much"
+    },
+    "research_level_own": {
+      "text": "Your own limits",
+      "context": "Status shown when none of the three levels is chosen"
+    },
+    "research_limits_each": {
+      "text": "Set each limit",
+      "context": "Opens the exact numbers"
     },
     "research_limits_note": {
       "text": "A change counts at once. Running tests that no longer fit stop.",

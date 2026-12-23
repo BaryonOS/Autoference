@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, nextDay, outcomeKey, parseRecords, parseResearchState,
+import {deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, parseRecords, parseResearchState,
   questionKey, refusalKey, sharingView, topLine, whyKey, workView} from "../essential/frontend/research-presentation.js";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -28,6 +28,23 @@ function answer({tests, choices, ...parts} = {}) {
 const state = parts => { const parsed = parseResearchState(answer(parts)); assert.ok(parsed); return parsed; };
 const allowed = {allowed: true, kinds: ["cpu-integer"]};
 const running = {state: "running", stopping: false, max_tests: 64, test: 2, kind: "cpu-integer", reason: {key: "never-measured"}};
+
+test("a level is chosen only when all its limits match, and incomplete levels are refused", () => {
+  const level = (name, minutes_per_day) => ({name, minutes_per_day, memory_ceiling_bytes: 2 ** 28, memory_free_bytes: 2 ** 33});
+  const levels = [level("light", 30), level("middle", 60), level("much", 180)], offered = state({levels});
+  for (const {name, ...tests} of levels) {
+    assert.equal(levelOf(offered, {kinds: ["cpu-integer"], ...tests}), name);
+    assert.deepEqual(limitsOf({name, ...tests}), tests);
+    for (const limit of limitNames) assert.equal(levelOf(offered, {...tests, [limit]: 7}), undefined);
+    english(`research_level_${name}`);
+    assert.match(page, new RegExp(`name="tests-level" value="${name}"`));
+  }
+  assert.equal(levelOf(state(), limits), undefined);
+  for (const wrong of [[], levels.slice(1), [...levels].reverse(), [{...levels[0], memory_free_bytes: -1}, ...levels.slice(1)]]) {
+    assert.equal(parseResearchState(answer({levels: wrong})), null);
+  }
+  assert.deepEqual(quoted(read("native/storage/src/research_choices.rs"), /\("(light|middle|much)", \d/g), levels.map(({name}) => name));
+});
 
 test("nothing is chosen beforehand", () => {
   const fresh = state();

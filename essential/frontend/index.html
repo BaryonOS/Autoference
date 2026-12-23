@@ -27,8 +27,8 @@
         <button type="button" data-view="now" data-sign="now" data-i18n="research_now">Now</button>
         <button type="button" data-view="device" data-i18n="device">Device</button>
         <button type="button" data-view="needs" data-i18n="needs">Your needs</button>
-        <button type="button" data-view="knowledge" data-i18n="knowledge">Local knowledge</button>
         <button type="button" data-view="runtimes" data-i18n="runtimes">Local AI</button>
+        <button type="button" data-view="knowledge" data-i18n="knowledge">Local knowledge</button>
         <button type="button" data-view="participation" data-sign="people" data-i18n="research_participation">Participation</button>
         <button type="button" data-view="settings" data-i18n="settings">Settings</button>
       </nav>
@@ -140,9 +140,18 @@
               <p id="kinds-none" class="notice" role="status"></p>
               <fieldset>
                 <legend data-i18n="research_limits">Limits</legend>
+                <div id="tests-levels" class="choices">
+                  <label><input type="radio" name="tests-level" value="light" aria-describedby="level-light-note"><span><strong data-i18n="research_level_light">Light</strong><small id="level-light-note"></small></span></label>
+                  <label><input type="radio" name="tests-level" value="middle" aria-describedby="level-middle-note"><span><strong data-i18n="research_level_middle">Middle</strong><small id="level-middle-note"></small></span></label>
+                  <label><input type="radio" name="tests-level" value="much" aria-describedby="level-much-note"><span><strong data-i18n="research_level_much">Much</strong><small id="level-much-note"></small></span></label>
+                </div>
+                <p id="level-own" role="status"></p>
+                <details id="limits-each">
+                  <summary data-i18n="research_limits_each">Set each limit</summary>
             <label for="minutes_per_day"><span><span data-i18n="research_limit_minutes">Minutes a day</span> <span id="minutes_per_day-range"></span></span><input type="number" id="minutes_per_day" step="1" required inputmode="numeric" aria-describedby="limits-note"></label>
             <label for="memory_ceiling_bytes"><span><span data-i18n="research_limit_memory">Memory that a test may use, in MiB</span> <span id="memory_ceiling_bytes-range"></span></span><input type="number" id="memory_ceiling_bytes" step="1" required inputmode="numeric" aria-describedby="limits-note"></label>
             <label for="memory_free_bytes"><span><span data-i18n="research_limit_free">Memory that stays free, in GiB</span> <span id="memory_free_bytes-range"></span></span><input type="number" id="memory_free_bytes" step="1" required inputmode="numeric" aria-describedby="limits-note"></label>
+                </details>
               </fieldset>
               <p id="limits-note" data-i18n="research_limits_note">A change counts at once. Running tests that no longer fit stop.</p>
             </div>

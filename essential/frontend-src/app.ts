@@ -1,7 +1,7 @@
 import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
-import { deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, limitNames, nextDay, outcomeKey, outcomes, parseRecords,
+import { deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests } from "./research-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
@@ -144,7 +144,7 @@ let modelServiceState = "unknown";
 let modelScanBusy = false;
 let inventoryRevision = 0;
 let view: View = "overview";
-const views: View[] = ["overview", "now", "device", "needs", "knowledge", "runtimes", "participation", "settings"];
+const views: View[] = ["overview", "now", "device", "needs", "runtimes", "knowledge", "participation", "settings"];
 const t = (key: string): string => messages[language][key] ?? messages.en[key] ?? messages[language].unknown ?? messages.en.unknown;
 function show(node: HTMLElement, key: string): void {
   node.textContent = t(key);
@@ -997,6 +997,8 @@ let attemptsNext: AttemptId | undefined;
 let attemptsAsked = 0;
 let attemptsPainted = "";
 let deletion: Deletion | null = null;
+const limitLabels = {minutes_per_day: "research_limit_minutes", memory_ceiling_bytes: "research_limit_memory",
+  memory_free_bytes: "research_limit_free"};
 const limitUnits = {minutes_per_day: 1, memory_ceiling_bytes: 2 ** 20, memory_free_bytes: 2 ** 30};
 
 async function callResearch(command: string, args: Record<string, unknown> = {}): Promise<unknown> {
@@ -1214,6 +1216,16 @@ function paintParticipation(): void {
       showParts(question as HTMLElement, [{key: questionKey(box.value)}]);
     }
     showParts(element("kinds-none"), draft.open && !draft.tests.kinds.length ? [{key: "research_kinds_none"}] : []);
+    const level = levelOf(research, draft.tests);
+    element("tests-levels").hidden = !research.levels;
+    for (const {name, ...limits} of research.levels ?? []) {
+      const option = document.querySelector<HTMLInputElement>(`[name="tests-level"][value="${name}"]`);
+      if (option) option.checked = name === level;
+      showParts(element(`level-${name}-note`), limitNames.flatMap((limit, index) =>
+        [...(index ? ["·"] : []), {key: limitLabels[limit]}, amount(limits[limit] / limitUnits[limit])]));
+    }
+    showParts(element("level-own"), research.levels && !level ? [{key: "research_level_own"}] : []);
+    if (!research.levels) (element("limits-each") as HTMLDetailsElement).open = true;
     for (const name of limitNames) {
       const input = element(name) as HTMLInputElement, [low, high] = research.limits[name].map(value => value / limitUnits[name]);
       [input.min, input.max] = [String(low), String(high)];
@@ -1506,6 +1518,10 @@ element("tests-allow").addEventListener("change", event => {
 });
 element("tests-kinds").addEventListener("change", () => chooseTests({kinds:
   Array.from(element("tests-kinds").querySelectorAll<HTMLInputElement>("input:checked"), box => box.value)}));
+element("tests-levels").addEventListener("change", event => {
+  const level = research?.levels?.find(({name}) => name === (event.target as HTMLInputElement).value);
+  if (level) chooseTests(limitsOf(level));
+});
 for (const name of limitNames) {
   const input = element(name) as HTMLInputElement;
   input.addEventListener("change", () => {
