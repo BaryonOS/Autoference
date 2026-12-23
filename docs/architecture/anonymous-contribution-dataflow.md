@@ -106,6 +106,74 @@ every named class.
    benchmark datasets. k, date coarsening and any noise on public aggregates are
    set by the independent privacy reviewer.
 
+## Results of the local experiment record (`workload-contribution-v1`)
+
+`native/storage/src/contribution.rs` turns one attempt of the local experiment
+record into the exact bytes that would be contributed, as canonical JSON with
+one SHA-256 digest. Nothing is sent. The constant `FIELDS` lists every field
+with its scientific need, and a test compares it with the output: schema,
+engine version, kind of work, question reference, outcome, and for each phase
+the metric, the median and whether the passes were steady.
+
+The C02 record above does not fit these results:
+
+- it needs core, thread, memory and graphics facts, thread and memory settings
+  and raw samples, and the experiment record holds none of them;
+- it emits the day and a random identifier, which this contribution leaves out;
+- it has no outcome, so a negative result cannot be expressed;
+- it has no question reference: sequential and scattered memory reads would look
+  the same;
+- its spread band 5-20% hides the limit of 12 percent that decides whether a
+  result is steady;
+- its fractional median has no canonical form in `canonical_json`.
+
+`collective-empirical-preview-v1` needs exact core, thread and memory counts.
+The outbox holds one closed fixture and no contribution.
+
+**Outcomes.** Complete, failed and wrong output are contributed; the last two
+have no phases and no cause. Refused are attempts that were stopped,
+interrupted, unmeasured or unreadable, attempts ended by the memory limit that
+the person chose, other engine versions, work that is not on the reviewed list,
+rates outside 10 to 10^15 per second, and more than 1024 bytes.
+
+**Rounding.** A median is rounded in steps of at most 10 percent: 10, 11 … 20,
+22 … 50, 55 … 100, and so on. That leaves 35 values for each factor of ten; two
+significant figures have 90, and a scale that just keeps every step within 12
+percent has 21, but no round numbers. The spread is reduced to within or above
+12 percent. An example with invented rates per second:
+
+| Computer | Rate | Contributed | Real difference from A | Contributed difference |
+| --- | --- | --- | --- | --- |
+| A | 183,400,000 | 180,000,000 | | |
+| B | 186,900,000 | 190,000,000 | 1.9% | 5.6% |
+| C | 215,000,000 | 220,000,000 | 17.2% | 22.2% |
+
+Rounding alone never puts two results more than 10 percent apart, and results
+that differ by 12 percent never get the same value. A single pair can look up
+to about 10 percent closer or further apart than it is, so a difference near 12
+percent needs more than two contributions.
+
+**What rounding does not solve.**
+
+- Rare hardware: a computer that is much faster or slower than all others
+  stands out by its median, also after rounding.
+- Repeated contributions: one computer tends to give the same rounded median
+  again, and several questions together form a profile. The fields hold no
+  reference between contributions, but they do not prevent this inference.
+- A rarely used engine version makes a small group.
+- Transport data: address, time of arrival and contributions that arrive
+  together are outside these bytes.
+
+**No hardware class.** The record holds none, and the classes above combine up
+to nine fields with empty model registries. Medians from different computers
+therefore show how much rates vary, but not why. Adding a class needs its own
+review.
+
+**Local log.** `ContributionLog` keeps the previewed bytes, the digest and one of
+two decisions: kept back, or chosen to send and not sent because sharing is
+closed. It holds no time, attempt or session. An entry is no permission to send
+later. The person can list and delete entries.
+
 ## Not built yet
 
 - the upload channel and its consent flow;
