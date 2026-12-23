@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Δεν έχει αποφασιστεί ακόμη. Κάθε πεδίο θα αναγράφεται εδώ πριν γίνει διαθέσιμη η κοινοποίηση",
-      "source": "b83093c7",
+      "text": "Η έκδοση αυτής της μορφής και της εφαρμογής, ποια επινοημένη εργασία ήταν, πώς τελείωσε, πόσο γρήγορη ήταν σε στρογγυλεμένα βήματα και αν οι επαναλήψεις συμφωνούσαν",
+      "source": "c079912a",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Τι θα κοινοποιούνταν",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Ακριβώς αυτό το κείμενο και τίποτε άλλο. Τώρα δεν αποστέλλεται τίποτα.",
+      "source": "3f6a5da3",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Τίποτα από αυτή τη δοκιμή δεν θα κοινοποιούνταν.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Δεν έχει αποτέλεσμα.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Την τερμάτισε ένα όριο που επιλέξατε εσείς.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Τη μέτρησε άλλη έκδοση της εφαρμογής.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Δεν ήταν δυνατός ο έλεγχός της.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

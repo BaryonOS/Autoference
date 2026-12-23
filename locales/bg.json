@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Все още не е решено. Всяко поле ще бъде посочено тук, преди споделянето да стане достъпно",
-      "source": "b83093c7",
+      "text": "Версията на този формат и на приложението, каква измислена задача е била, как е завършила, колко бърза е била в закръглени стъпки и дали повторенията са съвпаднали",
+      "source": "c079912a",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Какво би се споделило",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Точно този текст и нищо друго. Сега нищо не се изпраща.",
+      "source": "3f6a5da3",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Нищо от този тест не би се споделило.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Той няма резултат.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Прекратило го е ограничение, което вие сте избрали.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Измерила го е друга версия на приложението.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Не можа да бъде проверен.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {
