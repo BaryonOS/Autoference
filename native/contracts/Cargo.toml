@@ -13,4 +13,4 @@ sha2 = "=0.11.3"
 # Other targets explicitly abstain until an independently reviewed provider.
 [target.'cfg(target_os = "linux")'.dependencies]
 base64 = "=0.23.1"
-openssl = "=0.10.82"
+openssl = "=0.10.83"
