@@ -67,6 +67,8 @@ use std::time::{Duration, Instant};
 pub const JOURNAL_FILE: &str = "runtime-journal-v1.sqlite3";
 /// Beside it: the boot and the scope of the last run, to tell later whether it ended.
 pub const LAST_RUN_FILE: &str = "last-run-v1";
+/// Locked by the one supervisor that may use the journal.
+pub const LOCK_FILE: &str = "supervisor-v1.lock";
 const MAX_LINE: u64 = 1 << 20;
 const CLEANUP: Duration = Duration::from_secs(30);
 const PROGRESS_POLL: Duration = Duration::from_millis(100);
@@ -85,7 +87,7 @@ pub const REASONS: &[&str] = &[
     "reference_parent_mismatch", "reference_handover", "reference_request_invalid", "reference_inference_disabled",
     "reference_runtime_untrusted", "reference_runtime_revoked", "reference_trust_unavailable",
     "reference_runtime_refused", "reference_model_invalid", "reference_model_split", "reference_budget_invalid",
-    "reference_journal_unavailable", "reference_recovery_required", "reference_job_refused",
+    "reference_journal_unavailable", "reference_busy", "reference_recovery_required", "reference_job_refused",
     "reference_cancelled", "reference_entropy", "reference_launch_failed", "reference_runtime_not_ready",
     "reference_measurement_failed", "reference_monitor_refused", "reference_memory_insufficient", "reference_teardown_failed",
     "reference_estimate_unavailable", "reference_cpu_reserve_unavailable", "reference_prompt_unavailable",
@@ -347,6 +349,9 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
         return Err("reference_cancelled");
     }
 
+    // Held until this supervisor ends: a second copy of the application could
+    // otherwise clear an intent whose run is just about to start.
+    let _alone = lock(&state)?;
     let mut journal = open_journal(&state)?;
     let controller = TaskController::default();
     let attempt = random().ok_or("reference_entropy")?;
@@ -458,6 +463,17 @@ fn random() -> Option<[u8; 32]> {
     (filled == bytes.len() && bytes != [0; 32]).then_some(bytes)
 }
 
+fn lock(state: &Path) -> Result<File, &'static str> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let file = std::fs::OpenOptions::new().write(true).create(true).truncate(false).mode(0o600)
+        .open(state.join(LOCK_FILE)).map_err(|_| "reference_journal_unavailable")?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(std::fs::TryLockError::WouldBlock) => Err("reference_busy"),
+        Err(_) => Err("reference_journal_unavailable"),
+    }
+}
+
 fn boot() -> std::io::Result<String> {
     Ok(std::fs::read_to_string("/proc/sys/kernel/random/boot_id")?.trim().to_owned())
 }
@@ -501,6 +517,10 @@ fn open_journal(state: &Path) -> Result<RuntimeJournal, &'static str> {
             RuntimeJournal::initialize_new(Connection::open(&path).map_err(unavailable)?, true).map_err(unavailable)
         }
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            // Ended between creating the file and the first commit: still a first use.
+            if std::fs::symlink_metadata(&path).is_ok_and(|file| file.is_file() && file.len() == 0) {
+                return RuntimeJournal::initialize_new(Connection::open(&path).map_err(unavailable)?, true).map_err(unavailable);
+            }
             let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
             let mut journal = RuntimeJournal::open_existing(Connection::open_with_flags(&path, flags).map_err(unavailable)?)
                 .map_err(unavailable)?;
@@ -585,6 +605,13 @@ mod tests {
             let start = JobStart::New(JobKind::InferenceBenchmark, 1);
             drop(journal.begin_job(&TaskController::default(), start, ResourceAdmission::Admitted, true, random().unwrap()).unwrap());
         };
+        // One supervisor at a time.
+        let alone = lock(&folder).unwrap();
+        assert_eq!(lock(&folder).err(), Some("reference_busy"));
+        drop(alone);
+        lock(&folder).unwrap();
+        // Ended before the journal had any content.
+        std::fs::write(folder.join(JOURNAL_FILE), b"").unwrap();
         // Nothing was noted, so nothing had started.
         interrupt();
         open_journal(&folder).unwrap();
