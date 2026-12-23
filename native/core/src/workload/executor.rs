@@ -78,13 +78,14 @@ pub struct PhaseMeasurement {
 /// replayed; phases run back to back as fixed work and are listed in start order.
 /// Phases with the same start and duration run together, each on its own thread.
 /// Measuring starts when all have had their first pass, and one that has its
-/// repetitions goes on, unmeasured, until the last one has them too. A pass in
-/// which another phase of the group did not finish a batch does not count,
-/// because it may have run alone: on a busy computer, or when a pass is shorter
-/// than a batch of the other work. Too much of that leaves the phase without a rate. Checking the output
-/// between two batches is no load of the declared kind. The system places the
-/// threads: nothing says whether they share a core. A partial
-/// overlap is refused. The whole scope is checked first, and all seeds,
+/// repetitions goes on, unmeasured, until the last one has them too. So a phase
+/// only pauses when the system pauses it, and that time counts: a rate is all
+/// work of a repetition over all its time. With fewer free processors than
+/// phases it is mostly the share of a processor. A repetition in which another
+/// phase finished no batch at all leaves the phase without a rate. Checking the
+/// output between two batches is no load of the declared kind. The system places
+/// the threads: nothing says whether they share a core. A partial overlap is
+/// refused. The whole scope is checked first, and all seeds,
 /// expected outputs and filled buffers exist before the first phase starts, so
 /// preparing them does not sit between two phases. A productivity proxy still
 /// builds its input from the seed inside the timed unit.
@@ -252,18 +253,17 @@ fn run_phase(
     go_on_until_all(&together.begun)?;
     let least = Duration::from_millis(repetition_ms.into());
     for _ in 0..repetitions {
-        let (mut together_for, mut alone_for, mut passes) = (Duration::ZERO, Duration::ZERO, 0_u32);
+        let before = together.finished();
+        let (mut measured_for, mut passes) = (Duration::ZERO, 0_u32);
         loop {
-            let before = together.finished();
             let elapsed = pass(&|| false)?;
-            if before.iter().zip(together.finished()).all(|(before, after)| after > *before) {
-                together_for += elapsed;
-                passes += 1;
-            } else { alone_for += elapsed; }
-            if elapsed.is_zero() || together_for.max(alone_for) >= least { break; }
+            measured_for += elapsed;
+            passes += 1;
+            if elapsed.is_zero() || measured_for >= least { break; }
         }
-        if passes > 0 && !together_for.is_zero() && together_for >= least {
-            rates.push(f64::from(phase.max_units) * f64::from(passes) * bytes_per_unit / together_for.as_secs_f64());
+        let all_got_on = before.iter().zip(together.finished()).all(|(before, after)| after > *before);
+        if all_got_on && !measured_for.is_zero() && measured_for >= least {
+            rates.push(f64::from(phase.max_units) * f64::from(passes) * bytes_per_unit / measured_for.as_secs_f64());
         }
     }
     go_on_until_all(&together.measured)?;
@@ -547,7 +547,7 @@ mod tests {
     }
 
     #[test]
-    fn a_phase_goes_on_for_the_other_and_has_no_rate_for_a_pass_it_ran_alone() {
+    fn a_phase_goes_on_for_the_other_and_has_no_rate_when_the_other_stood_still() {
         let units = Units::default();
         // After its first pass the memory phase stands still until the other
         // has done more than it has to do for itself.
@@ -559,6 +559,38 @@ mod tests {
         };
         let measured = execute_with(&together(), LIMITS, &guard(60_000), &AtomicBool::new(false), standing).unwrap();
         assert_eq!(measured[0].rate, None);
+    }
+
+    /// Selecting the passes in which the other got on would leave the slow ones,
+    /// because the other gets on while this phase is paused.
+    #[test]
+    fn a_rate_holds_all_passes_and_all_time_of_a_repetition() {
+        const PAUSE: Duration = Duration::from_millis(20);
+        let (units, paused) = (Units::default(), AtomicBool::new(false));
+        let briefly = |ready: &dyn Fn() -> bool| {
+            let limit = Instant::now() + 10 * PAUSE;
+            while !ready() && Instant::now() < limit { std::thread::yield_now(); }
+        };
+        // One pass in four pauses, and only then does the memory phase get on.
+        let shared = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            let unit = units.next(usize::from(memory.is_some()));
+            if memory.is_some() {
+                if unit >= PASS && unit % TIMED_BATCH == 0 { briefly(&|| paused.load(Ordering::Acquire)); }
+            } else if unit % (4 * PASS) == 3 * PASS {
+                let enough = units.of(1) + 2 * TIMED_BATCH + 1;
+                paused.store(true, Ordering::Release);
+                std::thread::sleep(PAUSE);
+                briefly(&|| units.of(1) >= enough);
+                paused.store(false, Ordering::Release);
+            }
+            evaluate(workload, memory, item)
+        };
+        let measured = execute_with(&together(), Limits { repetition_ms: 40, ..LIMITS }, &guard(60_000),
+            &AtomicBool::new(false), shared).unwrap();
+        let median = measured[0].rate.as_ref().unwrap().median;
+        // Two pauses end a repetition, with three to six other passes around them.
+        let per_pause = PASS as f64 / PAUSE.as_secs_f64();
+        assert!(median > per_pause && median <= 4.0 * per_pause, "{median} {per_pause}");
     }
 
     #[test]
