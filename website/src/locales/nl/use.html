@@ -1,0 +1,32 @@
+<!-- source: e7f857bf status: ai-verified -->
+<h2>Wat is er beschikbaar voor gebruik?</h2>
+<p><strong>Status: experimenteel.</strong> De onderzoekssoftware kan op Linux worden uitgevoerd vanuit een kopie van de repository. Er is geen installatieprogramma en geen ondertekende release voor algemeen gebruik. Autoference Essential bestaat als niet-ondertekend ontwikkelpakket en is niet klaar voor gebruik.</p>
+
+<h2>Wat is er nodig?</h2>
+<ul>
+  <li>Linux, gebruikt als gewone gebruiker zonder beheerdersrechten.</li>
+  <li>Python 3.10 of nieuwer, control groups versie 2, een werkende gebruikersinstantie van systemd en leesbare systeemtelemetrie.</li>
+  <li>Genoeg geheugen voor een context van 524.288 tokens. De software weigert een kleinere context en verkleint de context niet om een model passend te maken.</li>
+  <li>Een of meer modelbestanden in het GGUF-formaat, die al op de computer staan.</li>
+  <li>Een compatibel uitvoerbaar bestand van llama-server, dat al op de computer staat.</li>
+</ul>
+
+<h2>Hoe wordt het gestart?</h2>
+<p>Kopieer de repository en start de begeleide modus:</p>
+<ol class="guide-steps">
+  <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
+  <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
+</ol>
+<p>Kies een uitvoerbaar bestand en een model op nummer. De begeleide modus maakt eerst een plan zonder het model te laden. Daarna is er de keuze om af te sluiten zonder een model te laden, of om toestemming te geven voor een benchmark met een gekozen duur, bijvoorbeeld een snelle validatie van maximaal 10 minuten of een verkennende run van maximaal 45 minuten. De begeleide modus weigert een benchmark te starten als het plan is mislukt, een ander inferentieproces actief is of de telemetrie onveilig is.</p>
+
+<h2>Waar komen de resultaten terecht?</h2>
+<p>In een privé-uitvoermap, standaard <code>~/ai/autotuner-results</code>. Met de optie <code>--output</code> kies je een andere map, en <code>python3 autotune.py --help</code> toont alle opties.</p>
+
+<h2>Welke licentie is van toepassing?</h2>
+<p>De bestaande onderzoekssoftware is beschikbaar onder de MIT-licentie. De licentiegrens voor de toekomstige officiële applicatie staat beschreven in de kennisgeving in de repository.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/usage.md">Installatie en bediening <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Licentiekennisgeving <span aria-hidden="true">↗</span></a>
+  <a href="/faq/">Vragen en probleemoplossing <span aria-hidden="true">→</span></a>
+</div>

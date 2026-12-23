@@ -1,0 +1,44 @@
+<!-- source: be36c513 status: ai-verified -->
+<h2>Wat is het doel?</h2>
+<p>Het is de bedoeling dat Autoference een onderzoeksengine wordt die zelf uitzoekt welke combinaties van hardware, software en instellingen bij welke omstandigheden passen, en waarom. De engine hoort op te merken wat nog niet bekend is, een experiment te ontwerpen, dat uit te voeren binnen grenzen die de gebruiker stelt, en de uitkomst te toetsen voordat erop wordt vertrouwd. Lokale AI is het eerste toepassingsgebied omdat een deelnemer er direct voordeel van heeft. Het is niet de grens van het onderzoek.</p>
+<p>Kantoorwerk, games, media, het bouwen van software, opslag, netwerken, energieverbruik en warmte zijn beoogde gebieden. Dat geldt ook voor combinaties van taken en voor de overgang van de ene taak naar de andere.</p>
+
+<h2>Wat werkt er nu?</h2>
+<p><strong>Status: experimenteel.</strong> De onderzoekssoftware op Linux beslaat alleen lokale AI.</p>
+<ul>
+  <li><strong>Het volgende experiment kiezen.</strong> Een heuristiek weegt de verwachte verbetering, de onzekerheid en de nieuwheid van een kandidaat af tegen de kosten ervan. Een deel van de zoektocht is gereserveerd voor willekeurige en ongebruikelijke kandidaten.</li>
+  <li><strong>Grenzen.</strong> Een run heeft een tijdbudget. De systeembelasting wordt vóór de start gecontroleerd, en een onafhankelijke bewaking let tijdens de run op het geheugen, de temperatuur en de druk op geheugen en opslag.</li>
+  <li><strong>Validatie.</strong> De beste kandidaten worden opnieuw geladen en gemeten. Kandidaten die zich niet kwalificeren, worden apart vermeld. Dit gebeurt op dezelfde computer in dezelfde sessie; geen enkel ander apparaat heeft een resultaat gereproduceerd.</li>
+</ul>
+<p>Er is geen meetresultaat gepubliceerd.</p>
+
+<h2>Wat bestaat alleen als geteste code?</h2>
+<p><strong>Status: experimenteel.</strong> Deze onderdelen zijn getest met synthetische gegevens. Er is nog geen functie voor gebruikers die erop steunt; sommige onderdelen kunnen als ontwikkelaarsopdracht worden uitgevoerd op gegenereerde voorbeelden.</p>
+<ul>
+  <li><strong>Synthetische werkbelastingen.</strong> Een generator beschrijft kunstmatige taken, zodat het onderzoek niet afhangt van wat iemand doet. Alleen processor-, geheugen- en cachetaken kunnen worden uitgevoerd.</li>
+  <li><strong>Terugkeer naar een vertrouwde configuratie.</strong> De logica is getest, maar niets in het product activeert een configuratie.</li>
+  <li><strong>Gezamenlijke kennis.</strong> Een register, de detectie van dubbele experimenten en voorspellende modellen zijn getest met gegenereerde voorbeelden. Er wordt niets tussen computers gedeeld.</li>
+</ul>
+
+<h2>Wat is nog een doel?</h2>
+<p><strong>Status: gepland.</strong></p>
+<ul>
+  <li>Experimenten buiten lokale AI die de grafische kaart, het beeldscherm, de opslag of het netwerk gebruiken.</li>
+  <li>Taken die tegelijk draaien, en de kosten van het wijzigen van instellingen tussen taken.</li>
+  <li>Tijdvensters voor onderzoek en energiebudgetten die de gebruiker instelt.</li>
+  <li>Kennis die wordt opgebouwd uit de bijdragen van deelnemers, met onafhankelijke replicatie.</li>
+  <li>Een overzicht van de eigen experimenten van een deelnemer, de vragen die ze hielpen beantwoorden en de combinaties die meer onderzoek nodig hebben.</li>
+  <li>Een weergave van wat er precies zou worden gedeeld, voordat het wordt gedeeld.</li>
+</ul>
+
+<h2>Observeert het onderzoek de gebruiker?</h2>
+<p>Nee. Het is de bedoeling dat experimenten alleen gegenereerde taken gebruiken, nooit persoonlijke bestanden, prompts of browsegeschiedenis. <a href="/privacy/">Privacy en gedeelde kennis</a> beschrijft deelname, die niet actief is.</p>
+
+<h2>Beheert Autoference het hele systeem?</h2>
+<p>Nee. Op bestaande besturingssystemen is Autoference bedoeld om onderzoek te doen en begrensde, omkeerbare experimenten uit te voeren. Permanente, systeembrede aanpassing hoort uitsluitend bij Baryon OS, waar die nog niet is gebouwd. <a href="/baryonos/">Autoference en Baryon OS</a> legt de grens uit.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/architecture/adr-003-autonomous-workload-research.md">Besluitdocument over onderzoek met werkbelastingen <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/architecture/adr-005-general-adaptive-optimization.md">Besluitdocument over algemene optimalisatie <span aria-hidden="true">↗</span></a>
+  <a href="/evidence/">Benchmarks en bewijs <span aria-hidden="true">→</span></a>
+</div>
