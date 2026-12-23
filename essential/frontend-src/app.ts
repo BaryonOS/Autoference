@@ -741,7 +741,8 @@ async function runReference(compare: boolean): Promise<void> {
     window.clearInterval(timer);
     referenceBusy = false;
     paintReference();
-    element(compare ? "compare-run" : "reference-run").focus();
+    // The result of a comparison stays in view.
+    element(compare ? "compare-run" : "reference-run").focus({preventScroll: compare});
   }
 }
 async function cancelReference(): Promise<void> {

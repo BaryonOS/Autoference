@@ -1203,6 +1203,11 @@
       "source": "bcb16f88",
       "status": "ai-verified"
     },
+    "settings_elsewhere": {
+      "text": "Użah fi programm ieħor",
+      "source": "8e4def3f",
+      "status": "ai-verified"
+    },
     "settings_flags_note": {
       "text": "Autoference ma jibdilx programmi oħra. Biex tuża dan l-issettjar int stess f'llama.cpp, żid dan mal-kmand tiegħu:",
       "source": "788bb2eb",

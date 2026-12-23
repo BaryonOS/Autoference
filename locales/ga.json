@@ -1203,6 +1203,11 @@
       "source": "bcb16f88",
       "status": "ai-verified"
     },
+    "settings_elsewhere": {
+      "text": "Úsáid é i ríomhchlár eile",
+      "source": "8e4def3f",
+      "status": "ai-verified"
+    },
     "settings_flags_note": {
       "text": "Ní athraíonn Autoference ríomhchláir eile. Chun an socrú seo a úsáid tú féin in llama.cpp, cuir é seo lena ordú:",
       "source": "788bb2eb",

@@ -1203,6 +1203,11 @@
       "source": "bcb16f88",
       "status": "ai-verified"
     },
+    "settings_elsewhere": {
+      "text": "Kasuta teises programmis",
+      "source": "8e4def3f",
+      "status": "ai-verified"
+    },
     "settings_flags_note": {
       "text": "Autoference ei muuda teisi programme. Et seda sätet llama.cpp-s ise kasutada, lisa selle käsule järgmine:",
       "source": "788bb2eb",

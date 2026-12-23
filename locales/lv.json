@@ -1203,6 +1203,11 @@
       "source": "bcb16f88",
       "status": "ai-verified"
     },
+    "settings_elsewhere": {
+      "text": "Izmantot citā programmā",
+      "source": "8e4def3f",
+      "status": "ai-verified"
+    },
     "settings_flags_note": {
       "text": "Autoference nemaina citas programmas. Lai pats izmantotu šo iestatījumu programmā llama.cpp, pievienojiet tās komandai šo:",
       "source": "788bb2eb",

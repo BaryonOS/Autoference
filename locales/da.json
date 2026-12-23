@@ -1203,6 +1203,11 @@
       "source": "bcb16f88",
       "status": "ai-verified"
     },
+    "settings_elsewhere": {
+      "text": "Brug den i et andet program",
+      "source": "8e4def3f",
+      "status": "ai-verified"
+    },
     "settings_flags_note": {
       "text": "Autoference ændrer ikke andre programmer. Hvis du selv vil bruge denne indstilling i llama.cpp, skal du føje dette til kommandoen:",
       "source": "788bb2eb",

@@ -1203,6 +1203,11 @@
       "source": "bcb16f88",
       "status": "ai-verified"
     },
+    "settings_elsewhere": {
+      "text": "Използване в друга програма",
+      "source": "8e4def3f",
+      "status": "ai-verified"
+    },
     "settings_flags_note": {
       "text": "Autoference не променя други програми. За да използвате сами тази настройка в llama.cpp, добавете това към командата му:",
       "source": "788bb2eb",

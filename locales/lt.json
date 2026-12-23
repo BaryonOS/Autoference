@@ -1203,6 +1203,11 @@
       "source": "bcb16f88",
       "status": "ai-verified"
     },
+    "settings_elsewhere": {
+      "text": "Naudoti kitoje programoje",
+      "source": "8e4def3f",
+      "status": "ai-verified"
+    },
     "settings_flags_note": {
       "text": "„Autoference“ nekeičia kitų programų. Jei norite patys naudoti šią nuostatą programoje „llama.cpp“, prie jos komandos pridėkite:",
       "source": "788bb2eb",

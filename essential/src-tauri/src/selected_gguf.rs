@@ -110,7 +110,7 @@ fn browse_button(picker: &Dialog, entry: &gtk::Entry, title: &'static str, text:
         chooser.set_default_response(ResponseType::Accept);
         if purpose == Purpose::Gguf {
             let filter = gtk::FileFilter::new();
-            filter.add_pattern("*.gguf");
+            for pattern in ["*.gguf", "*.GGUF"] { filter.add_pattern(pattern); }
             chooser.set_filter(&filter);
         }
         chooser.connect_response(move |chooser, response| {
