@@ -1193,11 +1193,12 @@ function paintParticipation(): void {
   }
   if (research?.available === false) put("tests-unavailable", unavailableKey(research));
   element("tests-unavailable").hidden = research?.available !== false;
-  element("tests-choice").hidden = research?.available === false;
+  // A permission given earlier can always be withdrawn, also where no test can run.
+  setHidden("tests-choice", research?.available === false && !draft?.open, "participation-title");
   const allow = element("tests-allow") as HTMLInputElement;
   allow.disabled = !readable;
   allow.checked = draft?.open === true;
-  element("tests-open").hidden = !readable || !draft?.open;
+  element("tests-open").hidden = !readable || !draft?.open || research?.available === false;
   if (research && draft) {
     const list = element("tests-kinds"), offered = research.kinds;
     if (list.childElementCount !== offered.length) list.replaceChildren(...offered.map(({kind}) => {

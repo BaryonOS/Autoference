@@ -1366,7 +1366,7 @@ mod tests {
         let dir = Dir::new();
         let service = service(&dir);
         service.allow_tests(tests(&[CPU], 7)).unwrap();
-        let crashed = Arc::new(ResearchService { available: true, today: || DAY,
+        let crashed = Arc::new(ResearchService { available: true, today: || DAY, memory: None,
             ..ResearchService::new(dir.0.join("crashed.sqlite3"), dir.0.join("crashed-records.sqlite3")) });
         record(&service, &[Some(1)]);
         crash(&service.choices, &crashed.choices, "UPDATE choices SET minutes_per_day=1");
