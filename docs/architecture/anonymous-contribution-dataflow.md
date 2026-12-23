@@ -130,6 +130,11 @@ The C02 record above does not fit these results:
 `collective-empirical-preview-v1` needs exact core, thread and memory counts.
 The outbox holds one closed fixture and no contribution.
 
+The engine version has no row in the field table of the
+[legal pre-assessment](../legal/collective-pilot-legal-preassessment.md) (section
+5), which has to be extended before anything is sent. The other fields have one:
+a question reference is the digest of a public, released scenario.
+
 **Outcomes.** Complete, failed and wrong output are contributed; the last two
 have no phases and no cause. Refused are attempts that were stopped,
 interrupted, unmeasured or unreadable, attempts ended by the memory limit that
@@ -148,8 +153,8 @@ percent has 21, but no round numbers. The spread is reduced to within or above
 | B | 186,900,000 | 190,000,000 | 1.9% | 5.6% |
 | C | 215,000,000 | 220,000,000 | 17.2% | 22.2% |
 
-Rounding alone never puts two results more than 10 percent apart, and results
-that differ by 12 percent never get the same value. A single pair can look up
+Rounding alone never puts two nearly equal results more than 10 percent apart,
+and results that differ by 12 percent or more never get the same value. A single pair can look up
 to about 10 percent closer or further apart than it is, so a difference near 12
 percent needs more than two contributions.
 
