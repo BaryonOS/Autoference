@@ -2568,6 +2568,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Igapäevane töö suure mälukasutuse kõrval",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Kuidas sujub igapäevane töö, kui miski muu loeb pidevalt põhimälu?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Arvutamine, mis võib kasutada kogu protsessorit",
+      "source": "4a0ec9f1",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Kui palju rohkem arvutab protsessor, kui see teeb mitut arvutust korraga?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Veel ei käivitu. Vajalik mälupiirang:",
+      "source": "53528d2b",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Suure mälubloki lugemine kogu protsessoriga",
+      "source": "53914826",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Kui kiiresti suudab see arvuti oma põhimälu lugeda ja mitut lõime on selleks vaja?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Dokumendid",
       "source": "b4e929d8",
@@ -3116,6 +3151,11 @@
     "research_contribution_other-version": {
       "text": "Selle mõõtis rakenduse teine versioon.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Seda liiki testide jagamist ei ole veel heaks kiidetud.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

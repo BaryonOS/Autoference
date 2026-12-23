@@ -2568,6 +2568,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Lucru de zi cu zi în timpul utilizării intense a memoriei",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Cum merge lucrul de zi cu zi în timp ce altceva citește continuu memoria principală?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Calcul care poate folosi întregul procesor",
+      "source": "4a0ec9f1",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Cu cât calculează mai mult procesorul când face mai multe calcule simultan?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Nu rulează încă. Limita de memorie necesară:",
+      "source": "53528d2b",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Citirea unui bloc mare de memorie cu întregul procesor",
+      "source": "53914826",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Cât de repede își poate citi acest computer memoria principală și câte fire de execuție sunt necesare pentru aceasta?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Documente",
       "source": "b4e929d8",
@@ -3116,6 +3151,11 @@
     "research_contribution_other-version": {
       "text": "L-a măsurat o altă versiune a aplicației.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Partajarea testelor de acest tip nu a fost încă aprobată.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

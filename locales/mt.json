@@ -2568,6 +2568,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Xogħol ta' kuljum flimkien ma' użu qawwi tal-memorja",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Kif imur ix-xogħol ta' kuljum waqt li xi ħaġa oħra tibqa' taqra l-memorja prinċipali?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Kalkolu li jista' juża l-proċessur kollu",
+      "source": "4a0ec9f1",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Kemm jikkalkula aktar il-proċessur meta jagħmel diversi kalkoli fl-istess ħin?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Għadu ma jaħdimx. Limitu tal-memorja meħtieġ:",
+      "source": "53528d2b",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Qari ta' blokk kbir ta' memorja bil-proċessur kollu",
+      "source": "53914826",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Kemm jista' jaqra malajr dan il-kompjuter il-memorja prinċipali tiegħu, u kemm-il thread hemm bżonn għal dan?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Dokumenti",
       "source": "b4e929d8",
@@ -3116,6 +3151,11 @@
     "research_contribution_other-version": {
       "text": "Kejlitu verżjoni oħra tal-app.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Il-kondiviżjoni ta' testijiet ta' dan it-tip għadha ma ġietx approvata.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

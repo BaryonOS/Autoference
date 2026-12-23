@@ -2568,6 +2568,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Mindennapi munka nagy memóriahasználat mellett",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Hogyan halad a mindennapi munka, miközben valami más folyamatosan olvassa a főmemóriát?",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Számítás, amely a teljes processzort használhatja",
+      "source": "4a0ec9f1",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Mennyivel többet számol a processzor, ha egyszerre több számítást végez?",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Még nem fut. Szükséges memóriakorlát:",
+      "source": "53528d2b",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Nagy memóriablokk olvasása a teljes processzorral",
+      "source": "53914826",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Milyen gyorsan tudja ez a számítógép olvasni a főmemóriáját, és hány szál kell ehhez?",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Dokumentumok",
       "source": "b4e929d8",
@@ -3116,6 +3151,11 @@
     "research_contribution_other-version": {
       "text": "Az alkalmazás egy másik verziója mérte.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Az ilyen típusú tesztek megosztását még nem hagyták jóvá.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {

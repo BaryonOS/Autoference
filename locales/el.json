@@ -2568,6 +2568,41 @@
       "source": "f40ff519",
       "status": "ai-verified"
     },
+    "research_kind_everyday-beside-memory": {
+      "text": "Καθημερινή εργασία παράλληλα με έντονη χρήση μνήμης",
+      "source": "5f784447",
+      "status": "ai-verified"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "Πώς εξελίσσεται η καθημερινή εργασία ενώ κάτι άλλο διαβάζει συνεχώς την κύρια μνήμη;",
+      "source": "2a36accd",
+      "status": "ai-verified"
+    },
+    "research_kind_many-threads": {
+      "text": "Υπολογισμοί που μπορούν να χρησιμοποιήσουν ολόκληρο τον επεξεργαστή",
+      "source": "4a0ec9f1",
+      "status": "ai-verified"
+    },
+    "research_question_many-threads": {
+      "text": "Πόσο περισσότερο υπολογίζει ο επεξεργαστής όταν κάνει πολλούς υπολογισμούς ταυτόχρονα;",
+      "source": "69ed9184",
+      "status": "ai-verified"
+    },
+    "research_kind_needs_memory": {
+      "text": "Δεν εκτελείται ακόμη. Όριο μνήμης που χρειάζεται:",
+      "source": "53528d2b",
+      "status": "ai-verified"
+    },
+    "research_kind_whole-memory": {
+      "text": "Ανάγνωση μεγάλου τμήματος μνήμης με ολόκληρο τον επεξεργαστή",
+      "source": "53914826",
+      "status": "ai-verified"
+    },
+    "research_question_whole-memory": {
+      "text": "Πόσο γρήγορα μπορεί αυτός ο υπολογιστής να διαβάσει την κύρια μνήμη του και πόσα νήματα χρειάζονται για αυτό;",
+      "source": "639b4f78",
+      "status": "ai-verified"
+    },
     "research_kind_office-layout": {
       "text": "Έγγραφα",
       "source": "b4e929d8",
@@ -3116,6 +3151,11 @@
     "research_contribution_other-version": {
       "text": "Τη μέτρησε άλλη έκδοση της εφαρμογής.",
       "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_not-reviewed": {
+      "text": "Η κοινοποίηση δοκιμών αυτού του είδους δεν έχει εγκριθεί ακόμη.",
+      "source": "6dd2813e",
       "status": "ai-verified"
     },
     "research_contribution_unclear": {
