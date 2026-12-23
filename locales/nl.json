@@ -1923,6 +1923,416 @@
       "source": "e7ad522e",
       "status": "ai-verified"
     },
+    "chat_unavailable": {
+      "text": "Lokale chat is niet beschikbaar in deze versie.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Native taakstatus onbekend. Nieuwe statusinformatie is nodig.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Wacht op native toelating.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Bezig met starten — nog niet actief.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Lokale taak actief.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Bezig met stoppen — wacht op native opruiming.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Antwoord beëindigd — wacht op native opruiming.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Taakfout — wacht op native opruiming.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Taak geannuleerd.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Taak geweigerd door native toelating.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Taak voltooid; opruiming bevestigd.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Taak mislukt.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Native herstel nodig; een nieuwe taak starten is niet veilig.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Stop aangevraagd — wacht op native status.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Stopverzoek mislukt. Probeer opnieuw.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Het weergegeven antwoord is mogelijk onvolledig.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Lokale taak stoppen",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Lokaal antwoord",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Annuleren",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Lokaal GGUF-bestand kiezen",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "Volledig lokaal _pad naar een .gguf-bestand\nVoer bij een gesplitst model de delen op volgorde in. Kies Verder na het laatste deel.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Modelmap controleren",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "Volledig lokaal _pad naar de map\nTelt de GGUF-vermeldingen hier zonder bestanden of submappen te lezen.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Runtimebestand controleren",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "Volledig lokaal _pad naar de runtime\nControleert de bestandsnaam en de uitvoerbits. Het bestand wordt niet uitgevoerd.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Runtime kopiëren",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "Volledig lokaal _pad naar de runtime\nDe runtime en de bibliotheken ernaast worden naar de privémap van Autoference gekopieerd. Er wordt niets uitgevoerd.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Runtimemap van Autoference kiezen",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "Volledig lokaal _pad naar de map\nAlleen jij mag deze map en elke map erboven kunnen openen. Autoference maakt een ontbrekende map aan, maar wijzigt nooit een bestaande map.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Verder",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Controleren",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "Volgend _deel toevoegen",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "Verwachte _SHA-256 (optioneel)\nVul 64 hexadecimale tekens in om het bestand lokaal te lezen\nen te hashen (maximaal 1 GiB). Laat leeg om de inhoud over te slaan.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "Verwachte _SHA-256 van dit bestand (optioneel)\nVul voor elk deel 64 hexadecimale tekens in of laat alles leeg.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Bewaarde _kopieën…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Laat dit veld leeg. Het eerste deel heeft geen controlesom.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Controleer de SHA-256. Vul precies 64 hexadecimale tekens in.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "GGUF-deel {number} kiezen",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Runtime controleren…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Modelcontrole bevestigen",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Controleren en trainen",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Kopie bewaren…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Geselecteerde bestanden · {count} ({bytes} bytes in totaal)\nDe bestanden lokaal lezen en hashen?\nAlleen als het model overeenkomt met de laatste afgeronde sessie\ntrainen en testen we de lokale voorspeller ({target}).\nWe voeren het model niet uit en delen geen gegevens.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Geselecteerde bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nAls we de cache kunnen schatten, controleren we eenmalig het beschikbare RAM,\nde geheugendruk en de I/O-druk.\nHet model wordt niet uitgevoerd of gedeeld.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Elke SHA-256 wordt vergeleken met de ingevoerde waarde.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hybride",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Kopie controleren en bewaren…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "GGUF en lokale sessie controleren…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "GGUF controleren…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Kopieën zoeken…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Bewaarde kopieën",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Er zijn nog geen kopieën.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Sluiten",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Kies een _kopie. De bestanden en opslaggegevens worden na bevestiging gecontroleerd.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Vorige",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Volgende",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · bestanden: {count} · {bytes} bytes",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Onderbroken kopie herstellen",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Deel {number} van de privékopie · gecontroleerde bytes: {keep}.\nDe volgende bytes (aantal: {tail}) verwijderen en opnieuw kopiëren?\nHet origineel blijft intact.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Herstellen",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Lokale kopie bevestigen",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "De geselecteerde bestanden controleren en {bytes} bytes\nin de privéopslag van Autoference bewaren?\nEen bestaande kopie wordt gecontroleerd of hervat.\nHet origineel blijft intact. Het model wordt niet uitgevoerd of gedeeld.\nGa alleen verder als je dit model mag kopiëren.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Kopie bewaren",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Herstel geannuleerd",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Het onderbroken deel is ongewijzigd gebleven.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Lokale kopie bewaard",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Autoference heeft het volledige model gecontroleerd en bewaard.\nHet origineel is ongewijzigd.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Lokale kopie gecontroleerd",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Dit model staat al in de privéopslag.\nEr is geen tweede kopie gemaakt.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Modelopslag controleren",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Sla een opslagbudget voor modellen op bij Jouw wensen.\nZorg voor voldoende vrije ruimte voor het hele model en 2 GiB reserve.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Kopie geannuleerd",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "De bewerking is geannuleerd. De privékopie is misschien onvolledig of al bewaard; Bewaarde kopieën toont wat er bewaard is. De originelen zijn ongewijzigd.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Kopietijd verstreken",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "De tijdslimiet is bereikt. De privékopie is misschien onvolledig of al bewaard; Bewaarde kopieën toont wat er bewaard is. De originelen zijn ongewijzigd.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Kopie niet bevestigd",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "De privékopie kon niet worden gecontroleerd.\nControleer de lokale opslag en probeer dezelfde bestanden opnieuw.\nDe originelen zijn ongewijzigd.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "De kopie blijft bewaard; de inspectiedetails worden niet getoond.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Lokale dienst controleren",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Metadata opvragen",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Dienst en HTTP-verzoeken",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "Exact _adres met poort op 127.0.0.1 of [::1]\nDe dienst kan verzoeken doorsturen. Gebruik alleen een vertrouwde dienst.",
+      "source": "be7f9208",
+      "status": "ai-verified"
+    },
     "research_now": {
       "text": "Nu",
       "source": "fe18013d",

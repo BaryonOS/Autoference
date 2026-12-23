@@ -1,49 +1,10 @@
+import { messages, type Language } from "./messages.js";
 // U03.1 internal view adapter; no native commands, storage, network or logs.
 // The future trusted coordinator supplies observations from a single native
 // attempt. The current application only constructs the unavailable view.
-type Language = "en" | "nl";
-const labels = {
-  en: {
-    unavailable: "Local chat is not available in this build.",
-    status_unknown: "Native task status is unknown. A fresh observation is required.",
-    awaiting_admission: "Waiting for native admission.",
-    starting: "Starting — not yet running.",
-    running: "Local task running.",
-    draining_cancel: "Stopping — waiting for native cleanup.",
-    draining_complete: "Response ended — waiting for native cleanup.",
-    draining_fault: "Task fault — waiting for native cleanup.",
-    cancelled: "Task cancelled.",
-    refused: "Task refused by native admission.",
-    completed: "Task completed; cleanup confirmed.",
-    failed: "Task failed.",
-    recovery_required: "Native recovery required; no new task is safe to start.",
-    cancel_pending: "Stop requested — waiting for native status.",
-    cancel_failed: "Stop request failed. Try again.",
-    incomplete: "The displayed response may be incomplete.",
-    stop: "Stop local task",
-    response: "Local response",
-  },
-  nl: {
-    unavailable: "Lokale chat is nog niet beschikbaar in deze versie.",
-    status_unknown: "Native taakstatus onbekend. Nieuwe statusinformatie is nodig.",
-    awaiting_admission: "Wacht op native toelating.",
-    starting: "Bezig met starten — nog niet actief.",
-    running: "Lokale taak actief.",
-    draining_cancel: "Bezig met stoppen — wacht op native opruiming.",
-    draining_complete: "Antwoord beëindigd — wacht op native opruiming.",
-    draining_fault: "Taakfout — wacht op native opruiming.",
-    cancelled: "Taak geannuleerd.",
-    refused: "Taak geweigerd door native toelating.",
-    completed: "Taak voltooid; opruiming bevestigd.",
-    failed: "Taak mislukt.",
-    recovery_required: "Native herstel nodig; een nieuwe taak starten is niet veilig.",
-    cancel_pending: "Stop aangevraagd — wacht op native status.",
-    cancel_failed: "Stopverzoek mislukt. Probeer opnieuw.",
-    incomplete: "Het weergegeven antwoord is mogelijk onvolledig.",
-    stop: "Lokale taak stoppen",
-    response: "Lokaal antwoord",
-  },
-} as const;
+// The page itself shows the title and the privacy notice.
+const chatKeys = Object.keys(messages.en)
+  .filter(key => key.startsWith("chat_") && key !== "chat_title" && key !== "chat_privacy");
 const phases = [
   "awaiting_admission", "starting", "running", "draining_cancel",
   "draining_complete", "draining_fault", "cancelled", "refused",
@@ -192,22 +153,25 @@ export class LocalChatPresentation {
   }
 
   private paint(): void {
-    const copy = labels[this.language];
-    // The app may show another language; the response itself has no known language.
-    for (const node of [this.status, this.detail, this.stop]) node.lang = this.language;
+    const own = messages[this.language];
+    // One missing translation puts the whole view in English, so its language mark stays true.
+    const language = chatKeys.every(key => own[key] !== undefined) ? this.language : "en";
+    const copy = (key: string): string => messages[language][`chat_${key}`];
+    // The response itself has no known language.
+    for (const node of [this.status, this.detail, this.stop]) node.lang = language;
     const observation = this.observation;
     const phase = observation?.phase;
-    const status = copy[phase ?? (observation?.sealed ? "status_unknown" : "unavailable")];
+    const status = copy(phase ?? (observation?.sealed ? "status_unknown" : "unavailable"));
     if (this.status.textContent !== status) this.status.textContent = status;
     const details: string[] = [];
-    if (phase && stoppable.has(phase) && observation?.cancelPending) details.push(copy.cancel_pending);
-    if (phase && stoppable.has(phase) && observation?.cancelFailed) details.push(copy.cancel_failed);
-    if (observation?.incomplete) details.push(copy.incomplete);
+    if (phase && stoppable.has(phase) && observation?.cancelPending) details.push(copy("cancel_pending"));
+    if (phase && stoppable.has(phase) && observation?.cancelFailed) details.push(copy("cancel_failed"));
+    if (observation?.incomplete) details.push(copy("incomplete"));
     const detail = details.join(" ");
     if (this.detail.textContent !== detail) this.detail.textContent = detail;
     this.response.hidden = this.text.length === 0;
-    this.response.setAttribute("aria-label", copy.response);
-    if (this.stop.textContent !== copy.stop) this.stop.textContent = copy.stop;
+    this.response.setAttribute("aria-label", copy("response"));
+    if (this.stop.textContent !== copy("stop")) this.stop.textContent = copy("stop");
     this.stop.hidden = !observation;
     this.stop.disabled = !this.canStop(observation);
   }

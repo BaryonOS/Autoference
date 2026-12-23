@@ -24,42 +24,44 @@ mod cpu_inventory;
 #[cfg(target_os = "linux")]
 mod selected_gguf;
 #[cfg(target_os = "linux")]
+mod native_text;
+#[cfg(target_os = "linux")]
 mod reference_measurement;
 #[cfg(target_os = "linux")]
 mod selected_service;
 
 #[tauri::command]
-async fn inspect_selected_service(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+async fn inspect_selected_service(window: tauri::WebviewWindow, language: String) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
-    { selected_gguf::inspect(window, dutch, selected_gguf::Purpose::Service).await }
+    { selected_gguf::inspect(window, &language, selected_gguf::Purpose::Service).await }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (window, dutch);
+        let _ = (window, language);
         Err("unsupported")
     }
 }
 
 #[tauri::command]
-async fn inspect_selected_gguf(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+async fn inspect_selected_gguf(window: tauri::WebviewWindow, language: String) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
-    { selected_gguf::inspect(window, dutch, selected_gguf::Purpose::Gguf).await }
+    { selected_gguf::inspect(window, &language, selected_gguf::Purpose::Gguf).await }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (window, dutch);
+        let _ = (window, language);
         Err("unsupported")
     }
 }
 
 #[tauri::command]
-async fn inspect_selected_location(window: tauri::WebviewWindow, dutch: bool, folder: bool) -> Result<Value, &'static str> {
+async fn inspect_selected_location(window: tauri::WebviewWindow, language: String, folder: bool) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
     {
         use selected_gguf::Purpose;
-        selected_gguf::inspect(window, dutch, if folder { Purpose::ModelFolder } else { Purpose::Runtime }).await
+        selected_gguf::inspect(window, &language, if folder { Purpose::ModelFolder } else { Purpose::Runtime }).await
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (window, dutch, folder);
+        let _ = (window, language, folder);
         Err("unsupported")
     }
 }
@@ -177,12 +179,12 @@ fn use_temporary_runtime_folder(app: tauri::AppHandle) -> Result<Value, &'static
 
 /// The native dialog takes a permanent folder; the WebView never sees its path.
 #[tauri::command]
-async fn choose_runtime_folder(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+async fn choose_runtime_folder(window: tauri::WebviewWindow, language: String) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
-    { selected_gguf::inspect(window, dutch, selected_gguf::Purpose::RuntimeFolder).await }
+    { selected_gguf::inspect(window, &language, selected_gguf::Purpose::RuntimeFolder).await }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (window, dutch);
+        let _ = (window, language);
         Err("unsupported")
     }
 }
@@ -222,12 +224,12 @@ fn trust_offer_json(offer: &autoference_storage::runtime_trust::TrustOffer) -> V
 /// Copy a runtime into Autoference's folder and offer its identity; the
 /// WebView never supplies or receives a path.
 #[tauri::command]
-async fn prepare_runtime_trust(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+async fn prepare_runtime_trust(window: tauri::WebviewWindow, language: String) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
-    { selected_gguf::inspect(window, dutch, selected_gguf::Purpose::TrustRuntime).await }
+    { selected_gguf::inspect(window, &language, selected_gguf::Purpose::TrustRuntime).await }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (window, dutch);
+        let _ = (window, language);
         Err("unsupported")
     }
 }
@@ -675,7 +677,7 @@ fn learning_path(app:&tauri::AppHandle)->Option<std::path::PathBuf> {
 /// Explicit, bounded native historical learning. No renderer path, digest or SQL.
 #[tauri::command]
 async fn analyze_local_learning(window:tauri::WebviewWindow,scope:String,
-    match_gguf:Option<bool>,dutch:Option<bool>)->Result<Value,&'static str>{
+    match_gguf:Option<bool>,language:Option<String>)->Result<Value,&'static str>{
     use autoference_core::historical_learning::{Execution,Report};
     if window.label()!="main" {return Err("learning_unavailable");}
     let scope=Execution::parse(&scope).ok_or("invalid_learning_scope")?;
@@ -683,10 +685,10 @@ async fn analyze_local_learning(window:tauri::WebviewWindow,scope:String,
     let path=learning_path(app);
     if match_gguf==Some(true) {
         #[cfg(target_os="linux")]
-        return selected_gguf::learn(window,dutch.ok_or("learning_unavailable")?,scope,
+        return selected_gguf::learn(window,&language.ok_or("learning_unavailable")?,scope,
             path.ok_or("learning_unavailable")?).await;
         #[cfg(not(target_os="linux"))]
-        {let _=dutch;return Err("unsupported");}
+        {let _=language;return Err("unsupported");}
     }
     let permit = reserve_inspection(app).map_err(|error| {
         if error == "inspection_busy" { "learning_busy" } else { "learning_unavailable" }

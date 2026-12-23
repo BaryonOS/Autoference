@@ -1923,6 +1923,416 @@
       "source": "e7ad522e",
       "status": "ai-verified"
     },
+    "chat_unavailable": {
+      "text": "Lokálny chat nie je v tejto zostave dostupný.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Natívny stav úlohy nie je známy. Je potrebné nové zistenie stavu.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Čaká sa, kým natívna aplikácia povolí spustenie úlohy.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Spúšťa sa – ešte nebeží.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Lokálna úloha beží.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Zastavuje sa – čaká sa na vyčistenie natívnou aplikáciou.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Odpoveď sa skončila – čaká sa na vyčistenie natívnou aplikáciou.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Chyba úlohy – čaká sa na vyčistenie natívnou aplikáciou.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Úloha zrušená.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Natívna aplikácia nepovolila spustenie úlohy.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Úloha dokončená; vyčistenie potvrdené.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Úloha zlyhala.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Je potrebná obnova natívnou aplikáciou; spustiť akúkoľvek novú úlohu nie je bezpečné.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Zastavenie vyžiadané – čaká sa na natívny stav.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Žiadosť o zastavenie zlyhala. Skúste to znova.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Zobrazená odpoveď môže byť neúplná.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Zastaviť lokálnu úlohu",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Lokálna odpoveď",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Zrušiť",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Vybrať lokálny súbor GGUF",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "Úplná lokálna _cesta k súboru .gguf\nPri rozdelenom modeli zadajte každú časť po poradí. Po poslednej časti vyberte Pokračovať.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Skontrolovať priečinok s modelmi",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "Úplná lokálna _cesta k priečinku\nPoložky GGUF sa tu spočítajú bez čítania súborov a podpriečinkov.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Skontrolovať súbor behového prostredia",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "Úplná lokálna _cesta k behovému prostrediu\nSkontroluje sa názov súboru a bity spustiteľnosti. Súbor sa nespustí.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Skopírovať behové prostredie",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "Úplná lokálna _cesta k behovému prostrediu\nBehové prostredie a knižnice vedľa neho sa skopírujú do súkromného priečinka Autoference. Nič sa nespúšťa.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Vybrať priečinok behových prostredí pre Autoference",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "Úplná lokálna _cesta k priečinku\nTento priečinok ani žiadny priečinok nad ním nesmie môcť otvoriť nikto okrem vás. Autoference chýbajúci priečinok vytvorí, ale existujúci nikdy nezmení.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Pokračovať",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Skontrolovať",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "_Pridať ďalšiu časť",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "Očakávaná hodnota _SHA-256 (voliteľné)\nZadajte 64 hexadecimálnych znakov, aby sa súbor lokálne prečítal a vypočítal sa jeho hash (najviac 1 GiB). Ak pole necháte prázdne, obsah sa neprečíta.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "Očakávaná hodnota _SHA-256 pre tento súbor (voliteľné)\nZadajte 64 hexadecimálnych znakov pre každú časť alebo nechajte všetky polia prázdne.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Uložené _kópie…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Toto pole nechajte prázdne. Prvá časť nemá kontrolný súčet.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Skontrolujte hodnotu SHA-256. Zadajte presne 64 hexadecimálnych znakov.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Vybrať časť GGUF {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Kontroluje sa behové prostredie…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Potvrdiť kontrolu modelu",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Skontrolovať a natrénovať",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Ponechať si kópiu…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Vybrané súbory · {count} (bajty spolu: {bytes})\nPrečítať tieto súbory a vypočítať ich hash lokálne?\nLokálny prediktor ({target}) natrénujeme a vyhodnotíme, len ak sa model zhoduje s poslednou dokončenou reláciou.\nModel sa nespustí. Nebudú sa zdieľať žiadne údaje.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Vybrané súbory · {count} (bajty spolu: {bytes})\nPrečítať súbory a vypočítať ich hash lokálne vo vybranom poradí?\nAk dokážeme odhadnúť vyrovnávaciu pamäť, raz skontrolujeme dostupnú pamäť RAM, tlak na pamäť a tlak na I/O.\nModel sa nespustí ani sa nebude zdieľať.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Každá hodnota SHA-256 sa porovná s hodnotou, ktorú ste zadali.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hybridný",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Kontroluje sa a ukladá kópia…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "Kontroluje sa GGUF a lokálna relácia…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "Kontroluje sa GGUF…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Hľadajú sa uložené kópie…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Uložené kópie",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Zatiaľ nie sú uložené žiadne kópie.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Zavrieť",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Vyberte _kópiu. Súbory a záznamy o uložení sa skontrolujú po potvrdení.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Predchádzajúca",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Ďalšia",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · súbory: {count} · bajty: {bytes}",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Opraviť prerušenú kópiu",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Overené bajty v časti {number} súkromnej kópie: {keep}.\nZahodiť nasledujúce bajty ({tail}) a skopírovať ich znova?\nOriginál zostáva neporušený.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Opraviť",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Potvrdiť lokálnu kópiu",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Skontrolovať vybrané súbory a uložiť ich do súkromného úložiska Autoference (bajty: {bytes})?\nExistujúca kópia sa skontroluje alebo sa v nej bude pokračovať.\nOriginál zostáva neporušený. Model sa nespustí ani sa nebude zdieľať.\nPokračujte, len ak máte povolenie kopírovať tento model.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Uložiť kópiu",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Oprava zrušená",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Prerušená časť zostala nezmenená.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Lokálna kópia uložená",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Aplikácia Autoference overila a uložila celý model.\nOriginál je nezmenený.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Lokálna kópia overená",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Rovnaký model už je v súkromnom úložisku.\nDruhá kópia sa nevytvorila.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Skontrolujte úložisko modelov",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "V časti Vaše potreby uložte rozpočet úložiska pre modely.\nPonechajte dosť voľného miesta pre celý model a rezervu 2 GiB.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Kopírovanie zrušené",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "Operácia bola zrušená. Súkromná kópia môže byť čiastočná alebo už uložená; okno Uložené kópie ukazuje, čo sa uchovalo. Originály sú nezmenené.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Časový limit kopírovania vypršal",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Bol dosiahnutý časový limit. Súkromná kópia môže byť čiastočná alebo už uložená; okno Uložené kópie ukazuje, čo sa uchovalo. Originály sú nezmenené.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Kópia nepotvrdená",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Súkromnú kópiu sa nepodarilo overiť.\nSkontrolujte lokálne úložisko a skúste to znova s tými istými súbormi.\nOriginály sú nezmenené.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Kópia zostáva uložená; podrobnosti kontroly sa nezobrazujú.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Skontrolovať jednu lokálnu službu",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Vyžiadať metaúdaje",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Služba a požiadavky HTTP",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "Presná _adresa a port na 127.0.0.1 alebo [::1]\nSlužby môžu požiadavky preposielať. Používajte len službu, ktorej dôverujete.",
+      "source": "be7f9208",
+      "status": "ai-verified"
+    },
     "research_now": {
       "text": "Teraz",
       "source": "fe18013d",

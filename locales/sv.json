@@ -1923,6 +1923,416 @@
       "source": "e7ad522e",
       "status": "ai-verified"
     },
+    "chat_unavailable": {
+      "text": "Lokal chatt är inte tillgänglig i den här versionen.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Uppgiftens nativa status är okänd. En ny statusavläsning krävs.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Väntar på att den nativa appen ska tillåta uppgiften.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Startar — körs inte ännu.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Den lokala uppgiften körs.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Stoppar — väntar på att den nativa appen ska städa upp.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Svaret har avslutats — väntar på att den nativa appen ska städa upp.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Fel i uppgiften — väntar på att den nativa appen ska städa upp.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Uppgiften avbröts.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Den nativa appen tillät inte uppgiften.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Uppgiften är slutförd; uppstädningen är bekräftad.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Uppgiften misslyckades.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Den nativa appen måste utföra en återställning; det är inte säkert att starta någon ny uppgift.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Stopp har begärts — väntar på nativ status.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Stoppbegäran misslyckades. Försök igen.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Svaret som visas kan vara ofullständigt.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Stoppa lokal uppgift",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Lokalt svar",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Avbryt",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Välj en lokal GGUF-fil",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "Fullständig lokal sök_väg till en .gguf-fil\nFör en uppdelad modell anger du varje del i ordning. Välj Fortsätt efter den sista delen.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Kontrollera en modellmapp",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "Fullständig lokal sök_väg till mappen\nGGUF-poster här kommer att räknas utan att filer eller undermappar läses.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Kontrollera en körmiljöfil",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "Fullständig lokal sök_väg till körmiljön\nFilnamnet och exekveringsbitarna kontrolleras. Filen kommer inte att köras.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Kopiera en körmiljö",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "Fullständig lokal sök_väg till körmiljön\nKörmiljön och biblioteken bredvid den kopieras till den privata mappen för Autoference. Ingenting körs.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Välj körmiljömapp för Autoference",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "Fullständig lokal sök_väg till mappen\nBara du får kunna öppna den och alla mappar ovanför den. Autoference skapar en mapp som saknas men ändrar aldrig en befintlig.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Fortsätt",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Inspektera",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "_Lägg till nästa del",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "Förväntad _SHA-256 (valfritt)\nAnge 64 hexadecimala tecken för att läsa och hasha filen lokalt (upp till 1 GiB). Lämna tomt för att inte läsa innehållet.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "Förväntad _SHA-256 för den här filen (valfritt)\nAnge 64 hexadecimala tecken för varje del eller lämna alla fält tomma.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Sparade _kopior…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Lämna det här fältet tomt. Den första delen har ingen kontrollsumma.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Kontrollera SHA-256. Ange exakt 64 hexadecimala tecken.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Välj GGUF-del {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Kontrollerar körmiljön…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Bekräfta modellinspektion",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Kontrollera och träna",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Behåll en kopia…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Valda filer · {count} (totalt {bytes} byte)\nLäsa och hasha de här filerna lokalt?\nVi tränar och utvärderar den lokala prediktorn ({target}) bara om modellen matchar den senast slutförda sessionen.\nModellen kommer inte att köras. Inga data kommer att delas.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Valda filer · {count} (totalt {bytes} byte)\nLäsa och hasha lokalt i den valda ordningen?\nOm vi kan uppskatta cachen kontrollerar vi tillgängligt RAM, minnesbelastning och I/O-belastning en gång.\nModellen kommer inte att köras eller delas.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Varje SHA-256 jämförs med värdet du angav.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hybrid",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Kontrollerar och sparar kopian…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "Kontrollerar GGUF och lokal session…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "Inspekterar GGUF…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Söker efter sparade kopior…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Sparade kopior",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Inga kopior har sparats ännu.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Stäng",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Välj en _kopia. Filer och lagringsposter kontrolleras efter bekräftelsen.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Föregående",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Nästa",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · filer: {count} · {bytes} byte",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Reparera avbruten kopia",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Verifierade byte i del {number} av den privata kopian: {keep}.\nKassera och kopiera om nästa {tail} byte?\nOriginalet förblir intakt.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Reparera",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Bekräfta lokal kopia",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Kontrollera de valda filerna och spara {bytes} byte i den privata lagringen för Autoference?\nEn befintlig kopia kontrolleras eller återupptas.\nOriginalet förblir intakt. Modellen kommer inte att köras eller delas.\nFortsätt bara om du har tillåtelse att kopiera den här modellen.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Spara kopia",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Reparationen avbröts",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Den avbrutna delen lämnades oförändrad.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Den lokala kopian har sparats",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Autoference har verifierat och sparat hela modellen.\nOriginalet är oförändrat.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Den lokala kopian är verifierad",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Samma modell finns redan i den privata lagringen.\nIngen andra kopia skapades.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Kontrollera modellagringen",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Spara en lagringsbudget för modeller under Dina behov.\nSe till att det finns tillräckligt med ledigt utrymme för hela modellen och en reserv på 2 GiB.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Kopieringen avbröts",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "Åtgärden avbröts. Den privata kopian kan vara ofullständig eller redan sparad; fönstret Sparade kopior visar vad som har behållits. Originalen är oförändrade.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Kopieringen tog för lång tid",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Tidsgränsen nåddes. Den privata kopian kan vara ofullständig eller redan sparad; fönstret Sparade kopior visar vad som har behållits. Originalen är oförändrade.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Kopian är inte bekräftad",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Den privata kopian kunde inte verifieras.\nKontrollera den lokala lagringen och försök igen med samma filer.\nOriginalen är oförändrade.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Kopian är fortfarande sparad; inspektionsdetaljerna visas inte.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Kontrollera en lokal tjänst",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Begär metadata",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Tjänst och HTTP-förfrågningar",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "Exakt _adress och port på 127.0.0.1 eller [::1]\nTjänster kan vidarebefordra förfrågningar. Använd bara en tjänst du litar på.",
+      "source": "be7f9208",
+      "status": "ai-verified"
+    },
     "research_now": {
       "text": "Nu",
       "source": "fe18013d",

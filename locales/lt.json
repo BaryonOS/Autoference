@@ -1923,6 +1923,416 @@
       "source": "e7ad522e",
       "status": "ai-verified"
     },
+    "chat_unavailable": {
+      "text": "Vietinis pokalbis šioje versijoje nepasiekiamas.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Užduoties būsena savojoje programoje nežinoma. Reikia naujo stebėjimo.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Laukiama savosios programos leidimo vykdyti užduotį.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Paleidžiama — dar neveikia.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Vykdoma vietinė užduotis.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Stabdoma — laukiama, kol savoji programa baigs valymą.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Atsakymas pasibaigė — laukiama, kol savoji programa baigs valymą.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Užduoties klaida — laukiama, kol savoji programa baigs valymą.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Užduotis atšaukta.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Savoji programa neleido vykdyti užduoties.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Užduotis baigta; išvalymas patvirtintas.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Užduoties įvykdyti nepavyko.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Savoji programa turi atlikti atkūrimą; jokios naujos užduoties pradėti nesaugu.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Paprašyta sustabdyti — laukiama būsenos iš savosios programos.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Prašymas sustabdyti nepavyko. Bandykite dar kartą.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Rodomas atsakymas gali būti neišsamus.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Sustabdyti vietinę užduotį",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Vietinis atsakymas",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Atšaukti",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Pasirinkti vietinį GGUF failą",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "Visas vietinis _kelias iki .gguf failo\nJei modelis padalytas, iš eilės įveskite kiekvieną dalį. Po paskutinės dalies pasirinkite „Tęsti“.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Patikrinti modelių aplanką",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "Visas vietinis aplanko _kelias\nČia esantys GGUF įrašai bus suskaičiuoti neskaitant failų ir poaplankių.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Patikrinti vykdyklės failą",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "Visas vietinis vykdyklės _kelias\nBus patikrinti failo vardas ir vykdymo bitai. Failas nebus paleistas.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Nukopijuoti vykdyklę",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "Visas vietinis vykdyklės _kelias\nVykdyklė ir šalia jos esančios bibliotekos nukopijuojamos į privatų „Autoference“ aplanką. Nieko nepaleidžiama.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Pasirinkti „Autoference“ vykdyklių aplanką",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "Visas vietinis aplanko _kelias\nŠį aplanką ir kiekvieną aukštesnio lygio aplanką turi galėti atverti tik jūs. „Autoference“ sukuria trūkstamą aplanką, bet niekada nekeičia esamo.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Tęsti",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Patikrinti",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "Pridėti kitą _dalį",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "Laukiama _SHA-256 reikšmė (nebūtina)\nĮveskite 64 šešioliktainius simbolius, kad failas būtų nuskaitytas ir jo maiša apskaičiuota vietoje (iki 1 GiB). Palikite tuščią, kad turinys nebūtų skaitomas.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "Laukiama šio failo _SHA-256 reikšmė (nebūtina)\nKiekvienai daliai įveskite 64 šešioliktainius simbolius arba visus laukus palikite tuščius.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Įrašytos ko_pijos…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Palikite šį lauką tuščią. Pirmoji dalis neturi kontrolinės sumos.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Patikrinkite SHA-256. Įveskite lygiai 64 šešioliktainius simbolius.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Pasirinkti GGUF dalį {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Tikrinama vykdyklė…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Patvirtinti modelio patikrą",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Patikrinti ir apmokyti",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Pasilikti kopiją…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Pasirinkti failai · {count} (iš viso baitų: {bytes})\nVietoje nuskaityti šiuos failus ir apskaičiuoti jų maišą?\nTik jei pasirinktas modelis atitinka naujausią užbaigtą seansą, apmokysime ir įvertinsime vietinį prognozavimo modelį ({target}).\nPasirinktas modelis nebus paleistas. Jokiais duomenimis nebus dalijamasi.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Pasirinkti failai · {count} (iš viso baitų: {bytes})\nVietoje nuskaityti failus ir apskaičiuoti jų maišą pasirinkta tvarka?\nJei galėsime įvertinti podėlį, vieną kartą patikrinsime pasiekiamą RAM, atminties apkrovą ir I/O apkrovą.\nModelis nebus nei paleistas, nei bendrinamas.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Kiekviena SHA-256 bus palyginta su jūsų įvesta reikšme.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hibridinis",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Tikrinama ir įrašoma kopija…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "Tikrinamas GGUF ir vietinis seansas…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "Tikrinamas GGUF…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Ieškoma įrašytų kopijų…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Įrašytos kopijos",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Dar nėra įrašytų kopijų.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Užverti",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Pasirinkite _kopiją. Failai ir saugyklos įrašai bus patikrinti po patvirtinimo.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Ankstesnis",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Kitas",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · failai: {count} · baitai: {bytes}",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Pataisyti nutrauktą kopiją",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Patvirtinta baitų privačios kopijos dalyje {number}: {keep}.\nPašalinti tolesnius baitus (kiekis: {tail}) ir nukopijuoti juos iš naujo?\nOriginalas lieka nepaliestas.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Pataisyti",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Patvirtinti vietinę kopiją",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Patikrinti pasirinktus failus ir įrašyti juos į privačią „Autoference“ saugyklą (baitų: {bytes})?\nEsama kopija bus patikrinta arba jos kopijavimas bus pratęstas.\nOriginalas lieka nepaliestas. Modelis nebus nei paleistas, nei bendrinamas.\nTęskite tik tuo atveju, jei turite leidimą kopijuoti šį modelį.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Įrašyti kopiją",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Taisymas atšauktas",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Nutraukta dalis palikta nepakeista.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Vietinė kopija įrašyta",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "„Autoference“ patikrino ir įrašė visą modelį.\nOriginalas nepakeistas.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Vietinė kopija patikrinta",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Tas pats modelis jau yra privačioje saugykloje.\nAntra kopija nesukurta.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Patikrinti modelių saugyklą",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Skiltyje „Jūsų poreikiai“ įrašykite modelių saugyklos biudžetą.\nPalikite pakankamai laisvos vietos visam modeliui ir 2 GiB rezervui.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Kopijavimas atšauktas",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "Operacija atšaukta. Privati kopija gali būti dalinė arba jau įrašyta; lange „Įrašytos kopijos“ rodoma, kas išsaugota. Originalai nepakeisti.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Kopijavimui skirtas laikas baigėsi",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Pasiekta laiko riba. Privati kopija gali būti dalinė arba jau įrašyta; lange „Įrašytos kopijos“ rodoma, kas išsaugota. Originalai nepakeisti.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Kopija nepatvirtinta",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Privačios kopijos patikrinti nepavyko.\nPatikrinkite vietinę saugyklą ir bandykite dar kartą su tais pačiais failais.\nOriginalai nepakeisti.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Kopija lieka įrašyta; išsami patikros informacija nerodoma.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Patikrinti vieną vietinę tarnybą",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Siųsti metaduomenų užklausą",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Tarnyba ir HTTP užklausos",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "Tikslus _adresas ir prievadas (127.0.0.1 arba [::1])\nTarnybos gali persiųsti užklausas. Naudokite tik tą tarnybą, kuria pasitikite.",
+      "source": "be7f9208",
+      "status": "ai-verified"
+    },
     "research_now": {
       "text": "Dabar",
       "source": "fe18013d",

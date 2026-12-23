@@ -401,7 +401,7 @@ def probe_chat(page, url, output):
     expect(page.locator("#chat-presentation textarea")).to_have_count(0)
     capture(page, output, "chat-unavailable-en")
     page.locator("#language").select_option("nl")
-    expect(page.locator("[data-chat-status]")).to_have_text("Lokale chat is nog niet beschikbaar in deze versie.")
+    expect(page.locator("[data-chat-status]")).to_have_text("Lokale chat is niet beschikbaar in deze versie.")
     capture(page, output, "chat-unavailable-nl")
     page.locator("#language").select_option("en")
     initial_calls = page.evaluate("window.__fixture.calls.slice()")
@@ -559,7 +559,7 @@ def probe_selected_learning(page, url, output):
     choose.press("Enter")
     for control in (choose, plain, scope):
         expect(control).to_be_disabled()
-    assert page.evaluate("window.__fixture.learningArgs") == dict(scope="cpu", matchGguf=True, dutch=False)
+    assert page.evaluate("window.__fixture.learningArgs") == dict(scope="cpu", matchGguf=True, language="en")
     page.evaluate("window.__fixture.releaseLearning()")
     expect(choose).to_be_focused()
     expect(state).to_contain_text("The selected model matches the session.")
@@ -615,7 +615,7 @@ def probe_selected_learning(page, url, output):
     setup(learning=dict(report, state="learning_model_mismatch", scope="hybrid", eligible_rows=0, unique_cells=0))
     choose.press("Enter")
     expect(choose).to_be_focused()
-    assert page.evaluate("window.__fixture.learningArgs") == dict(scope="hybrid", matchGguf=True, dutch=True)
+    assert page.evaluate("window.__fixture.learningArgs") == dict(scope="hybrid", matchGguf=True, language="nl")
     expect(state).to_contain_text("Het gekozen model wijkt af")
     expect(details).to_be_empty()
     capture(page, output, "selected-learning-nl")
@@ -676,7 +676,7 @@ def probe_gguf(page, url, output):
     expect(state).to_contain_text("Flash Attention, batch 256 and microbatch 64")
     expect(state).to_contain_text("excludes model weights and working memory")
     expect(details).to_contain_text("35,651,584")
-    assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": False}
+    assert page.evaluate("window.__fixture.ggufArgs") == {"language": "en"}
     capture(page, output, "selected-gguf-en")
     page.locator("#language").select_option("nl")
     expect(details).to_contain_text("524.288")
@@ -728,7 +728,7 @@ def probe_gguf(page, url, output):
     expect(state).to_have_text("Controle geannuleerd.")
     expect(choose).to_be_focused()
     expect(details).to_be_empty()
-    assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": True}
+    assert page.evaluate("window.__fixture.ggufArgs") == {"language": "nl"}
     page.evaluate("window.__fixture.ggufError = 'inspection_busy'")
     choose.press("Enter")
     expect(state).to_contain_text("Er loopt al een lokale taak.")
@@ -786,7 +786,7 @@ def probe_gguf(page, url, output):
     folder.press("Enter")
     expect(folder).to_be_focused()
     expect(location).to_contain_text("GGUF entries at inspection · 0 · The inspection limit was reached.")
-    assert page.evaluate("window.__fixture.locationArgs") == {"folder": True, "dutch": False}
+    assert page.evaluate("window.__fixture.locationArgs") == {"folder": True, "language": "en"}
     page.clock.fast_forward(30001)
     expect(location).to_contain_text("The result expired.")
     set_location(file)
@@ -818,7 +818,7 @@ def probe_gguf(page, url, output):
         set_location(unsafe)
         runtime.press("Enter")
         expect(location).to_have_text("Niet beschikbaar")
-    assert page.evaluate("window.__fixture.locationArgs") == {"folder": False, "dutch": True}
+    assert page.evaluate("window.__fixture.locationArgs") == {"folder": False, "language": "nl"}
     for count in (-1, 2049, 0.5):
         set_location(dict(root, hint=dict(root["hint"], entries=count)))
         folder.press("Enter")
@@ -846,7 +846,7 @@ def probe_gguf(page, url, output):
     expect(choose_service).to_be_focused()
     expect(cards).to_have_count(1)
     expect(cards.first).to_contain_text("fixture-local")
-    assert page.evaluate("window.__fixture.serviceArgs") == {"dutch": True}
+    assert page.evaluate("window.__fixture.serviceArgs") == {"language": "nl"}
     expect(state).to_contain_text("Waar de modellen draaien is onbekend.")
     capture(page, output, "selected-service-nl")
     page.locator("#language").select_option("en")

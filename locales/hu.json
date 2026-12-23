@@ -1923,6 +1923,416 @@
       "source": "e7ad522e",
       "status": "ai-verified"
     },
+    "chat_unavailable": {
+      "text": "A helyi csevegés ebben a verzióban nem érhető el.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "A feladat állapota a natív alkalmazásban ismeretlen. Új megfigyelés szükséges.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Várakozás a natív alkalmazás engedélyére.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Indítás – még nem fut.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Helyi feladat fut.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Leállítás – várakozás a natív alkalmazás takarítására.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "A válasz véget ért – várakozás a natív alkalmazás takarítására.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Hiba a feladatban – várakozás a natív alkalmazás takarítására.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Feladat megszakítva.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "A natív alkalmazás elutasította a feladatot.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "A feladat befejeződött; a takarítás megerősítve.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "A feladat sikertelen.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Helyreállítás szükséges a natív alkalmazásban; egyetlen új feladat sem indítható biztonságosan.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Leállítás kérve – várakozás a natív alkalmazás állapotára.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "A leállítási kérés sikertelen. Próbálja újra.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Előfordulhat, hogy a megjelenített válasz hiányos.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Helyi feladat leállítása",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Helyi válasz",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Mégse",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Helyi GGUF-fájl kiválasztása",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "Egy .gguf-fájl teljes helyi _elérési útja\nFelosztott modell esetén sorrendben adja meg az egyes részeket. Az utolsó rész után folytassa.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Modellmappa ellenőrzése",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "A mappa teljes helyi _elérési útja\nMegszámolja az itt lévő GGUF-bejegyzéseket a fájlok és almappák beolvasása nélkül.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Futtatókörnyezet-fájl ellenőrzése",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "A futtatókörnyezet teljes helyi _elérési útja\nA fájlnév és a végrehajtási bitek ellenőrzése. A fájl nem fog futni.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Futtatókörnyezet másolása",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "A futtatókörnyezet teljes helyi _elérési útja\nA futtatókörnyezet és a mellette lévő programkönyvtárak az Autoference privát mappájába másolódnak. Semmi sem fut.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Az Autoference futtatókörnyezet-mappájának kiválasztása",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "A mappa teljes helyi _elérési útja\nCsak Önnek lehet hozzáférése ehhez a mappához és minden felette lévő mappához. Az Autoference a hiányzó mappát létrehozza, de meglévőt soha nem módosít.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Folytatás",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Ellenőrzés",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "_Következő rész hozzáadása",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "Várt _SHA-256 (nem kötelező)\nAdjon meg 64 hexadecimális karaktert a fájl helyi beolvasásához és kivonatának kiszámításához\n(legfeljebb 1 GiB). Hagyja üresen a tartalom beolvasásának kihagyásához.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "A fájl várt _SHA-256 értéke (nem kötelező)\nMinden részhez adjon meg 64 hexadecimális karaktert, vagy hagyja mindet üresen.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Mentett _másolatok…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Hagyja ezt üresen. Az első résznek nincs ellenőrzőösszege.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Ellenőrizze az SHA-256 értéket. Pontosan 64 hexadecimális karaktert adjon meg.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "GGUF-rész kiválasztása: {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Futtatókörnyezet ellenőrzése…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Modellellenőrzés megerősítése",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Ellenőrzés és tanítás",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Másolat megőrzése…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Kiválasztott fájlok · {count} (összesen {bytes} bájt)\nBeolvassa helyben ezeket a fájlokat, és kiszámítja a kivonatukat?\nA helyi előrejelző ({target}) tanítása és kiértékelése csak akkor történik meg, ha a modell egyezik a legutóbb befejezett munkamenettel.\nA modell nem fog futni. Semmilyen adat nem kerül megosztásra.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Kiválasztott fájlok · {count} (összesen {bytes} bájt)\nBeolvassa őket helyben, a kiválasztott sorrendben, és kiszámítja a kivonatukat?\nHa a gyorsítótár megbecsülhető, a rendelkezésre álló RAM, a memórianyomás és az I/O-nyomás egyszer ellenőrzésre kerül.\nA modell nem fog futni, és nem kerül megosztásra.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "A rendszer minden SHA-256 értéket összehasonlít az Ön által megadott értékkel.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hibrid",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Másolat ellenőrzése és mentése…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "GGUF és helyi munkamenet ellenőrzése…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "GGUF ellenőrzése…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Mentett másolatok keresése…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Mentett másolatok",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Még nincsenek mentett másolatok.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Bezárás",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Válasszon egy _másolatot. A fájlok és a tárolási bejegyzések ellenőrzése a megerősítés után történik.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Előző",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Következő",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · fájlok: {count} · {bytes} bájt",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Megszakadt másolat javítása",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "A privát másolat {number}. részében {keep} bájt ellenőrzött.\nElveti és újramásolja a következő {tail} bájtot?\nAz eredeti érintetlen marad.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Javítás",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Helyi másolat megerősítése",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Ellenőrzi a kiválasztott fájlokat, és elment {bytes} bájtot az Autoference privát tárhelyére?\nA meglévő másolat ellenőrzésre kerül, vagy a másolása folytatódik.\nAz eredeti érintetlen marad. A modell nem fog futni, és nem kerül megosztásra.\nCsak akkor folytassa, ha engedélye van a modell másolására.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Másolat mentése",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Javítás megszakítva",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "A megszakadt rész változatlan maradt.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Helyi másolat mentve",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Az Autoference ellenőrizte és mentette a teljes modellt.\nAz eredeti változatlan.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Helyi másolat ellenőrizve",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Ugyanez a modell már a privát tárhelyen van.\nNem készült második másolat.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Ellenőrizze a modellek tárhelyét",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Mentsen tárhelykeretet a modellekhez Az Ön igényei nézetben.\nBiztosítson elegendő szabad helyet a teljes modellnek és 2 GiB tartaléknak.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Másolás megszakítva",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "A művelet megszakítva. A privát másolat lehet részleges vagy már mentett; a Mentett másolatok ablak mutatja, mi maradt meg. Az eredetik változatlanok.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "A másolás túllépte az időkorlátot",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "A művelet elérte az időkorlátot. A privát másolat lehet részleges vagy már mentett; a Mentett másolatok ablak mutatja, mi maradt meg. Az eredetik változatlanok.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "A másolat nincs megerősítve",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "A privát másolatot nem sikerült ellenőrizni.\nEllenőrizze a helyi tárhelyet, és próbálja újra ugyanazokkal a fájlokkal.\nAz eredetik változatlanok.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "A másolat mentve marad; az ellenőrzés részletei nem jelennek meg.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Egy helyi szolgáltatás ellenőrzése",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Metaadatok lekérése",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Szolgáltatás és HTTP-kérések",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "Pontos _cím és port a 127.0.0.1 vagy [::1] címen\nA szolgáltatások továbbíthatják a kéréseket. Csak olyan szolgáltatást használjon, amelyben megbízik.",
+      "source": "be7f9208",
+      "status": "ai-verified"
+    },
     "research_now": {
       "text": "Most",
       "source": "fe18013d",

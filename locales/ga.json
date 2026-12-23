@@ -1923,6 +1923,416 @@
       "source": "e7ad522e",
       "status": "ai-verified"
     },
+    "chat_unavailable": {
+      "text": "Níl comhrá áitiúil ar fáil sa leagan seo.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Ní fios stádas an taisc san fheidhmchlár dúchasach. Tá breathnóireacht nua de dhíth.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Ag fanacht le cead ón bhfeidhmchlár dúchasach.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Á thosú – níl sé ag rith fós.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Tá tasc áitiúil ag rith.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Á stopadh – ag fanacht le glanadh ón bhfeidhmchlár dúchasach.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Tá deireadh leis an bhfreagra – ag fanacht le glanadh ón bhfeidhmchlár dúchasach.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Fabht sa tasc – ag fanacht le glanadh ón bhfeidhmchlár dúchasach.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Cealaíodh an tasc.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Dhiúltaigh an feidhmchlár dúchasach don tasc.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Críochnaíodh an tasc; deimhníodh an glanadh.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Theip ar an tasc.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Tá athshlánú de dhíth san fheidhmchlár dúchasach; níl sé sábháilte aon tasc nua a thosú.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Iarradh stopadh – ag fanacht le stádas ón bhfeidhmchlár dúchasach.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Theip ar an iarratas stoptha. Bain triail eile as.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "D'fhéadfadh an freagra ar taispeáint a bheith neamhiomlán.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Stop an tasc áitiúil",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Freagra áitiúil",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Cealaigh",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Roghnaigh comhad GGUF áitiúil",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "_Conair áitiúil iomlán chuig comhad .gguf\nI gcás samhla roinnte, cuir isteach gach cuid in ord. Lean ar aghaidh tar éis na coda deireanaí.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Seiceáil fillteán samhlacha",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "_Conair áitiúil iomlán an fhillteáin\nComhairtear na hiontrálacha GGUF anseo gan comhaid ná fofhillteáin a léamh.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Seiceáil comhad am rite",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "_Conair áitiúil iomlán an chórais am rite\nSeiceáiltear ainm an chomhaid agus na giotáin rite. Ní rithfear an comhad.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Cóipeáil córas am rite",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "_Conair áitiúil iomlán an chórais am rite\nCóipeáiltear an córas am rite agus na leabharlanna taobh leis isteach i bhfillteán príobháideach Autoference. Ní ritear aon rud.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Roghnaigh fillteán am rite Autoference",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "_Conair áitiúil iomlán an fhillteáin\nNí ceart go mbeadh aon duine ach tusa in ann é féin agus gach fillteán os a chionn a oscailt. Cruthaíonn Autoference fillteán atá ar iarraidh ach ní athraíonn sé fillteán atá ann cheana riamh.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Lean ar aghaidh",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Iniúch",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "Cuir an chéad chuid eile _leis",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "_SHA-256 a bhfuiltear ag súil leis (roghnach)\nCuir isteach 64 carachtar heicsidheachúlach chun an comhad a léamh agus a haiseáil go háitiúil\n(suas le 1 GiB). Fág bán é chun léamh an inneachair a sheachaint.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "_SHA-256 a bhfuiltear ag súil leis don chomhad seo (roghnach)\nCuir isteach 64 carachtar heicsidheachúlach do gach cuid nó fág gach ceann bán.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Cói_peanna sábháilte…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Fág é seo bán. Níl aon suim seiceála ag an gcéad chuid.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Seiceáil an SHA-256. Cuir isteach 64 carachtar heicsidheachúlach go beacht.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Roghnaigh cuid GGUF {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Córas am rite á sheiceáil…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Deimhnigh iniúchadh na samhla",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Seiceáil agus traenáil",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Coinnigh cóip…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Comhaid roghnaithe · {count} (bearta san iomlán: {bytes})\nNa comhaid seo a léamh agus a haiseáil go háitiúil?\nNí dhéanfar an tuarthóir áitiúil ({target}) a thraenáil agus a mheasúnú ach amháin má mheaitseálann an tsamhail an seisiún is déanaí a críochnaíodh.\nNí rithfear an tsamhail. Ní roinnfear aon sonraí.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Comhaid roghnaithe · {count} (bearta san iomlán: {bytes})\nIad a léamh agus a haiseáil go háitiúil san ord roghnaithe?\nMás féidir an taisce a mheas, seiceálfar an RAM atá ar fáil, an brú cuimhne agus an brú I/A uair amháin.\nNí rithfear ná ní roinnfear an tsamhail.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Cuirfear gach SHA-256 i gcomparáid leis an luach a chuir tú isteach.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hibrideach",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Cóip á seiceáil agus á sábháil…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "GGUF agus seisiún áitiúil á seiceáil…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "GGUF á iniúchadh…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Cóipeanna sábháilte á lorg…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Cóipeanna sábháilte",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Níl aon chóip sábháilte fós.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Dún",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Roghnaigh _cóip. Seiceálfar na comhaid agus na taifid stórais tar éis deimhnithe.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Roimhe seo",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Ar aghaidh",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · comhaid: {count} · bearta: {bytes}",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Deisigh cóip ar cuireadh isteach uirthi",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Cuid {number} den chóip phríobháideach – bearta fíoraithe: {keep}.\nNa chéad bhearta eile (líon: {tail}) a chaitheamh amach agus a athchóipeáil?\nFanann an bunchomhad slán.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Deisigh",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Deimhnigh an chóip áitiúil",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Na comhaid roghnaithe a sheiceáil agus a shábháil i stóras príobháideach Autoference (bearta: {bytes})?\nSeiceálfar cóip atá ann cheana nó leanfar ar aghaidh léi.\nFanann an bunchomhad slán. Ní rithfear ná ní roinnfear an tsamhail.\nNá lean ar aghaidh ach amháin má tá cead agat an tsamhail seo a chóipeáil.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Sábháil an chóip",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Cealaíodh an deisiú",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Fágadh an chuid ar cuireadh isteach uirthi gan athrú.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Sábháladh an chóip áitiúil",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "D'fhíoraigh agus shábháil Autoference an tsamhail iomlán.\nTá an bunchomhad gan athrú.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Fíoraíodh an chóip áitiúil",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Tá an tsamhail chéanna sa stóras príobháideach cheana féin.\nNí dhearnadh an dara cóip.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Seiceáil stóras na samhlacha",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Sábháil buiséad stórais do shamhlacha in Do riachtanais.\nFág dóthain spáis saor don tsamhail iomlán, móide 2 GiB mar chúlchiste.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Cealaíodh an chóipeáil",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "Cealaíodh an oibríocht. D'fhéadfadh an chóip phríobháideach a bheith neamhiomlán nó sábháilte cheana féin; taispeánann an fhuinneog Cóipeanna sábháilte cad a coinníodh. Tá na bunchomhaid gan athrú.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Chuaigh an chóipeáil thar am",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Sroicheadh an teorainn ama. D'fhéadfadh an chóip phríobháideach a bheith neamhiomlán nó sábháilte cheana féin; taispeánann an fhuinneog Cóipeanna sábháilte cad a coinníodh. Tá na bunchomhaid gan athrú.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Níor deimhníodh an chóip",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Níorbh fhéidir an chóip phríobháideach a fhíorú.\nSeiceáil an stóras áitiúil agus bain triail eile as na comhaid chéanna.\nTá na bunchomhaid gan athrú.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Tá an chóip fós sábháilte; ní thaispeántar sonraí an iniúchta.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Seiceáil seirbhís áitiúil amháin",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Iarr meiteashonraí",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "Seirbhís agus iarratais _HTTP",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "_Seoladh agus port beachta ar 127.0.0.1 nó [::1]\nIs féidir le seirbhísí iarratais a chur ar aghaidh. Ná húsáid ach seirbhís a bhfuil muinín agat aisti.",
+      "source": "be7f9208",
+      "status": "ai-verified"
+    },
     "research_now": {
       "text": "Anois",
       "source": "fe18013d",

@@ -1923,6 +1923,416 @@
       "source": "e7ad522e",
       "status": "ai-verified"
     },
+    "chat_unavailable": {
+      "text": "Iċ-chat lokali mhuwiex disponibbli f'din il-verżjoni.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "L-istatus nattiv tal-kompitu mhux magħruf. Hija meħtieġa osservazzjoni ġdida.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Fi stennija tal-ammissjoni nattiva.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Qed jibda — għadu mhux qed jaħdem.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Il-kompitu lokali qed jaħdem.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Qed jitwaqqaf — fi stennija tat-tindif nattiv.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Ir-risposta ntemmet — fi stennija tat-tindif nattiv.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Żball fil-kompitu — fi stennija tat-tindif nattiv.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Kompitu kkanċellat.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Kompitu rrifjutat mill-ammissjoni nattiva.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Kompitu mitmum; tindif ikkonfermat.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Il-kompitu falla.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Huwa meħtieġ irkupru nattiv; l-ebda kompitu ġdid ma jista' jinbeda b'mod sigur.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Intalab il-waqfien — fi stennija tal-istatus nattiv.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "It-talba għall-waqfien falliet. Erġa' pprova.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Ir-risposta murija tista' ma tkunx kompluta.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Waqqaf il-kompitu lokali",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Risposta lokali",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Ikkanċella",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Agħżel fajl GGUF lokali",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "_Path lokali sħiħ għal fajl .gguf\nGħal mudell maqsum, daħħal kull parti fl-ordni. Wara l-aħħar parti, agħżel Kompli.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Iċċekkja folder tal-mudelli",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "_Path lokali sħiħ tal-folder\nL-entrati GGUF hawn se jingħaddu mingħajr ma jinqraw fajls jew subfolders.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Iċċekkja fajl tar-runtime",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "_Path lokali sħiħ tar-runtime\nL-isem tal-fajl u l-bits tal-eżekuzzjoni se jiġu ċċekkjati. Il-fajl mhux se jiġi eżegwit.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Ikkopja runtime",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "_Path lokali sħiħ tar-runtime\nIr-runtime u l-libreriji ta' ħdejh jiġu kkupjati fil-folder privat ta' Autoference. Ma jiġi eżegwit xejn.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Agħżel il-folder tar-runtime ta' Autoference",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "_Path lokali sħiħ tal-folder\nInt biss għandek tkun tista' tiftaħ dan il-folder u kull folder ta' fuqu. Autoference joħloq folder nieqes iżda qatt ma jibdel wieħed eżistenti.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Kompli",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Spezzjona",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "Żid il-parti li _jmiss",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "_SHA-256 mistenni (mhux obbligatorju)\nDaħħal 64 karattru eżadeċimali biex il-fajl jinqara u l-hash tiegħu jiġi kkalkulat lokalment (sa 1 GiB). Ħalli vojt biex il-kontenut ma jinqarax.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "_SHA-256 mistenni għal dan il-fajl (mhux obbligatorju)\nDaħħal 64 karattru eżadeċimali għal kull parti jew ħalli l-oqsma kollha vojta.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "_Kopji ssejvjati…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Ħalli dan il-qasam vojt. L-ewwel parti m'għandhiex checksum.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Iċċekkja l-SHA-256. Daħħal eżattament 64 karattru eżadeċimali.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Agħżel il-parti GGUF {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Ir-runtime qed jiġi ċċekkjat…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Ikkonferma l-ispezzjoni tal-mudell",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Iċċekkja u ħarreġ",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Żomm kopja…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Fajls magħżula · {count} (total ta' bytes: {bytes})\nGħandhom dawn il-fajls jinqraw u jiġi kkalkulat il-hash tagħhom lokalment?\nBiss jekk il-mudell jaqbel mal-aħħar sessjoni mitmuma, se nħarrġu u nevalwaw il-predittur lokali ({target}).\nIl-mudell mhux se jiġi eżegwit. L-ebda data mhi se tiġi kondiviża.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Fajls magħżula · {count} (total ta' bytes: {bytes})\nGħandhom il-fajls jinqraw u jiġi kkalkulat il-hash tagħhom lokalment fl-ordni magħżul?\nJekk inkunu nistgħu nistmaw il-cache, se niċċekkjaw darba r-RAM disponibbli, il-pressjoni tal-memorja u l-pressjoni tal-I/O.\nIl-mudell mhux se jiġi eżegwit jew kondiviż.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Kull SHA-256 se jitqabbel mal-valur li daħħalt.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / ibridu",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Il-kopja qed tiġi ċċekkjata u ssejvjata…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "Il-GGUF u s-sessjoni lokali qed jiġu ċċekkjati…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "Il-GGUF qed jiġi spezzjonat…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Qed jitfittxu l-kopji ssejvjati…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Kopji ssejvjati",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Għadha ma ġiet issejvjata l-ebda kopja.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Agħlaq",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Agħżel _kopja. Il-fajls u r-rekords tal-ħażna se jiġu ċċekkjati wara l-konferma.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Ta' qabel",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Li jmiss",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · fajls: {count} · bytes: {bytes}",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Sewwi l-kopja interrotta",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Bytes ivverifikati fil-parti {number} tal-kopja privata: {keep}.\nTarmi l-bytes li jmiss (għadd: {tail}) u terġa' tikkopjahom?\nL-oriġinal jibqa' intatt.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Sewwi",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Ikkonferma l-kopja lokali",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Għandhom il-fajls magħżula jiġu ċċekkjati u ssejvjati fil-ħażna privata ta' Autoference (bytes: {bytes})?\nKopja eżistenti se tiġi ċċekkjata jew titkompla.\nL-oriġinal jibqa' intatt. Il-mudell mhux se jiġi eżegwit jew kondiviż.\nKompli biss jekk għandek permess tikkopja dan il-mudell.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Issejvja l-kopja",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Tiswija kkanċellata",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Il-parti interrotta tħalliet mhux mibdula.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Kopja lokali ssejvjata",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Autoference ivverifika u ssejvja l-mudell komplut.\nL-oriġinal ma nbidilx.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Kopja lokali vverifikata",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "L-istess mudell diġà jinsab fil-ħażna privata.\nMa saret l-ebda kopja oħra.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Iċċekkja l-ħażna tal-mudelli",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Issejvja baġit tal-ħażna għall-mudelli taħt Il-ħtiġijiet tiegħek.\nĦalli biżżejjed spazju ħieles għall-mudell kollu u għal riżerva ta' 2 GiB.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Ikkupjar ikkanċellat",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "L-operazzjoni ġiet ikkanċellata. Il-kopja privata tista' tkun parzjali jew diġà ssejvjata; it-tieqa Kopji ssejvjati turi x'inżamm. L-oriġinali ma nbidlux.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "L-ikkupjar ħa wisq ħin",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Intlaħaq il-limitu ta' ħin. Il-kopja privata tista' tkun parzjali jew diġà ssejvjata; it-tieqa Kopji ssejvjati turi x'inżamm. L-oriġinali ma nbidlux.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Kopja mhux ikkonfermata",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Il-kopja privata ma setgħetx tiġi vverifikata.\nIċċekkja l-ħażna lokali u erġa' pprova bl-istess fajls.\nL-oriġinali ma nbidlux.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Il-kopja tibqa' ssejvjata; id-dettalji tal-ispezzjoni mhumiex murija.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Iċċekkja servizz lokali wieħed",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Itlob il-metadata",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Servizz u talbiet HTTP",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "_Indirizz u port eżatti fuq 127.0.0.1 jew [::1]\nIs-servizzi jistgħu jgħaddu t-talbiet. Uża biss servizz li tafda.",
+      "source": "be7f9208",
+      "status": "ai-verified"
+    },
     "research_now": {
       "text": "Issa",
       "source": "fe18013d",

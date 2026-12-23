@@ -1923,6 +1923,416 @@
       "source": "e7ad522e",
       "status": "ai-verified"
     },
+    "chat_unavailable": {
+      "text": "Lokālā tērzēšana šajā būvējumā nav pieejama.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Uzdevuma statuss vietējā lietojumprogrammā nav zināms. Nepieciešams jauns novērojums.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Gaida vietējās lietojumprogrammas atļauju izpildīt uzdevumu.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Notiek palaišana — vēl nedarbojas.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Notiek lokālā uzdevuma izpilde.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Notiek apturēšana — gaida, līdz vietējā lietojumprogramma pabeigs tīrīšanu.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Atbilde beidzās — gaida, līdz vietējā lietojumprogramma pabeigs tīrīšanu.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Uzdevuma kļūme — gaida, līdz vietējā lietojumprogramma pabeigs tīrīšanu.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Uzdevums atcelts.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Vietējā lietojumprogramma neatļāva izpildīt uzdevumu.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Uzdevums pabeigts; tīrīšana apstiprināta.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Uzdevums neizdevās.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Vietējai lietojumprogrammai jāveic atkopšana; nevienu jaunu uzdevumu nav droši sākt.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Apturēšana pieprasīta — gaida statusu no vietējās lietojumprogrammas.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Apturēšanas pieprasījums neizdevās. Mēģiniet vēlreiz.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Parādītā atbilde var būt nepilnīga.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Apturēt lokālo uzdevumu",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Lokālā atbilde",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Atcelt",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Izvēlēties lokālu GGUF failu",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "Pilns lokālais _ceļš uz .gguf failu\nSadalītam modelim ievadiet katru daļu pēc kārtas. Pēc pēdējās daļas izvēlieties Turpināt.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Pārbaudīt modeļu mapi",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "Pilns lokālais mapes _ceļš\nŠeit esošie GGUF ieraksti tiks saskaitīti, nelasot failus un apakšmapes.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Pārbaudīt izpildvides failu",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "Pilns lokālais izpildvides _ceļš\nTiks pārbaudīts faila nosaukums un izpildes biti. Fails netiks palaists.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Kopēt izpildvidi",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "Pilns lokālais izpildvides _ceļš\nIzpildvide un tai blakus esošās bibliotēkas tiek kopētas Autoference privātajā mapē. Nekas netiek palaists.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Izvēlēties Autoference izpildvides mapi",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "Pilns lokālais mapes _ceļš\nŠai mapei un katrai tās virsmapei jābūt tādai, ko varat atvērt tikai jūs. Autoference izveido trūkstošu mapi, bet nekad nemaina esošu.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Turpināt",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Pārbaudīt",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "Pievienot nākamo _daļu",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "Sagaidāmais _SHA-256 (neobligāti)\nIevadiet 64 heksadecimālas rakstzīmes, lai lokāli nolasītu failu un aprēķinātu tā jaucējvērtību (līdz 1 GiB). Atstājiet tukšu, lai saturu nelasītu.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "Sagaidāmais šī faila _SHA-256 (neobligāti)\nIevadiet 64 heksadecimālas rakstzīmes katrai daļai vai atstājiet visus laukus tukšus.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Saglabātās _kopijas…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Atstājiet šo lauku tukšu. Pirmajai daļai nav kontrolsummas.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Pārbaudiet SHA-256. Ievadiet tieši 64 heksadecimālas rakstzīmes.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Izvēlēties GGUF daļu {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Notiek izpildvides pārbaude…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Apstiprināt modeļa pārbaudi",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Pārbaudīt un apmācīt",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Paturēt kopiju…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Izvēlētie faili · {count} (baiti kopā: {bytes})\nVai lokāli nolasīt šos failus un aprēķināt to jaucējvērtības?\nTikai tad, ja modelis atbilst pēdējai pabeigtajai sesijai, apmācīsim un novērtēsim lokālo prognozētāju ({target}).\nModelis netiks palaists. Nekādi dati netiks kopīgoti.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Izvēlētie faili · {count} (baiti kopā: {bytes})\nVai lokāli nolasīt failus un aprēķināt to jaucējvērtības izvēlētajā secībā?\nJa varēsim aplēst kešatmiņu, vienreiz pārbaudīsim pieejamo RAM, atmiņas spiedienu un I/O spiedienu.\nModelis netiks ne palaists, ne kopīgots.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Katrs SHA-256 tiks salīdzināts ar jūsu ievadīto vērtību.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hibrīds",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Notiek kopijas pārbaude un saglabāšana…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "Notiek GGUF un lokālās sesijas pārbaude…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "Notiek GGUF pārbaude…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Notiek saglabāto kopiju meklēšana…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Saglabātās kopijas",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Vēl nav saglabāta neviena kopija.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Aizvērt",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Izvēlieties _kopiju. Faili un krātuves ieraksti tiks pārbaudīti pēc apstiprināšanas.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Iepriekšējā",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Nākamā",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · faili: {count} · baiti: {bytes}",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Labot pārtraukto kopiju",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Pārbaudīto baitu skaits privātās kopijas daļā {number}: {keep}.\nVai atmest nākamos baitus (skaits: {tail}) un kopēt tos vēlreiz?\nOriģināls paliek neskarts.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Labot",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Apstiprināt lokālo kopiju",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Vai pārbaudīt izvēlētos failus un saglabāt tos Autoference privātajā krātuvē (baiti: {bytes})?\nEsoša kopija tiks pārbaudīta vai tās kopēšana tiks turpināta.\nOriģināls paliek neskarts. Modelis netiks ne palaists, ne kopīgots.\nTurpiniet tikai tad, ja jums ir atļauja kopēt šo modeli.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Saglabāt kopiju",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Labošana atcelta",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Pārtrauktā daļa tika atstāta nemainīta.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Lokālā kopija saglabāta",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Autoference pārbaudīja un saglabāja pilnu modeli.\nOriģināls nav mainīts.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Lokālā kopija pārbaudīta",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Tas pats modelis jau ir privātajā krātuvē.\nOtra kopija netika izveidota.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Pārbaudīt modeļu krātuvi",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Sadaļā Jūsu vajadzības saglabājiet krātuves budžetu modeļiem.\nAtvēliet pietiekami daudz brīvas vietas visam modelim un 2 GiB rezervei.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Kopēšana atcelta",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "Darbība tika atcelta. Privātā kopija var būt daļēja vai jau saglabāta; logā Saglabātās kopijas redzams, kas ir paturēts. Oriģināli nav mainīti.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Kopēšanai iestājās noildze",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Tika sasniegts laika ierobežojums. Privātā kopija var būt daļēja vai jau saglabāta; logā Saglabātās kopijas redzams, kas ir paturēts. Oriģināli nav mainīti.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Kopija nav apstiprināta",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Privāto kopiju nevarēja pārbaudīt.\nPārbaudiet lokālo krātuvi un mēģiniet vēlreiz ar tiem pašiem failiem.\nOriģināli nav mainīti.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Kopija paliek saglabāta; detalizēta pārbaudes informācija netiek rādīta.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Pārbaudīt vienu lokālo pakalpojumu",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Pieprasīt metadatus",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Pakalpojums un HTTP pieprasījumi",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "Precīza _adrese un ports (127.0.0.1 vai [::1])\nPakalpojumi var pārsūtīt pieprasījumus. Izmantojiet tikai pakalpojumu, kuram uzticaties.",
+      "source": "be7f9208",
+      "status": "ai-verified"
+    },
     "research_now": {
       "text": "Tagad",
       "source": "fe18013d",

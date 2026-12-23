@@ -3,6 +3,7 @@ use autoference_core::discovery::custom::{AuthorizedModelRoot, AuthorizedRuntime
 use autoference_core::historical_learning::Execution;
 use autoference_core::local_model::{selection_linux::SelectedGguf, ObservationError, MAX_SHARDS};
 use autoference_core::runtime::{declares_reference_context, REFERENCE_CONTEXT};
+use crate::native_text::{texts, Texts};
 use gtk::{prelude::*, Dialog, DialogFlags, ResponseType};
 use serde_json::{json, Value};
 use std::sync::{
@@ -31,15 +32,15 @@ pub enum Purpose {
     RuntimeFolder,
 }
 
-pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose) -> Reply {
-    dispatch(window, dutch, purpose, None).await
+pub async fn inspect(window: tauri::WebviewWindow, language: &str, purpose: Purpose) -> Reply {
+    dispatch(window, texts(language), purpose, None).await
 }
 
-pub async fn learn(window: tauri::WebviewWindow, dutch: bool, scope: Execution, database: std::path::PathBuf) -> Reply {
-    dispatch(window, dutch, Purpose::Gguf, Some((scope, database))).await
+pub async fn learn(window: tauri::WebviewWindow, language: &str, scope: Execution, database: std::path::PathBuf) -> Reply {
+    dispatch(window, texts(language), Purpose::Gguf, Some((scope, database))).await
 }
 
-async fn dispatch(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose, learning: Option<Learning>) -> Reply {
+async fn dispatch(window: tauri::WebviewWindow, text: &'static Texts, purpose: Purpose, learning: Option<Learning>) -> Reply {
     if window.label() != "main" {
         return Err("unavailable");
     }
@@ -54,12 +55,12 @@ async fn dispatch(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose, l
                         super::selected_service::choose(
                             &parent,
                             owner.app_handle().clone(),
-                            dutch,
+                            text,
                             permit,
                         )
                         .await
                     }
-                    Ok(parent) => choose(&parent, dutch, purpose, permit, learning, owner.app_handle().clone()).await,
+                    Ok(parent) => choose(&parent, text, purpose, permit, learning, owner.app_handle().clone()).await,
                     Err(_) => Err("unavailable"),
                 };
                 let _ = sender.try_send(response);
@@ -84,36 +85,32 @@ fn progress_dialog(parent: &gtk::ApplicationWindow, title: &str, cancel: &str) -
     (progress, cancelled)
 }
 
+// Translations may be longer than the English line breaks allow for.
+fn wrap(label: &gtk::Label) {
+    label.set_line_wrap(true);
+    label.set_max_width_chars(72);
+}
+
 async fn choose(
     parent: &gtk::ApplicationWindow,
-    dutch: bool,
+    text: &'static Texts,
     purpose: Purpose,
     permit: super::InspectionPermit,
     learning: Option<Learning>,
     app: tauri::AppHandle,
 ) -> Reply {
-    let cancel = if dutch { "Annuleren" } else { "Cancel" };
+    let cancel = text.cancel;
     let flags = DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT;
     // A native path entry avoids browsing unrelated folders or waking volume monitors.
-    let (title, prompt) = match (purpose, dutch) {
-        (Purpose::Service, _) => return Err("unavailable"),
-        (Purpose::Gguf, false) => ("Choose a local GGUF file", "Full local _path to a .gguf file\nFor a split model, enter each part in order. Continue after the last part."),
-        (Purpose::Gguf, true) => ("Lokaal GGUF-bestand kiezen", "Volledig lokaal _pad naar een .gguf-bestand\nVoer de delen op volgorde in. Kies Verder na het laatste deel."),
-        (Purpose::ModelFolder, false) => ("Check a model folder", "Full local folder _path\nCount GGUF entries here without reading files or subfolders."),
-        (Purpose::ModelFolder, true) => ("Modelmap controleren", "Volledig lokaal _pad naar de map\nTel GGUF-vermeldingen zonder bestanden of submappen te lezen."),
-        (Purpose::Runtime, false) => ("Check a runtime file", "Full local runtime _path\nCheck the filename and execute bits. The file will not run."),
-        (Purpose::Runtime, true) => ("Runtimebestand controleren", "Volledig lokaal _pad naar de runtime\nControleer de naam en uitvoerbits. Het bestand wordt niet uitgevoerd."),
-        (Purpose::TrustRuntime, false) => ("Copy a runtime", "Full local runtime _path\nThe runtime and the libraries beside it are copied into Autoference's private folder. Nothing runs."),
-        (Purpose::TrustRuntime, true) => ("Runtime kopiëren", "Volledig lokaal _pad naar de runtime\nDe runtime en de bibliotheken ernaast worden naar de privémap van Autoference gekopieerd. Er wordt niets uitgevoerd."),
-        (Purpose::RuntimeFolder, false) => ("Choose Autoference's runtime folder", "Full local folder _path\nOnly you may be able to open it and every folder above it. Autoference creates a missing folder but never changes an existing one."),
-        (Purpose::RuntimeFolder, true) => ("Runtimemap van Autoference kiezen", "Volledig lokaal _pad naar de map\nAlleen jij mag deze map en elke map erboven kunnen openen. Autoference maakt een ontbrekende map aan, maar wijzigt nooit een bestaande map."),
+    let (title, prompt) = match purpose {
+        Purpose::Service => return Err("unavailable"),
+        Purpose::Gguf => (text.gguf_title, text.gguf_prompt),
+        Purpose::ModelFolder => (text.model_folder_title, text.model_folder_prompt),
+        Purpose::Runtime => (text.runtime_title, text.runtime_prompt),
+        Purpose::TrustRuntime => (text.copy_runtime_title, text.copy_runtime_prompt),
+        Purpose::RuntimeFolder => (text.runtime_folder_title, text.runtime_folder_prompt),
     };
-    let action = match (purpose, dutch) {
-        (Purpose::Gguf, false) => "Continue",
-        (Purpose::Gguf, true) => "Verder",
-        (_, false) => "Inspect",
-        (_, true) => "Controleren",
-    };
+    let action = if purpose == Purpose::Gguf { text.next_step } else { text.inspect };
     let picker = Dialog::with_buttons(
         Some(title),
         Some(parent),
@@ -124,7 +121,7 @@ async fn choose(
         ],
     );
     let add_part = (purpose == Purpose::Gguf).then(|| picker.add_button(
-        if dutch { "Volgend _deel" } else { "_Add next part" },
+        text.add_part,
         ResponseType::Apply,
     ));
     let entry = gtk::Entry::new();
@@ -133,6 +130,7 @@ async fn choose(
     entry.set_truncate_multiline(false);
     entry.set_activates_default(true);
     let label = gtk::Label::with_mnemonic(prompt);
+    wrap(&label);
     label.set_mnemonic_widget(Some(&entry));
     let area = picker.content_area();
     area.set_border_width(16);
@@ -146,12 +144,8 @@ async fn choose(
         input.set_max_length(65);
         input.set_truncate_multiline(false);
         input.set_activates_default(true);
-        let label = gtk::Label::with_mnemonic(match (purpose, dutch) {
-            (Purpose::Runtime, false) => "Expected _SHA-256 (optional)\nEnter 64 hexadecimal characters to read and hash the file locally\n(up to 1 GiB). Leave blank to skip reading the contents.",
-            (Purpose::Runtime, true) => "Verwachte _SHA-256 (optioneel)\nVul 64 hexadecimale tekens in om het bestand lokaal te lezen\nen te hashen (maximaal 1 GiB). Laat leeg om de inhoud over te slaan.",
-            (_, true) => "Verwachte _SHA-256 van dit bestand (optioneel)\nVul voor elk deel 64 hexadecimale tekens in of laat alles leeg.",
-            (_, false) => "Expected _SHA-256 for this file (optional)\nEnter 64 hexadecimal characters for every part or leave all blank.",
-        });
+        let label = gtk::Label::with_mnemonic(if purpose == Purpose::Runtime { text.runtime_checksum } else { text.part_checksum });
+        wrap(&label);
         label.set_mnemonic_widget(Some(&input));
         area.add(&label);
         area.add(&input);
@@ -170,7 +164,7 @@ async fn choose(
     let mut expected = Vec::new();
     let mut stored = None;
     let library = (purpose == Purpose::Gguf).then(|| picker.add_button(
-        if dutch { "Bewaarde _kopieën…" } else { "Saved _copies…" },
+        text.saved_copies_button,
         ResponseType::Other(1),
     ));
     if let (Some(button), Some((input, _))) = (&library, &checksum) {
@@ -190,7 +184,7 @@ async fn choose(
         if response == ResponseType::Other(1) && purpose == Purpose::Gguf && paths.is_empty()
             && entry.text().is_empty() && checksum.as_ref().is_some_and(|(input, _)| input.text().is_empty()) {
             picker.hide();
-            match local_copy::choose_saved(parent, dutch, app.clone()).await {
+            match local_copy::choose_saved(parent, text, app.clone()).await {
                 Ok(copy) => {
                     paths.extend_from_slice(copy.paths());
                     stored = Some(copy);
@@ -208,12 +202,7 @@ async fn choose(
         }
         if let Some((input, warning)) = &checksum {
             if append_checksum(&mut expected, paths.len(), &input.text()).is_err() {
-                warning.set_text(match (dutch, !paths.is_empty() && expected.is_empty()) {
-                    (true, true) => "Laat dit veld leeg. Het eerste deel heeft geen controlesom.",
-                    (false, true) => "Leave this blank. The first part has no checksum.",
-                    (true, false) => "Controleer de SHA-256. Vul precies 64 hexadecimale tekens in.",
-                    (false, false) => "Check the SHA-256. Enter exactly 64 hexadecimal characters.",
-                });
+                warning.set_text(if !paths.is_empty() && expected.is_empty() { text.checksum_blank } else { text.checksum_invalid });
                 warning.show();
                 input.grab_focus();
                 input.select_region(0, -1);
@@ -234,8 +223,7 @@ async fn choose(
         }
         let next = paths.len() + 1;
         add.set_sensitive(next < MAX_SHARDS);
-        picker.set_title(&if dutch { format!("GGUF-deel {next} kiezen") }
-            else { format!("Choose GGUF part {next}") });
+        picker.set_title(&text.choose_part.replace("{number}", &next.to_string()));
         entry.grab_focus();
     };
     entry.set_text("");
@@ -282,7 +270,7 @@ async fn choose(
         let path = paths.pop().ok_or("location")?;
         let checksum = expected.pop();
         let progress = checksum.as_ref().map(|_| progress_dialog(parent,
-            if dutch { "Runtime controleren…" } else { "Checking runtime…" }, cancel));
+            text.checking_runtime, cancel));
         let token = progress.as_ref().map(|(_, stop)| stop.clone()).unwrap_or_default();
         let deadline = Instant::now() + Duration::from_secs(30);
         let report = spawn_blocking(move || {
@@ -311,56 +299,36 @@ async fn choose(
         return Err("location");
     }
     let confirm = Dialog::with_buttons(
-        Some(if dutch {
-            "Modelcontrole bevestigen"
-        } else {
-            "Confirm model inspection"
-        }),
+        Some(text.confirm_title),
         Some(parent),
         flags,
         &[
             (cancel, ResponseType::Cancel),
             (
-                match (learning.is_some(), dutch) {
-                    (true, true) => "Controleren en trainen",
-                    (true, false) => "Check and train",
-                    (false, true) => "Controleren",
-                    (false, false) => "Inspect",
-                },
+                if learning.is_some() { text.check_and_train } else { text.inspect },
                 ResponseType::Accept,
             ),
         ],
     );
     let can_copy = learning.is_none() && stored.is_none();
     if can_copy {
-        confirm.add_button(if dutch { "Kopie bewaren…" } else { "Keep a copy…" }, ResponseType::Apply);
+        confirm.add_button(text.keep_copy, ResponseType::Apply);
     }
     let bytes = selected.bytes();
     let model_required = learning.is_some();
     let message = if let Some((scope, _)) = &learning {
-        let target = match (scope, dutch) {
-            (Execution::Cpu, _) => "CPU",
-            (Execution::Hybrid, true) => "GPU / hybride",
-            (Execution::Hybrid, false) => "GPU / hybrid",
+        let target = match scope {
+            Execution::Cpu => "CPU",
+            Execution::Hybrid => text.hybrid,
         };
-        if dutch {
-            format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nDe bestanden lokaal lezen en hashen?\nAlleen als het model overeenkomt met de laatste afgeronde sessie\ntrainen en testen we de lokale voorspeller ({target}).\nWe voeren het model niet uit en delen geen gegevens.")
-        } else {
-            format!("Files selected · {count} ({bytes} bytes total)\nRead and hash these files locally?\nOnly if the model matches the latest completed session will we\ntrain and evaluate the local predictor ({target}).\nThe model will not run. No data will be shared.")
-        }
-    } else if dutch {
-        format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nBij een cacheschatting controleren we eenmalig het beschikbare RAM,\nde geheugendruk en de I/O-druk.\nHet model wordt niet uitgevoerd of gedeeld.")
+        text.confirm_learning.replace("{target}", target)
     } else {
-        format!("Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nIf we can estimate the cache, we'll check available RAM,\nmemory pressure and I/O pressure once.\nThe model will not run or be shared.")
+        text.confirm_check.to_owned()
     };
-    let message = if expected.is_empty() {
-        message
-    } else if dutch {
-        format!("{message}\nElke SHA-256 wordt vergeleken met de ingevoerde waarde.")
-    } else {
-        format!("{message}\nEach SHA-256 will be compared with the value you entered.")
-    };
+    let message = message.replace("{count}", &count.to_string()).replace("{bytes}", &bytes.to_string());
+    let message = if expected.is_empty() { message } else { format!("{message}\n{}", text.confirm_checksum) };
     let label = gtk::Label::new(Some(&message));
+    wrap(&label);
     label.set_margin_start(20);
     label.set_margin_end(20);
     label.set_margin_top(20);
@@ -376,23 +344,16 @@ async fn choose(
     confirm.close();
     let copy = match answer {
         ResponseType::Accept => false,
-        ResponseType::Apply if can_copy && local_copy::confirm(parent, dutch, bytes).await => true,
+        ResponseType::Apply if can_copy && local_copy::confirm(parent, text, bytes).await => true,
         _ => return Err("cancelled"),
     };
 
-    let progress_label = match (model_required, dutch) {
-        (false, true) if copy => "Kopie controleren en bewaren…",
-        (false, false) if copy => "Checking and saving copy…",
-        (true, true) => "GGUF en lokale sessie controleren…",
-        (true, false) => "Checking GGUF and local session…",
-        (false, true) => "GGUF controleren…",
-        (false, false) => "Inspecting GGUF…",
-    };
+    let progress_label = if model_required { text.checking_session } else if copy { text.saving_copy } else { text.checking_gguf };
     let (progress, cancelled) = progress_dialog(parent, progress_label, cancel);
     let token = cancelled.clone();
     let supplied = !expected.is_empty();
     let deadline = Instant::now() + Duration::from_secs(if copy || stored.is_some() { 1800 } else { 300 });
-    let repair = copy.then(|| local_copy::repair_prompt(&progress, dutch, deadline, token.clone()));
+    let repair = copy.then(|| local_copy::repair_prompt(&progress, text, deadline, token.clone()));
     // `app` moves into the worker; this handle keeps the held model afterwards.
     let holder = app.clone();
     let result = spawn_blocking(move || {
@@ -443,7 +404,7 @@ async fn choose(
     progress.hide();
     progress.close();
     if let Ok(Ok((_, _, _, _, Some(outcome), expired, _))) = &result {
-        local_copy::report(parent, dutch, outcome, *expired || stopped).await;
+        local_copy::report(parent, text, outcome, *expired || stopped).await;
     }
     if stopped {
         return Err("cancelled");
