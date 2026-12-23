@@ -155,7 +155,7 @@ Test only with generated files on the isolated software desktop.
 ## Linux custom folder and runtime checks
 
 The Local AI page has separate actions for a model folder and a runtime file.
-Both use the same local-only native path entry as GGUF inspection. The native
+Both use the same local-only native path entry as GGUF inspection, with a button beside it that opens the file window of the system. The native
 dialog identifies the requested operation. Cancel is the default. Only an
 explicit Inspect action opens a path-only handle with the same filesystem
 and link restrictions. No user path crosses the WebView boundary.
