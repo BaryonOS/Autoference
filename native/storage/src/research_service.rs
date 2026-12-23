@@ -708,7 +708,7 @@ mod tests {
     const DAY: i64 = 20_000;
 
     fn service(dir: &Dir) -> Arc<ResearchService> {
-        Arc::new(ResearchService { available: true, today: || DAY, memory: None,
+        Arc::new(ResearchService { available: true, processors: 32, today: || DAY, memory: None,
             ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) })
     }
 

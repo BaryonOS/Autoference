@@ -15,13 +15,15 @@ pub struct Change {
     pub high: f64,
 }
 
-/// The rates that answer the question of an entry of `reviewed`: of the work it
-/// starts with, one for each time that it ran. Equal work at the same time counts
-/// together. The range of such a sum is a bound: its parts need not have been
+/// The rates that answer the question of an entry: one for each time that work
+/// ran. Equal work at the same time counts together, and other work that ran
+/// beside the work it starts with is left out. The range of such a sum is a bound: its parts need not have been
 /// slowest in the same repetition.
 pub fn answering(phases: &[Phase], rates: &[RateSummary]) -> Vec<RateSummary> {
     let mut answer = BTreeMap::<u64, RateSummary>::new();
-    for (phase, rate) in phases.iter().zip(rates).filter(|(phase, _)| phase.workload == phases[0].workload) {
+    let compared = |phase: &Phase| phase.workload == phases[0].workload;
+    let beside = |phase: &Phase| !compared(phase) && phases.iter().any(|p| compared(p) && p.start_ms == phase.start_ms);
+    for (phase, rate) in phases.iter().zip(rates).filter(|(phase, _)| !beside(phase)) {
         answer.entry(phase.start_ms).and_modify(|sum| *sum = RateSummary { median: sum.median + rate.median,
             minimum: sum.minimum + rate.minimum, spread: sum.spread + rate.spread }).or_insert(*rate);
     }
@@ -53,6 +55,17 @@ mod tests {
 
     fn beside_memory() -> Vec<Phase> {
         reviewed::candidates(reviewed::Kind::BesideMemory).swap_remove(0).scenario.phases
+    }
+
+    #[test]
+    fn only_work_beside_the_compared_work_is_left_out() {
+        let mut phases = beside_memory();
+        let rates = [rate(1.0, 1.0, 1.0), rate(2.0, 2.0, 2.0), rate(3.0, 3.0, 9.0), rate(4.0, 4.0, 4.0)];
+        assert_eq!(answering(&phases, &rates), [rates[0], rates[1], rates[3]]);
+        assert_eq!(answering(&[], &[]), []);
+        // One after the other, each kind of work answers for itself.
+        for (at, phase) in phases.iter_mut().enumerate() { phase.start_ms = at as u64; }
+        assert_eq!(answering(&phases, &rates), rates);
     }
 
     #[test]
