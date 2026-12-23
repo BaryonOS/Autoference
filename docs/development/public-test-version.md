@@ -12,11 +12,12 @@ been tested.
 
 ## Before it is published
 
-- [ ] The package comes from a workflow run on `main`, and the person who installs it can check that.
-- [ ] Installed, started, used from start to finish and removed on a clean computer, with the same file that is published.
+- [ ] The application, the package and the release all call it a test version.
+- [ ] The maintainer approved recording the origin, and a workflow run on `main` built the package and recorded it.
+- [ ] That same file, not a later build, was installed, started, used from start to finish and removed on a clean computer.
 - [ ] No data leaves the computer. The application has no switch to turn sending on.
 - [ ] The text below is in the release description.
-- [ ] The maintainer approved this exact file.
+- [ ] The maintainer approved publishing this exact file.
 
 ## Where the package comes from
 
@@ -27,8 +28,14 @@ cannot be removed, so the choice `attest` is off and is used only after approval
 Anyone can then check a download:
 
 ```bash
-gh attestation verify <package>.deb --repo BaryonOS/Autoference
+gh attestation verify <package>.deb --repo BaryonOS/Autoference \
+  --source-ref refs/heads/main \
+  --signer-workflow BaryonOS/Autoference/.github/workflows/essential-package-verify.yml
 ```
+
+The last two options matter: without them a package from another branch passes too.
+Every run builds anew, so start a new run after a failure and keep the file of the
+run that recorded it; the workflow holds it for seven days.
 
 This proves the origin. It does not prove that the application is free of faults,
 and the package installer of the system does not check it.
@@ -38,10 +45,13 @@ and the package installer of the system does not check it.
 - It is a test version. Settings may be lost with a later version, and there are no automatic updates.
 - Autoference brings no AI software or model. You need a `llama-server` program (tested with llama.cpp revision `aace1f594`) and a model file that you already have.
 - Autoference starts that program only when you ask for a measurement, after you chose and trusted it.
+- You need at least three processor cores, a processor temperature that can be read, and a normal desktop session with systemd. It usually does not work in a virtual machine.
 - It compares a few settings of the processor. It can also find that the standard setting is already the best.
 - Close other programs first. On a busy computer the result can differ.
-- A measurement uses the processor fully for some time. It stops when the computer becomes too warm or too busy, or when you stop it.
+- A measurement uses most of the processor for some time. It stops when the computer becomes too warm or too busy, or when you stop it.
 - It changes no other program. You copy the options yourself.
-- If your home folder can be changed by a group, Autoference keeps nothing in it and offers temporary storage instead.
+- Autoference can also run its own made-up tests. They are off until you allow and start them. Their records stay on this computer, and you can delete them.
+- If a group can change your home folder, Autoference does not keep its copy of the AI software there. Choose another folder, or use temporary storage, which is lost when you sign out or restart.
+- Your settings and test records are kept in your home folder, also after you remove the package.
 - The texts in languages other than English were checked by a model and not by a person.
 - Nothing is sent. Contributing results is not possible yet.

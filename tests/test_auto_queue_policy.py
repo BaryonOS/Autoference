@@ -31,7 +31,10 @@ def job_names(workflow):
     names = set()
     for job_id, job in workflow["jobs"].items():
         # Reviewed: runs only when a person starts the workflow, never for a pull request.
-        if job.get("if", "").startswith(MANUAL_ONLY) and "||" not in job["if"]:
+        # A condition with "||" or an expression inside text could still be true for one.
+        condition = job.get("if", "")
+        if (condition.startswith(MANUAL_ONLY) and "||" not in condition and "${{" not in condition
+                and not {"name", "uses"} & job.keys()):
             continue
         if "name" in job or "if" in job or "uses" in job:
             raise ValueError("review custom, conditional or reusable job: " + job_id)
@@ -121,10 +124,13 @@ class WorkflowPolicyTests(unittest.TestCase):
     def test_only_a_job_that_a_person_starts_is_left_out(self):
         fixture = {"jobs": {"verify": {}, "extra": {"if": MANUAL_ONLY + "inputs.attest"}}}
         self.assertEqual(job_names(fixture), {"verify"})
-        for condition in ("inputs.attest", MANUAL_ONLY + "inputs.attest || always()"):
+        for condition in ("inputs.attest", MANUAL_ONLY + "inputs.attest || always()", MANUAL_ONLY + "${{ inputs.attest }}"):
             fixture["jobs"]["extra"]["if"] = condition
             with self.assertRaises(ValueError):
                 job_names(fixture)
+        fixture["jobs"]["extra"] = {"if": MANUAL_ONLY + "inputs.attest", "name": "verify"}
+        with self.assertRaises(ValueError):
+            job_names(fixture)
 
     def test_package_source_and_helper_changes_require_package_matrix(self):
         for path in ("native/Cargo.toml", "native/core/Cargo.toml",
