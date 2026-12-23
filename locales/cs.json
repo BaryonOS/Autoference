@@ -3079,8 +3079,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Zatím není rozhodnuto. Každé pole tu bude uvedeno dřív, než bude sdílení dostupné",
-      "source": "b83093c7",
+      "text": "Plánováno, ne konečné: verze tohoto formátu a aplikace, o jakou vymyšlenou úlohu šlo, jak skončila, jak byla rychlá v zaokrouhlených krocích a zda se opakování shodovala",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Co by se sdílelo",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Teď se nic neodesílá. Podle současného plánu by sdílení odeslalo přesně tento text. Služba, která ho přijme, by viděla také vaši IP adresu a čas.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Z tohoto testu by se nesdílelo nic.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Nemá výsledek.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Ukončil ho limit, který jste zvolili.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Změřila ho jiná verze aplikace.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Nepodařilo se ho zkontrolovat.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

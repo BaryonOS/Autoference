@@ -3,6 +3,7 @@
 //! no network here; every answer is versioned JSON. What cannot be read is
 //! absent from an answer, never zero. Looking writes nothing, and only the
 //! person replaces a file that cannot be read.
+use crate::contribution;
 use crate::experiment_record::{attempt_json, end_key, name_running, reason_keys, Deletion, ExperimentStore, Totals};
 use crate::research_choices::{self as choices, Choices, Halt, Sharing, Tests};
 use crate::workload_measurement::StoreError;
@@ -514,7 +515,16 @@ impl ResearchService {
         name_running(&mut listed, unfinished);
         let next = listed.last().filter(|_| more).map(|a| json!({ "session": a.session, "number": a.number }));
         let mut answer = json!({ "schema": RECORDS_FORMAT,
-            "records": listed.into_iter().map(|a| known(attempt_json(a))).collect::<Vec<_>>() });
+            "records": listed.into_iter().map(|a| {
+                // A test that still runs may become shareable: nothing is said yet.
+                let contribution = (a.outcome != "running").then(|| match contribution::preview(&a) {
+                    Ok(preview) => json!({ "text": preview.text() }),
+                    Err(refusal) => json!({ "refused": refusal.key() }),
+                });
+                let mut record = known(attempt_json(a));
+                if let Some(contribution) = contribution { record["contribution"] = contribution; }
+                record
+            }).collect::<Vec<_>>() });
         if let Some(next) = next { answer["next"] = next; }
         Ok(answer)
     }
@@ -944,6 +954,8 @@ mod tests {
         let outcomes = || service.records(None, 9).unwrap()["records"].as_array().unwrap().iter()
             .map(|a| a["outcome"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
         assert_eq!(outcomes(), ["running", "interrupted", "stopped"]);
+        let listed = service.records(None, 9).unwrap();
+        assert_eq!([0, 1, 2].map(|i| listed["records"][i].get("contribution").is_some()), [false, true, true]);
         assert_eq!(service.state()["records"]["interrupted"], 1);
         let exported: Value = serde_json::from_str(&service.export().unwrap()).unwrap();
         assert_eq!([0, 1, 2].map(|i| exported["attempts"][i]["outcome"].as_str().unwrap().to_owned()),
@@ -1014,6 +1026,7 @@ mod tests {
         let first = service.records(None, 2).unwrap();
         assert_eq!((&first["records"][0]["used_ms"], &first["records"][1]["used_ms"], &first["next"]),
             (&json!(3), &json!(2), &json!({ "session": 1, "number": 2 })));
+        assert_eq!(first["records"][0]["contribution"], json!({ "refused": "no-result" }));
         let last = service.records(Some((1, 2)), 2).unwrap();
         assert_eq!((&last["records"][0]["used_ms"], last.get("next")), (&json!(1), None));
         for limit in [0, MAX_LISTED + 1] {
@@ -1413,7 +1426,7 @@ mod tests {
             let run = next(session.candidates, session.earlier);
             (session.observe)(Progress::Started { number: 1, run: &run })?;
             looking.state();
-            let rate = RateSummary { median: 1.0, minimum: 1.0, spread: 0.0 };
+            let rate = RateSummary { median: 100.0, minimum: 100.0, spread: 0.0 };
             let measured = PhaseMeasurement { phase_index: 0, metric: Metric::CorrectWorkPerSecond, correct_units: 1,
                 repetitions: 1, rate: Some(rate), first_pass_ns: None };
             (session.observe)(Progress::Ended { attempt: &Attempt { run, outcome: Outcome::Complete(vec![measured]),
@@ -1424,6 +1437,14 @@ mod tests {
         let state = seen.recv().unwrap();
         assert_eq!((&state["records"]["complete"], &state["kinds"][0]["examined"]), (&json!(1), &json!("partly")));
         wait(&service);
+        let shared = service.records(None, 1).unwrap()["records"][0]["contribution"]["text"].as_str().map(str::to_owned).unwrap();
+        assert!(shared.contains(r#""outcome":"complete","phases":[{"median":100,"#), "{shared}");
+        for own in ["session", "number", "day", "used_ms", "replicate"] { assert!(!shared.contains(own), "{own}: {shared}"); }
+        // Each test keeps its own, also when a newer one differs.
+        record(&service, &[Some(1)]);
+        let both = service.records(None, 2).unwrap();
+        assert_eq!((&both["records"][0]["contribution"], &both["records"][1]["contribution"]),
+            (&json!({ "refused": "no-result" }), &json!({ "text": shared })));
     }
 
     #[test]

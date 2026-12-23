@@ -3079,8 +3079,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Pas encore décidé. Chaque champ figurera ici avant que le partage soit disponible",
-      "source": "b83093c7",
+      "text": "Prévu, pas définitif : la version de ce format et celle de l'app, de quelle tâche inventée il s'agissait, comment elle s'est terminée, sa vitesse par paliers arrondis et si les répétitions concordaient",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Ce qui serait partagé",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Rien n'est envoyé maintenant. Selon le plan actuel, le partage enverrait exactement ce texte. Le service qui le reçoit verrait aussi votre adresse IP et l'heure.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Rien de ce test ne serait partagé.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Il n'a pas de résultat.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Une limite que vous avez choisie y a mis fin.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Une autre version de l'app l'a mesuré.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Il n'a pas pu être vérifié.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

@@ -3079,8 +3079,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Nog niet besloten. Elk veld komt hier te staan voordat delen beschikbaar wordt",
-      "source": "b83093c7",
+      "text": "Gepland, nog niet definitief: de versie van deze indeling en van de app, welk verzonnen werk het was, hoe het eindigde, hoe snel het ging, afgerond op stappen, en of de herhalingen overeenkwamen",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Wat er gedeeld zou worden",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Er wordt nu niets verzonden. Volgens het huidige plan zou delen precies deze tekst verzenden. De dienst die hem ontvangt, zou ook je IP-adres en het tijdstip zien.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Van deze test zou niets worden gedeeld.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "De test heeft geen resultaat.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Een limiet die je zelf hebt gekozen, heeft de test beëindigd.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "De test is gemeten door een andere versie van de app.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "De test kon niet worden gecontroleerd.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

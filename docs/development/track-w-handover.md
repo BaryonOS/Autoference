@@ -147,3 +147,13 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - A stopped attempt keeps a fixed key for what stopped it: the person, a missing reading, one key for each refusal of the host limits, its own deadline, a lost controller or a protocol fault. The reading itself is not stored. An attempt with an unknown reason, outcome or cause is listed and exported as not readable and can be deleted; until then `earlier` returns an error, so no session can continue from the record.
 - Limits: a question whose results keep changing gets a run in every new session. A session refused before its first run has no attempt, so nothing of it is stored. Deleting the attempt that is running ends that session with an error. The time of an interrupted attempt is unknown. Results are not marked by build profile, computer or other activity, so a database copied to another computer mixes both.
 - Not done: comparison of two settings, user interface, app wiring and any transmission. W04.2 and W02.1 stay open.
+
+## 2026-12-23: preview of a contribution and a local log of decisions
+
+- Branch `claude/c-contribution-preview`, stacked on the research service. Software tests with invented results only; nothing is sent and no network code was added.
+- `ResearchService::records` gives every listed attempt its preview, and Participation shows that text below the test, or why there is none. The log of decisions has no caller while sharing is closed.
+- Works: `autoference-storage::contribution`. `preview` gives the exact bytes and digest for one attempt, and `ContributionLog` keeps what the person decided. Fields, rounding, refusals and what stays traceable: [data flow](../architecture/anonymous-contribution-dataflow.md).
+- The existing contribution formats do not fit these results; the same document says why.
+- A new field in the experiment record does not compile until `contribution.rs` decides about it. A new field in a contribution fails the test that compares it with `FIELDS`.
+- `research_choices` and `set_sharing` are unchanged: only `none` can be stored. Participation only shows the text; no screen or command uses the log.
+- Open before sending: automatic sharing may cover only attempts started after it was chosen, so that choice has to store the newest session and attempt number of that moment; two decisions about one attempt give two entries, because the log does not name the attempt; ending participation has to clear the entries that were chosen to send; the re-identification test of ADR-011 section 7 has not been done; a reviewed hardware class is missing.

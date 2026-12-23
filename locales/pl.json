@@ -3079,8 +3079,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Jeszcze nie ustalono. Wszystkie pola będą tu podane, zanim udostępnianie stanie się możliwe",
-      "source": "b83093c7",
+      "text": "Planowane, nie ostateczne: wersja tego formatu i aplikacji, jakie to było wymyślone zadanie, jak się zakończyło, jak szybkie było w zaokrąglonych krokach oraz czy powtórzenia były zgodne",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Co zostałoby udostępnione",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Teraz nic nie jest wysyłane. Według obecnego planu udostępnienie wysłałoby dokładnie ten tekst. Usługa odbierająca ten tekst widziałaby także Twój adres IP i godzinę.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Nic z tego testu nie zostałoby udostępnione.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Nie ma wyniku.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Zakończył go wybrany przez Ciebie limit.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Zmierzyła go inna wersja aplikacji.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Nie udało się go sprawdzić.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

@@ -3079,8 +3079,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Dar nenuspręsta. Visi laukai bus nurodyti čia, prieš atsirandant dalijimosi galimybei",
-      "source": "b83093c7",
+      "text": "Planas, negalutinis: šio formato ir programos versija, kokia tai buvo išgalvota užduotis, kaip ji baigėsi, kokia ji buvo greita suapvalintomis pakopomis ir ar kartojimai sutapo",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Kuo būtų dalijamasi",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Dabar nieko nesiunčiama. Pagal dabartinį planą dalijantis būtų išsiųstas būtent šis tekstas. Jį gaunanti paslauga taip pat matytų jūsų IP adresą ir laiką.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Niekuo iš šio bandymo nebūtų dalijamasi.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Jis neturi rezultato.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Jį užbaigė jūsų pasirinkta riba.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Jį išmatavo kita programos versija.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Jo nepavyko patikrinti.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

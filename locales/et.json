@@ -3079,8 +3079,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Veel otsustamata. Kõik väljad lisatakse siia enne jagamise avamist",
-      "source": "b83093c7",
+      "text": "Kavandatud, mitte lõplik: selle vormingu ja rakenduse versioon, milline väljamõeldud ülesanne see oli, kuidas see lõppes, kui kiire see oli ümardatud astmetes ja kas kordused langesid kokku",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Mida jagataks",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Praegu ei saadeta midagi. Praeguse kava järgi saadaks jagamine täpselt selle teksti. Teenus, mis selle vastu võtab, näeks ka sinu IP-aadressi ja kellaaega.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Sellest testist ei jagataks midagi.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Sellel ei ole tulemust.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Selle lõpetas sinu valitud piirang.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Selle mõõtis rakenduse teine versioon.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Seda ei saanud kontrollida.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

@@ -3079,8 +3079,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Ei vielä päätetty. Jokainen kenttä kerrotaan tässä ennen jakamisen avaamista",
-      "source": "b83093c7",
+      "text": "Suunniteltu, ei lopullinen: tämän muodon ja sovelluksen versio, mikä keksitty tehtävä oli kyseessä, miten se päättyi, kuinka nopea se oli portaisiin pyöristettynä ja olivatko toistot yhtäpitäviä",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Mitä jaettaisiin",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Mitään ei lähetetä nyt. Nykyisen suunnitelman mukaan jakaminen lähettäisi täsmälleen tämän tekstin. Sen vastaanottava palvelu näkisi myös IP-osoitteesi ja ajankohdan.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Tästä testistä ei jaettaisi mitään.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Sillä ei ole tulosta.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Valitsemasi raja päätti sen.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Sovelluksen toinen versio mittasi sen.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Sitä ei voitu tarkistaa.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {
