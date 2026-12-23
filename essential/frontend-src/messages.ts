@@ -40,7 +40,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "start": "GETTING STARTED",
     "welcome": "Your local AI starts here",
     "intro": "Check what this device already has before choosing or downloading a model.",
-    "boundary": "This development build runs a local model only when you start a measurement. It cannot transmit research data.",
+    "boundary": "This is a test version. It runs a model on this computer only when you start a measurement. It cannot send research data.",
     "platform": "Process platform",
     "parallelism": "Available parallelism",
     "knowledge_intro": "Inspect the existing research profile index.",
