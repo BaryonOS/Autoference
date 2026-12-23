@@ -216,6 +216,7 @@ fn prepare(
     Ok(Prepared { items, memory })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_phase(
     plan: &ValidatedScenario,
     phase_index: usize,

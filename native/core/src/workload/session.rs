@@ -173,10 +173,11 @@ pub struct SessionReport {
     pub end: End,
 }
 
-/// The crate and scenario-content version that produced a result. The generator
-/// version of every phase is already part of the question reference.
+/// The crate and scenario-content version that produced a result, and how long
+/// it measured, because results of another length are not comparable. The
+/// generator version of every phase is already part of the question reference.
 pub fn engine_version() -> String {
-    format!("{}+{}", env!("CARGO_PKG_VERSION"), identity::SCENARIO_CONTENT_SCHEMA)
+    format!("{}+{}+{REPETITIONS}x{REPETITION_MS}ms", env!("CARGO_PKG_VERSION"), identity::SCENARIO_CONTENT_SCHEMA)
 }
 
 /// An attempt of an earlier session, reduced to what later choices need.

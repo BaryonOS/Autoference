@@ -152,7 +152,8 @@ impl From<StoreError> for RunError {
 
 /// Validate, skip a duplicate, execute and persist one complete run. A stored
 /// run is reused whatever `limits` asks for: repeating an equivalent experiment
-/// is avoided on purpose, and each returned row states its own repetitions. A failed,
+/// is avoided on purpose, and each returned row states its own repetitions, but not
+/// how long they were: use one length in one store. A failed,
 /// cancelled or stopped run stores nothing, so it never suppresses a retry.
 /// The scope the executor accepts applies here too: phases may not overlap in part, and
 /// the ceiling covers the working sets of all phases together.
