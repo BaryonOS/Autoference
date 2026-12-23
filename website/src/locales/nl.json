@@ -1,0 +1,171 @@
+{
+  "format": 1,
+  "locale": "nl",
+  "messages": {
+    "nav.skip": {
+      "text": "Naar de inhoud",
+      "source": "ac576a66",
+      "status": "ai-verified"
+    },
+    "nav.label": {
+      "text": "Hoofdnavigatie",
+      "source": "e1bfe7ec",
+      "status": "ai-verified"
+    },
+    "nav.pages": {
+      "text": "Alle pagina’s",
+      "source": "90354212",
+      "status": "ai-verified"
+    },
+    "brand.by": {
+      "text": "van Baryon OS",
+      "source": "4cfe04a8",
+      "status": "ai-verified"
+    },
+    "nav.index": {
+      "text": "Overzicht",
+      "source": "d4b1ea57",
+      "status": "ai-verified"
+    },
+    "nav.how-it-works": {
+      "text": "Hoe het werkt",
+      "source": "9c870aa6",
+      "status": "ai-verified"
+    },
+    "nav.use": {
+      "text": "Gebruik",
+      "source": "c36d819e",
+      "status": "ai-verified"
+    },
+    "nav.faq": {
+      "text": "Vragen",
+      "source": "9a72221a",
+      "status": "ai-verified"
+    },
+    "index.description": {
+      "text": "Een onderzoeksplatform dat bestudeert hoe hardware, software en instellingen samenwerken. Lokale AI is het eerste toepassingsgebied.",
+      "source": "4dc7cdc1",
+      "status": "ai-verified"
+    },
+    "how-it-works.title": {
+      "text": "Hoe het werkt",
+      "source": "9c870aa6",
+      "status": "ai-verified"
+    },
+    "how-it-works.description": {
+      "text": "Wat een run inspecteert, plant, meet en vastlegt, en wat de run binnen de grenzen houdt.",
+      "source": "0afda6e8",
+      "status": "ai-verified"
+    },
+    "use.title": {
+      "text": "Installeren en gebruiken",
+      "source": "c5566d0d",
+      "status": "ai-verified"
+    },
+    "use.description": {
+      "text": "Wat de onderzoekssoftware nodig heeft, hoe je die start en waar de resultaten terechtkomen.",
+      "source": "53132f6c",
+      "status": "ai-verified"
+    },
+    "faq.title": {
+      "text": "Vragen en probleemoplossing",
+      "source": "cd7aefaa",
+      "status": "ai-verified"
+    },
+    "faq.description": {
+      "text": "Korte antwoorden over downloads, systeemwijzigingen, weigeringen om te starten en platforms.",
+      "source": "d3aaa2cd",
+      "status": "ai-verified"
+    },
+    "research.title": {
+      "text": "De onderzoeksengine",
+      "source": "20819eca",
+      "status": "ai-verified"
+    },
+    "research.description": {
+      "text": "Wat de engine hoort te ontdekken, wat er nu werkt en wat nog een doel is.",
+      "source": "b855ad1e",
+      "status": "ai-verified"
+    },
+    "hardware.title": {
+      "text": "Hardware en backends",
+      "source": "e1808464",
+      "status": "ai-verified"
+    },
+    "hardware.description": {
+      "text": "Wat er nu draait, welke platforms een doel zijn en wat niet is geverifieerd.",
+      "source": "cc6a9b72",
+      "status": "ai-verified"
+    },
+    "evidence.title": {
+      "text": "Benchmarks en bewijs",
+      "source": "37e7394d",
+      "status": "ai-verified"
+    },
+    "evidence.description": {
+      "text": "Hoe resultaten worden vastgelegd en welke claims deze site niet doet.",
+      "source": "bed7decd",
+      "status": "ai-verified"
+    },
+    "privacy.title": {
+      "text": "Privacy en gedeelde kennis",
+      "source": "1bf0da4a",
+      "status": "ai-verified"
+    },
+    "privacy.description": {
+      "text": "Wat de computer nu verlaat en hoe gedeelde onderzoeksresultaten moeten gaan werken.",
+      "source": "64a3cd7d",
+      "status": "ai-verified"
+    },
+    "baryonos.title": {
+      "text": "Autoference en Baryon OS",
+      "source": "018090b0",
+      "status": "ai-verified"
+    },
+    "baryonos.description": {
+      "text": "Hoe het onderzoeksplatform zich tot het besturingssysteem verhoudt, en waar de grens ligt.",
+      "source": "2f1f27b1",
+      "status": "ai-verified"
+    },
+    "footer.tagline": {
+      "text": "Onderzoek naar hardware, software en instellingen",
+      "source": "b4b8a2e0",
+      "status": "ai-verified"
+    },
+    "footer.source": {
+      "text": "Broncode",
+      "source": "bf046c73",
+      "status": "ai-verified"
+    },
+    "footer.vulnerability": {
+      "text": "Een kwetsbaarheid melden",
+      "source": "3805db21",
+      "status": "ai-verified"
+    },
+    "footer.licensing": {
+      "text": "Licenties",
+      "source": "75b38c87",
+      "status": "ai-verified"
+    },
+    "language.heading": {
+      "text": "Taal",
+      "source": "a4fe6526",
+      "status": "ai-verified"
+    },
+    "language.offer": {
+      "text": "Bekijk deze pagina in het Nederlands",
+      "source": "69c6d860",
+      "status": "ai-verified"
+    },
+    "language.close": {
+      "text": "Sluiten",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "translation.method": {
+      "text": "Vertalingen worden gemaakt en gecontroleerd door afzonderlijke AI-modellen. Tenzij anders vermeld heeft geen mens ze beoordeeld.",
+      "source": "292d9670",
+      "status": "ai-verified"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+<!-- source: 08d4c19d status: ai-verified -->
+<h2>¿Autoference descarga modelos o software?</h2>
+<p>No. El software de investigación utiliza los modelos y el servidor de inferencia que ya están en el ordenador.</p>
+
+<h2>¿Cambia controladores, firmware o ajustes del sistema?</h2>
+<p>No. El software de investigación no cambia nada de eso.</p>
+
+<h2>¿Hará que un modelo sea más rápido?</h2>
+<p>No necesariamente. Una ejecución busca una configuración mejor dentro de su presupuesto de tiempo e informa de lo que ha medido. Es posible que no encuentre ninguna mejora respecto a la referencia, y ese resultado también se registra.</p>
+
+<h2>¿Por qué se rechaza el inicio de una ejecución?</h2>
+<p>Cada rechazo protege el sistema o la medición. Comprueba estos puntos:</p>
+<ul>
+  <li>hay otro proceso de inferencia, de prueba de rendimiento o de descarga en marcha;</li>
+  <li>la memoria libre o el espacio en disco son insuficientes;</li>
+  <li>la temperatura o la carga del sistema superan el límite seguro;</li>
+  <li>la telemetría no está disponible, por lo que no se podría vigilar la ejecución;</li>
+  <li>no se ha podido establecer el aislamiento de procesos, por ejemplo porque falta la versión 2 de los grupos de control o el gestor de usuario de systemd;</li>
+  <li>el modelo tiene una disposición de memoria que el planificador no conoce.</li>
+</ul>
+<p>El software no reduce el contexto ni la precisión para sortear un rechazo. Algunos mensajes de rechazo están escritos actualmente en neerlandés.</p>
+
+<h2>¿Funciona en Windows o macOS?</h2>
+<p>El software de investigación funciona solo en Linux. Windows y macOS son plataformas de destino de la aplicación de escritorio en desarrollo; ninguna de las dos está verificada.</p>
+
+<h2>¿Cómo se notifica un problema de seguridad?</h2>
+<p>De forma privada, por la vía indicada en la política de seguridad. No incluyas en una incidencia pública detalles que permitan explotar el problema.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/usage.md">Instalación y funcionamiento <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Política de seguridad <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/issues">Incidencias <span aria-hidden="true">↗</span></a>
+</div>
