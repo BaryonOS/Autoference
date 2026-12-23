@@ -74,6 +74,7 @@ Many of these documents describe one development step or a test with artificial 
 ### Builds and releases
 
 - [Development builds](../development/essential-development-build.md)
+- [Public test version](../development/public-test-version.md)
 - [Release trust: development-test contract](../architecture/essential-release-trust.md)
 - [Reproducible build evidence](../architecture/essential-reproducible-build-evidence.md)
 - [Build bill of materials](../architecture/essential-release-sbom.md)
