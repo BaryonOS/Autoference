@@ -361,17 +361,30 @@
           <div class="toolbar">
             <button type="button" id="trust-revoke" hidden data-i18n="trust_revoke">Revoke trust in this copy</button>
           </div>
-          <h3 data-i18n="reference_title">CPU reference measurement</h3>
+          <h3 data-i18n="reference_title">Find a faster setting</h3>
           <p data-i18n="reference_intro">Measures the model you checked with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.</p>
           <label for="reference-limit"><span data-i18n="reference_limit">Maximum time</span><select id="reference-limit" aria-describedby="reference-limit-note"></select></label>
           <label for="reference-minutes" id="reference-minutes-field" hidden><span data-i18n="reference_minutes">Minutes</span><input type="number" id="reference-minutes" inputmode="numeric" min="1" max="1440" step="1" value="10" required></label>
+          <label for="reference-context"><span data-i18n="reference_context">Context size in tokens</span><select id="reference-context" aria-describedby="reference-context-note"></select></label>
+          <p id="reference-context-note" data-i18n="reference_context_note">The context is how much text the model can take into account at once. A larger one needs more memory. The result holds only for the size you choose.</p>
           <p id="reference-limit-note" data-i18n="reference_limit_note">The measurement stops as soon as it is complete; this time is only an upper limit. A run that does not finish in time is not kept.</p>
           <div class="toolbar">
+            <button type="button" class="main" id="compare-run" data-i18n="compare_run" aria-describedby="compare-note">Compare settings</button>
             <button type="button" id="reference-run" data-i18n="reference_run">Run reference measurement</button>
             <button type="button" id="reference-cancel" hidden data-i18n="reference_cancel">Stop measuring</button>
           </div>
           <progress id="reference-progress" hidden max="1" value="0" aria-labelledby="reference-state"></progress>
           <p id="reference-state" role="status" aria-live="polite"></p>
+          <p id="compare-note" data-i18n="compare_note">Runs the model several times, each time with a different number of processor threads. Everything else stays the same. The maximum time is for all runs together.</p>
+          <div id="chosen-settings" hidden>
+            <p id="chosen-state" role="status" aria-live="polite"></p>
+            <p id="chosen-flags-note" data-i18n="settings_flags_note">Autoference does not change other programs. To use this setting in llama.cpp yourself, add this to its command:</p>
+            <p><code id="chosen-flags" dir="ltr"></code> <button type="button" id="settings-copy" data-i18n="settings_copy">Copy the options</button></p>
+            <div class="toolbar">
+              <button type="button" id="settings-use" data-i18n="settings_use">Save this setting</button>
+              <button type="button" id="settings-undo" data-i18n="settings_undo">Go back to the previous setting</button>
+            </div>
+          </div>
         </div>
         <div id="gguf" hidden>
           <h3 data-i18n="gguf_title">Local GGUF model</h3>

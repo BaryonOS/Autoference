@@ -115,9 +115,16 @@ impl AuthorizedLocalSelection {
 
     /// CPU baseline from catalog.baseline, Q8_0, batch 256, microbatch 64.
     pub fn observe_with_reference_memory(
-        mut self, deadline: Instant, cancel: &AtomicBool,
+        self, deadline: Instant, cancel: &AtomicBool,
     ) -> Result<(LocalModelObservation, Option<CpuMemoryEstimate>), ObservationError> {
-        self.observe_for_precision(deadline, cancel, Some((KvPrecision::Q8_0, 256, 64)))
+        self.observe_with_memory_at(crate::runtime::REFERENCE_CONTEXT, deadline, cancel)
+    }
+
+    /// The same baseline for another context size.
+    pub fn observe_with_memory_at(
+        mut self, context: u32, deadline: Instant, cancel: &AtomicBool,
+    ) -> Result<(LocalModelObservation, Option<CpuMemoryEstimate>), ObservationError> {
+        self.observe_for_precision(deadline, cancel, Some((KvPrecision::Q8_0, 256, 64, context)))
     }
 
     /// Borrows the selection, so a caller can keep the handles open (ADR-008
@@ -126,7 +133,7 @@ impl AuthorizedLocalSelection {
         &mut self,
         deadline: Instant,
         cancel: &AtomicBool,
-        plan: Option<(KvPrecision, u32, u32)>,
+        plan: Option<(KvPrecision, u32, u32, u32)>,
     ) -> Result<(LocalModelObservation, Option<CpuMemoryEstimate>), ObservationError> {
         check(deadline, cancel)?;
         let mut stamps = Vec::with_capacity(self.files.len());
@@ -158,7 +165,7 @@ impl AuthorizedLocalSelection {
             check(deadline, cancel)?;
             stamp.verify(file)?;
             let first_architecture = layouts.first().map(|first| first.architecture_reported.as_str());
-            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture, plan.map(|p| p.0))?;
+            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture, plan.map(|p| (p.0, p.3)))?;
             if index == 0 {
                 cache = details.reference_cache;
             } else if !details.split_metadata_only {
@@ -214,10 +221,10 @@ impl AuthorizedLocalSelection {
             return Err(ObservationError::Identity(IdentityError::Changed));
         }
         check(deadline, cancel)?;
-        let memory = cache.zip(plan).map(|(cache, (precision, batch, ubatch))| CpuMemoryEstimate {
+        let memory = cache.zip(plan).map(|(cache, (precision, batch, ubatch, context))| CpuMemoryEstimate {
             cache_bytes: cache.bytes,
             host_bytes: crate::hardware::weight_workspace::reference_host_bytes(
-                identity.total_bytes, cache.bytes, cache.heads, batch, ubatch, precision,
+                identity.total_bytes, cache.bytes, cache.heads, batch, ubatch, precision, context,
             ),
         });
         Ok((LocalModelObservation {

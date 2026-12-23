@@ -21,6 +21,7 @@ pub mod requirements;
 pub mod platform_linux_arm64;
 pub mod participation;
 pub mod supervision;
+pub mod thread_settings;
 
 pub use autoference_contracts::{canonical_json, collective_fixture, digest, historical_learning};
 pub use autoference_contracts::qualification::local_profile_key;

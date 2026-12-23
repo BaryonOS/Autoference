@@ -1049,8 +1049,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Mesure de référence sur CPU",
-      "source": "c75da74e",
+      "text": "Trouver un réglage plus rapide",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1126,6 +1126,111 @@
     "reference_run": {
       "text": "Lancer la mesure de référence",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Taille du contexte en tokens",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Le contexte est la quantité de texte que le modèle peut prendre en compte à la fois. Un contexte plus grand demande plus de mémoire. Le résultat ne vaut que pour la taille que vous choisissez.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Ce modèle ne prend pas en charge cette taille de contexte. Choisissez-en une plus petite.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Comparer les réglages",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Exécute le modèle plusieurs fois, chaque fois avec un nombre différent de threads du processeur. Tout le reste est identique. La durée maximale vaut pour l'ensemble des exécutions.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Comparaison des réglages en cours. Exécutions terminées :",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Un autre réglage a été plus rapide à chaque tour. Temps gagné, au moins :",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Aucun autre réglage n'a été nettement plus rapide que le réglage standard. Vous n'avez rien à changer.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Enregistrer ce réglage",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Revenir au réglage précédent",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Enregistré pour ce modèle : le réglage standard.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Enregistré pour ce modèle : le réglage plus rapide.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference ne modifie pas les autres programmes. Pour utiliser vous-même ce réglage dans llama.cpp, ajoutez ceci à sa commande :",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Copier les options",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Les options sont copiées.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Ce réglage n'a pas pu être enregistré. Le précédent s'applique toujours.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Le réglage enregistré n'a pas pu être lu.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Le temps s'est écoulé avant la fin de la comparaison. Rien n'a été conservé. Choisissez une durée plus longue et relancez la comparaison.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Le modèle, le logiciel d'IA ou les processeurs disponibles ont changé. Relancez la comparaison.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "D'autres programmes utilisaient trop de mémoire ou sollicitaient trop le disque ; la mesure s'est donc arrêtée. Rien n'a été conservé. Fermez les programmes dont vous n'avez pas besoin et réessayez.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Le processeur est devenu trop chaud ; la mesure s'est donc arrêtée. Rien n'a été conservé. Laissez l'ordinateur refroidir et réessayez.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

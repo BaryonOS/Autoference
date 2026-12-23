@@ -519,3 +519,5 @@ pub mod reference_limit;
 pub mod runtime_trust;
 #[cfg(target_os = "linux")]
 pub mod reference_run;
+pub mod reference_compare;
+pub mod chosen_settings;

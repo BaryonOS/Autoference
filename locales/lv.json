@@ -1049,8 +1049,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "CPU atsauces mērījums",
-      "source": "c75da74e",
+      "text": "Atrast ātrāku iestatījumu",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1126,6 +1126,111 @@
     "reference_run": {
       "text": "Veikt atsauces mērījumu",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Konteksta lielums tekstvienībās",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Konteksts ir teksta apjoms, ko modelis var ņemt vērā vienlaikus. Lielākam kontekstam vajag vairāk atmiņas. Rezultāts attiecas tikai uz jūsu izvēlēto lielumu.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Šis modelis neatbalsta šādu konteksta lielumu. Izvēlieties mazāku.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Salīdzināt iestatījumus",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Palaiž modeli vairākas reizes, katru reizi ar atšķirīgu procesora pavedienu skaitu. Viss pārējais paliek nemainīgs. Maksimālais laiks attiecas uz visām izpildēm kopā.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Notiek iestatījumu salīdzināšana. Pabeigtās izpildes:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Cits iestatījums bija ātrāks katrā kārtā. Ietaupītais laiks, vismaz:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Neviens cits iestatījums nebija nepārprotami ātrāks par standarta iestatījumu. Jums nekas nav jāmaina.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Saglabāt šo iestatījumu",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Atgriezties pie iepriekšējā iestatījuma",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Šim modelim saglabāts: standarta iestatījums.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Šim modelim saglabāts: ātrākais iestatījums.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference nemaina citas programmas. Lai pats izmantotu šo iestatījumu programmā llama.cpp, pievienojiet tās komandai šo:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kopēt opcijas",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Opcijas ir nokopētas.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Šo iestatījumu neizdevās saglabāt. Joprojām ir spēkā iepriekšējais.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Saglabāto iestatījumu neizdevās nolasīt.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Laiks beidzās, pirms salīdzināšana bija pabeigta. Nekas netika paturēts. Izvēlieties ilgāku laiku un salīdziniet vēlreiz.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Ir mainījies modelis, MI programmatūra vai pieejamie procesori. Salīdziniet vēlreiz.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Citas programmas pārāk daudz izmantoja atmiņu vai disku, tāpēc mērījums apstājās. Nekas netika paturēts. Aizveriet programmas, kas jums nav vajadzīgas, un mēģiniet vēlreiz.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Procesors pārāk uzkarsa, tāpēc mērījums apstājās. Nekas netika paturēts. Ļaujiet datoram atdzist un mēģiniet vēlreiz.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

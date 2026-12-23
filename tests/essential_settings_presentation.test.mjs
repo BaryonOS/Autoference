@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {messages} from "../essential/frontend/messages.js";
+import {chosenKeys, parseChosen} from "../essential/frontend/settings-presentation.js";
+
+const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
+const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {better, settings},
+  chosen, flags: chosen && "--threads", unreadable: false, ...extra});
+const keys = (value, failure = null) => {
+  const {found, saved} = chosenKeys(parseChosen(value), failure);
+  for (const key of [found, saved]) assert.ok(key === null || messages.en[key], key);
+  return [found, saved];
+};
+const faster = {setting: 1, least_saving: 0.12};
+
+test("the panel calls a setting the faster one only when this comparison found it", () => {
+  assert.deepEqual(keys(answer(faster, null)), ["compare_better", "settings_standard"]);
+  assert.deepEqual(keys(answer(faster, [14, 14])), ["compare_better", "settings_saved"]);
+  assert.deepEqual(keys(answer(faster, [7, 28])), ["compare_better", null]);
+  assert.deepEqual(keys(answer(null, [7, 28])), ["compare_same", null]);
+  assert.equal(parseChosen(answer(faster, [7, 28])).current, false);
+});
+
+test("a setting that could not be read or saved is not called the standard", () => {
+  assert.deepEqual(keys(answer(faster, null, {unreadable: true})), ["compare_better", "settings_unreadable"]);
+  assert.deepEqual(keys(answer(faster, null), "settings_not_saved"), ["compare_better", "settings_not_saved"]);
+});
+
+test("a malformed answer is refused", () => {
+  for (const value of [null, {}, answer({setting: 9, least_saving: 1}, null), answer(faster, null, {unreadable: null}),
+    {...answer(faster, null), schema: "other"}]) assert.equal(parseChosen(value), null);
+});

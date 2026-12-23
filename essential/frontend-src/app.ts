@@ -4,6 +4,8 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
+import {chosenKeys, parseChosen} from "./settings-presentation.js";
+import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type View = "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
@@ -131,7 +133,7 @@ let hardware: Hardware | null = null;
 let caches: CacheInventory | null = null;
 interface ReferenceLimits {
   schema: "essential-reference-time-limits-v1"; presets: {name: string; minutes: number}[];
-  manual_minutes: [number, number]; recommended: string; recommendation_calibrated: boolean; inference_enabled: boolean;
+  manual_minutes: [number, number]; contexts: number[]; recommended: string; recommendation_calibrated: boolean; inference_enabled: boolean;
 }
 let referenceLimits: ReferenceLimits | null = null;
 let needsState = "needs_loading";
@@ -482,7 +484,7 @@ function readRuntimeFolder(value: unknown): {choice: string; state: string} {
   return {choice: value.choice, state: value.state};
 }
 function paintRuntimeFolder(): void {
-  const busy = trustBusy || status?.os !== "linux";
+  const busy = trustBusy || referenceBusy || status?.os !== "linux";
   (element("runtime-folder-choose") as HTMLButtonElement).disabled = busy;
   (element("runtime-folder-temporary") as HTMLButtonElement).disabled = busy || runtimeFolder?.choice === "temporary";
   // An empty choice marks a failed status read, not a folder that was refused.
@@ -498,6 +500,8 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
   try {
     runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {language} : {}));
     trustedCopy = null;
+    chosen = null;
+    paintReference();
     paintTrust("");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "runtime_folder_cancelled" : typeof reason === "string" && reason in messages.en ? reason : "unavailable");
@@ -510,7 +514,7 @@ let trustState = "";
 function paintTrust(state = trustState): void {
   trustState = state;
   paintRuntimeFolder();
-  (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || status?.os !== "linux";
+  (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || status?.os !== "linux";
   element("trust-revoke").hidden = trustedCopy === null;
   showParts(element("trust-state"), state ? [{key: state}] : []);
 }
@@ -550,6 +554,8 @@ async function answerTrust(confirmed: boolean): Promise<void> {
   try {
     await bridge.invoke<unknown>("confirm_runtime_trust", {identity: offer.identity, confirmed});
     trustedCopy = offer.identity;
+    chosen = null;  // It belongs to the copy trusted before.
+    paintReference();
     paintTrust("trust_granted");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "trust_declined" : reason === "trust_unknown" ? "trust_unknown" :
@@ -587,6 +593,7 @@ const referenceLimitNames: Record<string, string> = {
 let referenceLimitsShown = "";
 function paintReferenceLimits(): void {
   const select = element("reference-limit") as HTMLSelectElement;
+  const context = element("reference-context") as HTMLSelectElement;
   // Rebuild the options only when the language or the offered limits change, not on every progress poll.
   const shown = `${language}:${JSON.stringify(referenceLimits)}`;
   if (shown !== referenceLimitsShown) {
@@ -598,7 +605,12 @@ function paintReferenceLimits(): void {
       (preset.name === referenceLimits?.recommended ? ` (${t("reference_recommended")})` : ""))),
       option("manual", t("reference_limit_manual")));
     select.value = chosen;
+    const size = context.value || "8192";
+    context.replaceChildren(...(referenceLimits?.contexts ?? []).map(tokens =>
+      option(String(tokens), new Intl.NumberFormat(language).format(tokens))));
+    context.value = size;
   }
+  context.disabled = referenceBusy;
   const minutes = element("reference-minutes") as HTMLInputElement;
   if (referenceLimits) [minutes.min, minutes.max] = referenceLimits.manual_minutes.map(String);
   element("reference-minutes-field").hidden = select.value !== "manual";
@@ -609,7 +621,9 @@ let referenceParts: Part[] = [];
 function paintReference(parts?: Part[], done = 0, planned = 0): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
-  (element("reference-run") as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux" || !enabled;
+  for (const id of ["reference-run", "compare-run"]) {
+    (element(id) as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux" || !enabled;
+  }
   if (parts) referenceParts = parts;
   else if (!referenceBusy && !enabled && connection !== "pending") {
     referenceParts = [{key: referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable"}];
@@ -620,14 +634,48 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   bar.max = Math.max(planned, 1);
   bar.value = Math.min(done, bar.max);
   showParts(element("reference-state"), referenceParts);
+  // Another model or copy during a run would leave its result with the wrong one.
+  paintGguf();
+  paintTrust();
+  paintChosen();
 }
-async function runReference(): Promise<void> {
+let chosen: Chosen | null = null;
+let chosenFailure: string | null = null;
+function paintChosen(): void {
+  element("chosen-settings").hidden = chosen === null;
+  if (!chosen) return;
+  const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
+  const {found, saved} = chosenKeys(chosen, chosenFailure);
+  showParts(element("chosen-state"), [{key: found},
+    ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."]),
+    ...(saved === null ? [] : [{key: saved}])]);
+  element("chosen-flags").textContent = chosen.current ? chosen.saved : "";
+  element("chosen-flags-note").hidden = element("settings-copy").hidden = !chosen.current;
+  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || chosen.better === null || chosen.current;
+  element("settings-undo").hidden = chosen.saved === null;
+  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy;
+}
+// Selecting first also leaves the options marked when the system refuses the copy.
+function copySettings(): void {
+  window.getSelection()?.selectAllChildren(element("chosen-flags"));
+  if (document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}]);
+}
+async function chooseSettings(undo: boolean): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || referenceBusy || !chosen) return;
+  chosenFailure = null;
+  try { chosen = parseChosen(await bridge.invoke<unknown>("choose_settings", {undo})) ?? chosen; }
+  catch (reason) { chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable"; }
+  paintChosen();
+}
+async function runReference(compare: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || status?.os !== "linux" || referenceBusy) return;
   const limit = (element("reference-limit") as HTMLSelectElement).value;
   const minutesInput = element("reference-minutes") as HTMLInputElement;
   if (limit === "manual" && !minutesInput.reportValidity()) return;
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
+  const context = Number((element("reference-context") as HTMLSelectElement).value);
   referenceBusy = true;
   paintReference([{key: "pending"}]);
   element("reference-cancel").focus();
@@ -638,12 +686,21 @@ async function runReference(): Promise<void> {
       if (!referenceBusy || !objectRecord(progress) || progress.running !== true) return;
       const done = Number(progress.completed), planned = Number(progress.planned);
       if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || planned < 1) return;
-      paintReference([{key: "reference_running"}, `${done} / ${planned}`], done, planned);
+      paintReference([{key: compare ? "compare_running" : "reference_running"}, `${done} / ${planned}`], done, planned);
     } catch { /* the run's own result reports failures */ }
   }, 1000);
   try {
-    const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes});
-    if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v2") throw "reference_failed";
+    const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, context, compare});
+    if (compare) {
+      const parsed = parseChosen(result);
+      if (!parsed) throw "reference_failed";
+      chosen = parsed;
+      chosenFailure = null;
+      referenceBusy = false;
+      paintReference([{key: "reference_done"}]);
+      return;
+    }
+    if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v3") throw "reference_failed";
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
   } catch (reason) {
@@ -653,8 +710,8 @@ async function runReference(): Promise<void> {
     window.clearInterval(timer);
     referenceBusy = false;
     paintReference();
+    element(compare ? "compare-run" : "reference-run").focus();
   }
-  element("reference-run").focus();
 }
 async function cancelReference(): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -739,7 +796,7 @@ type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressur
 let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
-  (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
+  (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending" || referenceBusy;
   showParts(element("gguf-state"), [ggufDetails.length ? (ggufMatched ? "gguf_matched" : "gguf_checked") : "", ggufState,
     ggufDetails.some(([label]) => label === "gguf_kv") ? "gguf_kv_limit" : "",
     ggufDetails.some(([label]) => label === "gguf_peak") ? "gguf_peak_note" : ""].filter(Boolean).map(key => ({key})));
@@ -762,7 +819,7 @@ function ggufFailure(reason: unknown): string {
 
 async function inspectGguf(): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || status?.os !== "linux" || connection === "pending" || ggufState === "gguf_pending") return;
+  if (!bridge || status?.os !== "linux" || connection === "pending" || ggufState === "gguf_pending" || referenceBusy) return;
   const revision = inventoryRevision;
   ggufDetails = [];
   ggufState = "gguf_pending";
@@ -790,7 +847,7 @@ async function inspectGguf(): Promise<void> {
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
         !positive(file.file_count) || file.file_count > 128 ||
         !positive(file.tensors) || file.tensors > 200000 ||
-        (file.context !== null && !positive(file.context)) || file.reference_minimum !== 524288 ||
+        (file.context !== null && !positive(file.context)) || file.reference_minimum !== 8192 ||
         file.declares_minimum !== (file.context !== null && file.context >= file.reference_minimum))
       throw new Error("Invalid GGUF report");
     ggufMatched = file.checksums_matched === true;
@@ -807,12 +864,15 @@ async function inspectGguf(): Promise<void> {
       ggufDetails.push(["gguf_pressure", file.cpu_pressure_exceeded == null ? "gguf_pressure_unknown"
         : file.cpu_pressure_exceeded ? "gguf_pressure_high" : "gguf_pressure_low"]);
     }
+    chosen = null;  // It belongs to the model checked before.
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = ggufFailure(reason);
+    // After a cancel the earlier model and its result stay.
+    if (reason !== "cancelled") chosen = null;
   } finally {
     if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
-    paintGguf();
+    paintReference();
     if (revision === inventoryRevision && view === "runtimes") element("inspect-gguf").focus();
   }
 }
@@ -1412,6 +1472,7 @@ async function refresh(): Promise<void> {
       value.schema === "essential-reference-time-limits-v1" && Array.isArray(value.presets) &&
       value.presets.every(p => objectRecord(p) && ["quick", "standard", "extended"].includes(p.name) &&
         Number.isSafeInteger(p.minutes) && p.minutes > 0) &&
+      Array.isArray(value.contexts) && value.contexts.every(Number.isSafeInteger) &&
       Array.isArray(value.manual_minutes) && value.manual_minutes.length === 2 &&
       value.manual_minutes.every(Number.isSafeInteger) && typeof value.inference_enabled === "boolean");
     connection = knowledge && inventory && hardware && caches ? "connected" : "failed";
@@ -1505,7 +1566,11 @@ element("trust-cancel").addEventListener("click", () => { (element("trust-dialog
 // Escape, Cancel and closing all answer "no": the pending offer is consumed either way.
 element("trust-dialog").addEventListener("close", () => { if (trustOffer) void answerTrust(false); });
 element("trust-revoke").addEventListener("click", () => { void revokeTrust(); });
-element("reference-run").addEventListener("click", () => { void runReference(); });
+element("reference-run").addEventListener("click", () => { void runReference(false); });
+element("compare-run").addEventListener("click", () => { void runReference(true); });
+element("settings-use").addEventListener("click", () => { void chooseSettings(false); });
+element("settings-copy").addEventListener("click", copySettings);
+element("settings-undo").addEventListener("click", () => { void chooseSettings(true); });
 element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });
 element("reference-cancel").addEventListener("click", () => { void cancelReference(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });

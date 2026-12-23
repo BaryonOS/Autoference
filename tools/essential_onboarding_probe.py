@@ -628,8 +628,8 @@ def probe_gguf(page, url, output):
     open_panel(page, "Local AI", "#runtimes-title")
     expect(page.locator("#gguf")).to_be_hidden()
     report = {"schema": "essential-selected-gguf-v1", "version": 3, "file_bytes": 1073741824, "file_count": 2,
-              "reference_minimum": 524288, "declares_minimum": True,
-              "context": 524288, "tensors": 2, "execution_enabled": False, "compatibility_verified": False}
+              "reference_minimum": 8192, "declares_minimum": True,
+              "context": 9000, "tensors": 2, "execution_enabled": False, "compatibility_verified": False}
     page.evaluate("report => Object.assign(window.__fixture, {os:'linux', gguf:report})", report)
     page.locator("#refresh").press("Enter")
     choose = page.locator("#inspect-gguf")
@@ -639,7 +639,7 @@ def probe_gguf(page, url, output):
     assert "inspect_selected_gguf" not in page.evaluate("window.__fixture.calls")
     choose.press("Enter")
     expect(choose).to_be_focused()
-    expect(details).to_contain_text("524,288")
+    expect(details).to_contain_text("9,000")
     expect(details).to_contain_text("Reference minimum in tokens")
     expect(details.get_by_text("Files checked", exact=True).locator("xpath=following-sibling::dd[1]")).to_have_text("2")
     expect(state).to_contain_text("The declared context meets the reference minimum.")
@@ -679,7 +679,7 @@ def probe_gguf(page, url, output):
     assert page.evaluate("window.__fixture.ggufArgs") == {"language": "en"}
     capture(page, output, "selected-gguf-en")
     page.locator("#language").select_option("nl")
-    expect(details).to_contain_text("524.288")
+    expect(details).to_contain_text("9.000")
     expect(state).to_contain_text("De gemelde context voldoet aan het referentieminimum.")
     expect(state).to_contain_text("Elke SHA-256 komt overeen met de ingevoerde waarde.")
     expect(state).to_contain_text("exclusief modelgewichten en werkgeheugen")
@@ -715,14 +715,14 @@ def probe_gguf(page, url, output):
         expect(state).not_to_contain_text("Elke SHA-256")
         expect(details).to_be_empty()
     page.evaluate("window.__fixture.ggufError = null")
-    for context, warning in ((524287, "De gemelde context is te klein"),
+    for context, warning in ((8000, "De gemelde context is te klein"),
                              (None, "Het bestand vermeldt geen bruikbare contextlengte")):
         page.evaluate("r => window.__fixture.gguf = r", dict(report, context=context, declares_minimum=False))
         choose.press("Enter")
         expect(state).to_contain_text(warning)
-        expect(details).to_contain_text("524.288")
+        expect(details).to_contain_text("8.192")
         expect(details).not_to_contain_text("KV-cache")
-        expect(details).to_contain_text("Onbekend" if context is None else "524.287")
+        expect(details).to_contain_text("Onbekend" if context is None else "8.000")
     page.evaluate("window.__fixture.ggufError = 'cancelled'")
     choose.press("Enter")
     expect(state).to_have_text("Controle geannuleerd.")

@@ -25,14 +25,18 @@ use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
     hardware::resources::CapacityComparison,
     hardware::cpu_reserve::{self, CpuReserve},
+    inference_measurement::GuardedStreamError,
     local_model::AuthorizedLocalSelection,
+    thread_settings,
     runtime::{
-        import::ImportedRuntime, owned_session::CompletionError, trust::{RuntimeClosure, TrustState},
+        declares_context, CONTEXTS,
+        import::ImportedRuntime, loopback::ReadyError, owned_session::{CompletionError, Ownership}, trust::{RuntimeClosure, TrustState},
         CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError, RuntimePin,
     },
     supervision::{
         launch::LAUNCHER_CEILING,
         linux_limits::{
+            SafetyRefusal,
             host_resources::{DiskBudget, HostField, HostResourceError},
             scope::prepare::{CpuPlanWatchError, CpuWatchError},
             CgroupBudget, CpuReferenceSafety, Placement,
@@ -86,6 +90,8 @@ pub const REASONS: &[&str] = &[
     "runtime-symlink", "runtime-ownership", "runtime-acl", "runtime-ancestor-owner",
     "runtime-ancestor-group-writable", "runtime-ancestor-world-writable", "runtime-root",
     "runtime-executable-not-member", "runtime-invalid-name", "runtime-changed", "runtime-unmapped-library",
+    "reference_deadline", "reference_changed", "reference_context_too_large",
+    "reference_computer_busy", "reference_too_warm",
     "runtime-link-escapes", "runtime-not-elf", "runtime-not-private", "runtime-unsupported", "runtime-io",
 ];
 
@@ -94,24 +100,34 @@ pub const REASONS: &[&str] = &[
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReferenceInputs {
     pub deadline: Duration,
+    /// Place in `thread_settings::candidates`; 0 is the standard. The
+    /// supervisor derives the thread counts itself.
+    pub setting: usize,
+    /// One of `runtime::CONTEXTS`, chosen by the person and never changed for them.
+    pub context: u32,
 }
 
 impl ReferenceInputs {
     /// The inputs for the user's chosen limit. Refused while this build has
     /// inference switched off, so the status never says off while a run starts.
-    pub fn for_limit(limit: TimeLimit) -> Result<Self, &'static str> {
+    pub fn for_limit(limit: TimeLimit, context: u32) -> Result<Self, &'static str> {
         if !autoference_core::INFERENCE_ENABLED {
             return Err("reference_inference_disabled");
         }
-        Ok(Self { deadline: limit.deadline() })
+        if !CONTEXTS.contains(&context) {
+            return Err("reference_request_invalid");
+        }
+        Ok(Self { deadline: limit.deadline(), setting: 0, context })
     }
 
     fn to_json(&self) -> Value {
-        json!({"deadline_ms": u64::try_from(self.deadline.as_millis()).unwrap_or(u64::MAX)})
+        json!({"deadline_ms": u64::try_from(self.deadline.as_millis()).unwrap_or(u64::MAX), "setting": self.setting, "context": self.context})
     }
 
     fn from_json(value: &Value) -> Option<Self> {
-        Some(Self { deadline: Duration::from_millis(value.get("deadline_ms")?.as_u64()?) })
+        Some(Self { deadline: Duration::from_millis(value.get("deadline_ms")?.as_u64()?),
+            setting: usize::try_from(value.get("setting")?.as_u64()?).ok()?,
+            context: u32::try_from(value.get("context")?.as_u64()?).ok().filter(|c| CONTEXTS.contains(c))? })
     }
 }
 
@@ -205,7 +221,11 @@ fn read_outcome(mut reader: impl BufRead, progress: &mut impl FnMut(u32, u32)) -
 fn project(result: &Value) -> Option<Value> {
     let hex = |key: &str| result.get(key)?.as_str().filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
     let placement = result.get("placement")?.as_str().filter(|p| matches!(*p, "cpuset" | "affinity"))?;
-    Some(json!({"schema":"essential-reference-measurement-v2", "placement":placement,
+    let count = |value: &Value| value.as_u64().filter(|n| (1..=1 << 16).contains(n));
+    let threads = result.get("threads")?.as_array().filter(|t| t.len() == 2)?;
+    Some(json!({"schema":"essential-reference-measurement-v3", "placement":placement,
+        "threads":[count(&threads[0])?, count(&threads[1])?], "settings":count(result.get("settings")?)?,
+        "context":result.get("context")?.as_u64().filter(|n| CONTEXTS.iter().any(|c| u64::from(*c) == *n))?,
         // ADR-007: affinity is the weaker placement; the evidence must say so.
         "isolation_weaker":placement == "affinity",
         "runtime_identity":hex("runtime_identity")?, "model_sha256":hex("model_sha256")?,
@@ -284,13 +304,20 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     // H03.2 groundwork: catalog.estimate_candidate's CPU host peak
     // (`reference_host_bytes`) for the catalog.baseline geometry, Q8_0 with
     // batch 256 and microbatch 64, from the same pass that hashes the model.
-    let (model, memory) = selection()?.observe_with_reference_memory(deadline, cancel)
+    let (model, memory) = selection()?.observe_with_memory_at(inputs.context, deadline, cancel)
         .map_err(|_| "reference_model_invalid")?;
+    if model.context_length_reported.is_some() && !declares_context(model.context_length_reported, inputs.context) {
+        return Err("reference_context_too_large");
+    }
     let required_host_bytes = memory.and_then(|m| m.host_bytes).ok_or("reference_estimate_unavailable")?;
     let cpus = cpu_reserve::observe().ok_or("reference_cpu_reserve_unavailable")?;
     let all = u32::try_from(cpus.all.len()).map_err(|_| "reference_cpu_reserve_unavailable")?;
     // catalog.baseline (catalog.py:373): physical cores, every CPU, 256/64.
-    let config = CpuReferenceConfig { threads: cpus.physical, threads_batch: all, batch: 256, ubatch: 64, precision: KV.0 };
+    // The other settings differ from it only in thread counts, so the memory
+    // estimate above holds for each of them.
+    let settings = thread_settings::candidates(cpus.physical, all);
+    let threads = *settings.get(inputs.setting).ok_or("reference_request_invalid")?;
+    let config = CpuReferenceConfig { threads: threads.generation, threads_batch: threads.prompt, batch: 256, ubatch: 64, precision: KV.0, context: inputs.context };
     // catalog.norm caps both thread counts at the affinity's CPUs (catalog.py:379).
     let plan = runtime.plan_cpu(selection()?, config, all).map_err(runtime_code)?;
     let estimate = CpuAllocationEstimate {
@@ -301,7 +328,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
         .ok_or("reference_budget_invalid")?;
     // shortcut: the smallest count with a median and spread, not a Python
     // value (v6 runs the triple once); upgrade with a reviewed budget model.
-    let workload = Plan::new(MIN_REPETITIONS, KV.1).ok_or("reference_request_invalid")?;
+    let workload = Plan::new(MIN_REPETITIONS, KV.1).and_then(|plan| plan.in_context(inputs.context.into())).ok_or("reference_request_invalid")?;
     let planned_units = workload.steps().iter().map(|(_, request)| request.generated_tokens()).sum();
     // No extra RAM or disk reserve (autotune.py:52 `--extra-reserve-gib` 0);
     // the core floors apply (max(8 GiB, 15 % of RAM), `MIN_DISK_RESERVE`).
@@ -348,7 +375,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     });
     torn.map_err(|_| "reference_teardown_failed")?;
     let (observation, placement, manifest) = run.map_err(run_code)?;
-    Ok(json!({"placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
+    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt], "settings": settings.len(), "placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
         "runtime_identity": observation.runtime_identity, "model_sha256": observation.model.identity.model_sha256,
         "measurement": manifest}))
 }
@@ -466,13 +493,33 @@ fn runtime_code(error: RuntimeError) -> &'static str {
     }
 }
 
+/// The host reading that refused, at whichever step the monitor reported it.
+fn host_refusal(error: &CpuRunError) -> Option<&HostResourceError> {
+    let monitor = match error {
+        CpuRunError::Monitor(monitor)
+        | CpuRunError::Ready(ReadyError::Owned(Ownership::Monitor(monitor)))
+        | CpuRunError::Completion(CompletionError::Ownership(Ownership::Monitor(monitor))
+            | CompletionError::Stream(GuardedStreamError::Caller(monitor))) => monitor,
+        _ => return None,
+    };
+    match monitor {
+        CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(host)))
+        | CpuMonitorError::RefusedReport(CpuPlanWatchError::Watch(CpuWatchError::Host(host)), _) => Some(host),
+        _ => None,
+    }
+}
+
 fn run_code(error: CpuRunError) -> &'static str {
+    // What the person can act on gets its own message, before the general ones.
+    match host_refusal(&error) {
+        Some(HostResourceError::Capacity(HostField::Memory, CapacityComparison::Insufficient)
+            | HostResourceError::Safety(SafetyRefusal::RamReserve)) => return "reference_memory_insufficient",
+        Some(HostResourceError::Safety(SafetyRefusal::SwapActivity | SafetyRefusal::MemoryPressure
+            | SafetyRefusal::IoPressure)) => return "reference_computer_busy",
+        Some(HostResourceError::Safety(SafetyRefusal::CpuTemperature)) => return "reference_too_warm",
+        _ => {}
+    }
     match error {
-        // The host's free memory above the reserve cannot hold the ceiling:
-        // an expected refusal on smaller hosts, so it gets its own message.
-        CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(
-            HostResourceError::Capacity(HostField::Memory, CapacityComparison::Insufficient)))))
-            => "reference_memory_insufficient",
         CpuRunError::Monitor(_) => "reference_monitor_refused",
         CpuRunError::Entropy => "reference_entropy",
         CpuRunError::Args(error) | CpuRunError::Closure(error) => runtime_code(error),
@@ -489,18 +536,33 @@ mod tests {
     use autoference_core::advisor::preflight::PreflightCapacity;
 
     #[test]
-    fn the_request_carries_only_the_deadline() {
-        let inputs = ReferenceInputs { deadline: Duration::from_secs(60) };
+    fn a_refusal_by_the_host_is_named_at_every_step() {
+        let refused = |safety| CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(
+            HostResourceError::Safety(safety))));
+        let stream = |safety| CpuRunError::Completion(CompletionError::Stream(GuardedStreamError::Caller(refused(safety))));
+        assert_eq!(run_code(stream(SafetyRefusal::SwapActivity)), "reference_computer_busy");
+        assert_eq!(run_code(CpuRunError::Monitor(refused(SafetyRefusal::IoPressure))), "reference_computer_busy");
+        assert_eq!(run_code(CpuRunError::Ready(ReadyError::Owned(Ownership::Monitor(refused(SafetyRefusal::CpuTemperature))))),
+            "reference_too_warm");
+        assert_eq!(run_code(stream(SafetyRefusal::MissingSwap)), "reference_measurement_failed");
+        for reason in ["reference_computer_busy", "reference_too_warm"] {
+            assert!(REASONS.contains(&reason));
+        }
+    }
+
+    #[test]
+    fn the_request_carries_only_the_deadline_and_a_place_in_the_list() {
+        let inputs = ReferenceInputs { deadline: Duration::from_secs(60), setting: 2, context: 8_192 };
         let request = inputs.to_json();
-        assert_eq!(request, json!({"deadline_ms": 60_000}));
+        assert_eq!(request, json!({"deadline_ms": 60_000, "setting": 2, "context": 8_192}));
         assert_eq!(ReferenceInputs::from_json(&request), Some(inputs));
         assert_eq!(ReferenceInputs::from_json(&json!({"deadline_ms": -1})), None);
         let expected = if autoference_core::INFERENCE_ENABLED {
-            Ok(ReferenceInputs { deadline: TimeLimit::RECOMMENDED.deadline() })
+            Ok(ReferenceInputs { deadline: TimeLimit::RECOMMENDED.deadline(), setting: 0, context: 8_192 })
         } else {
             Err("reference_inference_disabled")
         };
-        assert_eq!(ReferenceInputs::for_limit(TimeLimit::RECOMMENDED), expected);
+        assert_eq!(ReferenceInputs::for_limit(TimeLimit::RECOMMENDED, 8_192), expected);
     }
 
     #[test]
@@ -546,7 +608,7 @@ mod tests {
         assert_eq!(read("").0, None);
         assert_eq!(read("not json\n").0, None);
         let hex = "a".repeat(64);
-        let result = json!({"result":{"placement":"affinity","runtime_identity":hex,"model_sha256":hex,
+        let result = json!({"result":{"placement":"affinity","threads":[14,28],"settings":3,"context":8192,"runtime_identity":hex,"model_sha256":hex,
             "measurement":{"schema":MANIFEST_SCHEMA},"path":"/var/lib/someone/model.gguf"}});
         let (Some(Ok(projected)), _) = read(&format!("{result}\n")) else { panic!() };
         assert_eq!(projected["isolation_weaker"], true);

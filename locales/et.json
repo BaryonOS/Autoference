@@ -1049,8 +1049,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "CPU võrdlusmõõtmine",
-      "source": "c75da74e",
+      "text": "Leia kiirem säte",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1126,6 +1126,111 @@
     "reference_run": {
       "text": "Käivita võrdlusmõõtmine",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Konteksti suurus sõnedes",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Kontekst näitab, kui palju teksti suudab mudel korraga arvesse võtta. Suurem kontekst vajab rohkem mälu. Tulemus kehtib ainult sinu valitud suuruse kohta.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "See mudel ei toeta sellist konteksti suurust. Vali väiksem.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Võrdle sätteid",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Käitab mudelit mitu korda, iga kord erineva arvu protsessorilõimedega. Kõik muu jääb samaks. Maksimaalne aeg kehtib kõigi käivituste kohta kokku.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Sätete võrdlemine. Lõpetatud käivitusi:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Üks teine säte oli igas voorus kiirem. Ajasääst vähemalt:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Ükski teine säte ei olnud tavalisest selgelt kiirem. Sa ei pea midagi muutma.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Salvesta see säte",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Mine tagasi eelmise sätte juurde",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Selle mudeli jaoks salvestatud: tavaline säte.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Selle mudeli jaoks salvestatud: kiirem säte.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference ei muuda teisi programme. Et seda sätet llama.cpp-s ise kasutada, lisa selle käsule järgmine:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kopeeri käsuvalikud",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Käsuvalikud on kopeeritud.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Seda sätet ei saanud salvestada. Varasem kehtib endiselt.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Salvestatud sätet ei saanud lugeda.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Aeg sai otsa enne, kui võrdlus oli valmis. Midagi ei säilitatud. Vali pikem aeg ja võrdle uuesti.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Mudel, tehisintellekti tarkvara või saadaolevad protsessorid on muutunud. Võrdle uuesti.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Teised programmid kasutasid liiga palju mälu või ketast, seega mõõtmine peatus. Midagi ei säilitatud. Sulge programmid, mida sa ei vaja, ja proovi uuesti.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Protsessor läks liiga soojaks, seega mõõtmine peatus. Midagi ei säilitatud. Lase arvutil jahtuda ja proovi uuesti.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

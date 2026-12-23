@@ -701,7 +701,7 @@
       "critical": true
     },
     "reference_title": {
-      "text": "CPU reference measurement"
+      "text": "Find a faster setting"
     },
     "reference_intro": {
       "text": "Measures the model you checked with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.",
@@ -754,6 +754,74 @@
     },
     "reference_run": {
       "text": "Run reference measurement"
+    },
+    "reference_context": {
+      "text": "Context size in tokens"
+    },
+    "reference_context_note": {
+      "text": "The context is how much text the model can take into account at once. A larger one needs more memory. The result holds only for the size you choose."
+    },
+    "reference_context_too_large": {
+      "text": "This model does not support that context size. Choose a smaller one."
+    },
+    "compare_run": {
+      "text": "Compare settings"
+    },
+    "compare_note": {
+      "text": "Runs the model several times, each time with a different number of processor threads. Everything else stays the same. The maximum time is for all runs together."
+    },
+    "compare_running": {
+      "text": "Comparing settings. Finished runs:",
+      "context": "Precedes a number"
+    },
+    "compare_better": {
+      "text": "Another setting was faster in every round. Time saved, at least:",
+      "context": "Precedes a percentage"
+    },
+    "compare_same": {
+      "text": "No other setting was clearly faster than the standard one. You do not need to change anything."
+    },
+    "settings_use": {
+      "text": "Save this setting",
+      "context": "Button"
+    },
+    "settings_undo": {
+      "text": "Go back to the previous setting",
+      "context": "Button"
+    },
+    "settings_standard": {
+      "text": "Saved for this model: the standard setting."
+    },
+    "settings_saved": {
+      "text": "Saved for this model: the faster setting."
+    },
+    "settings_flags_note": {
+      "text": "Autoference does not change other programs. To use this setting in llama.cpp yourself, add this to its command:",
+      "context": "Precedes command options; llama.cpp is a name"
+    },
+    "settings_copy": {
+      "text": "Copy the options"
+    },
+    "settings_copied": {
+      "text": "The options are copied."
+    },
+    "settings_not_saved": {
+      "text": "This setting could not be saved. The earlier one still applies."
+    },
+    "settings_unreadable": {
+      "text": "The saved setting could not be read."
+    },
+    "reference_deadline": {
+      "text": "Time ran out before the comparison was complete. Nothing was kept. Choose a longer time and compare again."
+    },
+    "reference_changed": {
+      "text": "The model, the AI software or the available processors changed. Compare again."
+    },
+    "reference_computer_busy": {
+      "text": "Other programs used too much memory or disk, so the measurement stopped. Nothing was kept. Close programs you do not need and try again."
+    },
+    "reference_too_warm": {
+      "text": "The processor became too warm, so the measurement stopped. Nothing was kept. Let the computer cool down and try again."
     },
     "reference_cancel": {
       "text": "Stop measuring"
