@@ -1,7 +1,7 @@
 import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
-import { deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
+import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests } from "./research-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
@@ -1172,7 +1172,7 @@ function paintNow(): void {
     element("now-last-unsaved").hidden = !last.unsaved;
   }
   showParts(element("today-used"), [duration(research?.today.used_ms)]);
-  showParts(element("today-allowed"), [duration(research?.today.allowed_ms)]);
+  showParts(element("today-allowed"), [duration(research ? allowedADay(research) : undefined)]);
   showParts(element("today-tests"), [amount(research?.records.complete)]);
 }
 function paintParticipation(): void {

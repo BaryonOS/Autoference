@@ -6,6 +6,7 @@
 use crate::experiment_record::{attempt_json, end_key, name_running, reason_keys, Deletion, ExperimentStore, Totals};
 use crate::research_choices::{self as choices, Choices, Halt, Sharing, Tests};
 use crate::workload_measurement::StoreError;
+use crate::Lock;
 use autoference_core::supervision::linux_limits::HostSafetySample;
 use autoference_core::supervision::GuardSession;
 use autoference_core::workload::executor::{execute, ExecError, Limits, PhaseMeasurement};
@@ -13,7 +14,6 @@ use autoference_core::workload::session::{examined, run_session_with, Authorizat
     End, Examined, NextRun, NothingToRun, Progress, SessionReport, MAX_TOTAL_TIME};
 use autoference_core::workload::{identity::workload_id, reviewed, ValidatedScenario, Workload};
 use serde_json::{json, Value};
-use std::fs::File;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -101,7 +101,7 @@ type Seen = (Totals, Option<(u32, u32)>);
 struct State {
     running: Option<Running>,
     /// Set during the reference measurement, which a session would disturb.
-    measuring: Option<File>,
+    measuring: Option<Lock>,
     last: Option<Ended>,
     /// What the readable records showed; another copy may change them.
     review: Option<(Seen, Vec<Examined>)>,
@@ -126,7 +126,7 @@ struct Running {
     /// Until its end is in the records, which call it interrupted before that.
     current: Option<NextRun>,
     /// Keeps a second copy of the application from running a session as well.
-    _alone: File,
+    _alone: Lock,
 }
 
 /// No session starts until this is dropped.
@@ -222,11 +222,11 @@ impl ResearchService {
     fn existing(&self) -> Result<Option<ExperimentStore>, StoreError> { ExperimentStore::open_to_read(&self.records) }
 
     /// The one place on this computer for a session or a reference measurement.
-    fn reserve(&self, state: &State) -> Result<File, &'static str> {
+    fn reserve(&self, state: &State) -> Result<Lock, &'static str> {
         if self.closed.load(Ordering::Acquire) { return Err("session_unavailable"); }
         if state.running.is_some() { return Err("session_running"); }
         if state.measuring.is_some() { return Err("measurement_running"); }
-        crate::lock_private(&self.records.with_extension("lock")).map_err(|()| "session_unavailable")?
+        Lock::take(&self.records.with_extension("lock")).map_err(|()| "session_unavailable")?
             .ok_or("session_running")
     }
 
@@ -1303,13 +1303,8 @@ mod tests {
 
     #[test]
     fn switching_tests_off_keeps_what_can_be_read_of_a_damaged_row() {
-        for (damage, joined, sharing, used_ms) in [
-            ("minutes_per_day=-1", json!(true), json!("none"), 9000),
-            ("kinds=CAST(x'ff' AS TEXT)", json!(true), json!("none"), 9000),
-            ("sharing=CAST(x'ff' AS TEXT)", json!(true), Value::Null, 9000),
-            ("joined=7", Value::Null, json!("none"), 9000),
-            ("tests=7", json!(true), json!("none"), 9000),
-            ("used_ms=-1", json!(true), json!("none"), 0)] {
+        for (damage, used_ms) in [("minutes_per_day=-1", 9000), ("kinds=CAST(x'ff' AS TEXT)", 9000),
+            ("sharing=CAST(x'ff' AS TEXT)", 9000), ("joined=7", 9000), ("tests=7", 9000), ("used_ms=-1", 0)] {
             let dir = Dir::new();
             let service = service(&dir);
             service.set_joined(true).unwrap();
@@ -1321,10 +1316,9 @@ mod tests {
             assert_eq!(service.state()["choices"]["readable"], false, "{damage}");
             assert_eq!(service.set_joined(true), Err("choices_unavailable"), "{damage}");
             let state = service.refuse_tests().unwrap();
-            let mut expected = json!({ "readable": true, "joined": joined, "sharing": sharing, "tests": {
+            let expected = json!({ "readable": true, "tests": {
                 "allowed": false, "kinds": [], "minutes_per_day": 10, "memory_ceiling_bytes": 256 << 20,
                 "memory_free_bytes": 8_u64 << 30 } });
-            expected = known(expected);
             assert_eq!((&state["choices"], &state["today"]["used_ms"]), (&expected, &json!(used_ms)), "{damage}");
         }
     }

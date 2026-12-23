@@ -1,0 +1,33 @@
+<!-- source: 08d4c19d status: ai-verified -->
+<h2>Lädt Autoference Modelle oder Software herunter?</h2>
+<p>Nein. Die Forschungssoftware verwendet die Modelle und den Inferenzserver, die bereits auf dem Computer vorhanden sind.</p>
+
+<h2>Ändert Autoference Treiber, Firmware oder Systemeinstellungen?</h2>
+<p>Nein. Die Forschungssoftware ändert nichts davon.</p>
+
+<h2>Wird ein Modell dadurch schneller?</h2>
+<p>Nicht unbedingt. Ein Lauf sucht innerhalb seines Zeitbudgets nach einer besseren Konfiguration und meldet, was er gemessen hat. Möglicherweise findet er keine Verbesserung gegenüber der Referenz, und auch dieses Ergebnis wird aufgezeichnet.</p>
+
+<h2>Warum verweigert ein Lauf den Start?</h2>
+<p>Jede Verweigerung schützt das System oder die Messung. Diese Punkte sind zu prüfen:</p>
+<ul>
+  <li>ein anderer Inferenz-, Benchmark- oder Download-Prozess läuft;</li>
+  <li>es ist zu wenig Arbeitsspeicher oder Speicherplatz frei;</li>
+  <li>Temperatur oder Systemlast liegt über der sicheren Grenze;</li>
+  <li>die Telemetrie ist nicht verfügbar, sodass der Lauf nicht überwacht werden könnte;</li>
+  <li>die Prozessisolierung ließ sich nicht einrichten, zum Beispiel weil Control Groups Version 2 oder der systemd-Benutzermanager fehlt;</li>
+  <li>das Modell hat eine Speicheraufteilung, die der Planer nicht kennt.</li>
+</ul>
+<p>Die Software verringert weder Kontext noch Präzision, um eine Verweigerung zu umgehen. Einige Verweigerungsmeldungen sind derzeit auf Niederländisch verfasst.</p>
+
+<h2>Läuft Autoference unter Windows oder macOS?</h2>
+<p>Die Forschungssoftware läuft nur unter Linux. Windows und macOS sind Zielplattformen der Desktop-Anwendung, die in Entwicklung ist; keine von beiden ist bestätigt.</p>
+
+<h2>Wie wird ein Sicherheitsproblem gemeldet?</h2>
+<p>Vertraulich, auf dem Weg, den die Sicherheitsrichtlinie nennt. Ausnutzbare Einzelheiten gehören nicht in ein öffentliches Issue.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/usage.md">Installation und Bedienung <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Sicherheitsrichtlinie <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/issues">Issues <span aria-hidden="true">↗</span></a>
+</div>

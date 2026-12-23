@@ -151,7 +151,7 @@ def probe(page, url, output):
     expect(page.get_by_role("heading", name="Why Autoference exists")).to_be_visible()
     expect(page.locator('[data-i18n="research_purpose"]')).to_contain_text("not your personal activity")
     expect(page.locator('[data-i18n="research_exchange"]')).to_contain_text(
-        "does not activate participation restrictions or research transmission")
+        "cannot be traced to a person")
     expect(page.locator('[data-i18n="research_boundary"]')).to_contain_text(
         "not continuous system-wide tuning")
     page.keyboard.press("Tab")

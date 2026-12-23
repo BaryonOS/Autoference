@@ -183,7 +183,8 @@ pub fn change<E: From<StoreError>>(path: &Path, change: impl FnOnce(&mut Choices
 }
 
 /// Switch tests off. The way out for the person when the row cannot be read:
-/// the choices about tests are then reset, and the rest stays where readable.
+/// then everything is off, membership included, and only the counted time of
+/// the day stays, so that this does not give a second allowance.
 pub fn refuse(path: &Path) -> Result<(), StoreError> {
     transact(path, |conn| match read(conn) {
         Err(StoreError::InvalidRecord) => salvage(conn),
@@ -192,13 +193,9 @@ pub fn refuse(path: &Path) -> Result<(), StoreError> {
 }
 
 fn salvage(conn: &Connection) -> Result<Choices, StoreError> {
-    Ok(conn.query_row("SELECT joined,sharing,used_day,used_ms FROM choices", [], |r| {
-        let joined = yes_or_no(r, 0).unwrap_or_default();
-        let sharing: Option<String> = r.get(1).unwrap_or_default();
-        Ok(Choices { joined, sharing: sharing.and_then(|key| Sharing::parse(&key))
-                .filter(|sharing| joined == Some(true) || *sharing == Sharing::None),
-            used_day: r.get(2).unwrap_or_default(),
-            used_ms: r.get(3).ok().and_then(|used: i64| used.try_into().ok()).unwrap_or_default(),
+    Ok(conn.query_row("SELECT used_day,used_ms FROM choices", [], |r| {
+        Ok(Choices { used_day: r.get(0).unwrap_or_default(),
+            used_ms: r.get(1).ok().and_then(|used: i64| used.try_into().ok()).unwrap_or_default(),
             ..Choices::default() })
     })?)
 }

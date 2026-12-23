@@ -1,0 +1,27 @@
+<!-- source: 136ecb5f status: ai-verified -->
+<h2>¿Qué hace una ejecución?</h2>
+<ol>
+  <li><strong>Inspeccionar.</strong> El software enumera los modelos que hay en el ordenador y comprueba las condiciones previas: telemetría utilizable, memoria y espacio en disco suficientes, temperaturas y carga seguras, ningún otro proceso de inferencia o de prueba de rendimiento, y una comprobación del aislamiento que funcione.</li>
+  <li><strong>Planificar.</strong> Un plan estático estima la memoria que necesita cada parte del modelo. Se rechaza una disposición de memoria desconocida o una estimación que no sea segura.</li>
+  <li><strong>Fijar una referencia.</strong> Una configuración conservadora y con nombre propio sirve de término de comparación para todo lo que sigue.</li>
+  <li><strong>Buscar.</strong> Dentro del presupuesto de tiempo, se miden configuraciones candidatas frente a la referencia. El valor predeterminado es de 45 minutos en el modo adaptativo y de 10 en el modo rápido.</li>
+  <li><strong>Validar.</strong> La validación final reserva tiempo para las fases obligatorias completas y registra, para cada criterio, si una candidata cumplió los requisitos.</li>
+  <li><strong>Registrar.</strong> Los resultados, el plan y las condiciones de la ejecución se escriben en un directorio de salida privado.</li>
+</ol>
+<p><strong>Estado: experimental.</strong> Estos pasos describen el software de investigación en Linux.</p>
+
+<h2>¿Cómo se elige un modelo?</h2>
+<p>El software de investigación trabaja con modelos que ya están en el ordenador; el usuario elige uno de una lista numerada. Aconsejar qué modelo conviene a una máquina determinada corresponde a Autoference Essential. La versión de desarrollo muestra consejos, pero esos consejos no están verificados.</p>
+
+<h2>¿Qué mantiene una ejecución dentro de los límites?</h2>
+<p>Un proceso de vigilancia independiente funciona junto a la prueba de rendimiento. Hace cumplir los límites de tiempo, comprueba que el proceso padre sigue activo y confirma la limpieza. La prueba de rendimiento se ejecuta en su propio grupo de control, con un límite de memoria, sin espacio de intercambio, con una cuota de procesador y con un límite de tareas. Los límites de memoria, de intercambio y de procesador, la pertenencia al grupo y la afinidad de procesador se vuelven a leer antes de la ejecución. Cuando el aislamiento falla, no se recurre a un inicio sin límites.</p>
+<p>Estos controles tienen límites. Los grupos de control no imponen un tope estricto a la memoria gráfica, el proceso de vigilancia no puede garantizar la terminación durante un fallo del kernel o del hardware, y las pruebas de software cubren solo recorridos simulados. Autoference es software de investigación en una fase temprana y no una certificación de seguridad del hardware.</p>
+
+<h2>¿Por qué medir configuraciones inesperadas?</h2>
+<p>El proyecto reserva una parte del presupuesto experimental para configuraciones que los supuestos existentes situarían en puestos bajos, y llama a esto serendipia organizada. El término designa una asignación deliberada de recursos. No designa un algoritmo de optimización nuevo y establecido.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/safety-and-quality.md">Invariantes de seguridad y calidad <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/research/methodology/search.md">Metodología de búsqueda <span aria-hidden="true">↗</span></a>
+  <a href="/evidence/">Pruebas de rendimiento y evidencia <span aria-hidden="true">→</span></a>
+</div>
