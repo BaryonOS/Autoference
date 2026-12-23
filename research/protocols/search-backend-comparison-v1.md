@@ -44,9 +44,9 @@ Python draws with Mersenne Twister, the Rust selection code (`next_random`) with
 
 **Stage 1, replay.** A task is one hardware class, model, KV precision and measurement protocol with a frozen response surface (Eggensperger et al., 2015). It returns status, duration, screen metrics and final metrics, and gives both sessions of a pair the same answer for the same configuration. Recorded configurations give *replayed* values. Others give *predicted* values from a model frozen beforehand. That model is neither a kernel surrogate nor a Parzen estimator, since either would favour an arm.
 
-Entry rule: a qualified reference; a randomized sample with screen and final measurements, failures included; and a held-out rank correlation of at least 0.8 (proposed, open). The [evidence registry](../results/evidence.md) lists no physical result, so no eligible task is known today.
+Entry rule: a qualified reference; a randomized sample with screen and final measurements, failures included; and a held-out rank correlation whose one-sided 95 % lower bound is at least 0.8 (proposed, open until the pilot). A surface can rank well overall and still misplace the few best configurations, which decide the outcome. So among the held-out configurations, the one that the surface predicts as best must also measure within `delta_task` of the best measured one, in `ln(score)` (proposed, open). The [evidence registry](../results/evidence.md) lists no physical result, so no eligible task is known today.
 
-**Stage 2, physical.** The same comparison produces *measured* values. It needs its own authorization and an exclusive measurement window. Arm order is randomized within pairs, and reference runs track drift. Every value keeps its label; stage 1 and stage 2 results are never pooled.
+**Stage 2, physical.** The same comparison produces *measured* values. It needs its own authorization and an exclusive measurement window. Arm order is randomized within pairs, and reference runs track drift. After the search, the chosen configuration and the reference each get one fresh final measurement, which decides `y`. Its time is charged equally to both arms. Every value keeps its label; stage 1 and stage 2 results are never pooled.
 
 **Domain.** A and B use the full domain of the task. Comparisons with C use the common domain only: `cpu_screen_pool` draws affinity, threads, batch threads, batch and micro-batch. That result says nothing about other settings, and does not exercise conditional ones.
 
@@ -62,7 +62,7 @@ A pair shares task, seed, budget and references; imported hypotheses are empty. 
 
 ## 7. Outcomes
 
-**Primary:** `y = ln(score)`, where `score` compares the final metrics of the best configuration that passes `final_validation_pass` with those of the reference. The reference is itself eligible, so a session without a better qualified configuration, or ended by an unsafe attempt before one, has `y = 0`. The paired difference is `d = y(B) - y(A)`. In stage 2 a session whose reference fails qualification has no `y`; the pair is reported as missing with its reason, and the verdict must also hold when every missing `d` takes the lowest value observed in its task.
+**Primary:** `y = ln(score)`, where `score` compares the final metrics of the best configuration that passes `final_validation_pass` with those of the reference. The reference is itself eligible, so a session without a better qualified configuration, or ended by an unsafe attempt before one, has `y = 0`. In stage 2 the metrics come only from the fresh confirmation run of both (section 5): the measurement that selected a configuration favours lucky noise. A chosen configuration that fails its confirmation has `y = 0` and is counted as such. The paired difference is `d = y(B) - y(A)`. In stage 2 a session whose reference fails qualification has no `y`; the pair is reported as missing with its reason, and the verdict must also hold when every missing `d` takes the lowest value observed in its task.
 
 **Secondary, for every arm:**
 
@@ -74,9 +74,9 @@ A pair shares task, seed, budget and references; imported hypotheses are empty. 
 
 ## 8. Margin
 
-Proposed: `delta = 0.02` over all tasks (about 2 %) and `delta_task = 0.05` for each task. Both are open until the maintainer confirms them.
+Proposed: `delta = 0.02` over all tasks (about 2 %) and `delta_task = 0.05` for each task. The Autoference Builder workstream confirmed them as proposed values. They are frozen after the pilot.
 
-The [hypothesis register](../questions/hypotheses.md) uses 5 % as the practical effect threshold. The overall margin must be clearly smaller, and at most half the advantage of A over Random in the pilot; otherwise a backend that loses most of the benefit could pass. Noise raises the number of pairs, never the margin.
+The [hypothesis register](../questions/hypotheses.md) uses 5 % as the practical effect threshold. The overall margin must be clearly smaller, and at most half the advantage of A over Random in the pilot; otherwise a backend that loses most of the benefit could pass. If the pilot shows a smaller advantage, the tasks are unfit; the margin does not move. Noise raises the number of pairs, never the margin.
 
 The pilot runs A against A and A against Random, never B. Its seeds are not reused.
 
@@ -87,14 +87,16 @@ The pilot runs A against A and A against Random, never B. Its seeds are not reus
 - **Pass:** the one-sided 95 % lower bound lies above `-delta`, and that of every task above `-delta_task`.
 - **Equivalence** is claimed only if the 90 % interval also lies within `±delta` (Schuirmann, 1987).
 - **Assumptions:** pairs are independent, tasks are fixed, and there are enough pairs for a percentile interval.
-- **Controls:** A against A must pass, with different listed seeds in the two sessions, because equal seeds would replay the same session. Random against A must not pass.
+- **Controls:** A against A uses different listed seeds in the two sessions, because equal seeds would replay the same session. It fails if the two-sided 95 % interval of its mean `d` excludes zero. Without any defect that happens in about 5 % of cases, and the report states this rate. Random against A must not pass.
 
 **Sensitivity analyses, not confirmatory:**
 
 1. Pool step off: on every exploit turn with at least four distinct measured configurations, A returns the first admitted Optuna proposal, without surrogate ranking or engine candidates. B is unchanged, because it has no proposals of its own. The product has no such switch; the harness must add it.
 2. Each arm is charged its own measured selection time.
 
-**Sample size:** with a true difference of zero and a normal approximation, 90 % power needs `N = (1.645 + 1.282)² s² / delta² = 8.6 s² / delta²` pairs in total, and `(1.645 + 1.645)² = 10.8` instead of 8.6 for equivalence (Julious, 2004). The same formula with `delta_task` gives the minimum per task. `s` is the within-task standard deviation of `d`, unknown today. The upper 80 % confidence limit from the A against A pilot is used (Browne, 1995). If B varies more, the interval widens; `N` does not change.
+**Sample size:** the verdict needs the overall bound and every task bound together, so `N` is the smallest number of pairs that gives the joint verdict 90 % power when the true difference is zero. It is found by simulation with the pilot spread of each task, the planned bootstrap and the planned number of tasks; the script and its seed are frozen with the protocol. A power of 90 % for each bound alone is not enough, because the joint power falls with every task.
+
+A normal approximation gives the starting point: `(1.645 + 1.282)² s² / delta² = 8.6 s² / delta²` pairs in total for the overall bound, the same with `delta_task` for each task, and `(1.645 + 1.645)² = 10.8` instead of 8.6 for equivalence (Julious, 2004). `s` is the within-task standard deviation of `d`, unknown today. The upper 80 % confidence limit from the A against A pilot is used (Browne, 1995). If B varies more, the interval widens; `N` does not change.
 
 **Stopping rule:** `N` is fixed in advance and analysed once. Runs stop early only for safety or a harness defect. Stage 2 is sized from its own pilot. If the window cannot hold that number, it reports estimates and intervals without a verdict.
 
@@ -122,6 +124,7 @@ If B shows a kind of unsafe attempt that A does not, replacement waits for revie
 - Harness with virtual clock, all phases, pool-off switch and one-factor arm.
 - Eligible tasks, their number, and the pilot values for `s` and the margin check.
 - Fixed selection cost, numerical tolerance, primary budget and energy meter.
+- Simulation script for `N`, and the checks of the response surface.
 
 Freezing is a commit with task hashes, seeds, `N`, margins, versions and the hash of the analysis script. Results cite it.
 
