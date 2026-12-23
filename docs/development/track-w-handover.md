@@ -171,6 +171,14 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - `research_choices` and `set_sharing` are unchanged: only `none` can be stored. Participation only shows the text; no screen or command uses the log.
 - Open before sending: automatic sharing may cover only attempts started after it was chosen, so that choice has to store the newest session and attempt number of that moment; two decisions about one attempt give two entries, because the log does not name the attempt; ending participation has to clear the entries that were chosen to send; the re-identification test of ADR-011 section 7 has not been done; a reviewed hardware class is missing.
 
+## 2026-12-23: every attempt keeps the class of its computer
+
+- The first step towards knowledge that another program can use (W03.1): a rate says little without the kind of computer it came from.
+- `hardware::Class` is the processor type, and the cores, threads and memory in GiB, each rounded up to a power of two. The last step, 32 cores, 64 threads or 128 GiB, holds everything above it. It is read once at the start of a session and stored with each attempt; the export shows it as `computer`. It stays empty when the system does not tell.
+- It is not shared. `contribution.rs` leaves it out by name, and a test shows that it does not change a contribution.
+- Limits: the class does not say which processor it is, so two computers of one class can differ a lot in speed. It holds no graphics card, because no synthetic work uses one. A record from before this change can be neither opened nor deleted in the app, because a file of an unknown version is never replaced. No release has made one; after the first release a change of this layout needs a migration.
+- Not done: results of another class in the same record still count as measured on this computer, for example after the drive moves to another one.
+
 ## 2026-12-23: memory work that reads memory
 
 - Before, a unit of `CacheAccess` or `MemoryAccess` read one word of eight bytes and loaded its own list item of 48 bytes to do so. A pass in order made 262,144 reads and so covered only the first 2 MiB of its 32 MiB, and 32 MiB fits in the cache of many processors.
