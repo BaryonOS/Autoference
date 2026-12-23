@@ -102,7 +102,9 @@ impl Contribution {
     fn new(attempt: &RecordedAttempt) -> Result<Self, Refusal> {
         // Without `..`, so that a new field of the record needs a decision here.
         let RecordedAttempt { engine, question, outcome, cause, readable, phases, session: _, number: _,
-            day: _, scenario: _, replicate: _, reason: _, reason_value: _, used_ms: _ } = attempt;
+            day: _, scenario: _, replicate: _, reason: _, reason_value: _, used_ms: _,
+            // Beside the rates it would make a computer easier to recognise, so it needs its own review.
+            class: _ } = attempt;
         if !readable { return Err(Refusal::Unreadable); }
         if *engine != engine_version() { return Err(Refusal::OtherEngine); }
         let entry = reviewed::KINDS.into_iter().flat_map(reviewed::candidates)
@@ -242,6 +244,7 @@ impl ContributionLog {
 mod tests {
     use super::*;
     use crate::experiment_record::tests::{open, record, session, Dir, DONE};
+    use autoference_core::hardware::Class;
     use autoference_core::workload::executor::PhaseMeasurement;
     use autoference_core::workload::session::Outcome;
     use autoference_core::workload::Workload;
@@ -254,7 +257,7 @@ mod tests {
         RecordedAttempt { session: 1, number: 1, day: "2026-01-01".into(), engine: engine_version(),
             question: reviewed::question(entry).unwrap(), scenario: "a".repeat(64), replicate: 0,
             reason: "never-measured".into(), reason_value: None, outcome: "complete".into(), cause: None,
-            used_ms: Some(5), readable: true, phases: vec![RecordedPhase {
+            used_ms: Some(5), class: None, readable: true, phases: vec![RecordedPhase {
                 workload: identity::workload_id(kind).unwrap().into(), metric: Some(metric.into()),
                 rate: Some(RateSummary { median: 183_400_000.0, minimum: 180_000_000.0, spread: 9_000_000.0 }),
                 repetitions: Some(5) }] }
@@ -319,7 +322,9 @@ mod tests {
     #[test]
     fn nothing_else_of_the_record_reaches_a_contribution() {
         let expected = changed(|_| ());
-        let edits: [fn(&mut RecordedAttempt); 11] = [|a| a.session = 77, |a| a.number = 78,
+        let edits: [fn(&mut RecordedAttempt); 12] = [
+            |a| a.class = Some(Class { isa: "x86_64".into(), cores: 82, threads: 83, memory_gib: 84 }),
+            |a| a.session = 77, |a| a.number = 78,
             |a| a.day = "2031-12-30".into(), |a| a.scenario = "b".repeat(64), |a| a.replicate = 79,
             |a| a.reason = "replication".into(), |a| a.reason_value = Some(80.0), |a| a.used_ms = Some(81),
             |a| a.cause = Some("missing-cpu-temperature".into()), |a| a.phases[0].repetitions = Some(82),
