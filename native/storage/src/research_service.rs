@@ -6,7 +6,6 @@
 use crate::experiment_record::{attempt_json, end_key, name_running, reason_keys, Deletion, ExperimentStore, Totals};
 use crate::research_choices::{self as choices, Choices, Halt, Sharing, Tests};
 use crate::workload_measurement::StoreError;
-use autoference_core::hardware::resources::linux_memory;
 use autoference_core::supervision::linux_limits::HostSafetySample;
 use autoference_core::supervision::GuardSession;
 use autoference_core::workload::executor::{execute, ExecError, Limits, PhaseMeasurement};
@@ -61,6 +60,15 @@ fn read_host() -> Option<HostSafetySample> {
 
 #[cfg(not(target_os = "linux"))]
 fn read_host() -> Option<HostSafetySample> { None }
+
+#[cfg(target_os = "linux")]
+fn total_memory() -> Option<u64> {
+    autoference_core::hardware::resources::linux_memory::observe(
+        Instant::now() + Duration::from_secs(1), &AtomicBool::new(false)).map(|read| read.value.total_bytes)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn total_memory() -> Option<u64> { None }
 
 /// UTC day, counted from 1970.
 fn today() -> i64 {
@@ -200,11 +208,7 @@ fn examined_kind(kind: Workload, earlier: &[Earlier]) -> Examined {
 
 impl ResearchService {
     pub fn new(choices: PathBuf, records: PathBuf) -> Self {
-        let memory = if cfg!(target_os = "linux") {
-            linux_memory::observe(Instant::now() + Duration::from_secs(1), &AtomicBool::new(false))
-        } else { None };
-        Self { available: cfg!(target_os = "linux"), memory: memory.map(|read| read.value.total_bytes),
-            read: read_host, today, choices, records, state: Mutex::default(),
+        Self { available: cfg!(target_os = "linux"), memory: total_memory(), read: read_host, today, choices, records, state: Mutex::default(),
             latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
     }
 
