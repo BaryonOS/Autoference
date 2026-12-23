@@ -4,6 +4,8 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests } from "./research-presentation.js";
+import {chosenKeys, parseChosen} from "./settings-presentation.js";
+import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type View = "overview" | "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
@@ -630,28 +632,19 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   showParts(element("reference-state"), referenceParts);
   paintChosen();
 }
-/// The last comparison, with the setting saved for its model and AI software.
-interface Chosen { better: number | null; saving: number; saved: string | null }
 let chosen: Chosen | null = null;
 let chosenFailure: string | null = null;
-function parseChosen(value: unknown): Chosen | null {
-  if (!objectRecord(value) || value.schema !== "essential-chosen-settings-v1" || !objectRecord(value.comparison)) return null;
-  const {better, settings} = value.comparison;
-  if (!Array.isArray(settings) || !(value.flags === null || typeof value.flags === "string")) return null;
-  if (better === null) return {better: null, saving: 0, saved: value.flags};
-  if (!objectRecord(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
-  return {better: better.setting, saving: better.least_saving, saved: value.flags};
-}
 function paintChosen(): void {
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
-  showParts(element("chosen-state"), [
-    ...(chosen.better === null ? [{key: "compare_same"}] : [{key: "compare_better"}, percent.format(Math.floor(chosen.saving * 100) / 100) + "."]),
-    {key: chosenFailure ?? (chosen.saved === null ? "settings_standard" : "settings_saved")}]);
-  element("chosen-flags").textContent = chosen.saved ?? "";
-  element("chosen-flags-note").hidden = element("settings-copy").hidden = chosen.saved === null;
-  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || chosen.better === null;
+  const {found, saved} = chosenKeys(chosen, chosenFailure);
+  showParts(element("chosen-state"), [{key: found},
+    ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."]),
+    ...(saved === null ? [] : [{key: saved}])]);
+  element("chosen-flags").textContent = chosen.current ? chosen.saved : "";
+  element("chosen-flags-note").hidden = element("settings-copy").hidden = !chosen.current;
+  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || chosen.better === null || chosen.current;
   element("settings-undo").hidden = chosen.saved === null;
   (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy;
 }
@@ -677,6 +670,7 @@ async function runReference(compare: boolean): Promise<void> {
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
   const context = Number((element("reference-context") as HTMLSelectElement).value);
   referenceBusy = true;
+  if (compare) chosen = null;
   paintReference([{key: "pending"}]);
   element("reference-cancel").focus();
   const timer = window.setInterval(async () => {
@@ -823,6 +817,8 @@ async function inspectGguf(): Promise<void> {
   const revision = inventoryRevision;
   ggufDetails = [];
   ggufState = "gguf_pending";
+  chosen = null;  // It belongs to the model checked before.
+  paintReference();
   paintGguf();
   try {
     const file = await bridge.invoke<unknown>("inspect_selected_gguf", {language});
