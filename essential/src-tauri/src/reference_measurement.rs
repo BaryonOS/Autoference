@@ -40,6 +40,13 @@ pub(crate) struct ReferenceRun {
 #[derive(Default)]
 struct Compared(Mutex<Option<Value>>);
 
+/// A new model check releases the earlier model and its result, so a run can
+/// never measure another model than the one last checked.
+pub(crate) fn release_model(app: &tauri::AppHandle) {
+    if let Ok(mut model) = app.state::<HeldModel>().0.lock() { *model = None; }
+    if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
+}
+
 pub(crate) fn manage(app: &tauri::AppHandle) {
     app.manage(PendingCopy::default());
     app.manage(HeldModel::default());
@@ -110,9 +117,11 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let result = reference_compare::compare(inputs.deadline,
             |setting, deadline| run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context }, &run.cancel, |_, _| ()),
             |done, planned| show(count(done), count(planned)))?;
-        *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result);
+        *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result.clone());
         drop(run);
-        settings(&worker)
+        // The comparison is done and held, so it is shown even when the saved setting cannot be read.
+        settings(&worker).or_else(|_| Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":result,
+            "chosen":null, "flags":null, "unreadable":true})))
     })
     .await
     .unwrap_or(Err("unavailable"));
@@ -144,9 +153,11 @@ fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
     let (model, runtime, context) = identity(&comparison)?;
     let chosen = store(app)?.current(model, runtime, context).map_err(|_| "settings_unreadable")?;
+    // All that was measured with, so the options do the same in llama.cpp itself.
+    let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
+        --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --device none --no-kv-offload", t.generation, t.prompt));
     Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
-        "chosen":chosen.map(|t| [t.generation, t.prompt]),
-        "flags":chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {}", t.generation, t.prompt))}))
+        "chosen":chosen.map(|t| [t.generation, t.prompt]), "flags":flags, "unreadable":false}))
 }
 
 pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {

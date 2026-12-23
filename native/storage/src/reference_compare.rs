@@ -28,6 +28,9 @@ pub fn compare(
             return Err("reference_deadline");
         }
         match measure(setting, left) {
+            // Out of time inside a run shows up as whatever it was doing then.
+            Err(reason) if Instant::now() >= end && !["reference_cancelled", "reference_teardown_failed"].contains(&reason) =>
+                return Err("reference_deadline"),
             Err("reference_computer_busy") if repeated < REPEATS => repeated += 1,
             result => return result,
         }
@@ -137,6 +140,13 @@ mod tests {
             assert_eq!(changed, Err("reference_changed"), "{key}");
         }
         assert_eq!(runs, 4);
+        for (reason, shown) in [("reference_runtime_not_ready", "reference_deadline"), ("reference_cancelled", "reference_cancelled")] {
+            let late = compare(Duration::from_millis(5), |_, left| {
+                std::thread::sleep(left + Duration::from_millis(1));
+                Err(reason)
+            }, |_, _| ());
+            assert_eq!(late, Err(shown));
+        }
         assert_eq!(compare(Duration::ZERO, |_, _| panic!("no run without time"), |_, _| ()), Err("reference_deadline"));
     }
 }
