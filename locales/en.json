@@ -772,6 +772,15 @@
     "reference_context_too_large": {
       "text": "This model does not support that context size. Choose a smaller one."
     },
+    "remembered_label": {
+      "text": "Still chosen from last time:"
+    },
+    "remembered_forget": {
+      "text": "Forget these choices"
+    },
+    "remembered_forget_note": {
+      "text": "Your files stay where they are."
+    },
     "compare_run": {
       "text": "Compare settings"
     },

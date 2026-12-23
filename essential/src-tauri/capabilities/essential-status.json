@@ -22,6 +22,7 @@
     "allow-revoke-runtime-trust",
     "allow-run-reference-measurement",
     "allow-choose-settings",
+    "allow-remembered-choice",
     "allow-reference-measurement-progress",
     "allow-cancel-reference-measurement",
     "allow-reference-time-limits",

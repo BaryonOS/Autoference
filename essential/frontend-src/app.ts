@@ -550,6 +550,8 @@ async function answerTrust(confirmed: boolean): Promise<void> {
   try {
     await bridge.invoke<unknown>("confirm_runtime_trust", {identity: offer.identity, confirmed});
     trustedCopy = offer.identity;
+    rememberedNames = [];
+    paintReference();
     paintTrust("trust_granted");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "trust_declined" : reason === "trust_unknown" ? "trust_unknown" :
@@ -628,6 +630,9 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   bar.max = Math.max(planned, 1);
   bar.value = Math.min(done, bar.max);
   showParts(element("reference-state"), referenceParts);
+  element("remembered").hidden = rememberedNames.length === 0;
+  element("remembered-names").textContent = rememberedNames.join(" · ");
+  (element("remembered-forget") as HTMLButtonElement).disabled = referenceBusy;
   paintChosen();
 }
 /// The last comparison, with the setting saved for its model and AI software.
@@ -667,6 +672,21 @@ async function chooseSettings(undo: boolean): Promise<void> {
   try { chosen = parseChosen(await bridge.invoke<unknown>("choose_settings", {undo})) ?? chosen; }
   catch (reason) { chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable"; }
   paintChosen();
+}
+// File names from the last start; they disappear once something new is chosen or forgotten.
+let rememberedNames: string[] = [];
+async function readRemembered(forget: boolean): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || status?.os !== "linux" || referenceBusy) return;
+  try {
+    const value = await bridge.invoke<unknown>("remembered_choice", {forget});
+    if (!objectRecord(value) || value.schema !== "essential-remembered-choice-v1" || !Array.isArray(value.names) ||
+        !value.names.every((name): name is string => typeof name === "string")) return;
+    rememberedNames = value.names;
+    chosen = parseChosen(value.settings);
+    chosenFailure = null;
+  } catch { /* the choices are asked for again */ }
+  paintReference();
 }
 async function runReference(compare: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -850,6 +870,7 @@ async function inspectGguf(): Promise<void> {
         (file.context !== null && !positive(file.context)) || file.reference_minimum !== 524288 ||
         file.declares_minimum !== (file.context !== null && file.context >= file.reference_minimum))
       throw new Error("Invalid GGUF report");
+    rememberedNames = [];
     ggufMatched = file.checksums_matched === true;
     ggufDetails = [["gguf_version",file.version],["gguf_files",file.file_count],["gguf_bytes",file.file_bytes],
       ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
@@ -1469,6 +1490,7 @@ async function refresh(): Promise<void> {
       Array.isArray(value.contexts) && value.contexts.every(Number.isSafeInteger) &&
       Array.isArray(value.manual_minutes) && value.manual_minutes.length === 2 &&
       value.manual_minutes.every(Number.isSafeInteger) && typeof value.inference_enabled === "boolean");
+    await readRemembered(false);
     connection = knowledge && inventory && hardware && caches ? "connected" : "failed";
   } catch {
     connection = "failed";
@@ -1563,6 +1585,7 @@ element("trust-revoke").addEventListener("click", () => { void revokeTrust(); })
 element("reference-run").addEventListener("click", () => { void runReference(false); });
 element("compare-run").addEventListener("click", () => { void runReference(true); });
 element("settings-use").addEventListener("click", () => { void chooseSettings(false); });
+element("remembered-forget").addEventListener("click", () => { void readRemembered(true); });
 element("settings-copy").addEventListener("click", copySettings);
 element("settings-undo").addEventListener("click", () => { void chooseSettings(true); });
 element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });

@@ -428,6 +428,7 @@ async fn choose(
     if let (Some(model), Ok(mut slot)) = (held.and_then(|mut files| files.pop()), holder.state::<super::reference_measurement::HeldModel>().0.lock()) {
         *slot = Some(model);
     }
+    super::reference_measurement::remember(&holder);
     let shortfall = details;
     Ok(json!({
         "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,

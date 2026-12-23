@@ -4,6 +4,7 @@
 //! picker. The runtime is the imported copy the user last trusted.
 use autoference_core::runtime::import::ImportedRuntime;
 use autoference_storage::chosen_settings::ChosenSettings;
+use autoference_storage::last_choice::{self, LastChoice};
 use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
 use autoference_core::thread_settings::Threads;
@@ -15,8 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
-// shortcut: both are held in memory only and are lost on restart; rediscover
-// the imported copy and the selection once the owner decides how.
+// Both are restored after a restart by `remembered`.
 #[derive(Default)]
 pub(crate) struct HeldModel(pub(crate) Mutex<Option<File>>);
 #[derive(Default)]
@@ -59,6 +59,47 @@ pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: bool) {
             *held = Some(copy);
         }
     }
+    if granted { remember(app); }
+}
+
+/// Keep the held choice for the next start. A failure only means asking again.
+pub(crate) fn remember(app: &tauri::AppHandle) {
+    let Ok((folder, _)) = super::runtime_folder(app) else { return };
+    let _ = last_choice::save(&folder, &held(app));
+}
+
+fn held(app: &tauri::AppHandle) -> LastChoice {
+    LastChoice {
+        model: app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok()),
+        runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
+        comparison: compared(app).ok(),
+    }
+}
+
+/// Fill what is empty from the last start, or with `forget` clear it all.
+/// The WebView receives file names only, never a path.
+pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'static str> {
+    let folder = super::runtime_folder(app).map(|(folder, _)| folder);
+    let found = match (&folder, forget) {
+        (Ok(folder), true) => {
+            last_choice::clear(folder).map_err(|_| "unavailable")?;
+            LastChoice::default()
+        }
+        (Ok(folder), false) => last_choice::load(folder),
+        (Err(_), _) => LastChoice::default(),
+    };
+    fn fill<T>(slot: &Mutex<Option<T>>, found: Option<T>, forget: bool) {
+        if let Ok(mut slot) = slot.lock() {
+            if forget || slot.is_none() { *slot = found; }
+        }
+    }
+    fill(&app.state::<HeldModel>().0, found.model, forget);
+    fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
+    fill(&app.state::<Compared>().0, found.comparison, forget);
+    let now = held(app);
+    let names: Vec<_> = now.model.iter().chain(now.runtime.as_ref().map(|copy| &copy.executable))
+        .filter_map(last_choice::name).collect();
+    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "settings":settings(app).ok()}))
 }
 
 /// A folder switch releases both the pending and the held copy: each belongs
@@ -112,6 +153,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
             |done, planned| show(count(done), count(planned)))?;
         *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result);
         drop(run);
+        remember(&worker);
         settings(&worker)
     })
     .await

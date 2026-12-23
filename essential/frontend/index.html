@@ -363,6 +363,11 @@
           </div>
           <h3 data-i18n="reference_title">Find a faster setting</h3>
           <p data-i18n="reference_intro">Measures the model you checked with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.</p>
+          <div id="remembered" hidden>
+            <p><span data-i18n="remembered_label">Still chosen from last time:</span> <span id="remembered-names" dir="auto"></span></p>
+            <button type="button" id="remembered-forget" data-i18n="remembered_forget" aria-describedby="remembered-forget-note">Forget these choices</button>
+            <p id="remembered-forget-note" data-i18n="remembered_forget_note">Your files stay where they are.</p>
+          </div>
           <label for="reference-limit"><span data-i18n="reference_limit">Maximum time</span><select id="reference-limit" aria-describedby="reference-limit-note"></select></label>
           <label for="reference-minutes" id="reference-minutes-field" hidden><span data-i18n="reference_minutes">Minutes</span><input type="number" id="reference-minutes" inputmode="numeric" min="1" max="1440" step="1" value="10" required></label>
           <label for="reference-context"><span data-i18n="reference_context">Context size in tokens</span><select id="reference-context" aria-describedby="reference-context-note"></select></label>
