@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Inte bestämt än. Varje fält kommer att stå här innan delning blir tillgänglig",
-      "source": "b83093c7",
+      "text": "Versionen av det här formatet och av appen, vilken påhittad uppgift det var, hur den slutade, hur snabb den var i avrundade steg och om upprepningarna stämde överens",
+      "source": "c079912a",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Vad som skulle delas",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Exakt den här texten och inget annat. Ingenting skickas nu.",
+      "source": "3f6a5da3",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Inget från det här testet skulle delas.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Det har inget resultat.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "En gräns som du har valt avslutade det.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "En annan version av appen mätte det.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Det kunde inte kontrolleras.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

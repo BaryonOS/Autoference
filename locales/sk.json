@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Zatiaľ nie je rozhodnuté. Každé pole tu bude uvedené skôr, než bude zdieľanie dostupné",
-      "source": "b83093c7",
+      "text": "Verzia tohto formátu a aplikácie, o akú vymyslenú úlohu išlo, ako sa skončila, aká bola rýchla v zaokrúhlených krokoch a či sa opakovania zhodovali",
+      "source": "c079912a",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Čo by sa zdieľalo",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Presne tento text a nič iné. Teraz sa nič neodosiela.",
+      "source": "3f6a5da3",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Z tohto testu by sa nezdieľalo nič.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Nemá výsledok.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Ukončil ho limit, ktorý ste zvolili.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Zmerala ho iná verzia aplikácie.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Nepodarilo sa ho skontrolovať.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

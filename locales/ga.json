@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Níl sé socraithe fós. Beidh gach réimse luaite anseo sula mbeidh comhroinnt ar fáil",
-      "source": "b83093c7",
+      "text": "Leagan na formáide seo agus leagan na haipe, cén obair chumtha a bhí ann, conas a chríochnaigh sí, cé chomh tapa is a bhí sí i gcéimeanna slánaithe, agus cé acu a bhí nó nach raibh na hathdhéanaimh ag teacht lena chéile",
+      "source": "c079912a",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Cad a chomhroinnfí",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "An téacs seo go díreach agus gan aon rud eile. Níl aon rud á sheoladh anois.",
+      "source": "3f6a5da3",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Ní chomhroinnfí aon rud ón tástáil seo.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Níl toradh uirthi.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Chuir teorainn a roghnaigh tú deireadh léi.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Leagan eile den aip a thomhais í.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Níorbh fhéidir í a sheiceáil.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

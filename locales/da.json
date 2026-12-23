@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Ikke besluttet endnu. Hvert felt vil stå her, før deling bliver tilgængelig",
-      "source": "b83093c7",
+      "text": "Versionen af dette format og af appen, hvilken opdigtet opgave det var, hvordan den endte, hvor hurtig den var i afrundede trin, og om gentagelserne stemte overens",
+      "source": "c079912a",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Hvad der ville blive delt",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Præcis denne tekst og intet andet. Intet sendes nu.",
+      "source": "3f6a5da3",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Intet fra denne test ville blive delt.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Den har intet resultat.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "En grænse, du har valgt, afsluttede den.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "En anden version af appen målte den.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Den kunne ikke kontrolleres.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {
