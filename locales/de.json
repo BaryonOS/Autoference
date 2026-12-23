@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Führt das Modell mehrmals aus, jedes Mal mit einer anderen Anzahl von Prozessor-Threads. Alles andere bleibt gleich. Die Höchstzeit gilt für alle Läufe zusammen.",
-      "source": "dec51e0f",
+      "text": "Führt das Modell mehrmals mit unterschiedlich vielen Prozessor-Threads aus und, wenn möglich, auch auf der Grafikkarte. Alles andere bleibt gleich. Die Höchstzeit gilt für alle Läufe zusammen.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Keine andere Einstellung war deutlich schneller als die Standardeinstellung. Du musst nichts ändern.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Die schnellere Einstellung führt das Modell auf der Grafikkarte aus.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Die Grafikkarte konnte nicht verwendet werden, daher gilt dieses Ergebnis nur für den Prozessor.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

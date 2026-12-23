@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Executa o modelo várias vezes, cada vez com um número diferente de threads do processador. Tudo o resto permanece igual. O tempo máximo é para todas as execuções em conjunto.",
-      "source": "dec51e0f",
+      "text": "Executa o modelo várias vezes com números diferentes de threads do processador e, se possível, também na placa gráfica. Tudo o resto permanece igual. O tempo máximo é para todas as execuções em conjunto.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Nenhuma outra definição foi claramente mais rápida do que a definição padrão. Não precisa de alterar nada.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "A definição mais rápida executa o modelo na placa gráfica.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Não foi possível usar a placa gráfica, por isso este resultado diz respeito apenas ao processador.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

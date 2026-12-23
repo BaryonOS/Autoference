@@ -861,7 +861,11 @@ mod tests {
             Err(RuntimeError::Closure(ClosureError::UnmappedLibrary)));
         // Held (as the model is), it passes; the system libraries are root-owned.
         let own = File::open(std::env::current_exe().unwrap()).unwrap();
-        assert_eq!(closure.check_mappings(std::process::id(), &[own], None), Ok(()));
+        let own = [own];
+        assert_eq!(closure.check_mappings(std::process::id(), &own, None), Ok(()));
+        // Asked for a card this process never opened.
+        assert_eq!(closure.check_mappings(std::process::id(), &own, Some(crate::hardware::graphics_card::GraphicsCard::fixture())),
+            Err(RuntimeError::Closure(ClosureError::UnmappedLibrary)));
     }
 
     const MAIN_C: &str = r#"

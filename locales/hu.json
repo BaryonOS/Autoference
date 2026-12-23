@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Többször futtatja a modellt, minden alkalommal eltérő számú processzorszállal. Minden más változatlan marad. A maximális idő az összes futtatásra együtt vonatkozik.",
-      "source": "dec51e0f",
+      "text": "Többször futtatja a modellt eltérő számú processzorszállal, és ha lehetséges, a grafikus kártyán is. Minden más változatlan marad. A maximális idő az összes futtatásra együtt vonatkozik.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Egyetlen másik beállítás sem volt egyértelműen gyorsabb a normál beállításnál. Semmit sem kell módosítania.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "A gyorsabb beállítás a grafikus kártyán futtatja a modellt.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "A grafikus kártyát nem lehetett használni, ezért ez az eredmény csak a processzorra vonatkozik.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

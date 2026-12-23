@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {chosenKeys, optionParts, parseChosen} from "../essential/frontend/settings-presentation.js";
+import {chosenKeys, chosenNotes, optionParts, parseChosen} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -48,6 +48,19 @@ test("a comparison on a busy computer says so", () => {
   const busy = value => parseChosen({...answer(null, null), comparison: {context: 8192, better: null, settings, busy: value}}).busy;
   assert.deepEqual([busy(true), busy(false), busy(undefined)], [true, false, false]);
   assert.ok(messages.en.compare_busy);
+});
+
+test("the graphics card is named when it won and when it could not be used", () => {
+  const rows = [...settings, {threads: [14, 28], card: true, seconds: []}];
+  const value = (better, refused, chosen_card) => ({...answer(better, [14, 28], {chosen_card}),
+    comparison: {context: 8192, better, settings: rows, card_refused: refused}});
+  const card = {setting: 3, least_saving: 0.5};
+  assert.deepEqual(chosenNotes(parseChosen(value(card, null, true))), ["compare_card"]);
+  assert.deepEqual(chosenNotes(parseChosen(value(null, "reference_card_unusable", false))), ["compare_card_refused"]);
+  for (const key of ["compare_card", "compare_card_refused"]) assert.ok(messages.en[key], key);
+  // The same thread counts without the card are another setting.
+  assert.equal(parseChosen(value(card, null, true)).current, true);
+  assert.equal(parseChosen(value(card, null, false)).current, false);
 });
 
 test("the main button is readable in every palette", () => {

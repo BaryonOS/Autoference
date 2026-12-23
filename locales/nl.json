@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Voert het model meerdere keren uit, telkens met een ander aantal processorthreads. Al het andere blijft gelijk. De maximale tijd geldt voor alle metingen samen.",
-      "source": "dec51e0f",
+      "text": "Voert het model meerdere keren uit met verschillende aantallen processorthreads, en als het kan ook op de grafische kaart. Al het andere blijft gelijk. De maximale tijd geldt voor alle metingen samen.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Geen andere instelling was duidelijk sneller dan de standaardinstelling. Je hoeft niets te veranderen.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "De snellere instelling voert het model uit op de grafische kaart.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "De grafische kaart kon niet worden gebruikt, dus deze uitslag gaat alleen over de processor.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

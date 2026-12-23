@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Exécute le modèle plusieurs fois, chaque fois avec un nombre différent de threads du processeur. Tout le reste est identique. La durée maximale vaut pour l'ensemble des exécutions.",
-      "source": "dec51e0f",
+      "text": "Exécute le modèle plusieurs fois avec différents nombres de threads du processeur et, si possible, aussi sur la carte graphique. Tout le reste est identique. La durée maximale vaut pour l'ensemble des exécutions.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Aucun autre réglage n'a été nettement plus rapide que le réglage standard. Vous n'avez rien à changer.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Le réglage plus rapide exécute le modèle sur la carte graphique.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "La carte graphique n'a pas pu être utilisée ; ce résultat ne concerne donc que le processeur.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

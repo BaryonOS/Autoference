@@ -777,7 +777,7 @@
       "text": "Compare settings"
     },
     "compare_note": {
-      "text": "Runs the model several times, each time with a different number of processor threads. Everything else stays the same. The maximum time is for all runs together."
+      "text": "Runs the model several times with different numbers of processor threads, and also on the graphics card if possible. Everything else stays the same. The maximum time is for all runs together."
     },
     "compare_running": {
       "text": "Comparing settings. Finished runs:",
@@ -789,6 +789,13 @@
     },
     "compare_same": {
       "text": "No other setting was clearly faster than the standard one. You do not need to change anything."
+    },
+    "compare_card": {
+      "text": "The faster setting runs the model on the graphics card.",
+      "context": "The faster setting is one of the compared settings"
+    },
+    "compare_card_refused": {
+      "text": "The graphics card could not be used, so this result is only about the processor."
     },
     "compare_busy": {
       "text": "Other programs were using the processor during this comparison, so the result can differ on a quiet computer. Compare again when nothing else is busy."

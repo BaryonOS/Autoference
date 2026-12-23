@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Rulează modelul de mai multe ori, de fiecare dată cu un număr diferit de fire de execuție ale procesorului. Tot restul rămâne la fel. Timpul maxim este pentru toate rulările împreună.",
-      "source": "dec51e0f",
+      "text": "Rulează modelul de mai multe ori cu numere diferite de fire de execuție ale procesorului și, dacă este posibil, și pe placa grafică. Tot restul rămâne la fel. Timpul maxim este pentru toate rulările împreună.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Nicio altă setare nu a fost clar mai rapidă decât cea standard. Nu trebuie să modificați nimic.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Setarea mai rapidă rulează modelul pe placa grafică.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Placa grafică nu a putut fi folosită, așa că acest rezultat se referă doar la procesor.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {
