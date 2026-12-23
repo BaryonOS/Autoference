@@ -22,7 +22,7 @@ pub mod platform_linux_arm64;
 pub mod participation;
 pub mod supervision;
 
-pub use autoference_contracts::{collective_fixture, historical_learning};
+pub use autoference_contracts::{canonical_json, collective_fixture, digest, historical_learning};
 pub use autoference_contracts::qualification::local_profile_key;
 pub use autoference_contracts::qualification::{v6_repetition, v6_workload};
 

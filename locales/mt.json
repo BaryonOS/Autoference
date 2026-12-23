@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Għadu ma ġiex deċiż. Kull qasam ikun imniżżel hawn qabel ma l-kondiviżjoni ssir disponibbli",
-      "source": "b83093c7",
+      "text": "Ippjanat, mhux finali: il-verżjoni ta' dan il-format u tal-app, liema xogħol ivvintat kien, kif intemm, kemm kien mgħaġġel f'passi arrotondati, u jekk ir-ripetizzjonijiet qablux",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "X'ikun kondiviż",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Issa ma jintbagħat xejn. Skont il-pjan attwali, il-kondiviżjoni tkun tibgħat eżattament din il-kitba. Is-servizz li jirċeviha jkun jara wkoll l-indirizz IP tiegħek u l-ħin.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Minn dan it-test ma jkun kondiviż xejn.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "M'għandux riżultat.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Temmu limitu li għażilt int.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Kejlitu verżjoni oħra tal-app.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Ma setax jiġi ċċekkjat.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

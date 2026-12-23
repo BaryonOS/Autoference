@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Még nincs eldöntve. Minden mező itt lesz olvasható, mielőtt a megosztás elérhetővé válik",
-      "source": "b83093c7",
+      "text": "Tervezett, nem végleges: ennek a formátumnak és az alkalmazásnak a verziója, melyik kitalált feladat volt, hogyan végződött, milyen gyors volt kerekített lépésekben, és hogy az ismétlések egyeztek-e",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Mi kerülne megosztásra",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Most semmi sem kerül elküldésre. A jelenlegi terv szerint a megosztás pontosan ezt a szöveget küldené el. Az azt fogadó szolgáltatás az Ön IP-címét és az időpontot is látná.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Ebből a tesztből semmi sem kerülne megosztásra.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Nincs eredménye.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Egy Ön által választott korlát zárta le.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Az alkalmazás egy másik verziója mérte.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Nem sikerült ellenőrizni.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {
