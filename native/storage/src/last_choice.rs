@@ -21,6 +21,8 @@ const MAX_BYTES: u64 = 64 << 10;
 pub struct LastChoice {
     pub model: Option<File>,
     pub runtime: Option<ImportedRuntime>,
+    /// Under which `runtime` was trusted; the trust store decides, this only names it.
+    pub identity: Option<String>,
     pub comparison: Option<Value>,
 }
 
@@ -37,7 +39,8 @@ pub fn name(file: &File) -> Option<String> {
 
 fn stamp(file: &File) -> Option<Value> {
     let meta = file.metadata().ok().filter(|meta| meta.is_file())?;
-    Some(json!([meta.len(), meta.mtime(), meta.mtime_nsec()]))
+    // The change time also moves when the modification time was set back.
+    Some(json!([meta.ino(), meta.len(), meta.mtime(), meta.mtime_nsec(), meta.ctime(), meta.ctime_nsec()]))
 }
 
 fn below(folder: &File, name: &str) -> PathBuf {
@@ -48,7 +51,7 @@ fn below(folder: &File, name: &str) -> PathBuf {
 pub fn save(folder: &File, choice: &LastChoice) -> std::io::Result<()> {
     let model = choice.model.as_ref().and_then(|file| Some(json!({"path": location(file)?, "stamp": stamp(file)?})));
     let runtime = choice.runtime.as_ref().and_then(|copy| Some(json!([name(&copy.directory)?, name(&copy.executable)?])));
-    let value = json!({"schema": SCHEMA, "model": model, "runtime": runtime, "comparison": choice.comparison});
+    let value = json!({"schema": SCHEMA, "model": model, "runtime": runtime, "identity": choice.identity, "comparison": choice.comparison});
     let staged = below(folder, &format!("{FILE}.new"));
     let _ = std::fs::remove_file(&staged);
     let mut file = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&staged)?;
@@ -64,12 +67,13 @@ pub fn load(folder: &File) -> LastChoice {
     let Some(value) = read.and_then(|_| serde_json::from_str::<Value>(&text).ok()).filter(|v| v["schema"] == SCHEMA) else {
         return LastChoice::default();
     };
-    let model = model(&value["model"]);
+    let (model, runtime) = (model(&value["model"]), runtime(folder, &value["runtime"]));
     LastChoice {
-        // A result without its model would be shown for another one.
-        comparison: value.get("comparison").filter(|v| v.is_object() && model.is_some()).cloned(),
+        // A result without its model and copy would be shown for another one.
+        comparison: value.get("comparison").filter(|v| v.is_object() && model.is_some() && runtime.is_some()).cloned(),
+        identity: value["identity"].as_str().filter(|_| runtime.is_some()).map(str::to_owned),
         model,
-        runtime: runtime(folder, &value["runtime"]),
+        runtime,
     }
 }
 
@@ -123,7 +127,7 @@ mod tests {
         let directory = File::open(root.join("runtimes/runtime-1")).unwrap();
         let executable = File::open(root.join("runtimes/runtime-1/llama-server")).unwrap();
         LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()),
-            runtime: Some(ImportedRuntime { directory, executable }), comparison: Some(json!({"better": null})) }
+            runtime: Some(ImportedRuntime { directory, executable }), identity: Some("trusted".into()), comparison: Some(json!({"better": null})) }
     }
 
     #[test]
@@ -136,7 +140,7 @@ mod tests {
         let found = load(&open);
         assert_eq!(found.model.as_ref().and_then(name).as_deref(), Some("model.gguf"));
         assert_eq!(found.runtime.and_then(|copy| name(&copy.executable)).as_deref(), Some("llama-server"));
-        assert_eq!(found.comparison, Some(json!({"better": null})));
+        assert_eq!((found.identity.as_deref(), found.comparison), (Some("trusted"), Some(json!({"better": null}))));
         clear(&open).unwrap();
         clear(&open).unwrap();
         let none = load(&open);
@@ -147,10 +151,14 @@ mod tests {
     fn a_changed_model_a_missing_copy_or_another_place_is_not_restored() {
         let (root, open) = folder("changed");
         save(&open, &chosen(&root.0)).unwrap();
-        std::fs::write(root.0.join("model.gguf"), "other weights").unwrap();
+        // The same length and modification time, but not the same file.
+        let model = root.0.join("model.gguf");
+        let modified = std::fs::metadata(&model).unwrap().modified().unwrap();
+        std::fs::write(&model, "WEIGHTS").unwrap();
+        File::options().write(true).open(&model).unwrap().set_modified(modified).unwrap();
         std::fs::remove_file(root.0.join("runtimes/runtime-1/llama-server")).unwrap();
         let found = load(&open);
-        assert!(found.model.is_none() && found.runtime.is_none() && found.comparison.is_none());
+        assert!(found.model.is_none() && found.runtime.is_none() && found.identity.is_none() && found.comparison.is_none());
         for runtime in [json!(["..", "model.gguf"]), json!(["runtime-1/..", "x"]), json!(["runtime-1", "../../model.gguf"]), json!(7)] {
             std::fs::write(root.0.join(FILE), json!({"schema": SCHEMA, "runtime": runtime}).to_string()).unwrap();
             assert!(load(&open).runtime.is_none(), "{runtime}");

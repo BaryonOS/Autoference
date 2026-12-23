@@ -39,13 +39,20 @@ pub(crate) struct ReferenceRun {
 /// so the WebView names a place in it and never a number of threads.
 #[derive(Default)]
 struct Compared(Mutex<Option<Value>>);
+/// The identity under which the held copy was trusted, so trust can be revoked after a restart.
+#[derive(Default)]
+struct HeldIdentity(Mutex<Option<String>>);
 
 /// A new model check releases the earlier model and its result, so a run can
 /// never measure another model than the one last checked.
-pub(crate) fn release_model(app: &tauri::AppHandle) {
+pub(crate) fn release_model(app: &tauri::AppHandle) -> Result<(), &'static str> {
+    let run = app.state::<ReferenceRun>();
+    let _gate = run.gate.lock().map_err(|_| "unavailable")?;
+    if run.running.load(Ordering::Acquire) { return Err("reference_busy"); }
     if let Ok(mut model) = app.state::<HeldModel>().0.lock() { *model = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
     remember(app);
+    Ok(())
 }
 
 pub(crate) fn manage(app: &tauri::AppHandle) {
@@ -54,20 +61,32 @@ pub(crate) fn manage(app: &tauri::AppHandle) {
     app.manage(HeldRuntime::default());
     app.manage(ReferenceRun::default());
     app.manage(Compared::default());
+    app.manage(HeldIdentity::default());
 }
 
 /// Called by `confirm_runtime_trust` whatever the answer: the pending copy is
 /// held for runs only when the grant succeeded. The pending lock is held until
 /// the copy is promoted, in `forget`'s order (pending, then held), so a folder
 /// switch cannot clear both in between and leave the old folder's copy held.
-pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: bool) {
+pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: Option<&str>) {
     if let Ok(mut pending) = app.state::<PendingCopy>().0.lock() {
         let copy = pending.take();
-        if let (true, Some(copy), Ok(mut held)) = (granted, copy, app.state::<HeldRuntime>().0.lock()) {
+        if let (true, Some(copy), Ok(mut held)) = (granted.is_some(), copy, app.state::<HeldRuntime>().0.lock()) {
             *held = Some(copy);
+            if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = granted.map(str::to_owned); }
+            // The last result belongs to the copy held before.
+            if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
         }
     }
-    if granted { remember(app); }
+    if granted.is_some() { remember(app); }
+}
+
+/// A copy that is no longer trusted is no longer chosen either.
+pub(crate) fn revoked(app: &tauri::AppHandle, identity: &str) {
+    if app.state::<HeldIdentity>().0.lock().is_ok_and(|held| held.as_deref() == Some(identity)) {
+        forget(app);
+        remember(app);
+    }
 }
 
 /// Keep the held choice for the next start. A failure only means asking again.
@@ -80,6 +99,7 @@ fn held(app: &tauri::AppHandle) -> LastChoice {
     LastChoice {
         model: app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok()),
         runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
+        identity: app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone()),
         comparison: compared(app).ok(),
     }
 }
@@ -96,18 +116,22 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
         (Ok(folder), false) => last_choice::load(folder),
         (Err(_), _) => LastChoice::default(),
     };
-    fn fill<T>(slot: &Mutex<Option<T>>, found: Option<T>, forget: bool) {
-        if let Ok(mut slot) = slot.lock() {
-            if forget || slot.is_none() { *slot = found; }
-        }
+    fn fill<T>(slot: &Mutex<Option<T>>, found: Option<T>, forget: bool) -> bool {
+        slot.lock().is_ok_and(|mut slot| {
+            let empty = forget || slot.is_none();
+            if empty { *slot = found; }
+            empty
+        })
     }
-    fill(&app.state::<HeldModel>().0, found.model, forget);
-    fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
-    fill(&app.state::<Compared>().0, found.comparison, forget);
+    let model = fill(&app.state::<HeldModel>().0, found.model, forget);
+    let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
+    if runtime { fill(&app.state::<HeldIdentity>().0, found.identity, true); }
+    // A result belongs to its own model and copy, never to one held already.
+    if model && runtime { fill(&app.state::<Compared>().0, found.comparison, forget); }
     let now = held(app);
     let names: Vec<_> = now.model.iter().chain(now.runtime.as_ref().map(|copy| &copy.executable))
         .filter_map(last_choice::name).collect();
-    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "settings":settings(app).ok()}))
+    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "trusted":now.identity, "settings":settings(app).ok()}))
 }
 
 /// A folder switch releases both the pending and the held copy: each belongs
@@ -115,6 +139,8 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
 pub(crate) fn forget(app: &tauri::AppHandle) {
     if let Ok(mut copy) = app.state::<PendingCopy>().0.lock() { *copy = None; }
     if let Ok(mut held) = app.state::<HeldRuntime>().0.lock() { *held = None; }
+    if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = None; }
+    if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
 }
 
 fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
@@ -153,7 +179,8 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let handover = || Handover { model: &model, runtime: &runtime, state: &state };
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
         if !compare {
-            return run_supervised(&program, handover(), &inputs, &run.cancel, show);
+            let end = std::time::Instant::now() + inputs.deadline;
+            return run_supervised(&program, handover(), &inputs, &run.cancel, show).map_err(|reason| reference_compare::named(reason, end));
         }
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         let result = reference_compare::compare(inputs.deadline,

@@ -259,7 +259,7 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
     };
     // Only a granted copy is held for a reference measurement.
     #[cfg(target_os = "linux")]
-    reference_measurement::settle_copy(&app, granted.is_ok());
+    reference_measurement::settle_copy(&app, granted.as_ref().ok().and_then(|granted| granted["identity"].as_str()));
     granted
 }
 
@@ -350,6 +350,8 @@ async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result
         let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.revoke(&identity).map_err(|_| "trust_unknown")?;
+        #[cfg(target_os = "linux")]
+        reference_measurement::revoked(&app, &identity);
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"revoked"}))
     }).await.map_err(|_| "unavailable")?
 }

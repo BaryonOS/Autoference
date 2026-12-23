@@ -484,7 +484,7 @@ function readRuntimeFolder(value: unknown): {choice: string; state: string} {
   return {choice: value.choice, state: value.state};
 }
 function paintRuntimeFolder(): void {
-  const busy = trustBusy || status?.os !== "linux";
+  const busy = trustBusy || referenceBusy || status?.os !== "linux";
   (element("runtime-folder-choose") as HTMLButtonElement).disabled = busy;
   (element("runtime-folder-temporary") as HTMLButtonElement).disabled = busy || runtimeFolder?.choice === "temporary";
   // An empty choice marks a failed status read, not a folder that was refused.
@@ -500,6 +500,8 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
   try {
     runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {language} : {}));
     trustedCopy = null;
+    chosen = null;
+    paintReference();
     paintTrust("");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "runtime_folder_cancelled" : typeof reason === "string" && reason in messages.en ? reason : "unavailable");
@@ -512,7 +514,7 @@ let trustState = "";
 function paintTrust(state = trustState): void {
   trustState = state;
   paintRuntimeFolder();
-  (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || status?.os !== "linux";
+  (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || status?.os !== "linux";
   element("trust-revoke").hidden = trustedCopy === null;
   showParts(element("trust-state"), state ? [{key: state}] : []);
 }
@@ -553,6 +555,7 @@ async function answerTrust(confirmed: boolean): Promise<void> {
     await bridge.invoke<unknown>("confirm_runtime_trust", {identity: offer.identity, confirmed});
     trustedCopy = offer.identity;
     rememberedNames = [];
+    chosen = null;  // It belongs to the copy trusted before.
     paintReference();
     paintTrust("trust_granted");
   } catch (reason) {
@@ -568,6 +571,7 @@ async function revokeTrust(): Promise<void> {
   try {
     await bridge.invoke<unknown>("revoke_runtime_trust", {identity});
     trustedCopy = null;
+    await readRemembered(false);
     paintTrust("trust_revoked");
   } catch {
     paintTrust("unavailable");
@@ -635,8 +639,9 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   element("remembered").hidden = rememberedNames.length === 0;
   element("remembered-names").textContent = rememberedNames.join(" · ");
   (element("remembered-forget") as HTMLButtonElement).disabled = referenceBusy;
-  // Another model during a run would leave its result with the wrong model.
+  // Another model or copy during a run would leave its result with the wrong one.
   paintGguf();
+  paintTrust();
   paintChosen();
 }
 let chosen: Chosen | null = null;
@@ -678,6 +683,8 @@ async function readRemembered(forget: boolean): Promise<void> {
     if (!objectRecord(value) || value.schema !== "essential-remembered-choice-v1" || !Array.isArray(value.names) ||
         !value.names.every((name): name is string => typeof name === "string")) return;
     rememberedNames = value.names;
+    // Forgetting the choice does not end the trust, so that can still be revoked.
+    if (!forget) trustedCopy = hex64(value.trusted) ? value.trusted : null;
     chosen = parseChosen(value.settings);
     chosenFailure = null;
   } catch { /* the choices are asked for again */ }
@@ -692,7 +699,6 @@ async function runReference(compare: boolean): Promise<void> {
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
   const context = Number((element("reference-context") as HTMLSelectElement).value);
   referenceBusy = true;
-  if (compare) chosen = null;
   paintReference([{key: "pending"}]);
   element("reference-cancel").focus();
   const timer = window.setInterval(async () => {
@@ -839,9 +845,6 @@ async function inspectGguf(): Promise<void> {
   const revision = inventoryRevision;
   ggufDetails = [];
   ggufState = "gguf_pending";
-  chosen = null;  // This and the names of last time belong to the model checked before.
-  rememberedNames = [];
-  paintReference();
   paintGguf();
   try {
     const file = await bridge.invoke<unknown>("inspect_selected_gguf", {language});
@@ -884,12 +887,18 @@ async function inspectGguf(): Promise<void> {
       ggufDetails.push(["gguf_pressure", file.cpu_pressure_exceeded == null ? "gguf_pressure_unknown"
         : file.cpu_pressure_exceeded ? "gguf_pressure_high" : "gguf_pressure_low"]);
     }
+    chosen = null;  // This and the names of last time belong to the model checked before.
+    rememberedNames = [];
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = ggufFailure(reason);
+    // Cancelled in the first window the earlier model stays, later it is released: ask which.
+    chosen = null;
+    rememberedNames = [];
+    await readRemembered(false);
   } finally {
     if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
-    paintGguf();
+    paintReference();
     if (revision === inventoryRevision && view === "runtimes") element("inspect-gguf").focus();
   }
 }
