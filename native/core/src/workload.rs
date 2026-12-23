@@ -232,7 +232,9 @@ impl Workload {
                 &[C::MonotonicClock], &[M::CorrectWork], O::GeneratedDutyWindow,
             ),
         };
-        Definition { domain, generator_version: 1, backend, capabilities, metrics, output_check }
+        // Version 1 of the memory work read one word per unit.
+        let generator_version = if self.is_memory() { 2 } else { 1 };
+        Definition { domain, generator_version, backend, capabilities, metrics, output_check }
     }
 
     /// Map only the explicitly registered headless media workloads.
@@ -383,12 +385,17 @@ fn active_resources(phases: &[Phase], phase_time_ms: u64) -> Option<FixtureActiv
     Some(activity)
 }
 
+/// A unit of memory work reads this many words. With one word per unit, reading
+/// the list of units would take more time than the work.
+pub const READS_PER_UNIT: u32 = 512;
+
 /// Deterministically generated input and expected output, not performance.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct GeneratedItem {
     pub operand: u64,
     pub expected_output: u64,
-    pub word_index: Option<u64>,
+    /// Memory work: the order of its reads, and how many the units before it made.
+    pub reads: Option<(Locality, u64)>,
     pub release_ms: Option<u64>,
 }
 
@@ -607,25 +614,27 @@ impl ValidatedScenario {
             return Err(PlanError::FixtureAdapterRequired);
         }
         let operand = mix(self.phase_seed(phase_index).wrapping_add(u64::from(ordinal)));
-        let word_index = if phase.workload.is_memory() {
-            let words = phase.working_set_bytes / 8;
-            Some(match phase.locality {
-                Locality::Sequential => u64::from(ordinal) % words,
-                Locality::Strided { words: stride } => u64::from(ordinal) * u64::from(stride) % words,
-                Locality::Scattered => operand % words,
-                Locality::None => return Err(PlanError::Locality),
-            })
-        } else {
-            None
-        };
+        let reads = phase.workload.is_memory()
+            .then(|| (phase.locality, u64::from(ordinal) * u64::from(READS_PER_UNIT)));
         let release_ms = match phase.arrival {
             Arrival::Periodic { period_ms, .. } => Some(phase.start_ms + u64::from(ordinal) * period_ms),
             _ => None,
         };
-        let (operand, expected_output) = match word_index {
-            Some(index) => {
-                let value = self.initial_word(phase_index, index)?;
-                (value, value)
+        let (operand, expected_output) = match reads {
+            Some((locality, first)) => {
+                let (words, mut sum) = (phase.working_set_bytes / 8, 0_u64);
+                let wide = u128::from(words);
+                for offset in 0..u64::from(READS_PER_UNIT) {
+                    let read = first + offset;
+                    let index = match locality {
+                        Locality::Sequential => read % words,
+                        Locality::Strided { words: stride } => (u128::from(read) * u128::from(stride) % wide) as u64,
+                        Locality::Scattered => ((u128::from(mix(operand.wrapping_add(offset))) * wide) >> 64) as u64,
+                        Locality::None => return Err(PlanError::Locality),
+                    };
+                    sum = sum.wrapping_add(self.initial_word(phase_index, index)?);
+                }
+                (operand, sum)
             }
             None if phase.workload == Workload::CpuInteger => (operand, mix(operand)),
             None if phase.workload.is_productivity() => (
@@ -638,7 +647,7 @@ impl ValidatedScenario {
             ),
             None => (operand, operand),
         };
-        Ok(GeneratedItem { operand, expected_output, word_index, release_ms })
+        Ok(GeneratedItem { operand, expected_output, reads, release_ms })
     }
 }
 
@@ -660,7 +669,7 @@ mod tests {
 
     fn phase(workload: Workload) -> Phase {
         Phase {
-            workload, generator_version: 1, depends_on: vec![], start_ms: 0,
+            workload, generator_version: workload.definition().generator_version, depends_on: vec![], start_ms: 0,
             duration_ms: 20, max_units: 4, workers: 1, working_set_bytes: 0,
             locality: Locality::None, arrival: Arrival::FixedWork,
         }
@@ -723,17 +732,34 @@ mod tests {
         }
     }
 
+    /// Room for more words than one unit reads.
+    fn memory_plan(phase: &Phase) -> ValidatedScenario {
+        let mut memory = scenario(vec![phase.clone()]);
+        memory.envelope.max_working_set_bytes = 8 * 1024;
+        memory.validate().unwrap()
+    }
+
     #[test]
-    fn memory_indices_and_declared_working_set_are_bounded() {
+    fn memory_reads_follow_their_order_and_the_declared_working_set_is_bounded() {
         let mut p = phase(Workload::CacheAccess);
-        p.working_set_bytes = 32;
+        p.working_set_bytes = 8 * 1021;
+        p.locality = Locality::Sequential;
+        let sums = |p: &Phase| [0, 1, 2].map(|unit| memory_plan(p).item(0, unit).unwrap().expected_output);
+        let of = |index: fn(u64) -> u64| [0, 1, 2].map(|unit| (0..512).fold(0_u64, |sum, offset|
+            sum.wrapping_add(memory_plan(&p).initial_word(0, index(unit * 512 + offset)).unwrap())));
+        let (in_order, by_three) = (of(|read| read % 1021), of(|read| read * 3 % 1021));
+        assert_eq!(sums(&p), in_order);
         p.locality = Locality::Strided { words: 3 };
-        let plan = scenario(vec![p.clone()]).validate().unwrap();
-        let indexes: Vec<_> = (0..4).map(|i| plan.item(0, i).unwrap().word_index.unwrap()).collect();
-        assert_eq!(indexes, vec![0, 3, 2, 1]);
+        assert_eq!(sums(&p), by_three);
         p.locality = Locality::Scattered;
-        let plan = scenario(vec![p.clone()]).validate().unwrap();
-        assert!((0..4).all(|i| plan.item(0, i).unwrap().word_index.unwrap() < 4));
+        let plan = memory_plan(&p);
+        for unit in [0, 1, 2].map(|unit| plan.item(0, unit).unwrap()) {
+            // The place of a random number among 1021 equal parts of its range.
+            let place = |number: u64| ((number >> 32) * 1021 + (((number & 0xffff_ffff) * 1021) >> 32)) >> 32;
+            let sum = (0..512).fold(0_u64, |sum, offset| sum.wrapping_add(
+                plan.initial_word(0, place(mix(unit.operand.wrapping_add(offset)))).unwrap()));
+            assert_eq!(unit.expected_output, sum);
+        }
         p.locality = Locality::Strided { words: 0 };
         assert_eq!(scenario(vec![p.clone()]).validate(), Err(PlanError::Locality));
         p.locality = Locality::Sequential;
@@ -742,18 +768,17 @@ mod tests {
     }
 
     #[test]
-    fn memory_readback_is_independent_of_access_order_and_worker() {
+    fn memory_words_depend_only_on_their_place() {
         let mut p = phase(Workload::MemoryAccess);
-        p.working_set_bytes = 16;
+        p.working_set_bytes = 8 * 1024;
         p.workers = 2;
         p.locality = Locality::Sequential;
-        let plan = scenario(vec![p]).validate().unwrap();
-        let first = plan.item(0, 0).unwrap();
-        let repeated = plan.item(0, 2).unwrap();
+        let plan = memory_plan(&p);
+        let [first, second, repeated] = [0, 1, 2].map(|unit| plan.item(0, unit).unwrap().expected_output);
         assert_eq!(first, repeated);
-        assert!(first.matches_output(plan.initial_word(0, 0).unwrap()));
+        assert_ne!(first, second);
         assert_ne!(plan.initial_word(0, 0), plan.initial_word(0, 1));
-        assert_eq!(plan.initial_word(0, 2), Err(PlanError::Index));
+        assert_eq!(plan.initial_word(0, 1024), Err(PlanError::Index));
         assert_eq!(plan.initial_word(1, 0), Err(PlanError::Index));
         let cpu = scenario(vec![phase(Workload::CpuInteger)]).validate().unwrap();
         assert_eq!(cpu.initial_word(0, 0), Err(PlanError::Index));
