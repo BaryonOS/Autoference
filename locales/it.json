@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Panoramica",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Conoscenza locale",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Versione di sviluppo · confine della ricerca offline",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "PER INIZIARE",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {

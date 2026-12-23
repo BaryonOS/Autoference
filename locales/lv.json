@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Pārskats",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Lokālās zināšanas",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Izstrādes būvējums · bezsaistes pētniecības robeža",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "DARBA SĀKŠANA",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {

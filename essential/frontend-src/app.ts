@@ -6,7 +6,7 @@ import { deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, last
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests } from "./research-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
-type View = "overview" | "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
+type View = "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
 interface Status {
   schema: "essential-status-v1";
   os: string;
@@ -143,8 +143,8 @@ let shortlistRevision: number | null = null;
 let modelServiceState = "unknown";
 let modelScanBusy = false;
 let inventoryRevision = 0;
-let view: View = "overview";
-const views: View[] = ["overview", "now", "device", "needs", "runtimes", "knowledge", "participation", "settings"];
+let view: View = "now";
+const views: View[] = ["now", "device", "needs", "runtimes", "knowledge", "participation", "settings"];
 const t = (key: string): string => messages[language][key] ?? messages.en[key] ?? messages[language].unknown ?? messages.en.unknown;
 function show(node: HTMLElement, key: string): void {
   node.textContent = t(key);

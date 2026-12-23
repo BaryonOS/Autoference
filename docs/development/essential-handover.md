@@ -1,5 +1,15 @@
 # Essential application — persistent development handover
 
+## Symbols and order of the places checkpoint · 2026-12-23
+
+`claude/u-autoference-signs`, stacked on `claude/u-research-pages`. Not merged.
+
+- Now is the first place. Overview is gone: its guide, its notice about this build and its text about the purpose are blocks on Now. The design moves the other older places later: Your needs and Local AI into Models, Local knowledge into Research. Until then the order is Now, Device, Your needs, Local AI, Local knowledge, Participation, Settings.
+- The 24 symbols are unchanged files of the approved design, drawn as CSS masks in the colour of the text. `NOTICE.md` says what is licensed and what is known about their origin. Your needs has no symbol, because the design has none for it.
+- Buttons stay 44 px high, where the design says 36, because a larger target is easier to hit.
+- Left out, because the software cannot do it yet: power, graphics card and heat limits, pausing, tests that start by themselves, and using a tested setting.
+- Checked in a browser with synthetic answers: all 24 languages at 320 and 800 px without overflow or broken words. Not checked: the native window, forced colours, a screen reader. `essential_onboarding_probe.py` was changed but not run.
+
 ## Pages Now and Participation checkpoint · 2026-12-23
 
 `claude/u-research-pages`, stacked on `claude/u-research-service`. Not merged.

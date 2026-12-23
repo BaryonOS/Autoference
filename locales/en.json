@@ -11,10 +11,6 @@
       "text": "Learn collectively. Optimize individually.",
       "context": "Product tagline under the logo"
     },
-    "overview": {
-      "text": "Overview",
-      "context": "Navigation label for the first view"
-    },
     "knowledge": {
       "text": "Local knowledge",
       "context": "Navigation label: research knowledge stored on this device"
@@ -29,10 +25,6 @@
     },
     "development": {
       "text": "Development build · offline research boundary"
-    },
-    "start": {
-      "text": "GETTING STARTED",
-      "context": "Small capitals above the welcome heading"
     },
     "welcome": {
       "text": "Your local AI starts here"

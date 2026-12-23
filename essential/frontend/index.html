@@ -23,8 +23,7 @@
         <p data-i18n="subtitle">Learn collectively. Optimize individually.</p>
       </header>
       <nav aria-label="Application" id="navigation">
-        <button type="button" data-view="overview" aria-current="page" data-i18n="overview">Overview</button>
-        <button type="button" data-view="now" data-sign="now" data-i18n="research_now">Now</button>
+        <button type="button" data-view="now" aria-current="page" data-sign="now" data-i18n="research_now">Now</button>
         <button type="button" data-view="device" data-sign="device" data-i18n="device">Device</button>
         <button type="button" data-view="needs" data-i18n="needs">Your needs</button>
         <button type="button" data-view="runtimes" data-sign="assistant" data-i18n="runtimes">Local AI</button>
@@ -45,24 +44,7 @@
           <p id="language-state" role="status" aria-live="polite"></p>
         </div>
       </div>
-      <section id="overview" data-panel aria-labelledby="overview-title">
-        <p class="eyebrow" data-i18n="start">GETTING STARTED</p>
-        <h2 id="overview-title" tabindex="-1" data-i18n="welcome">Your local AI starts here</h2>
-        <p data-i18n="intro">Check what this device already has before choosing or downloading a model.</p>
-        <p class="notice" data-i18n="boundary">This development build cannot start inference, optimize a configuration or transmit research data.</p>
-        <h3 id="guide-title" data-i18n="guide_title">Set up local AI in three steps</h3>
-        <p data-i18n="guide_intro">Tell us what you want to do, review what this device reports, and optionally look for existing local AI.</p>
-        <button id="guide-next" type="button">Choose or update your preferences</button>
-        <ol class="guide-steps" aria-labelledby="guide-title">
-          <li><strong data-i18n="guide_goal">Choose your goal</strong><span id="guide-goal-state">—</span></li>
-          <li><strong data-i18n="guide_device">Review this device</strong><span id="guide-device-state">—</span></li>
-          <li><strong data-i18n="guide_ai">Check existing local AI (optional)</strong><span id="guide-ai-state">—</span></li>
-        </ol>
-        <h3 data-i18n="research_purpose_title">Why Autoference exists</h3>
-        <p data-i18n="research_purpose">Helping you choose and safely optimize local AI is the first intended benefit. The broader research studies hardware and software using controlled generated tests, not your personal activity.</p>
-        <p data-i18n="research_boundary">Validated research may eventually inform BaryonOS's native system-wide adaptation. On other operating systems Autoference is limited to local AI optimization and authorized, bounded, reversible experiments, not continuous system-wide tuning. These future benefits have not been established.</p>
-      </section>
-      <section id="now" data-panel hidden aria-labelledby="now-title">
+      <section id="now" data-panel aria-labelledby="now-title">
         <h2 id="now-title" tabindex="-1" data-i18n="research_now">Now</h2>
         <article class="block" id="now-work" aria-labelledby="now-work-title">
           <h3 id="now-work-title" tabindex="-1" data-sign="test">—</h3>
@@ -97,6 +79,24 @@
             <div data-sign="time"><dt data-i18n="research_allowed_today">allowed a day</dt><dd id="today-allowed">—</dd></div>
             <div data-sign="test"><dt data-i18n="research_tests_finished">tests finished</dt><dd id="today-tests">—</dd></div>
           </dl>
+        </article>
+        <article class="block" aria-labelledby="now-setup-title">
+          <h3 id="now-setup-title" data-i18n="welcome">Your local AI starts here</h3>
+          <p data-i18n="intro">Check what this device already has before choosing or downloading a model.</p>
+          <p class="notice" data-i18n="boundary">This development build cannot start inference, optimize a configuration or transmit research data.</p>
+          <h4 id="guide-title" data-i18n="guide_title">Set up local AI in three steps</h4>
+          <p data-i18n="guide_intro">Tell us what you want to do, review what this device reports, and optionally look for existing local AI.</p>
+          <button id="guide-next" type="button">Choose or update your preferences</button>
+          <ol class="guide-steps" aria-labelledby="guide-title">
+            <li><strong data-i18n="guide_goal">Choose your goal</strong><span id="guide-goal-state">—</span></li>
+            <li><strong data-i18n="guide_device">Review this device</strong><span id="guide-device-state">—</span></li>
+            <li><strong data-i18n="guide_ai">Check existing local AI (optional)</strong><span id="guide-ai-state">—</span></li>
+          </ol>
+        </article>
+        <article class="block" aria-labelledby="now-purpose-title">
+          <h3 id="now-purpose-title" data-i18n="research_purpose_title">Why Autoference exists</h3>
+          <p data-i18n="research_purpose">Helping you choose and safely optimize local AI is the first intended benefit. The broader research studies hardware and software using controlled generated tests, not your personal activity.</p>
+          <p data-i18n="research_boundary">Validated research may eventually inform BaryonOS's native system-wide adaptation. On other operating systems Autoference is limited to local AI optimization and authorized, bounded, reversible experiments, not continuous system-wide tuning. These future benefits have not been established.</p>
         </article>
       </section>
       <section id="participation" data-panel hidden aria-labelledby="participation-title">
