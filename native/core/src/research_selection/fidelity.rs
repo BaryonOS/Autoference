@@ -1,7 +1,8 @@
 //! Prospective v6 fidelity planning and conservative time reservations.
 //! No executor, independent deadline enforcement, quality qualification,
 //! durable experiment record, profile activation or OS control.
-use super::{Budget, Cost, SelectionKind, MAX_CANDIDATES};
+use super::{inference::{self, AttemptHistory, ScreenCandidate}, Budget, Cost, ObjectiveScope,
+    SelectionKind, MAX_CANDIDATES};
 use autoference_contracts::{
     historical_learning::compatible::{verify_current_cpu, CpuArtifacts},
     local_exploration_key, project_configuration,
@@ -9,6 +10,7 @@ use autoference_contracts::{
 };
 use serde_json::Value;
 use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Refusal {
@@ -125,6 +127,40 @@ impl FidelityBudget {
 
     pub fn attempts(&self) -> &[Attempt] { &self.attempts }
     pub fn halted(&self) -> bool { self.halted }
+
+    /// Select and charge one protected CPU screen from the same verified
+    /// session. The caller supplies complete prior history and the elapsed
+    /// time at entry. Selection time also counts against the wall deadline.
+    pub fn reserve_next_protected(&mut self, observed: &CpuArtifacts<'_>, scope: &ObjectiveScope,
+        history: AttemptHistory<'_>, candidates: &[ScreenCandidate], seed: u64, elapsed_ms: u64)
+        -> Result<Option<(Value, Reservation)>, Refusal>
+    {
+        let start = Instant::now();
+        self.tick(elapsed_ms)?;
+        if self.active.is_some() { return Err(Refusal::Busy); }
+        if self.screens.len() >= self.max_screens || self.protected_left == 0 {
+            return Err(Refusal::Budget);
+        }
+        let remaining = (self.deadline_ms - self.cleanup_ms).checked_sub(elapsed_ms)
+            .filter(|&n| n > 0).ok_or(Refusal::Budget)?;
+        let end = start.checked_add(Duration::from_millis(remaining)).ok_or(Refusal::Budget)?;
+        if scope.objective != self.objective { return Err(Refusal::Scope); }
+        verify_current_cpu(&self.meta.to_string(), observed).map_err(|_| Refusal::Scope)?;
+        let available = remaining.min(self.protected_left);
+        let budget = Budget { unit: "ms".into(), total: available, protected: available, max_choices: 1 };
+        let mut choices = inference::select_verified(&self.meta, scope, history, candidates,
+            &budget, seed, end, |key| self.screens.contains_key(key))
+            .map_err(|e| if e == inference::Refusal::Deadline { Refusal::Budget } else { Refusal::Scope })?;
+        let spent = u64::try_from(start.elapsed().as_nanos().div_ceil(1_000_000)).map_err(|_| Refusal::Budget)?;
+        let now = elapsed_ms.checked_add(spent).ok_or(Refusal::Budget)?;
+        self.tick(now)?;
+        let Some(choice) = choices.pop() else { return Ok(None); };
+        if self.key(&choice.configuration)? != choice.local_key { return Err(Refusal::Scope); }
+        let cost = Cost { unit: budget.unit, upper: choice.estimated_upper_cost };
+        let reservation = self.reserve_screen(&choice.configuration,
+            SelectionKind::ProtectedExploration, &cost, now)?;
+        Ok(Some((choice.configuration, reservation)))
+    }
 
     fn key(&self, config: &Value) -> Result<String, Refusal> {
         let c = project_configuration(config, &self.meta["search_space"],

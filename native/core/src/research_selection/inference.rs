@@ -92,14 +92,23 @@ pub fn select_cpu_screen(
     deadline: Instant,
 ) -> Result<Vec<ScreenChoice>, Refusal> {
     if Instant::now() >= deadline { return Err(Refusal::Deadline); }
+    verify_current_cpu(metadata, observed).map_err(|_| Refusal::Incompatible)?;
+    let meta: Value = serde_json::from_str(metadata).map_err(|_| Refusal::Incompatible)?;
+    select_verified(&meta, scope, history, candidates, budget, seed, deadline, |_| false)
+}
+
+/// Both callers have checked the same CPU metadata and artifact identities.
+pub(super) fn select_verified(
+    meta: &Value, scope: &ObjectiveScope, history: AttemptHistory<'_>,
+    candidates: &[ScreenCandidate], budget: &Budget, seed: u64, deadline: Instant,
+    reserved: impl Fn(&str) -> bool,
+) -> Result<Vec<ScreenChoice>, Refusal> {
     let AttemptHistory::Complete(attempts) = history else {
         return Err(Refusal::IncompleteHistory);
     };
     if attempts.len() > MAX_ATTEMPTS || candidates.len() > MAX_CANDIDATES {
         return Err(Refusal::Limit);
     }
-    verify_current_cpu(metadata, observed).map_err(|_| Refusal::Incompatible)?;
-    let meta: Value = serde_json::from_str(metadata).map_err(|_| Refusal::Incompatible)?;
     let space = meta["search_space"].as_object().ok_or(Refusal::Incompatible)?;
     if !CORE.iter().all(|k| space.contains_key(*k))
         || space.keys().any(|k| !supported(k))
@@ -114,12 +123,12 @@ pub fn select_cpu_screen(
     let mut attempted = BTreeSet::new();
     for config in attempts {
         if Instant::now() >= deadline { return Err(Refusal::Deadline); }
-        attempted.insert(effective(&meta, config, &scope.objective)?.0);
+        attempted.insert(effective(meta, config, &scope.objective)?.0);
     }
     let mut pool = BTreeMap::<String, (Value, Option<Cost>)>::new();
     for candidate in candidates {
         if Instant::now() >= deadline { return Err(Refusal::Deadline); }
-        let (key, config) = effective(&meta, &candidate.configuration, &scope.objective)?;
+        let (key, config) = effective(meta, &candidate.configuration, &scope.objective)?;
         let item = (config, candidate.cost.clone());
         if let Some(prior) = pool.get(&key) {
             if prior != &item { return Err(Refusal::AmbiguousCandidate); }
@@ -139,7 +148,7 @@ pub fn select_cpu_screen(
             return Err(Refusal::InvalidConfiguration);
         };
         levels.push(digest.clone());
-        if attempted.contains(key) { excluded.push(settings.clone()); }
+        if attempted.contains(key) || reserved(key) { excluded.push(settings.clone()); }
         options.push(Candidate { settings, cost: cost.clone(), prediction: None });
     }
     // Empty pools still pass through shared budget and scope validation.
@@ -221,6 +230,41 @@ mod tests {
 
     fn budget() -> Budget {
         Budget { unit: "ms".into(), total: 10, protected: 2, max_choices: 4 }
+    }
+
+    #[test]
+    fn protected_reservations_exclude_prior_and_unsuccessful_attempts_before_selection() {
+        use crate::research_selection::fidelity::{FidelityBudget, Observation, Outcome, Refusal as Denied};
+        let observed = CpuArtifacts { model_sha256: &"b".repeat(64), binary_sha256: &"a".repeat(64),
+            context_capacity: 524288, kv_precision: "q8_0" };
+        let funds = Budget { unit: "ms".into(), total: 40_000, protected: 15_000, max_choices: 4 };
+        let mut ledger = FidelityBudget::new(&metadata().to_string(), &observed, "gen", &funds,
+            55_000, 5_000).unwrap();
+        let pool = [64,128,256,512].map(|n| candidate(config(n), 5_000));
+        let prior = [config(64)];
+        let reserve = |ledger: &mut FidelityBudget, now| ledger.reserve_next_protected(
+            &observed, &scope(), AttemptHistory::Complete(&prior), &pool, 17, now);
+        assert!(matches!(ledger.reserve_next_protected(&observed, &scope(),
+            AttemptHistory::Incomplete, &pool, 17, 0), Err(Denied::Scope)));
+        let wrong = CpuArtifacts { context_capacity: 2048, ..observed };
+        assert!(matches!(ledger.reserve_next_protected(&wrong, &scope(),
+            AttemptHistory::Complete(&prior), &pool, 17, 0), Err(Denied::Scope)));
+        let mut seen = BTreeSet::new();
+        let mut now = 0;
+        for (observation, expected) in [(Observation::Aborted, Outcome::Aborted),
+            (Observation::Negative, Outcome::Negative), (Observation::Invalid, Outcome::Invalid)] {
+            let (choice, ticket) = reserve(&mut ledger, now).unwrap().unwrap();
+            assert_ne!(choice, prior[0]);
+            assert!(seen.insert(ticket.local_key().to_owned()));
+            assert_eq!(ticket.requests().len(), 1);
+            now = ticket.not_after_ms();
+            assert!(matches!(reserve(&mut ledger, now), Err(Denied::Busy)));
+            assert_eq!(ledger.finish(&ticket, now, observation, true), Ok(expected));
+            assert!(matches!(ledger.reserve_final(&choice, &Cost {unit:"ms".into(), upper:1}, now),
+                Err(Denied::ScreenRequired)));
+        }
+        assert!(matches!(reserve(&mut ledger, now), Err(Denied::Budget)));
+        assert_eq!(ledger.attempts().len(), 3);
     }
 
     #[test]
