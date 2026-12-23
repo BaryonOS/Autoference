@@ -210,7 +210,7 @@ impl ContributionLog {
     }
 
     /// Only for a person who chose a way of sharing: under "no transmission"
-    /// nothing is prepared (ADR-011, section 3).
+    /// nothing is prepared for sending (ADR-011, section 3).
     pub fn decide(&mut self, preview: &Preview, decision: Decision) -> Result<(), StoreError> {
         self.conn.execute("INSERT INTO decision(contribution,digest,decision) VALUES(?1,?2,?3)",
             params![preview.text, preview.digest, decision.key()])?;
@@ -341,6 +341,7 @@ mod tests {
             assert_eq!((&content["outcome"], &content["phases"]), (&json!(outcome), &json!([])));
         }
         assert_eq!(failed("over-ceiling"), Err(Refusal::OwnLimit));
+        assert_eq!(Refusal::OwnLimit.key(), "own-limit");
         let slow = with_outcome("stopped", "deadline").unwrap();
         assert!(slow.text().contains("\"outcome\":\"over-time\",\"phases\":[]"), "{}", slow.text());
         for outside in ["person", "cpu-temperature", "memory-pressure", "controller-lost", "protocol-fault"] {
@@ -351,20 +352,20 @@ mod tests {
     #[test]
     fn what_is_no_finished_and_comparable_result_is_refused() {
         type Edit = fn(&mut RecordedAttempt);
-        let cases: [(Edit, Refusal); 10] = [
-            (|a| a.readable = false, Refusal::Unreadable),
-            (|a| a.outcome = "stopped".into(), Refusal::NotFinished),
-            (|a| a.outcome = "interrupted".into(), Refusal::NotFinished),
-            (|a| a.outcome = "running".into(), Refusal::NotFinished),
-            (|a| a.outcome = "unmeasured".into(), Refusal::Unmeasured),
-            (|a| a.phases[0].rate = None, Refusal::Unmeasured),
-            (|a| a.engine = "0.0.1+workload-scenario-content-v1".into(), Refusal::OtherEngine),
-            (|a| a.question = "c".repeat(64), Refusal::UnknownWork),
-            (|a| a.phases[0].workload = "memory-access".into(), Refusal::UnknownWork),
-            (|a| a.phases[0].metric = Some("a private name".into()), Refusal::UnknownWork),
+        let cases: [(Edit, Refusal, &str); 10] = [
+            (|a| a.readable = false, Refusal::Unreadable, "unclear"),
+            (|a| a.outcome = "stopped".into(), Refusal::NotFinished, "no-result"),
+            (|a| a.outcome = "interrupted".into(), Refusal::NotFinished, "no-result"),
+            (|a| a.outcome = "running".into(), Refusal::NotFinished, "no-result"),
+            (|a| a.outcome = "unmeasured".into(), Refusal::Unmeasured, "no-result"),
+            (|a| a.phases[0].rate = None, Refusal::Unmeasured, "no-result"),
+            (|a| a.engine = "0.0.1+workload-scenario-content-v1".into(), Refusal::OtherEngine, "other-version"),
+            (|a| a.question = "c".repeat(64), Refusal::UnknownWork, "unclear"),
+            (|a| a.phases[0].workload = "memory-access".into(), Refusal::UnknownWork, "unclear"),
+            (|a| a.phases[0].metric = Some("a private name".into()), Refusal::UnknownWork, "unclear"),
         ];
-        for (index, (edit, refusal)) in cases.into_iter().enumerate() {
-            assert_eq!(changed(edit), Err(refusal), "case {index}");
+        for (index, (edit, refusal, key)) in cases.into_iter().enumerate() {
+            assert_eq!((changed(edit), refusal.key()), (Err(refusal), key), "case {index}");
         }
         assert_eq!(changed(|a| a.phases.push(a.phases[0].clone())), Err(Refusal::UnknownWork));
         assert_eq!(changed(|a| a.phases.clear()), Err(Refusal::UnknownWork));

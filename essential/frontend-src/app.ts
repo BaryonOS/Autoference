@@ -1270,7 +1270,7 @@ function paintRecords(): void {
     return button;
   };
   const open = new Set([...list.querySelectorAll("details[open]")].map(node => node.id));
-  const contributionOf = ({contribution}: Attempt, id: string, named: string): HTMLElement => {
+  const contributionOf = (contribution: {text?: string; refused?: string}, id: string, named: string): HTMLElement => {
     if (contribution.text === undefined) {
       const why = make("p", id + "-unshared", []);
       showParts(why, [{key: "research_contribution_none"}, {key: "research_contribution_" + contribution.refused}]);
@@ -1282,7 +1282,10 @@ function paintRecords(): void {
     const summary = make("summary", id + "-share", [{key: "research_contribution"}]);
     summary.setAttribute("aria-labelledby", `${summary.id} ${named}`);
     exact.textContent = contribution.text;
+    exact.id = id + "-exact";
     exact.tabIndex = 0;
+    exact.setAttribute("role", "group");
+    exact.setAttribute("aria-labelledby", `${summary.id} ${named}`);
     details.append(summary, make("p", id + "-share-note", [{key: "research_contribution_note"}]), exact);
     return details;
   };
@@ -1301,7 +1304,7 @@ function paintRecords(): void {
       words.append(name, make("p", id + "-result", [...new Set(attempt.phases.map(phase => phase.workload))]
         .map((kind): Part => ({key: kindKey(kind)})).concat({key: outcomeKey(attempt)}, attempt.day)));
       if (attempt.readable && attempt.cause) words.append(make("p", id + "-cause", [{key: endKey(attempt.cause)}]));
-      words.append(contributionOf(attempt, id, `${title} ${id}`));
+      if (attempt.contribution) words.append(contributionOf(attempt.contribution, id, `${title} ${id}`));
       row.append(words, remover(`delete-${id}`, "research_delete", `${title} ${id}`, {what: "attempt", session, number}));
       return row;
     }));

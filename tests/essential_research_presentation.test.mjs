@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
 import {allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, parseRecords, parseResearchState,
-  questionKey, refusalKey, sharingView, topLine, whyKey, workView} from "../essential/frontend/research-presentation.js";
+  questionKey, refusalKey, sharingView, topLine, unshared, whyKey, workView} from "../essential/frontend/research-presentation.js";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const page = read("essential/frontend/index.html");
@@ -189,6 +189,10 @@ test("records keep their outcome, and a deletion names what goes", () => {
   const shared = contribution => parseRecords({schema: "essential-research-records-v1", records: [{...attempt, contribution}]});
   assert.equal(shared({text: "{}"}).records[0].contribution.text, "{}");
   for (const wrong of [undefined, null, {}, {text: 1}, {refused: "new"}, {text: "{}", refused: "unclear"}]) assert.equal(shared(wrong), null);
+  const running = {...attempt, outcome: "running", contribution: undefined};
+  const listed = item => parseRecords({schema: "essential-research-records-v1", records: [item]});
+  assert.equal(listed(running).records.length, 1);
+  assert.equal(listed({...running, contribution: {refused: "no-result"}}), null);
   for (const outcome of ["complete", "unmeasured", "failed", "stopped", "interrupted", "running"])
     assert.equal(english(outcomeKey({...attempt, outcome})), "research_outcome_" + outcome);
   assert.equal(english(outcomeKey({...attempt, readable: false})), "research_outcome_unreadable");
@@ -199,4 +203,14 @@ test("records keep their outcome, and a deletion names what goes", () => {
   assert.match(messages.en.research_delete_note, /cannot be undone/);
   assert.deepEqual(deletedParts({what: "session", session: 3}, 2), [{key: english("research_deleted")}, "2"]);
   assert.deepEqual(deletedParts({what: "everything"}, 0), [{key: english("research_deleted_all")}]);
+});
+test("the page knows every reason why nothing would be shared", () => {
+  const reasons = read("native/storage/src/contribution.rs").match(/pub fn key\(self\)[^]*?\n    }\n/)[0];
+  assert.deepEqual(quoted(reasons, /=> "([^"]+)"/g).sort(), [...unshared].sort());
+  for (const reason of unshared) english("research_contribution_" + reason);
+});
+test("the version in a contribution is the version of the app", () => {
+  const version = path => read(path).match(/^version = "([^"]+)"/m)[1];
+  assert.equal(version("native/core/Cargo.toml"), version("essential/src-tauri/Cargo.toml"));
+  assert.equal(version("native/core/Cargo.toml"), JSON.parse(read("essential/src-tauri/tauri.conf.json")).version);
 });

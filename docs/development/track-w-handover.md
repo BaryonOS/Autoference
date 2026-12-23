@@ -155,5 +155,5 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - Works: `autoference-storage::contribution`. `preview` gives the exact bytes and digest for one attempt, and `ContributionLog` keeps what the person decided. Fields, rounding, refusals and what stays traceable: [data flow](../architecture/anonymous-contribution-dataflow.md).
 - The existing contribution formats do not fit these results; the same document says why.
 - A new field in the experiment record does not compile until `contribution.rs` decides about it. A new field in a contribution fails the test that compares it with `FIELDS`.
-- `research_choices` and `set_sharing` are unchanged: only `none` can be stored. No screen or command uses the new module.
+- `research_choices` and `set_sharing` are unchanged: only `none` can be stored. Participation only shows the text; no screen or command uses the log.
 - Open before sending: automatic sharing may cover only attempts started after it was chosen, so that choice has to store the newest session and attempt number of that moment; two decisions about one attempt give two entries, because the log does not name the attempt; ending participation has to clear the entries that were chosen to send; the re-identification test of ADR-011 section 7 has not been done; a reviewed hardware class is missing.

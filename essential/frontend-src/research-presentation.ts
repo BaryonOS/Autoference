@@ -25,7 +25,8 @@ export interface ResearchState {
 export interface Attempt extends AttemptId {
   day: string; outcome: string; cause?: string; readable: boolean; phases: {workload: string}[];
   /** The exact text that sharing would send, or why there is none. */
-  contribution: {text?: string; refused?: string};
+  /** Not there while the test runs. */
+  contribution?: {text?: string; refused?: string};
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -73,15 +74,16 @@ export function parseResearchState(value: unknown): ResearchState | null {
 }
 
 /** Why nothing from a test would be shared. */
-const unshared = ["no-result", "own-limit", "other-version", "unclear"];
+export const unshared = ["no-result", "own-limit", "other-version", "unclear"];
 export function parseRecords(value: unknown): {records: Attempt[]; next?: AttemptId} | null {
   if (!record(value) || value.schema !== "essential-research-records-v1" || !Array.isArray(value.records) ||
       !maybe(value.next, attemptId)) return null;
   return value.records.every(item => attemptId(item) && text(item.day) && text(item.outcome) &&
     maybe(item.cause, text) && flag(item.readable) && Array.isArray(item.phases) &&
     item.phases.every((phase: unknown) => record(phase) && text(phase.workload)) &&
-    record(item.contribution) && (text(item.contribution.text)
-      ? item.contribution.refused === undefined : unshared.includes(String(item.contribution.refused))))
+    (item.outcome === "running" ? item.contribution === undefined
+      : record(item.contribution) && (text(item.contribution.text)
+        ? item.contribution.refused === undefined : unshared.includes(String(item.contribution.refused)))))
     ? value as unknown as {records: Attempt[]; next?: AttemptId} : null;
 }
 

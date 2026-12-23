@@ -189,7 +189,8 @@ review.
 two decisions: kept back, or chosen to send and not sent because sharing is
 closed. It holds no time, attempt or session. An entry is no permission to send
 later. Under "no transmission", the only choice that can be stored today, nothing
-is prepared and no entry may be made (ADR-011, section 3). The person can list and delete entries.
+is prepared for sending and no entry may be made (ADR-011, section 3). Participation
+builds the text only to show it, and keeps nothing of it. The person can list and delete entries.
 
 ## Not built yet
 
