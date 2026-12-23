@@ -120,9 +120,11 @@ fn page_bytes() -> u64 {
     { 64 * 1024 }
 }
 
-/// Every table page that a run touches stays charged to it, so the rows count
-/// for all its tokens and not only for two batches as in catalog.py. Halved,
-/// because the page span is counted for two batches.
+/// Every table page with a row that a run reads stays charged to it, so the
+/// rows count for all its tokens and not only for two batches as in
+/// catalog.py. Halved, because the page span is counted for two batches.
+/// The supervised run uses `MIN_REPETITIONS`. Pages that the system reads
+/// ahead are not counted.
 fn table_batch(batch: u32) -> Option<u64> {
     use autoference_contracts::qualification::v6_repetition::{Plan, MIN_REPETITIONS};
     Some(u64::from(batch) + Plan::new(MIN_REPETITIONS, "q8_0")?.evaluated_tokens().div_ceil(2))

@@ -7,8 +7,8 @@ use crate::runtime::{CpuReferenceConfig,CpuReferencePlan,RuntimeError,RuntimeObs
 use std::sync::atomic::{AtomicBool,Ordering};
 use std::time::{Duration,Instant};
 
-/// Provisional allocation estimate, NOT a verified bound. Bind to the exact
-/// ordered model digest, runtime closure identity (ADR-009: executable plus
+/// Provisional allocation estimate, NOT a verified bound. Bind to the ordered
+/// model digest where one was made, runtime closure identity (ADR-009: executable plus
 /// its directory libraries, not the executable alone) and planning config.
 /// H03.2 will supply the separately reviewed geometry/calibration producer.
 #[derive(Clone,Debug,Eq,PartialEq)]
@@ -87,9 +87,11 @@ pub(crate) fn compare_allocation(observed:&RuntimeObservation,estimate:Option<&C
         return MismatchedAllocation;
     }
     // A total CPU budget must also leave room for non-cache allocations.
+    // Free memory of the card was checked for `needed` only, so that must cover the hashed file.
+    let card_short = observed.config.card.zip(geometry.as_ref().and_then(|m| m.card_bytes)).is_some_and(|(card, bytes)| card.needed() < bytes);
     let peak = geometry.as_ref().and_then(|m| m.required_host(observed.config.on_card()));
     if estimate.required_host_bytes==0 || geometry.is_some_and(|m| estimate.required_host_bytes<=m.cache_bytes)
-        || peak.is_some_and(|bytes| estimate.required_host_bytes < bytes) {
+        || card_short || peak.is_some_and(|bytes| estimate.required_host_bytes < bytes) {
         return InvalidAllocation;
     }
     let memory=match host {
@@ -230,6 +232,23 @@ mod tests {
         let (plan,e)=f.plan(REFERENCE_CONTEXT);
         assert_eq!(observe_cpu_candidate(plan,Some(&e),&snapshot(),reserves(),Duration::ZERO,deadline(),&AtomicBool::new(false))
             .unwrap().capacity(),PreflightCapacity::UnknownCapacity);
+    }
+    #[cfg(target_os="linux")]
+    #[test]
+    fn a_card_checked_for_less_than_the_hashed_model_needs_is_refused() {
+        use crate::hardware::graphics_card::GraphicsCard;
+        let f=Fixture::new();
+        let geometry=||crate::local_model::CpuMemoryEstimate {cache_bytes:1,host_bytes:Some(10),card_bytes:Some(20)};
+        for (needed,expected) in [(19,PreflightCapacity::InvalidAllocation),(20,PreflightCapacity::WithinReportedCapacity)] {
+            let (plan,mut e)=f.plan(REFERENCE_CONTEXT);
+            let mut observed=plan.observe(deadline(),&AtomicBool::new(false)).unwrap();
+            observed.config.card=Some(GraphicsCard::fixture_for(needed));
+            e.config=observed.config;
+            // The sum covers both, as with a changed file that moves memory to the card.
+            e.required_host_bytes=40;
+            assert_eq!(compare_allocation(&observed,Some(&e),Some(geometry()),
+                ReservedCapacity::Available(100),ReservedCapacity::Available(8)),expected);
+        }
     }
     #[test]
     fn cache_alone_cannot_cover_a_cpu_plan_and_precision_must_match() {
