@@ -27,7 +27,13 @@ permissions:
   actions: read
   pull-requests: read
 concurrency:
-  group: autoference-central-merge-queue
+  # GitHub keeps one waiting run per group and drops the older one. An event the job ignores must
+  # not push out one that counts, so it gets a group of its own.
+  group: >-
+    ${{ (github.event_name == 'check_run' && github.event.check_run.name != 'Graphify' ||
+    github.event_name == 'workflow_run' && github.event.workflow_run.event != 'pull_request' ||
+    github.ref != 'refs/heads/main') &&
+    format('ignored-{0}', github.run_id) || 'autoference-central-merge-queue' }}
   cancel-in-progress: false
 jobs:
   reconcile:

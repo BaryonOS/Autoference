@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-23",
+  "task": "O06.1",
+  "source_commit": "80f0936b29127e37e32dffe0a08bac4bf8d7bc22",
+  "status": "open",
+  "summary": "Proposed protocol SB-P1 for the matched-budget comparison of search backends: Python with Optuna TPE, Python with the built-in kernel surrogate, and later a Rust port of that surrogate, with manual, random and one-factor comparators. It states hypothesis, tasks, pairing, budgets, replay deadlines, outcomes, margin, analysis, stopping rule, exclusions and the consequence of each result. It is not frozen and no comparison has run. Margins, primary budget, eligible tasks, pilot variance, selection cost and numerical tolerance are open. The replay harness, the one-factor arm, the Rust surrogate and an energy meter do not exist. A replay verdict cannot complete this task, which needs independent physical runs. Prerequisite O05.3 is open. The Optuna version in the search methodology now follows pyproject.toml and the CI file. Documentation only; no status or score change.",
+  "evidence": [
+    "research/protocols/search-backend-comparison-v1.md",
+    "optimizer.py",
+    "catalog.py"
+  ]
+}
