@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Măsoară modelul pe care l-ați verificat, cu copia de runtime căreia i-ați acordat încredere, pe CPU, într-un domeniu de sistem limitat și temporar. Nimic nu este partajat.",
-      "source": "ea510b17",
+      "text": "Măsoară modelul pe care l-ați verificat, cu copia de runtime căreia i-ați acordat încredere, într-un domeniu de sistem limitat și temporar. Nimic nu este partajat.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Placa grafică nu a putut fi folosită, așa că acest rezultat se referă doar la procesor.",
-      "source": "e54ec371",
+      "text": "Placa grafică nu a putut fi folosită pentru întreaga comparație, așa că acest rezultat se referă doar la procesor. Printre altele, sunt necesare o placă AMD cu suficientă memorie liberă pentru întregul model și software de IA compatibil cu Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference nu a putut citi tot ce este necesar pentru a măsura în siguranță, cum ar fi temperatura procesorului, așa că măsurătoarea s-a oprit. Nu s-a păstrat nimic. Lăsați computerul să se răcească și încercați din nou. Într-o mașină virtuală, aceste date adesea nu pot fi citite.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Software-ul de IA nu a pornit sau a fost oprit înainte de a fi gata. Nu s-a păstrat nimic. Încercați din nou. Dacă se întâmplă în continuare, verificați dacă această versiune de llama-server poate rula acest model.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Opriți măsurătoarea",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Se măsoară pe CPU. Pași finalizați:",
-      "source": "9faedeab",
+      "text": "Se măsoară. Pași finalizați:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "Măsurătoarea de referință pe CPU este în curs. Porniți testele după ce se încheie.",
-      "source": "2f1afa42",
+      "text": "O măsurătoare este în curs. Porniți testele după ce se încheie.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

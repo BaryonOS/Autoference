@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Změří model, který jste zkontrolovali, pomocí kopie běhového prostředí, jíž jste udělili důvěru, a to na CPU v omezeném a dočasném systémovém prostředí. Nic se nesdílí.",
-      "source": "ea510b17",
+      "text": "Změří model, který jste zkontrolovali, pomocí kopie běhového prostředí, jíž jste udělili důvěru, v omezeném a dočasném systémovém prostředí. Nic se nesdílí.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Grafickou kartu nebylo možné použít, proto se tento výsledek týká jen procesoru.",
-      "source": "e54ec371",
+      "text": "Grafickou kartu nebylo možné použít pro celé porovnání, proto se tento výsledek týká jen procesoru. Mimo jiné je potřeba karta AMD s dostatkem volné paměti pro celý model a software AI, který podporuje Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference nedokázal přečíst vše, co je potřeba k bezpečnému měření, například teplotu procesoru, takže se měření zastavilo. Nic nebylo uchováno. Nechte počítač vychladnout a zkuste to znovu. Ve virtuálním počítači tyto údaje často přečíst nelze.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Software AI se nespustil nebo byl zastaven dříve, než byl připraven. Nic nebylo uchováno. Zkuste to znovu. Pokud se to opakuje, zkontrolujte, zda tato verze llama-server dokáže tento model spustit.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Zastavit měření",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Probíhá měření na CPU. Dokončené kroky:",
-      "source": "9faedeab",
+      "text": "Probíhá měření. Dokončené kroky:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "Probíhá referenční měření na CPU. Testy spusťte, až skončí.",
-      "source": "2f1afa42",
+      "text": "Probíhá měření. Testy spusťte, až skončí.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

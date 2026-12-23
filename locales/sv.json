@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Mäter modellen som du har kontrollerat, på CPU:n och med körmiljökopian du litar på, i en begränsad och tillfällig systemmiljö. Ingenting delas.",
-      "source": "ea510b17",
+      "text": "Mäter modellen som du har kontrollerat, med körmiljökopian du litar på, i en begränsad och tillfällig systemmiljö. Ingenting delas.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Grafikkortet kunde inte användas, så resultatet gäller bara processorn.",
-      "source": "e54ec371",
+      "text": "Grafikkortet kunde inte användas för hela jämförelsen, så resultatet gäller bara processorn. Det krävs bland annat ett AMD-kort med tillräckligt med ledigt minne för hela modellen och AI-programvara som stöder Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference kunde inte läsa allt som behövs för att mäta säkert, till exempel processorns temperatur, så mätningen stoppades. Ingenting behölls. Låt datorn svalna och försök igen. I en virtuell maskin går detta ofta inte att läsa.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "AI-programvaran startade inte, eller så stoppades den innan den var klar. Ingenting behölls. Försök igen. Om det fortsätter att hända, kontrollera att den här versionen av llama-server kan köra den här modellen.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Stoppa mätningen",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Mäter på CPU:n. Slutförda steg:",
-      "source": "9faedeab",
+      "text": "Mäter. Slutförda steg:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "CPU-referensmätningen körs. Starta testerna när den är klar.",
-      "source": "2f1afa42",
+      "text": "En mätning körs. Starta testerna när den är klar.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

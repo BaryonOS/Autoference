@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Misura sulla CPU il modello che hai controllato, usando la copia del runtime a cui hai dato fiducia, in un ambiente di sistema limitato e temporaneo. Nulla viene condiviso.",
-      "source": "ea510b17",
+      "text": "Misura il modello che hai controllato, usando la copia del runtime a cui hai dato fiducia, in un ambiente di sistema limitato e temporaneo. Nulla viene condiviso.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Non è stato possibile usare la scheda grafica, quindi questo risultato riguarda solo il processore.",
-      "source": "e54ec371",
+      "text": "Non è stato possibile usare la scheda grafica per l'intero confronto, quindi questo risultato riguarda solo il processore. Tra le altre cose servono una scheda AMD con abbastanza memoria libera per l'intero modello e un software di IA che supporti Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference non è riuscito a leggere tutto ciò che serve per misurare in sicurezza, come la temperatura del processore, quindi la misurazione si è interrotta. Nulla è stato conservato. Lascia raffreddare il computer e riprova. In una macchina virtuale spesso questi dati non si possono leggere.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Il software di IA non si è avviato o è stato interrotto prima di essere pronto. Nulla è stato conservato. Riprova. Se continua a succedere, verifica che questa versione di llama-server possa eseguire questo modello.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Interrompi misurazione",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Misurazione sulla CPU in corso. Passaggi completati:",
-      "source": "9faedeab",
+      "text": "Misurazione in corso. Passaggi completati:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "La misurazione di riferimento su CPU è in corso. Avvia i test quando è terminata.",
-      "source": "2f1afa42",
+      "text": "È in corso una misurazione. Avvia i test quando è terminata.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

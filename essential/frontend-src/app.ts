@@ -587,6 +587,7 @@ let referenceBusy = false;
 function referenceReason(reason: unknown): string {
   if (typeof reason !== "string") return "reference_failed";
   if (reason === "reference_busy" && research?.session.state === "running") return refusalKey("session_running");
+  if (reason === "reference_launch_failed") return "reference_runtime_not_ready";
   if (reason.startsWith("reference_") && reason in messages.en) return reason;
   if (reason.startsWith("runtime-") && reason in messages.en) return reason;
   return reason.startsWith("reference_scope_") ? "reference_scope_unavailable" : "reference_failed";

@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Mesure le modèle que vous avez vérifié avec la copie du runtime à laquelle vous avez accordé votre confiance, sur le CPU, dans un environnement système limité et temporaire. Rien n'est partagé.",
-      "source": "ea510b17",
+      "text": "Mesure le modèle que vous avez vérifié avec la copie du runtime à laquelle vous avez accordé votre confiance, dans un environnement système limité et temporaire. Rien n'est partagé.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "La carte graphique n'a pas pu être utilisée ; ce résultat ne concerne donc que le processeur.",
-      "source": "e54ec371",
+      "text": "La carte graphique n'a pas pu être utilisée pour toute la comparaison ; ce résultat ne concerne donc que le processeur. Il faut notamment une carte AMD avec assez de mémoire libre pour le modèle entier, et un logiciel d'IA compatible avec Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference n'a pas pu lire tout ce qui est nécessaire pour mesurer en toute sécurité, comme la température du processeur ; la mesure s'est donc arrêtée. Rien n'a été conservé. Laissez l'ordinateur refroidir et réessayez. Dans une machine virtuelle, il est souvent impossible de lire ces informations.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Le logiciel d'IA n'a pas démarré, ou a été arrêté avant d'être prêt. Rien n'a été conservé. Réessayez. Si cela continue à se produire, vérifiez que cette version de llama-server peut exécuter ce modèle.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Arrêter la mesure",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Mesure en cours sur le CPU. Étapes terminées :",
-      "source": "9faedeab",
+      "text": "Mesure en cours. Étapes terminées :",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "La mesure de référence sur CPU est en cours. Démarrez les tests lorsqu'elle sera terminée.",
-      "source": "2f1afa42",
+      "text": "Une mesure est en cours. Démarrez les tests lorsqu'elle sera terminée.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Jūsų patikrintas modelis matuojamas su vykdyklės kopija, kuria pasitikite, naudojant CPU, ribotoje ir laikinoje sistemos aplinkoje. Niekuo nesidalijama.",
-      "source": "ea510b17",
+      "text": "Jūsų patikrintas modelis matuojamas su vykdyklės kopija, kuria pasitikite, ribotoje ir laikinoje sistemos aplinkoje. Niekuo nesidalijama.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Vaizdo plokštės panaudoti nepavyko, todėl šis rezultatas susijęs tik su procesoriumi.",
-      "source": "e54ec371",
+      "text": "Vaizdo plokštės nepavyko naudoti visam palyginimui, todėl šis rezultatas susijęs tik su procesoriumi. Be kita ko, reikia AMD plokštės, turinčios pakankamai laisvos atminties visam modeliui, ir DI programinės įrangos, palaikančios „Vulkan“.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "„Autoference“ negalėjo nuskaityti visko, ko reikia saugiam matavimui, pavyzdžiui, procesoriaus temperatūros, todėl matavimas sustojo. Nieko neišsaugota. Leiskite kompiuteriui atvėsti ir bandykite dar kartą. Virtualiojoje mašinoje šių duomenų dažnai nuskaityti neįmanoma.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "DI programinė įranga nepasileido arba buvo sustabdyta dar nebūdama parengta. Nieko neišsaugota. Bandykite dar kartą. Jei tai kartojasi, patikrinkite, ar ši „llama-server“ versija gali vykdyti šį modelį.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Sustabdyti matavimą",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Matuojama naudojant CPU. Atlikta žingsnių:",
-      "source": "9faedeab",
+      "text": "Matuojama. Atlikta žingsnių:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "Vyksta etaloninis CPU matavimas. Bandymus pradėkite, kai jis baigsis.",
-      "source": "2f1afa42",
+      "text": "Vyksta matavimas. Bandymus pradėkite, kai jis baigsis.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

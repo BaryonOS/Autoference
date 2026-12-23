@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Hiermee meet je het door jou gecontroleerde model met de runtimekopie die je vertrouwt, op de CPU, binnen een begrensde en tijdelijke systeemomgeving. Er wordt niets gedeeld.",
-      "source": "ea510b17",
+      "text": "Hiermee meet je het door jou gecontroleerde model met de runtimekopie die je vertrouwt, binnen een begrensde en tijdelijke systeemomgeving. Er wordt niets gedeeld.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "De grafische kaart kon niet worden gebruikt, dus deze uitslag gaat alleen over de processor.",
-      "source": "e54ec371",
+      "text": "De grafische kaart kon niet voor de hele vergelijking worden gebruikt, dus deze uitslag gaat alleen over de processor. Er is onder andere een AMD-kaart nodig met genoeg vrij geheugen voor het hele model, en AI-software die met Vulkan werkt.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference kon niet alles lezen wat nodig is om veilig te meten, zoals de temperatuur van de processor. Daarom is de meting gestopt. Er is niets bewaard. Laat de computer afkoelen en probeer het opnieuw. In een virtuele machine is dit vaak niet te lezen.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "De AI-software is niet gestart, of werd gestopt voordat ze klaar was voor gebruik. Er is niets bewaard. Probeer het opnieuw. Als dit blijft gebeuren, controleer dan of deze versie van llama-server dit model kan uitvoeren.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Meting stoppen",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Meting op de CPU bezig. Voltooide stappen:",
-      "source": "9faedeab",
+      "text": "Meting bezig. Voltooide stappen:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "De CPU-referentiemeting loopt. Start de tests als die is afgelopen.",
-      "source": "2f1afa42",
+      "text": "Er loopt een meting. Start de tests als die is afgelopen.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {
