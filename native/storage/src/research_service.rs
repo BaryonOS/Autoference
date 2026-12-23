@@ -82,15 +82,18 @@ pub struct ResearchService {
     closed: AtomicBool,
 }
 
+/// What the records were when they were examined. Session numbers are never used
+/// again, so a new attempt changes this even when the counts stay the same.
+type Seen = (Totals, Option<(u32, u32)>);
+
 #[derive(Default)]
 struct State {
     running: Option<Running>,
     /// Set during the reference measurement, which a session would disturb.
     measuring: Option<File>,
     last: Option<Ended>,
-    /// Until the records change.
-    /// What the readable records with these totals show; another copy may change them.
-    review: Option<(Totals, Vec<Examined>)>,
+    /// What the readable records showed; another copy may change them.
+    review: Option<(Seen, Vec<Examined>)>,
 }
 
 #[derive(Clone)]
@@ -226,7 +229,9 @@ impl ResearchService {
     fn recorded(&self, state: &mut State) -> Result<(Totals, Review), StoreError> {
         let store = self.existing()?;
         let totals = store.as_ref().map(ExperimentStore::totals).transpose()?.unwrap_or_default();
-        if let Some((_, examined)) = state.review.as_ref().filter(|(known, _)| *known == totals) {
+        let newest = store.as_ref().map(|store| store.newest(None, 1)).transpose()?.unwrap_or_default();
+        let seen = (totals, newest.first().map(|a| (a.session, a.number)));
+        if let Some((_, examined)) = state.review.as_ref().filter(|(known, _)| *known == seen) {
             return Ok((totals, Review::Examined(examined.clone())));
         }
         let review = match store.as_ref().map(ExperimentStore::unreadable).transpose()?.flatten() {
@@ -237,7 +242,7 @@ impl ResearchService {
             }
         };
         state.review = match &review {
-            Review::Examined(examined) => Some((totals, examined.clone())),
+            Review::Examined(examined) => Some((seen, examined.clone())),
             Review::Unreadable(..) => None,
         };
         Ok((totals, review))
@@ -914,7 +919,15 @@ mod tests {
         // What the other copy remembers follows new records of this one.
         record(&service, &[Some(7)]);
         other.state();
-        assert_eq!(lock(&other.state).review.as_ref().map(|(totals, _)| totals.stopped), Some(2));
+        assert_eq!(lock(&other.state).review.as_ref().map(|((totals, _), _)| totals.stopped), Some(2));
+        // Also when one is deleted and one with the same outcome is added.
+        let known = |service: &ResearchService| lock(&service.state).review.as_ref().map(|(seen, _)| *seen).unwrap();
+        let before = known(&other);
+        let (session, number) = before.1.unwrap();
+        service.delete(Deletion::Attempt { session, number }).unwrap();
+        record(&service, &[Some(7)]);
+        other.state();
+        assert_eq!((known(&other).0, known(&other).1 > before.1), (before.0, true));
         service.start_with(finished).unwrap();
         wait(&service);
     }
