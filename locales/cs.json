@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Přehled",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Lokální znalosti",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Vývojové sestavení · offline hranice výzkumu",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "ZAČÍNÁME",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2431,6 +2421,11 @@
     "research_next_note": {
       "text": "Testy se spustí, jen když stisknete tlačítko. Pak běží jeden po druhém, celkem nejdéle hodinu a v rámci vašich limitů.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Při testování zůstává část operační paměti vždy volná, aby bylo zařízení chráněno, a toto zařízení má na to operační paměti příliš málo. Vše ostatní funguje jako obvykle.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
