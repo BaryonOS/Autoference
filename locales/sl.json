@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Referenčna meritev na CPU",
-      "source": "c75da74e",
+      "text": "Poišči hitrejšo nastavitev",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Zaženi referenčno meritev",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Velikost konteksta v žetonih",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Kontekst je količina besedila, ki jo model lahko upošteva naenkrat. Večji kontekst potrebuje več pomnilnika. Rezultat velja samo za velikost, ki jo izberete.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Ta model ne podpira te velikosti konteksta. Izberite manjšo.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Primerjaj nastavitve",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Model zažene večkrat, vsakič z drugačnim številom procesorskih niti. Vse drugo ostane enako. Najdaljši čas velja za vse izvedbe skupaj.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Primerjanje nastavitev. Končane izvedbe:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Druga nastavitev je bila hitrejša v vsakem krogu. Prihranek časa najmanj:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Nobena druga nastavitev ni bila očitno hitrejša od standardne. Ničesar vam ni treba spremeniti.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Shrani to nastavitev",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Vrni se na prejšnjo nastavitev",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Shranjeno za ta model: standardna nastavitev.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Shranjeno za ta model: hitrejša nastavitev.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference ne spreminja drugih programov. Če želite to nastavitev sami uporabiti v programu llama.cpp, njegovemu ukazu dodajte:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kopiraj možnosti",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Možnosti so kopirane.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Te nastavitve ni bilo mogoče shraniti. Še vedno velja prejšnja.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Shranjene nastavitve ni bilo mogoče prebrati.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Čas se je iztekel, preden je bila primerjava končana. Nič ni bilo ohranjeno. Izberite daljši čas in primerjajte znova.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Spremenili so se model, programska oprema za UI ali razpoložljivi procesorji. Primerjajte znova.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Drugi programi so preveč uporabljali pomnilnik ali disk, zato se je meritev ustavila. Nič ni bilo ohranjeno. Zaprite programe, ki jih ne potrebujete, in poskusite znova.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Procesor se je preveč segrel, zato se je meritev ustavila. Nič ni bilo ohranjeno. Počakajte, da se računalnik ohladi, in poskusite znova.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

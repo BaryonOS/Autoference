@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Референтно измерване върху CPU",
-      "source": "c75da74e",
+      "text": "Намиране на по-бърза настройка",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Стартиране на референтно измерване",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Размер на контекста в токени",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Контекстът показва колко текст може да вземе предвид моделът наведнъж. По-големият контекст изисква повече памет. Резултатът важи само за избрания от вас размер.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Този модел не поддържа такъв размер на контекста. Изберете по-малък.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Сравняване на настройки",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Изпълнява модела няколко пъти, всеки път с различен брой нишки на процесора. Всичко останало остава същото. Максималното време е за всички изпълнения общо.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Сравняване на настройки. Завършени изпълнения:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Друга настройка беше по-бърза във всеки кръг. Спестено време, поне:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Никоя друга настройка не беше явно по-бърза от стандартната. Не е нужно да променяте нищо.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Запазване на тази настройка",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Връщане към предишната настройка",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Запазено за този модел: стандартната настройка.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Запазено за този модел: по-бързата настройка.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference не променя други програми. За да използвате сами тази настройка в llama.cpp, добавете това към командата му:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Копиране на опциите",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Опциите са копирани.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Тази настройка не можа да бъде запазена. Предишната все още важи.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Запазената настройка не можа да бъде прочетена.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Времето изтече, преди сравнението да завърши. Нищо не беше запазено. Изберете по-дълго време и сравнете отново.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Моделът, софтуерът за ИИ или наличните процесори са се променили. Сравнете отново.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Други програми използваха твърде много памет или диск, затова измерването спря. Нищо не беше запазено. Затворете програмите, които не ви трябват, и опитайте отново.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Процесорът се загря твърде много, затова измерването спря. Нищо не беше запазено. Оставете компютъра да се охлади и опитайте отново.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

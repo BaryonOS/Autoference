@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Pomiar referencyjny na CPU",
-      "source": "c75da74e",
+      "text": "Znajdź szybsze ustawienie",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Uruchom pomiar referencyjny",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Rozmiar kontekstu w tokenach",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Kontekst to ilość tekstu, którą model może uwzględnić jednocześnie. Większy kontekst wymaga więcej pamięci. Wynik dotyczy tylko wybranego rozmiaru.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Ten model nie obsługuje takiego rozmiaru kontekstu. Wybierz mniejszy.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Porównaj ustawienia",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Uruchamia model kilka razy, za każdym razem z inną liczbą wątków procesora. Wszystko inne pozostaje bez zmian. Maksymalny czas dotyczy wszystkich przebiegów łącznie.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Porównywanie ustawień. Ukończone przebiegi:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Inne ustawienie było szybsze w każdej rundzie. Oszczędność czasu, co najmniej:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Żadne inne ustawienie nie było wyraźnie szybsze od standardowego. Nie musisz niczego zmieniać.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Zapisz to ustawienie",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Wróć do poprzedniego ustawienia",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Zapisano dla tego modelu: ustawienie standardowe.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Zapisano dla tego modelu: szybsze ustawienie.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference nie zmienia innych programów. Aby samodzielnie użyć tego ustawienia w llama.cpp, dodaj to do jego polecenia:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kopiuj opcje",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Opcje zostały skopiowane.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Nie udało się zapisać tego ustawienia. Nadal obowiązuje wcześniejsze.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Nie udało się odczytać zapisanego ustawienia.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Czas upłynął, zanim porównanie zostało ukończone. Niczego nie zachowano. Wybierz dłuższy czas i porównaj ponownie.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Zmienił się model, oprogramowanie AI lub dostępne procesory. Porównaj ponownie.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Inne programy zbyt mocno korzystały z pamięci lub dysku, więc pomiar został zatrzymany. Niczego nie zachowano. Zamknij niepotrzebne programy i spróbuj ponownie.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Procesor zbyt mocno się nagrzał, więc pomiar został zatrzymany. Niczego nie zachowano. Poczekaj, aż komputer ostygnie, i spróbuj ponownie.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

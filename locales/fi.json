@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "CPU-vertailumittaus",
-      "source": "c75da74e",
+      "text": "Etsi nopeampi asetus",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Suorita vertailumittaus",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Kontekstin koko tokeneina",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Konteksti kertoo, kuinka paljon tekstiä malli voi ottaa huomioon kerralla. Suurempi konteksti vaatii enemmän muistia. Tulos koskee vain valitsemaasi kokoa.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Tämä malli ei tue tätä kontekstin kokoa. Valitse pienempi.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Vertaa asetuksia",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Suorittaa mallin useita kertoja, joka kerta eri määrällä suorittimen säikeitä. Kaikki muu pysyy samana. Enimmäisaika koskee kaikkia ajoja yhteensä.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Verrataan asetuksia. Valmiita ajoja:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Toinen asetus oli nopeampi joka kierroksella. Aikaa säästyi vähintään:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Mikään muu asetus ei ollut selvästi vakioasetusta nopeampi. Sinun ei tarvitse muuttaa mitään.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Tallenna tämä asetus",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Palaa edelliseen asetukseen",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Tallennettu tälle mallille: vakioasetus.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Tallennettu tälle mallille: nopeampi asetus.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference ei muuta muita ohjelmia. Jos haluat itse käyttää tätä asetusta llama.cpp:ssä, lisää sen komentoon tämä:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kopioi komentovalitsimet",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Komentovalitsimet on kopioitu.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Tätä asetusta ei voitu tallentaa. Aiempi asetus on edelleen voimassa.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Tallennettua asetusta ei voitu lukea.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Aika loppui ennen kuin vertailu oli valmis. Mitään ei säilytetty. Valitse pidempi aika ja vertaa uudelleen.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Malli, tekoälyohjelmisto tai käytettävissä olevat suorittimet ovat muuttuneet. Vertaa uudelleen.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Muut ohjelmat käyttivät liikaa muistia tai levyä, joten mittaus pysähtyi. Mitään ei säilytetty. Sulje ohjelmat, joita et tarvitse, ja yritä uudelleen.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Suoritin lämpeni liikaa, joten mittaus pysähtyi. Mitään ei säilytetty. Anna tietokoneen jäähtyä ja yritä uudelleen.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {
