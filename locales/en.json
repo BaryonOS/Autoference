@@ -817,10 +817,10 @@
       "text": "The model, the AI software or the available processors changed. Compare again."
     },
     "reference_computer_busy": {
-      "text": "Other programs used too much memory or disk, so the measurement stopped. Close programs you do not need and try again. Nothing was kept."
+      "text": "Other programs used too much memory or disk, so the measurement stopped. Nothing was kept. Close programs you do not need and try again."
     },
     "reference_too_warm": {
-      "text": "The processor became too warm, so the measurement stopped. Let the computer cool down and try again. Nothing was kept."
+      "text": "The processor became too warm, so the measurement stopped. Nothing was kept. Let the computer cool down and try again."
     },
     "reference_cancel": {
       "text": "Stop measuring"
