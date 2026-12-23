@@ -23,7 +23,7 @@
 //! signalled, because signalling would skip teardown.
 use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
-    hardware::resources::CapacityComparison,
+    hardware::resources::{linux_memory, CapacityComparison},
     hardware::{cpu_reserve::{self, CpuReserve}, graphics_card::GraphicsCard},
     inference_measurement::GuardedStreamError,
     local_model::{AuthorizedLocalSelection, CpuMemoryEstimate},
@@ -311,15 +311,22 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     };
     // H03.2 groundwork: catalog.estimate_candidate's CPU host peak
     // (`reference_host_bytes`) for the catalog.baseline geometry, Q8_0 with
-    // batch 256 and microbatch 64, from the same pass that hashes the model.
-    let (model, memory) = selection()?.observe_with_memory_at(inputs.context, deadline, cancel)
-        .map_err(|_| "reference_model_invalid")?;
-    if model.context_length_reported.is_some() && !declares_context(model.context_length_reported, inputs.context) {
+    // batch 256 and microbatch 64, from the metadata only. The start hashes
+    // the whole model, derives the peak again and refuses a lower estimate.
+    let (declared, memory) = selection()?.memory_at(inputs.context, deadline, cancel).map_err(|_| "reference_model_invalid")?;
+    if declared.is_some() && !declares_context(declared, inputs.context) {
         return Err("reference_context_too_large");
     }
     let memory = memory.ok_or("reference_estimate_unavailable")?;
     let card = if inputs.card { Some(usable_card(&memory)?) } else { None };
     let required_host_bytes = memory.required_host(card.is_some()).ok_or("reference_estimate_unavailable")?;
+    // No extra RAM or disk reserve (autotune.py:52 `--extra-reserve-gib` 0);
+    // the core floors apply (max(8 GiB, 15 % of RAM), `MIN_DISK_RESERVE`).
+    let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).map_err(|_| "reference_budget_invalid")?;
+    // Said before a large model is read; the watch at the start decides.
+    if linux_memory::observe(deadline, cancel).and_then(|ram| policy.peak_shortfall(&ram, required_host_bytes, Instant::now())) == Some(true) {
+        return Err("reference_memory_insufficient");
+    }
     let cpus = cpu_reserve::observe().ok_or("reference_cpu_reserve_unavailable")?;
     let all = u32::try_from(cpus.all.len()).map_err(|_| "reference_cpu_reserve_unavailable")?;
     // catalog.baseline (catalog.py:373): physical cores, every CPU, 256/64.
@@ -331,7 +338,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     // catalog.norm caps both thread counts at the affinity's CPUs (catalog.py:379).
     let plan = runtime.plan_cpu(selection()?, config, all).map_err(runtime_code)?;
     let estimate = CpuAllocationEstimate {
-        model_sha256: model.identity.model_sha256, runtime_sha256: runtime_identity, config, required_host_bytes,
+        model_sha256: None, runtime_sha256: runtime_identity, config, required_host_bytes,
     };
     let work = scope.work().map_err(|refusal| refusal.code())?;
     let limits = cpu_period(&work).and_then(|period| budget(required_host_bytes, &cpus, period))
@@ -340,9 +347,6 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     // value (v6 runs the triple once); upgrade with a reviewed budget model.
     let workload = Plan::new(MIN_REPETITIONS, KV.1).and_then(|plan| plan.in_context(inputs.context.into())).ok_or("reference_request_invalid")?;
     let planned_units = workload.steps().iter().map(|(_, request)| request.generated_tokens()).sum();
-    // No extra RAM or disk reserve (autotune.py:52 `--extra-reserve-gib` 0);
-    // the core floors apply (max(8 GiB, 15 % of RAM), `MIN_DISK_RESERVE`).
-    let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).map_err(|_| "reference_budget_invalid")?;
     let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
     let millis = u64::try_from(inputs.deadline.as_millis()).map_err(|_| "reference_request_invalid")?;
     let token = || StopToken::from_bytes(random().ok_or("reference_entropy")?).map_err(|_| "reference_entropy");

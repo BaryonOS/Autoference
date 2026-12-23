@@ -13,7 +13,10 @@ use std::time::{Duration,Instant};
 /// H03.2 will supply the separately reviewed geometry/calibration producer.
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct CpuAllocationEstimate {
-    pub model_sha256:String,
+    /// `None` for an estimate from the metadata alone. It is then bound by the
+    /// launch observation, which derives the peak again from the hashed file
+    /// and refuses a lower estimate.
+    pub model_sha256:Option<String>,
     /// The `RuntimeObservation::runtime_identity` the estimate was made for.
     pub runtime_sha256:String,
     pub config:CpuReferenceConfig,
@@ -79,7 +82,7 @@ pub(crate) fn compare_allocation(observed:&RuntimeObservation,estimate:Option<&C
     host:ReservedCapacity,logical_threads:ReservedCapacity)->PreflightCapacity {
     use PreflightCapacity::*;
     let Some(estimate)=estimate else {return MissingAllocation;};
-    if estimate.model_sha256!=observed.model.identity.model_sha256
+    if estimate.model_sha256.as_ref().is_some_and(|digest| *digest!=observed.model.identity.model_sha256)
         || estimate.runtime_sha256!=observed.runtime_identity||estimate.config!=observed.config {
         return MismatchedAllocation;
     }
@@ -148,7 +151,7 @@ mod tests {
                 .observe(deadline(),&cancel).unwrap().identity.model_sha256;
             let model=AuthorizedLocalSelection::from_open_files(true,vec![File::open(self.0.join("model")).unwrap()],1024).unwrap();
             (runtime.plan_cpu(model,config,8).unwrap(),CpuAllocationEstimate {
-                model_sha256:identity,runtime_sha256:runtime_identity,config,required_host_bytes:45,
+                model_sha256:Some(identity),runtime_sha256:runtime_identity,config,required_host_bytes:45,
             })
         }
     }
@@ -193,7 +196,7 @@ mod tests {
     fn exact_open_observation_without_cache_geometry_abstains() {
         let f=Fixture::new();let (plan,estimate)=f.plan(REFERENCE_CONTEXT);
         let preflight=observe(plan,Some(&estimate),&snapshot()).unwrap();
-        assert_eq!(preflight.observation().model.identity.model_sha256,estimate.model_sha256);
+        assert_eq!(preflight.observation().model.identity.model_sha256,estimate.model_sha256.unwrap());
         assert_eq!(preflight.observation().binary_sha256,RUNTIME);
         assert_eq!(preflight.capacity(),PreflightCapacity::UnknownCapacity);
     }
@@ -202,7 +205,7 @@ mod tests {
         let f=Fixture::new();
         let (plan,_)=f.plan(REFERENCE_CONTEXT);
         assert_eq!(observe(plan,None,&snapshot()).unwrap().capacity(),PreflightCapacity::MissingAllocation);
-        let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.model_sha256="b".repeat(64);
+        let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.model_sha256=Some("b".repeat(64));
         assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
         let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.runtime_sha256="c".repeat(64);
         assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);

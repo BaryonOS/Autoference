@@ -209,7 +209,7 @@ fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnap
     // The budget is the kernel-normalized readback: page-rounded (linux_limits.rs CgroupBudget).
     // shortcut: assumes 4 KiB pages, use the real page size if this runs on 16/64 KiB-page hosts.
     let estimate = CpuAllocationEstimate {
-        model_sha256: identity, runtime_sha256: runtime_identity, config, required_host_bytes: required,
+        model_sha256: Some(identity), runtime_sha256: runtime_identity, config, required_host_bytes: required,
     };
     let limits = CgroupBudget::new((required * 100).div_ceil(91).next_multiple_of(4096), 100_000, 100_000, 16, &[1, 2, 3, 4], &[0]).unwrap();
 

@@ -137,6 +137,15 @@ impl AuthorizedLocalSelection {
         self.observe_for_precision(deadline, cancel, Some((KvPrecision::Q8_0, 256, 64, context)))
     }
 
+    /// The declared context length and the same estimate, from the metadata
+    /// only. The contents are not hashed, so this identifies no model.
+    pub fn memory_at(
+        mut self, context: u32, deadline: Instant, cancel: &AtomicBool,
+    ) -> Result<(Option<u64>, Option<CpuMemoryEstimate>), ObservationError> {
+        let read = self.metadata(deadline, cancel, Some((KvPrecision::Q8_0, 256, 64, context)))?;
+        Ok((read.context, read.memory))
+    }
+
     /// Borrows the selection, so a caller can keep the handles open (ADR-008
     /// model channel); the public observations above still consume it.
     pub(crate) fn observe_for_precision(
@@ -145,6 +154,28 @@ impl AuthorizedLocalSelection {
         cancel: &AtomicBool,
         plan: Option<(KvPrecision, u32, u32, u32)>,
     ) -> Result<(LocalModelObservation, Option<CpuMemoryEstimate>), ObservationError> {
+        let Metadata { stamps, total_bytes, layouts, tensor_count, context, blocks, memory } = self.metadata(deadline, cancel, plan)?;
+        let identity = digest_ordered_shards(&mut self.files, self.max_bytes, deadline, cancel)?;
+        verify_stamps(&self.files, &stamps, deadline, cancel)?;
+        if identity.total_bytes != total_bytes {
+            return Err(ObservationError::Identity(IdentityError::Changed));
+        }
+        check(deadline, cancel)?;
+        Ok((LocalModelObservation {
+            layouts,
+            identity,
+            tensor_count,
+            context_length_reported: context,
+            block_count_reported: blocks,
+        }, memory))
+    }
+
+    fn metadata(
+        &mut self,
+        deadline: Instant,
+        cancel: &AtomicBool,
+        plan: Option<(KvPrecision, u32, u32, u32)>,
+    ) -> Result<Metadata, ObservationError> {
         check(deadline, cancel)?;
         let mut stamps = Vec::with_capacity(self.files.len());
         let mut total_bytes = 0u64;
@@ -225,29 +256,27 @@ impl AuthorizedLocalSelection {
         // the transient duplicate check.
         drop(names);
         verify_stamps(&self.files, &stamps, deadline, cancel)?;
-        let identity = digest_ordered_shards(&mut self.files, self.max_bytes, deadline, cancel)?;
-        verify_stamps(&self.files, &stamps, deadline, cancel)?;
-        if identity.total_bytes != total_bytes {
-            return Err(ObservationError::Identity(IdentityError::Changed));
-        }
-        check(deadline, cancel)?;
         let memory = cache.zip(plan).map(|(cache, (precision, batch, ubatch, context))| CpuMemoryEstimate {
             cache_bytes: cache.bytes,
             host_bytes: crate::hardware::weight_workspace::reference_host_bytes(
-                identity.total_bytes.saturating_sub(cache.on_demand), cache.bytes, cache.heads, batch, ubatch, precision, context,
+                total_bytes.saturating_sub(cache.on_demand), cache.bytes, cache.heads, batch, ubatch, precision, context,
             ).and_then(|bytes| bytes.checked_add(cache.extra)),
             card_bytes: crate::hardware::weight_workspace::full_card_bytes(
-                identity.total_bytes.saturating_sub(cache.off_card), cache.bytes, cache.heads, ubatch, precision, context,
+                total_bytes.saturating_sub(cache.off_card), cache.bytes, cache.heads, ubatch, precision, context,
             ).and_then(|bytes| bytes.checked_add(cache.extra)),
         });
-        Ok((LocalModelObservation {
-            layouts,
-            identity,
-            tensor_count,
-            context_length_reported: context,
-            block_count_reported: blocks,
-        }, memory))
+        Ok(Metadata { stamps, total_bytes, layouts, tensor_count, context, blocks, memory })
     }
+}
+
+struct Metadata {
+    stamps: Vec<FileStamp>,
+    total_bytes: u64,
+    layouts: Vec<FileLayout>,
+    tensor_count: u64,
+    context: Option<u64>,
+    blocks: Option<u64>,
+    memory: Option<CpuMemoryEstimate>,
 }
 
 /// Observed bytes and declared structural metadata only. In particular, this
