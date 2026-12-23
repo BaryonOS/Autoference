@@ -92,6 +92,20 @@ pub(crate) fn initialize(conn: &mut Connection, app_id: i64, schema: &[&str]) ->
     Ok(tx.commit()?)
 }
 
+/// As `initialize`, for a database from which the person deletes: deleted
+/// content is overwritten.
+pub(crate) fn initialize_erasable(conn: &mut Connection, app_id: i64, schema: &[&str]) -> Result<(), StoreError> {
+    conn.busy_timeout(std::time::Duration::from_millis(250))?;
+    initialize(conn, app_id, schema)?;
+    // A write-ahead log would keep deleted content in a second file.
+    let journal: String = conn.query_row("PRAGMA journal_mode=DELETE", [], |r| r.get(0))?;
+    let secure_delete: i64 = conn.query_row("PRAGMA secure_delete=ON", [], |r| r.get(0))?;
+    if (journal.as_str(), secure_delete) != ("delete", 1) {
+        return Err(StoreError::Unavailable);
+    }
+    Ok(())
+}
+
 pub struct MeasurementStore {
     conn: Connection,
 }

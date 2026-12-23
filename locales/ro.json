@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Încă nu s-a decis. Fiecare câmp va apărea aici înainte ca partajarea să fie disponibilă",
-      "source": "b83093c7",
+      "text": "Planificat, nu definitiv: versiunea acestui format și a aplicației, ce sarcină inventată a fost, cum s-a încheiat, cât de rapidă a fost în trepte rotunjite și dacă repetările au coincis",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Ce s-ar partaja",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Acum nu se trimite nimic. Conform planului actual, partajarea ar trimite exact acest text. Serviciul care îl primește ar vedea și adresa dvs. IP și ora.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Nimic din acest test nu s-ar partaja.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Nu are rezultat.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "L-a încheiat o limită aleasă de dvs.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "L-a măsurat o altă versiune a aplicației.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Nu a putut fi verificat.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

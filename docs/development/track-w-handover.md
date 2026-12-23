@@ -160,3 +160,13 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - The system places the threads. A result does not say whether two phases shared a core, so it says nothing yet about why they slow each other down.
 - A panic in one phase is only noticed at the time limit.
 - Open: no reviewed question uses this. A useful one measures both kinds alone and together in one attempt, needs permission for both kinds, and needs a CPU reserve that counts two busy threads. Work next to a local AI program needs the supervised process, not this executor.
+
+## 2026-12-23: preview of a contribution and a local log of decisions
+
+- Branch `claude/c-contribution-preview`, stacked on the research service. Software tests with invented results only; nothing is sent and no network code was added.
+- `ResearchService::records` gives every listed attempt its preview, and Participation shows that text below the test, or why there is none. The log of decisions has no caller while sharing is closed.
+- Works: `autoference-storage::contribution`. `preview` gives the exact bytes and digest for one attempt, and `ContributionLog` keeps what the person decided. Fields, rounding, refusals and what stays traceable: [data flow](../architecture/anonymous-contribution-dataflow.md).
+- The existing contribution formats do not fit these results; the same document says why.
+- A new field in the experiment record does not compile until `contribution.rs` decides about it. A new field in a contribution fails the test that compares it with `FIELDS`.
+- `research_choices` and `set_sharing` are unchanged: only `none` can be stored. Participation only shows the text; no screen or command uses the log.
+- Open before sending: automatic sharing may cover only attempts started after it was chosen, so that choice has to store the newest session and attempt number of that moment; two decisions about one attempt give two entries, because the log does not name the attempt; ending participation has to clear the entries that were chosen to send; the re-identification test of ADR-011 section 7 has not been done; a reviewed hardware class is missing.

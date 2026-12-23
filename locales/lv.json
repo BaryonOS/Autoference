@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Vēl nav izlemts. Visi lauki būs norādīti šeit, pirms kopīgošana kļūs pieejama",
-      "source": "b83093c7",
+      "text": "Plānots, nav galīgs: šī formāta un lietotnes versija, kāds izdomāts uzdevums tas bija, kā tas beidzās, cik ātrs tas bija noapaļotās pakāpēs un vai atkārtojumi sakrita",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Kas tiktu kopīgots",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Tagad nekas netiek nosūtīts. Saskaņā ar pašreizējo plānu kopīgošana nosūtītu tieši šo tekstu. Pakalpojums, kas to saņem, redzētu arī jūsu IP adresi un laiku.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Nekas no šī testa netiktu kopīgots.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Tam nav rezultāta.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "To pārtrauca jūsu izvēlētais ierobežojums.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "To izmērīja cita lietotnes versija.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "To neizdevās pārbaudīt.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {
