@@ -24,12 +24,11 @@ const SCHEMA: &str = "CREATE TABLE decision(
     ) STRICT";
 
 /// Every field of a contribution with its scientific need.
-pub const FIELDS: [(&str, &str); 8] = [
+pub const FIELDS: [(&str, &str); 7] = [
     ("schema", "Says which fields and which rounding apply, so that a reader can refuse anything else."),
     ("engine", "Results of different engine versions are not comparable."),
-    ("kind", "Groups the questions by kind of generated work."),
-    ("question", "Public reference of the exact generated work; only answers to one question are comparable."),
-    ("outcome", "Complete, failed or wrong output, so that negative results stay in the evidence."),
+    ("question", "Public reference of the exact generated work, and so of its kind; only answers to one question are comparable."),
+    ("outcome", "Complete, failed, wrong output or over the fixed time, so that negative results stay in the evidence."),
     ("phases[].metric", "What was counted; rates of different metrics are not comparable."),
     ("phases[].median", "The result: the middle rate of the measured passes, in steps of at most 10 percent."),
     ("phases[].spread", "Whether the passes stayed within 12 percent, which decides if a result is steady."),
@@ -39,7 +38,7 @@ pub const FIELDS: [(&str, &str); 8] = [
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Refusal {
     Unreadable,
-    /// Stopped, interrupted or still running.
+    /// Stopped from outside, interrupted or still running.
     NotFinished,
     Unmeasured,
     /// The limit that the person chose ended it, which says nothing about the work.
@@ -54,7 +53,6 @@ pub enum Refusal {
 
 /// Holds no text and no exact number, so that nothing else of the record fits.
 struct Contribution {
-    kind: &'static str,
     entry: Candidate,
     finding: Finding,
 }
@@ -63,6 +61,8 @@ enum Finding {
     Complete(Vec<Phase>),
     Failed,
     WrongOutput,
+    /// Slower than the reviewed list allows for this question.
+    OverTime,
 }
 
 struct Phase {
@@ -93,19 +93,19 @@ impl Contribution {
             day: _, scenario: _, replicate: _, reason: _, reason_value: _, used_ms: _ } = attempt;
         if !readable { return Err(Refusal::Unreadable); }
         if *engine != engine_version() { return Err(Refusal::OtherEngine); }
-        let (kind, entry) = reviewed::KINDS.into_iter()
-            .flat_map(|kind| reviewed::candidates(kind).into_iter().map(move |entry| (kind, entry)))
-            .find(|(_, entry)| reviewed::question(entry).as_ref() == Some(question))
+        let entry = reviewed::KINDS.into_iter().flat_map(reviewed::candidates)
+            .find(|entry| reviewed::question(entry).as_ref() == Some(question))
             .ok_or(Refusal::UnknownWork)?;
         let finding = match (outcome.as_str(), cause.as_deref()) {
             ("complete", _) => Finding::Complete(measured(&entry, phases)?),
             ("failed", Some("incorrect-output")) => Finding::WrongOutput,
             ("failed", Some("over-ceiling")) => return Err(Refusal::OwnLimit),
             ("failed", _) => Finding::Failed,
+            ("stopped", Some("deadline")) => Finding::OverTime,
             ("unmeasured", _) => return Err(Refusal::Unmeasured),
             _ => return Err(Refusal::NotFinished),
         };
-        Ok(Self { kind: identity::workload_id(kind).ok_or(Refusal::UnknownWork)?, entry, finding })
+        Ok(Self { entry, finding })
     }
 
     fn content(&self) -> Value {
@@ -113,8 +113,9 @@ impl Contribution {
             Finding::Complete(phases) => ("complete", phases.as_slice()),
             Finding::Failed => ("failed", &[][..]),
             Finding::WrongOutput => ("wrong-output", &[][..]),
+            Finding::OverTime => ("over-time", &[][..]),
         };
-        json!({ "schema": FORMAT, "engine": engine_version(), "kind": self.kind,
+        json!({ "schema": FORMAT, "engine": engine_version(),
             "question": reviewed::question(&self.entry), "outcome": outcome,
             "phases": phases.iter().map(|phase| json!({ "metric": phase.metric, "median": phase.median.0,
                 "spread": if phase.steady { "within-12-percent" } else { "above-12-percent" } })).collect::<Vec<_>>() })
@@ -159,15 +160,6 @@ fn seal(content: &Value) -> Result<Preview, Refusal> {
     Ok(Preview { text, digest: digest(content).ok_or(Refusal::TooLarge)? })
 }
 
-/// ADR-011: automatic sharing covers only results made after it was chosen.
-/// Both values are the session and number of an attempt: the newest in the
-/// record at that moment, and the one to judge. An attempt has its place from
-/// its start, so one that was running then is not covered, and the clock of
-/// the computer has no part in it.
-pub fn made_after_choice(newest_then: Option<(u32, u32)>, attempt: (u32, u32)) -> bool {
-    newest_then < Some(attempt)
-}
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Decision {
     KeptBack,
@@ -205,25 +197,32 @@ impl ContributionLog {
         Ok(Self { conn })
     }
 
+    /// Only for a person who chose a way of sharing: under "no transmission"
+    /// nothing is prepared (ADR-011, section 3).
     pub fn decide(&mut self, preview: &Preview, decision: Decision) -> Result<(), StoreError> {
         self.conn.execute("INSERT INTO decision(contribution,digest,decision) VALUES(?1,?2,?3)",
             params![preview.text, preview.digest, decision.key()])?;
         Ok(())
     }
 
-    /// Every decision, oldest first.
+    /// Every decision, oldest first. Bytes that do not fit their digest are
+    /// not shown as what the person decided about.
     pub fn list(&self) -> Result<Vec<Decided>, StoreError> {
-        Ok(self.conn.prepare("SELECT number,contribution,digest,decision='kept-back' FROM decision ORDER BY number")?
+        let entries = self.conn.prepare("SELECT number,contribution,digest,decision='kept-back' FROM decision ORDER BY number")?
             .query_map([], |r| Ok(Decided { number: r.get(0)?, contribution: r.get(1)?, digest: r.get(2)?,
                 decision: if r.get(3)? { Decision::KeptBack } else { Decision::ChosenSharingClosed } }))?
-            .collect::<Result<_, _>>()?)
+            .collect::<Result<Vec<_>, _>>()?;
+        let intact = |entry: &Decided| serde_json::from_str(&entry.contribution).ok()
+            .and_then(|content| seal(&content).ok())
+            .is_some_and(|sealed| (&sealed.text, &sealed.digest) == (&entry.contribution, &entry.digest));
+        if entries.iter().all(intact) { Ok(entries) } else { Err(StoreError::InvalidRecord) }
     }
 
-    /// One listed entry, or everything. The digest is compared because a
-    /// number can be used again after its entry is deleted.
+    /// One listed entry, or everything. Content and decision are compared
+    /// because a number can be used again after its entry is deleted.
     pub fn delete(&mut self, entry: Option<&Decided>) -> Result<usize, StoreError> {
-        Ok(self.conn.execute("DELETE FROM decision WHERE ?1 IS NULL OR (number=?1 AND digest=?2)",
-            params![entry.map(|e| e.number), entry.map(|e| &e.digest)])?)
+        Ok(self.conn.execute("DELETE FROM decision WHERE ?1 IS NULL OR (number=?1 AND digest=?2 AND decision=?3)",
+            params![entry.map(|e| e.number), entry.map(|e| &e.digest), entry.map(|e| e.decision.key())])?)
     }
 }
 
@@ -280,7 +279,7 @@ mod tests {
     fn the_preview_is_the_canonical_content_with_its_digest() {
         let question = reviewed::question(&reviewed::candidates(Workload::CpuInteger)[0]).unwrap();
         let preview = changed(|_| ()).unwrap();
-        assert_eq!(preview.text(), format!("{{\"engine\":\"{}\",\"kind\":\"cpu-integer\",\"outcome\":\"complete\",\
+        assert_eq!(preview.text(), format!("{{\"engine\":\"{}\",\"outcome\":\"complete\",\
             \"phases\":[{{\"median\":180000000,\"metric\":\"correct-work-rate\",\"spread\":\"within-12-percent\"}}],\
             \"question\":\"{question}\",\"schema\":\"workload-contribution-v1\"}}", engine_version()));
         let content: Value = serde_json::from_str(preview.text()).unwrap();
@@ -330,6 +329,11 @@ mod tests {
             assert_eq!((&content["outcome"], &content["phases"]), (&json!(outcome), &json!([])));
         }
         assert_eq!(failed("over-ceiling"), Err(Refusal::OwnLimit));
+        let slow = with_outcome("stopped", "deadline").unwrap();
+        assert!(slow.text().contains("\"outcome\":\"over-time\",\"phases\":[]"), "{}", slow.text());
+        for outside in ["person", "cpu-temperature", "memory-pressure", "controller-lost", "protocol-fault"] {
+            assert_eq!(with_outcome("stopped", outside), Err(Refusal::NotFinished), "{outside}");
+        }
     }
 
     #[test]
@@ -351,6 +355,7 @@ mod tests {
             assert_eq!(changed(edit), Err(refusal), "case {index}");
         }
         assert_eq!(changed(|a| a.phases.push(a.phases[0].clone())), Err(Refusal::UnknownWork));
+        assert_eq!(changed(|a| a.phases.clear()), Err(Refusal::UnknownWork));
         for (median, spread) in [(f64::NAN, 1.0), (f64::INFINITY, 1.0), (0.0, 0.0), (-100.0, 1.0), (9.9, 0.0),
             (1.1e15, 0.0), (100.0, f64::NAN), (100.0, f64::INFINITY), (100.0, -1.0)] {
             assert_eq!(with_rate(median, spread), Err(Refusal::Value), "{median} {spread}");
@@ -395,6 +400,9 @@ mod tests {
             (12.1, "above-12-percent"), (900.0, "above-12-percent")] {
             assert_eq!(with_rate(100.0, spread).unwrap()["spread"], name);
         }
+        let rounded = with_rate(104.0, 12.4).unwrap();
+        assert_eq!((&rounded["median"], &rounded["spread"]), (&json!(100), &json!("within-12-percent")),
+            "judged by the exact median, as the engine does");
     }
 
     /// An invented complete result for work that is on the reviewed list.
@@ -424,26 +432,6 @@ mod tests {
         assert_eq!(previews.len(), entries.len());
     }
 
-    #[test]
-    fn automatic_counts_only_attempts_started_after_the_choice() {
-        let dir = Dir::new();
-        let mut store = open(&dir.file());
-        let entries = entries(Workload::CpuInteger);
-        let newest = |store: &crate::experiment_record::ExperimentStore|
-            store.newest(None, 1).unwrap().first().map(|a| (a.session, a.number));
-        let add = |store: &mut _| record(store, &session(&entries, &[], 2, DONE, |_| result(Workload::CpuInteger))).unwrap();
-        assert!(made_after_choice(newest(&store), (1, 1)), "chosen before the first attempt");
-        add(&mut store);
-        let then = newest(&store);
-        assert_eq!(then, Some((1, 2)));
-        add(&mut store);
-        let covered: Vec<_> = store.newest(None, 99).unwrap().iter().map(|a| (a.session, a.number))
-            .filter(|attempt| made_after_choice(then, *attempt)).collect();
-        assert_eq!(covered, [(2, 2), (2, 1)]);
-        assert!(!made_after_choice(then, (1, 2)), "running or finished at the moment of the choice");
-        assert!(made_after_choice(then, (1, 3)), "the next attempt of that session");
-    }
-
     fn log(dir: &Dir) -> ContributionLog {
         ContributionLog::open(Connection::open(dir.file()).unwrap()).unwrap()
     }
@@ -462,6 +450,8 @@ mod tests {
         let columns: Vec<String> = log.conn.prepare("SELECT name FROM pragma_table_info('decision')").unwrap()
             .query_map([], |r| r.get(0)).unwrap().collect::<Result<_, _>>().unwrap();
         assert_eq!(columns, ["number", "contribution", "digest", "decision"]);
+        log.conn.execute("UPDATE decision SET contribution=replace(contribution,'failed','complete')", []).unwrap();
+        assert_eq!(log.list(), Err(StoreError::InvalidRecord), "changed bytes are not shown");
         for sent in ["sent", "chosen", "automatic", ""] {
             assert!(log.conn.execute("UPDATE decision SET decision=?1", [sent]).is_err(), "{sent}");
         }
@@ -478,6 +468,10 @@ mod tests {
         log.decide(&one, Decision::KeptBack).unwrap();
         assert_eq!(log.list().unwrap()[1].number, last.number, "the number is used again");
         assert_eq!(log.delete(Some(&last)), Ok(0), "an old entry does not delete the new one");
+        let kept = log.list().unwrap().pop().unwrap();
+        assert_eq!(log.delete(Some(&kept)), Ok(1));
+        log.decide(&one, Decision::ChosenSharingClosed).unwrap();
+        assert_eq!(log.delete(Some(&kept)), Ok(0), "nor one with another decision about the same content");
         assert_eq!(log.delete(None), Ok(2));
         assert_eq!(log.list(), Ok(vec![]));
         let files: Vec<u8> = std::fs::read_dir(dir.file().parent().unwrap()).unwrap()

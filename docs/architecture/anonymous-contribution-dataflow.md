@@ -112,8 +112,9 @@ every named class.
 record into the exact bytes that would be contributed, as canonical JSON with
 one SHA-256 digest. Nothing is sent. The constant `FIELDS` lists every field
 with its scientific need, and a test compares it with the output: schema,
-engine version, kind of work, question reference, outcome, and for each phase
-the metric, the median and whether the passes were steady.
+engine version, question reference, outcome, and for each phase the metric, the
+median and whether the passes were steady. The kind of work is left out because
+the question reference already says it.
 
 The C02 record above does not fit these results:
 
@@ -132,15 +133,19 @@ The outbox holds one closed fixture and no contribution.
 
 The engine version has no row in the field table of the
 [legal pre-assessment](../legal/collective-pilot-legal-preassessment.md) (section
-5), which has to be extended before anything is sent. The other fields have one:
-a question reference is the digest of a public, released scenario.
+5), which has to be extended before anything is sent. The same goes for the
+format name, the metric name and the outcome `over-time`. A question reference
+is the digest of a public, released scenario. The engine version does not tell a
+development build from a release build, so contributions from both would mix.
 
-**Outcomes.** Complete, failed and wrong output are contributed; the last two
-have no phases and no cause. A test runs every question on the present reviewed
+**Outcomes.** Complete, failed, wrong output and over the fixed time are
+contributed; the last three have no phases and no cause. The time limit belongs
+to the reviewed question, not to the person: leaving these attempts out would
+remove slow computers from the evidence. A test runs every question on the present reviewed
 list, so in practice only a refused memory allocation is left as a reason for
 `failed`: without its cause it can still hint at a computer that is short of
-memory. Refused are attempts that were stopped,
-interrupted, unmeasured or unreadable, attempts ended by the memory limit that
+memory. Refused are attempts that were stopped for any
+other reason, interrupted, unmeasured or unreadable, attempts ended by the memory limit that
 the person chose, other engine versions, work that is not on the reviewed list,
 rates outside 10 to 10^15 per second, and more than 1024 bytes.
 
@@ -169,6 +174,9 @@ percent needs more than two contributions.
   again, and several questions together form a profile. The fields hold no
   reference between contributions, but they do not prevent this inference.
 - A rarely used engine version makes a small group.
+- Wrong output is rare and points to faulty hardware, and over the fixed time
+  points to a slow or busy computer, so either can single out one computer.
+- A spread above 12 percent can hint that the computer was in use.
 - Transport data: address, time of arrival and contributions that arrive
   together are outside these bytes.
 
@@ -180,7 +188,8 @@ review.
 **Local log.** `ContributionLog` keeps the previewed bytes, the digest and one of
 two decisions: kept back, or chosen to send and not sent because sharing is
 closed. It holds no time, attempt or session. An entry is no permission to send
-later. The person can list and delete entries.
+later. Under "no transmission", the only choice that can be stored today, nothing
+is prepared and no entry may be made (ADR-011, section 3). The person can list and delete entries.
 
 ## Not built yet
 
