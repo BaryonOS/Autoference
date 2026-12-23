@@ -1795,7 +1795,7 @@
       "context": "Question that a test of this kind answers"
     },
     "research_kind_needs_memory": {
-      "text": "Does not run yet. Memory limit it needs:",
+      "text": "Cannot run yet. It needs a memory limit of at least:",
       "context": "Shown under a kind of test when the memory limit that the person set is too low for it; an amount such as 0.76 GiB follows"
     },
     "research_kind_whole-memory": {
