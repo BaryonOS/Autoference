@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Etaloninis CPU matavimas",
-      "source": "c75da74e",
+      "text": "Rasti greitesnę nuostatą",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Atlikti etaloninį matavimą",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Konteksto dydis žetonais",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Kontekstas – tai teksto kiekis, į kurį modelis gali atsižvelgti vienu metu. Didesniam kontekstui reikia daugiau atminties. Rezultatas galioja tik jūsų pasirinktam dydžiui.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Šis modelis nepalaiko tokio konteksto dydžio. Pasirinkite mažesnį.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Palyginti nuostatas",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Modelis paleidžiamas kelis kartus, kaskart su skirtingu procesoriaus gijų skaičiumi. Visa kita nesikeičia. Ilgiausias laikas taikomas visiems paleidimams kartu.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Lyginamos nuostatos. Baigta paleidimų:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Kita nuostata buvo greitesnė kiekviename rate. Sutaupyta laiko bent:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Nė viena kita nuostata nebuvo aiškiai greitesnė už standartinę. Nieko keisti nereikia.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Įrašyti šią nuostatą",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Grįžti prie ankstesnės nuostatos",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Šiam modeliui įrašyta: standartinė nuostata.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Šiam modeliui įrašyta: greitesnė nuostata.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "„Autoference“ nekeičia kitų programų. Jei norite patys naudoti šią nuostatą programoje „llama.cpp“, prie jos komandos pridėkite:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kopijuoti parinktis",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Parinktys nukopijuotos.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Šios nuostatos įrašyti nepavyko. Tebegalioja ankstesnė.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Įrašytos nuostatos perskaityti nepavyko.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Laikas baigėsi anksčiau, nei palyginimas buvo užbaigtas. Nieko neišsaugota. Pasirinkite ilgesnį laiką ir palyginkite dar kartą.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Pasikeitė modelis, DI programinė įranga arba galimi procesoriai. Palyginkite dar kartą.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Kitos programos per daug naudojo atmintį arba diską, todėl matavimas sustojo. Nieko neišsaugota. Užverkite nereikalingas programas ir bandykite dar kartą.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Procesorius per daug įkaito, todėl matavimas sustojo. Nieko neišsaugota. Leiskite kompiuteriui atvėsti ir bandykite dar kartą.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {
