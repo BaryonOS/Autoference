@@ -13,7 +13,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
 const MAX_ELAPSED_MS: u64 = 30_000;
-const LIMITS: Limits = Limits { memory_ceiling_bytes: 96 << 20, repetitions: 5 };
+const LIMITS: Limits = Limits { memory_ceiling_bytes: 96 << 20, repetitions: 5, repetition_ms: 0 };
 
 fn scenario(seed: u64) -> Scenario {
     let phase = |workload, start_ms, max_units, working_set_bytes, locality, depends_on| Phase {
