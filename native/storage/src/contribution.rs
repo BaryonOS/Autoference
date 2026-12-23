@@ -6,7 +6,7 @@ use crate::experiment_record::{RecordedAttempt, RecordedPhase};
 use crate::workload_measurement::{initialize_erasable, StoreError};
 use autoference_core::workload::executor::RateSummary;
 use autoference_core::workload::session::{engine_version, Candidate, STEADY_SPREAD};
-use autoference_core::workload::{identity, reviewed, Metric};
+use autoference_core::workload::{identity, reviewed::{self, Kind}, Metric};
 use autoference_core::{canonical_json, digest};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
@@ -46,6 +46,9 @@ pub enum Refusal {
     OtherEngine,
     /// Not on the reviewed list, or not what that list declares.
     UnknownWork,
+    /// Several rates, or a number of threads, make a computer easier to
+    /// recognise: sharing those needs a review of its own.
+    NotReviewed,
     /// Not a finite, positive rate that `Rounded` can hold.
     Value,
     TooLarge,
@@ -58,6 +61,7 @@ impl Refusal {
             Self::NotFinished | Self::Unmeasured => "no-result",
             Self::OwnLimit => "own-limit",
             Self::OtherEngine => "other-version",
+            Self::NotReviewed => "not-reviewed",
             Self::Unreadable | Self::UnknownWork | Self::Value | Self::TooLarge => "unclear",
         }
     }
@@ -102,12 +106,15 @@ impl Contribution {
     fn new(attempt: &RecordedAttempt) -> Result<Self, Refusal> {
         // Without `..`, so that a new field of the record needs a decision here.
         let RecordedAttempt { engine, question, outcome, cause, readable, phases, session: _, number: _,
-            day: _, scenario: _, replicate: _, reason: _, reason_value: _, used_ms: _ } = attempt;
+            day: _, scenario: _, replicate: _, reason: _, reason_value: _, used_ms: _,
+            // Beside the rates it would make a computer easier to recognise, so it needs its own review.
+            class: _ } = attempt;
         if !readable { return Err(Refusal::Unreadable); }
         if *engine != engine_version() { return Err(Refusal::OtherEngine); }
         let entry = reviewed::KINDS.into_iter().flat_map(reviewed::candidates)
             .find(|entry| reviewed::question(entry).as_ref() == Some(question))
             .ok_or(Refusal::UnknownWork)?;
+        if !matches!(reviewed::kind(&entry.scenario), Kind::Alone(_)) { return Err(Refusal::NotReviewed); }
         let finding = match (outcome.as_str(), cause.as_deref()) {
             ("complete", _) => Finding::Complete(measured(&entry, phases)?),
             ("failed", Some("incorrect-output")) => Finding::WrongOutput,
@@ -242,19 +249,38 @@ impl ContributionLog {
 mod tests {
     use super::*;
     use crate::experiment_record::tests::{open, record, session, Dir, DONE};
+    use autoference_core::hardware::Class;
     use autoference_core::workload::executor::PhaseMeasurement;
     use autoference_core::workload::session::Outcome;
     use autoference_core::workload::Workload;
 
+    /// The work of every kind that may be shared.
+    fn alone() -> Vec<Workload> {
+        reviewed::KINDS.into_iter().filter_map(|kind| if let Kind::Alone(work) = kind { Some(work) } else { None }).collect()
+    }
+
+    #[test]
+    fn a_question_with_several_threads_or_kinds_of_work_is_not_shared() {
+        let mut refused = 0;
+        for kind in reviewed::KINDS.into_iter().filter(|kind| !matches!(kind, Kind::Alone(_))) {
+            for entry in reviewed::candidates(kind) {
+                let asked = RecordedAttempt { question: reviewed::question(&entry).unwrap(), ..attempt(Workload::MemoryAccess) };
+                assert_eq!(preview(&asked).unwrap_err(), Refusal::NotReviewed, "{kind:?}");
+                refused += 1;
+            }
+        }
+        assert_eq!((refused, Refusal::NotReviewed.key()), (4 + 5 + 6, "not-reviewed"));
+    }
+
     /// An invented complete attempt at the first question of this kind.
     fn attempt(kind: Workload) -> RecordedAttempt {
-        let entry = &reviewed::candidates(kind)[0];
+        let entry = &reviewed::candidates(Kind::Alone(kind))[0];
         let memory = matches!(kind, Workload::CacheAccess | Workload::MemoryAccess);
         let metric = if memory { "byte-rate" } else { "correct-work-rate" };
         RecordedAttempt { session: 1, number: 1, day: "2026-01-01".into(), engine: engine_version(),
             question: reviewed::question(entry).unwrap(), scenario: "a".repeat(64), replicate: 0,
             reason: "never-measured".into(), reason_value: None, outcome: "complete".into(), cause: None,
-            used_ms: Some(5), readable: true, phases: vec![RecordedPhase {
+            used_ms: Some(5), class: None, readable: true, phases: vec![RecordedPhase {
                 workload: identity::workload_id(kind).unwrap().into(), metric: Some(metric.into()),
                 rate: Some(RateSummary { median: 183_400_000.0, minimum: 180_000_000.0, spread: 9_000_000.0 }),
                 repetitions: Some(5) }] }
@@ -289,7 +315,7 @@ mod tests {
 
     #[test]
     fn the_preview_is_the_canonical_content_with_its_digest() {
-        let question = reviewed::question(&reviewed::candidates(Workload::CpuInteger)[0]).unwrap();
+        let question = reviewed::question(&reviewed::candidates(Kind::Alone(Workload::CpuInteger))[0]).unwrap();
         let preview = changed(|_| ()).unwrap();
         assert_eq!(preview.text(), format!("{{\"engine\":\"{}\",\"outcome\":\"complete\",\
             \"phases\":[{{\"median\":180000000,\"metric\":\"correct-work-rate\",\"spread\":\"within-12-percent\"}}],\
@@ -307,7 +333,7 @@ mod tests {
             field.to_string()
         }).collect();
         reviewed.sort();
-        for kind in reviewed::KINDS {
+        for kind in alone() {
             let mut found = paths(&serde_json::from_str(preview(&attempt(kind)).unwrap().text()).unwrap(), "");
             found.sort();
             assert_eq!(found, reviewed, "{kind:?}");
@@ -319,7 +345,9 @@ mod tests {
     #[test]
     fn nothing_else_of_the_record_reaches_a_contribution() {
         let expected = changed(|_| ());
-        let edits: [fn(&mut RecordedAttempt); 11] = [|a| a.session = 77, |a| a.number = 78,
+        let edits: [fn(&mut RecordedAttempt); 12] = [
+            |a| a.class = Some(Class { isa: "x86_64".into(), cores: 82, threads: 83, memory_gib: 84 }),
+            |a| a.session = 77, |a| a.number = 78,
             |a| a.day = "2031-12-30".into(), |a| a.scenario = "b".repeat(64), |a| a.replicate = 79,
             |a| a.reason = "replication".into(), |a| a.reason_value = Some(80.0), |a| a.used_ms = Some(81),
             |a| a.cause = Some("missing-cpu-temperature".into()), |a| a.phases[0].repetitions = Some(82),
@@ -429,14 +457,14 @@ mod tests {
 
     /// With an estimate that fits in the invented session.
     fn entries(kind: Workload) -> Vec<Candidate> {
-        reviewed::candidates(kind).into_iter().map(|entry| Candidate { upper_ms: 10, ..entry }).collect()
+        reviewed::candidates(Kind::Alone(kind)).into_iter().map(|entry| Candidate { upper_ms: 10, ..entry }).collect()
     }
 
     #[test]
     fn a_recorded_attempt_at_every_reviewed_question_has_a_preview() {
         let dir = Dir::new();
         let mut store = open(&dir.file());
-        let entries: Vec<_> = reviewed::KINDS.into_iter().flat_map(entries).collect();
+        let entries: Vec<_> = alone().into_iter().flat_map(entries).collect();
         let runs = entries.len() as u32;
         record(&mut store, &session(&entries, &[], runs, DONE,
             |run| result(run.scenario.manifest().phases[0].workload))).unwrap();

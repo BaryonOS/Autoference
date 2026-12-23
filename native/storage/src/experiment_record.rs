@@ -1,9 +1,11 @@
 //! W04 local record of research sessions: every attempt with its reason and
 //! outcome, so that a next session continues and the person can list, export
 //! and delete it. A separate app-private database; the caller supplies the
-//! connection. Rows hold no host, path, user or hardware identifier.
+//! connection. Rows hold the coarse class of the computer, but no host, path, user
+//! or hardware identifier.
 //! No transmission, admission or qualification authority.
 use crate::workload_measurement::{check_schema, initialize_erasable, StoreError};
+use autoference_core::hardware::Class;
 use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
@@ -33,7 +35,12 @@ const SCHEMA: [&str; 3] = ["CREATE TABLE session_counter(
     outcome TEXT NOT NULL CHECK(outcome IN ('complete','unmeasured','failed','stopped','interrupted')),
     cause TEXT CHECK((cause IS NULL)=(outcome IN ('complete','unmeasured','interrupted'))),
     used_ms INTEGER CHECK(used_ms>=0),
+    isa TEXT,
+    cores INTEGER CHECK(cores>0),
+    threads INTEGER CHECK(threads>0),
+    memory_gib INTEGER CHECK(memory_gib>0),
     CHECK((used_ms IS NULL)=(outcome='interrupted')),
+    CHECK((isa IS NULL)=(cores IS NULL) AND (isa IS NULL)=(threads IS NULL) AND (isa IS NULL)=(memory_gib IS NULL)),
     PRIMARY KEY(session,number)
     ) STRICT, WITHOUT ROWID",
     "CREATE TABLE attempt_phase(
@@ -83,6 +90,8 @@ pub struct RecordedAttempt {
     pub cause: Option<String>,
     /// `None` for an interrupted attempt.
     pub used_ms: Option<u32>,
+    /// `None` when the system did not tell.
+    pub class: Option<Class>,
     /// False when a reason, outcome or cause is unknown to this version. The
     /// attempt can be listed, exported and deleted, but blocks `earlier`.
     pub readable: bool,
@@ -211,6 +220,8 @@ pub(crate) fn attempt_json(a: RecordedAttempt) -> Value {
         "reason": a.reason, "reason_value": a.reason_value, "outcome": a.outcome,
         "cause": a.cause, "used_ms": a.used_ms, "readable": a.readable,
         "change": change.map(|c| json!({ "low": c.low, "middle": c.middle, "high": c.high })),
+        "computer": a.class.map(|c| json!({ "isa": c.isa, "cores": c.cores, "threads": c.threads,
+            "memory_gib": c.memory_gib })),
         "phases": a.phases.into_iter().map(|p| json!({
             "workload": p.workload, "metric": p.metric, "repetitions": p.repetitions,
             "median": p.rate.map(|r| r.median), "minimum": p.rate.map(|r| r.minimum),
@@ -219,13 +230,14 @@ pub(crate) fn attempt_json(a: RecordedAttempt) -> Value {
     })
 }
 
-fn start(tx: &Transaction, session: u32, number: u32, run: &NextRun) -> Result<(), StoreError> {
+fn start(tx: &Transaction, session: u32, number: u32, run: &NextRun, class: Option<&Class>) -> Result<(), StoreError> {
     let manifest = run.scenario.manifest();
     let scenario = identity::scenario_content_reference(&run.scenario).ok_or(StoreError::InvalidRecord)?;
     let (reason, reason_value) = reason_keys(run.reason);
-    tx.execute("INSERT INTO attempt VALUES(?1,?2,date('now'),?3,?4,?5,?6,?7,?8,'interrupted',NULL,NULL)",
+    tx.execute("INSERT INTO attempt VALUES(?1,?2,date('now'),?3,?4,?5,?6,?7,?8,'interrupted',NULL,NULL,?9,?10,?11,?12)",
         params![session, number, engine_version(), run.question, scenario, manifest.replicate,
-            reason, reason_value])?;
+            reason, reason_value, class.map(|c| &c.isa), class.map(|c| c.cores), class.map(|c| c.threads),
+            class.map(|c| c.memory_gib)])?;
     for (index, phase) in manifest.phases.iter().enumerate() {
         let workload = identity::workload_id(phase.workload).ok_or(StoreError::InvalidRecord)?;
         tx.execute("INSERT INTO attempt_phase(session,number,phase,workload) VALUES(?1,?2,?3,?4)",
@@ -273,6 +285,7 @@ pub struct Recording<'a> {
     store: &'a mut ExperimentStore,
     /// Session and number of the latest attempt; `None` before the first.
     latest: Option<(u32, u32)>,
+    class: Option<Class>,
 }
 
 impl Recording<'_> {
@@ -292,7 +305,7 @@ impl Recording<'_> {
                     None => tx.query_row("INSERT INTO session_counter VALUES(1,1)
                         ON CONFLICT(slot) DO UPDATE SET last=last+1 RETURNING last", [], |r| r.get(0))?,
                 };
-                start(&tx, session, number, run)?;
+                start(&tx, session, number, run, self.class.as_ref())?;
                 (session, number)
             }
             Progress::Ended { attempt, stop } => {
@@ -323,9 +336,9 @@ impl ExperimentStore {
         Ok(Some(Self { conn }))
     }
 
-    /// Record one session. It takes its number at its first attempt.
-    pub fn recording(&mut self) -> Recording<'_> {
-        Recording { store: self, latest: None }
+    /// Record one session on a computer of this class. It takes its number at its first attempt.
+    pub fn recording(&mut self, class: Option<Class>) -> Recording<'_> {
+        Recording { store: self, latest: None, class }
     }
 
     /// At most `limit` attempts, newest first; with `before` (session and
@@ -345,11 +358,14 @@ impl ExperimentStore {
         // One snapshot for both tables.
         let tx = self.conn.unchecked_transaction()?;
         let mut attempts = tx.prepare(&format!("SELECT session,number,day,engine,question,scenario,replicate,
-            reason,reason_value,outcome,cause,used_ms FROM attempt {clause}"))?
+            reason,reason_value,outcome,cause,used_ms,isa,cores,threads,memory_gib FROM attempt {clause}"))?
             .query_map(values, |r| Ok(RecordedAttempt { session: r.get(0)?, number: r.get(1)?,
                 day: r.get(2)?, engine: r.get(3)?, question: r.get(4)?, scenario: r.get(5)?,
                 replicate: r.get(6)?, reason: r.get(7)?, reason_value: r.get(8)?, outcome: r.get(9)?,
-                cause: r.get(10)?, used_ms: r.get(11)?, readable: false, phases: vec![] }))?
+                cause: r.get(10)?, used_ms: r.get(11)?,
+                class: r.get::<_, Option<String>>(12)?.map(|isa| Ok::<_, rusqlite::Error>(Class { isa,
+                    cores: r.get(13)?, threads: r.get(14)?, memory_gib: r.get(15)? })).transpose()?,
+                readable: false, phases: vec![] }))?
             .collect::<Result<Vec<_>, _>>()?;
         let mut phases = tx.prepare("SELECT workload,metric,median,minimum,spread,repetitions
             FROM attempt_phase WHERE session=?1 AND number=?2 ORDER BY phase")?;
@@ -497,7 +513,7 @@ pub(crate) mod tests {
 
     /// Feed a finished session to the store as a running one would.
     pub(crate) fn record(store: &mut ExperimentStore, report: &SessionReport) -> Result<u32, StoreError> {
-        let mut recording = store.recording();
+        let mut recording = store.recording(None);
         for (number, attempt) in (1..).zip(&report.attempts) {
             recording.observe(Progress::Started { number, run: &attempt.run })?;
             let cancelled = attempt.outcome == Outcome::Stopped(StopReason::Cancelled);
@@ -510,6 +526,25 @@ pub(crate) mod tests {
 
     fn quiet(runs: u32, earlier: &[Earlier]) -> SessionReport {
         session(&[candidate(0)], earlier, runs, DONE, |_| Outcome::Complete(phases(100.0)))
+    }
+
+    #[test]
+    fn every_attempt_keeps_the_class_of_its_computer() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let class = Class { isa: "x86_64".into(), cores: 8, threads: 16, memory_gib: 32 };
+        let report = quiet(2, &[]);
+        for class in [Some(class.clone()), None] {
+            let mut recording = store.recording(class);
+            for (number, attempt) in (1..).zip(&report.attempts) {
+                recording.observe(Progress::Started { number, run: &attempt.run }).unwrap();
+                recording.observe(Progress::Ended { attempt, stop: None }).unwrap();
+            }
+        }
+        let classes: Vec<_> = store.attempts().unwrap().into_iter().map(|attempt| attempt.class).collect();
+        assert_eq!(classes, [Some(class.clone()), Some(class.clone()), None, None]);
+        let first = attempt_json(store.attempts().unwrap().remove(0));
+        assert_eq!(first["computer"], json!({ "isa": "x86_64", "cores": 8, "threads": 16, "memory_gib": 32 }));
     }
 
     #[test]
@@ -620,7 +655,7 @@ pub(crate) mod tests {
         other.execute_batch("BEGIN IMMEDIATE").unwrap();
         let report = quiet(1, &[]);
         let started = Progress::Started { number: 1, run: &report.attempts[0].run };
-        let mut recording = store.recording();
+        let mut recording = store.recording(None);
         assert_eq!(recording.observe(started), Err(StoreError::Unavailable));
         other.execute_batch("ROLLBACK").unwrap();
         assert_eq!(recording.observe(started), Ok(()));
@@ -638,7 +673,7 @@ pub(crate) mod tests {
         reader.query_row("SELECT count(*) FROM attempt", [], |r| r.get::<_, i64>(0)).unwrap();
         let report = quiet(1, &[]);
         let started = Progress::Started { number: 1, run: &report.attempts[0].run };
-        let mut recording = store.recording();
+        let mut recording = store.recording(None);
         assert_eq!(recording.observe(started), Err(StoreError::Unavailable));
         assert_eq!(recording.latest, None);
         reader.execute_batch("ROLLBACK").unwrap();
@@ -652,7 +687,7 @@ pub(crate) mod tests {
         let mut store = open(&dir.file());
         let report = quiet(1, &[]);
         let attempt = &report.attempts[0];
-        let mut recording = store.recording();
+        let mut recording = store.recording(None);
         recording.observe(Progress::Started { number: 1, run: &attempt.run }).unwrap();
         assert_eq!(open(&dir.file()).delete(Deletion::Everything), Ok(1));
         assert_eq!(recording.observe(Progress::Ended { attempt, stop: None }), Err(StoreError::InvalidRecord));
@@ -663,7 +698,7 @@ pub(crate) mod tests {
     fn an_attempt_that_never_ended_stays_interrupted_and_counts_as_a_failure() {
         let dir = Dir::new();
         let report = quiet(1, &[]);
-        open(&dir.file()).recording()
+        open(&dir.file()).recording(None)
             .observe(Progress::Started { number: 1, run: &report.attempts[0].run }).unwrap();
 
         let mut store = open(&dir.file());
@@ -689,7 +724,7 @@ pub(crate) mod tests {
         let attempt = &report.attempts[0];
         let started = Progress::Started { number: 1, run: &attempt.run };
         let ended = Progress::Ended { attempt, stop: None };
-        let mut recording = store.recording();
+        let mut recording = store.recording(None);
         assert_eq!(recording.observe(ended), Err(StoreError::InvalidRecord));
         assert_eq!(recording.observe(started), Ok(()));
         assert!(recording.observe(started).is_err());
@@ -705,7 +740,7 @@ pub(crate) mod tests {
         let mut store = open(&dir.file());
         let report = quiet(1, &[]);
         let started = Progress::Started { number: 1, run: &report.attempts[0].run };
-        let mut recording = store.recording();
+        let mut recording = store.recording(None);
         assert_eq!(recording.observe(started), Ok(()));
         recording.store.delete(Deletion::Everything).unwrap();
         assert_eq!(recording.observe(started), Err(StoreError::InvalidRecord));
@@ -858,7 +893,7 @@ pub(crate) mod tests {
             { "session": 1, "number": 1, "day": first.day, "engine": engine_version(),
               "question": first.question, "scenario": first.scenario, "replicate": 0,
               "reason": "never-measured", "reason_value": null, "outcome": "complete", "cause": null,
-              "used_ms": 7, "readable": true, "kind": null, "change": null, "phases": [
+              "used_ms": 7, "readable": true, "kind": null, "change": null, "computer": null, "phases": [
                 { "workload": "cpu-integer", "metric": "correct-work-rate", "repetitions": 5,
                   "median": 100.0, "minimum": 99.0, "spread": 2.0 },
                 { "workload": "memory-access", "metric": "byte-rate", "repetitions": 5,
@@ -867,7 +902,7 @@ pub(crate) mod tests {
               "question": second.question, "scenario": second.scenario, "replicate": 0,
               "reason": "never-measured", "reason_value": null, "outcome": "stopped",
               "cause": "memory-pressure",
-              "used_ms": 7, "readable": true, "kind": null, "change": null, "phases": [
+              "used_ms": 7, "readable": true, "kind": null, "change": null, "computer": null, "phases": [
                 { "workload": "cpu-integer", "metric": null, "repetitions": null,
                   "median": null, "minimum": null, "spread": null },
                 { "workload": "memory-access", "metric": null, "repetitions": null,

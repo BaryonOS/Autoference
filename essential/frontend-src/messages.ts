@@ -596,6 +596,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_contribution_no-result": "It has no result.",
     "research_contribution_own-limit": "A limit that you chose ended it.",
     "research_contribution_other-version": "Another version of the app measured it.",
+    "research_contribution_not-reviewed": "Sharing tests of this kind has not been approved yet.",
     "research_contribution_unclear": "It could not be checked.",
     "research_never": "Never",
     "research_never_text": "Files, questions to an AI, browsing, names, serial numbers, or which programs you use",

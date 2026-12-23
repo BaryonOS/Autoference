@@ -24,6 +24,7 @@ export interface ResearchState {
 }
 export interface Attempt extends AttemptId {
   day: string; outcome: string; cause?: string; readable: boolean; kind?: string | null; phases: {workload: string}[];
+  /** Not there while the test runs. */
   contribution?: {text?: string; refused?: string};
 }
 
@@ -73,7 +74,7 @@ export function parseResearchState(value: unknown): ResearchState | null {
 }
 
 /** Why nothing from a test would be shared. */
-export const unshared = ["no-result", "own-limit", "other-version", "unclear"];
+export const unshared = ["no-result", "own-limit", "other-version", "not-reviewed", "unclear"];
 export function parseRecords(value: unknown): {records: Attempt[]; next?: AttemptId} | null {
   if (!record(value) || value.schema !== "essential-research-records-v1" || !Array.isArray(value.records) ||
       !maybe(value.next, attemptId)) return null;

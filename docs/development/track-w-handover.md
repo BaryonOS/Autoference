@@ -208,3 +208,11 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - `change::answering` gives the rates that answer a question: of the work an entry starts with, one for each time that it ran. Equal work at the same time counts together.
 - Limits: one thread fills all parts, so on a computer with several processor sockets they may all lie near one of them. A processor with more than about 200 MiB of cache for one group of cores reads part of it from cache.
 - Tried once on a busy computer to see that it runs. Not measured yet.
+
+## 2026-12-23: every attempt keeps the class of its computer
+
+- The first step towards knowledge that another program can use (W03.1): a rate says little without the kind of computer it came from.
+- `hardware::Class` is the processor type, and the cores, threads and memory in GiB, each rounded up to a power of two. The last step, 32 cores, 64 threads or 128 GiB, holds everything above it. It is read once at the start of a session and stored with each attempt; the export shows it as `computer`. It stays empty when the system does not tell.
+- It is not shared. `contribution.rs` leaves it out by name, and a test shows that it does not change a contribution.
+- Limits: the class does not say which processor it is, so two computers of one class can differ a lot in speed. It holds no graphics card, because no synthetic work uses one. A record from before this change can be neither opened nor deleted in the app, because a file of an unknown version is never replaced. No release has made one; after the first release a change of this layout needs a migration.
+- Not done: results of another class in the same record still count as measured on this computer, for example after the drive moves to another one.

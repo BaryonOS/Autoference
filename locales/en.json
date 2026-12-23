@@ -2246,6 +2246,10 @@
       "text": "Another version of the app measured it.",
       "context": "Reason after “Nothing from this test would be shared.”"
     },
+    "research_contribution_not-reviewed": {
+      "text": "Sharing tests of this kind has not been approved yet.",
+      "context": "Reason after “Nothing from this test would be shared.”"
+    },
     "research_contribution_unclear": {
       "text": "It could not be checked.",
       "context": "Reason after “Nothing from this test would be shared.”"
