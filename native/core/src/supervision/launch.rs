@@ -43,8 +43,8 @@ pub const EXEC_FAILED: i32 = 5;
 pub const RUNTIME_ARG0: &str = "autoference-runtime";
 /// ADR-008 decision 2: the runtime reads its key from this name only.
 pub const API_KEY_ENV: &str = "LLAMA_API_KEY";
-/// ADR-008 decision 3: the closed runtime environment. A run on a
-/// graphics card adds only `CARD_ENV` and `CARD_SELECT_ENV`. Extending it requires an ADR-008 amendment, an entry here and
+/// ADR-008 decision 3: the closed runtime environment. A run adds
+/// `NO_CARD_ENV`, or on a graphics card `CARD_ENV` and `CARD_SELECT_ENV`. Extending it requires an ADR-008 amendment, an entry here and
 /// a negative test in which the runtime finds exactly the listed names.
 pub const RUNTIME_ENV: [&str; 3] = [API_KEY_ENV, "LANG", "LC_ALL"];
 /// ADR-009: the one `LD_*` variable the runtime may receive, exactly the
@@ -53,6 +53,9 @@ pub const LIBRARY_ENV: &str = "LD_LIBRARY_PATH";
 /// Carries that value to the launcher under a name its own loader ignores,
 /// so the launcher (the application) never searches the runtime directory.
 pub const LIBRARY_HANDOFF_ENV: &str = "AUTOFERENCE_RUNTIME_LIBRARY_PATH";
+/// Without a card no graphics driver is loaded: AI software built for one
+/// asks for the drivers even then, and theirs move threads to other processors.
+pub const NO_CARD_ENV: (&str, &str) = ("VK_LOADER_DRIVERS_DISABLE", "*");
 /// ADR-008, graphics card: only AMD's own driver, no cache of compiled
 /// programs in the user's folder, and only the card named in `CARD_SELECT_ENV`.
 pub const CARD_ENV: [(&str, &str); 2] = [("MESA_SHADER_CACHE_DISABLE", "true"), ("VK_LOADER_DRIVERS_SELECT", "radeon*")];
@@ -266,9 +269,10 @@ where
     // before closing descriptors.
     let mut command = Command::new(format!("/proc/self/fd/{}", runtime.as_raw_fd()));
     command.arg0(RUNTIME_ARG0).args(args).env_clear().envs(closed_environment(&key, library.as_deref()));
-    if let Some(select) = card {
-        command.envs(CARD_ENV).env(CARD_SELECT_ENV, select);
-    }
+    match card {
+        Some(select) => command.envs(CARD_ENV).env(CARD_SELECT_ENV, select),
+        None => command.env(NO_CARD_ENV.0, NO_CARD_ENV.1),
+    };
     let _error = command.exec();
     EXEC_FAILED
 }

@@ -4,7 +4,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {chosenKeys, optionParts, parseChosen} from "./settings-presentation.js";
+import {chosenKeys, chosenNotes, optionParts, parseChosen} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -658,7 +658,7 @@ function paintChosen(): void {
   showParts(element("chosen-result"), [{key: found},
     ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."])]);
   showParts(element("chosen-state"), [`${t("reference_context")}: ${new Intl.NumberFormat(language).format(chosen.context)}.`,
-    ...(chosen.busy ? [{key: "compare_busy"}] : []),
+    ...chosenNotes(chosen).map(key => ({key})),
     ...(saved === null ? [] : [{key: saved}])]);
   // Each option stays whole on its line; the copied text has no line breaks.
   element("chosen-flags").replaceChildren(...optionParts(chosen.current ? chosen.saved : null).flatMap((part, index) => {
@@ -674,7 +674,7 @@ function paintChosen(): void {
 // Selecting first also leaves the options marked when the system refuses the copy.
 function copySettings(): void {
   window.getSelection()?.selectAllChildren(element("chosen-flags"));
-  if (document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}, ...(chosen?.busy ? [{key: "compare_busy"}] : [])]);
+  if (document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}, ...chosenNotes(chosen).map(key => ({key}))]);
 }
 async function chooseSettings(undo: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;

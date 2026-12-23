@@ -12,7 +12,7 @@
 //! then skipped as well.
 #![cfg(target_os = "linux")]
 #![forbid(unsafe_code)]
-use autoference_core::hardware::cpu_reserve;
+use autoference_core::hardware::{cpu_reserve, graphics_card::GraphicsCard};
 use autoference_core::runtime::{import::ImportedRuntime, REFERENCE_CONTEXT};
 use autoference_core::supervision::user_scope::SYSTEMD_RUN;
 use autoference_core::thread_settings::Threads;
@@ -349,15 +349,15 @@ fn a_real_model_runs_on_the_graphics_card() {
 fn a_real_server_and_model_are_compared_saved_and_undone() {
     let (dir, model, held, state_folder) = trial("compared");
     let (fixture, cancel, context) = (trial_program(), AtomicBool::new(false), 4_096);
-    let result = reference_compare::compare(Duration::from_secs(1800), |setting, deadline| {
+    let result = reference_compare::compare(Duration::from_secs(1800), GraphicsCard::find().is_some(), |setting, card, deadline| {
         let handover = Handover { model: &model, runtime: &held, state: &state_folder };
-        run_supervised(&fixture, handover, &ReferenceInputs { deadline, setting, context, card: false }, &cancel, |_, _| ())
+        run_supervised(&fixture, handover, &ReferenceInputs { deadline, setting, context, card }, &cancel, |_, _| ())
     }, |done, planned| eprintln!("{done}/{planned}")).unwrap();
     eprintln!("{result:#}");
     assert_eq!((result["schema"].as_str(), result["context"].as_u64()), (Some(reference_compare::SCHEMA), Some(context.into())));
     let mut store = ChosenSettings::open(&dir.0.join("chosen.sqlite3")).unwrap();
     let (model, runtime) = (result["model_sha256"].as_str().unwrap(), result["runtime_identity"].as_str().unwrap());
-    let threads = Threads { generation: 1, prompt: 1 };
+    let threads = Threads { generation: 1, prompt: 1, card: true };
     store.choose(model, runtime, context, threads).unwrap();
     assert_eq!(store.current(model, runtime, context), Ok(Some(threads)));
     assert_eq!(store.undo(model, runtime, context), Ok(None));

@@ -1,5 +1,6 @@
 //! Which thread counts to compare for one model on one computer, and whether
-//! another one is clearly faster than the standard. Only thread counts differ:
+//! another one is clearly faster than the standard. Only thread counts
+//! and the use of the graphics card differ:
 //! model, context, KV precision and batch sizes stay as they are, so a faster
 //! answer never comes from a smaller model, a shorter context or lower
 //! precision. No process, path or stored state.
@@ -18,6 +19,8 @@ pub struct Threads {
     pub generation: u32,
     /// While reading the prompt.
     pub prompt: u32,
+    /// Every layer of the model on the graphics card.
+    pub card: bool,
 }
 
 /// The settings to compare; the first is the standard of the reference run.
@@ -25,7 +28,7 @@ pub struct Threads {
 pub fn candidates(physical: u32, all: u32) -> Vec<Threads> {
     let mut found = Vec::new();
     for (generation, prompt) in [(physical, all), (physical, physical), (physical.div_ceil(2), all)] {
-        let threads = Threads { generation, prompt };
+        let threads = Threads { generation, prompt, card: false };
         if generation > 0 && prompt > 0 && !found.contains(&threads) {
             found.push(threads);
         }
@@ -104,7 +107,7 @@ mod tests {
 
     #[test]
     fn the_standard_comes_first_and_equal_settings_are_left_out() {
-        let threads = |generation, prompt| Threads { generation, prompt };
+        let threads = |generation, prompt| Threads { generation, prompt, card: false };
         assert_eq!(candidates(14, 28), [threads(14, 28), threads(14, 14), threads(7, 28)]);
         assert_eq!(candidates(3, 3), [threads(3, 3), threads(2, 3)]);
         assert_eq!(candidates(1, 1), [threads(1, 1)]);
