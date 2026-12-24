@@ -3,6 +3,8 @@
 #![cfg(windows)]
 #![forbid(unsafe_code)]
 mod support;
+#[path = "support/loadable.rs"]
+mod loadable;
 use autoference_core::runtime::{import::{open_fixed, ImportedRuntime}, trust::{private_folder, private_folder_at}, REFERENCE_CONTEXT};
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
 use autoference_storage::reference_compare::cooled;
@@ -17,10 +19,13 @@ use std::time::{Duration, Instant};
 
 const PROGRAM: &str = "windows_run_fixture.exe";
 
-struct Trial { root: PathBuf, runtime: PathBuf, cancel: AtomicBool }
+struct Trial { root: PathBuf, runtime: PathBuf, program: &'static str, cancel: AtomicBool }
 
 impl Trial {
-    fn new(name: &str, trusted: bool) -> Self {
+    fn new(name: &str, trusted: bool) -> Self { Self::of(name, trusted, None, &support::model()) }
+
+    /// With `server`, that program is measured instead of the stand-in.
+    fn of(name: &str, trusted: bool, server: Option<&Path>, model: &[u8]) -> Self {
         // Built by `cargo test -p autoference-storage`; `--test` alone does not build examples.
         let built = std::env::current_exe().unwrap().ancestors().map(|folder| folder.join("examples").join(PROGRAM))
             .find(|built| built.is_file()).expect("the stand-in program is not built");
@@ -28,10 +33,10 @@ impl Trial {
         let (_, root) = private_folder_at(&root).unwrap();
         for folder in ["app", "model"] { fs::create_dir(root.join(folder)).unwrap(); }
         fs::copy(&built, root.join("app").join(PROGRAM)).unwrap();
-        fs::write(root.join("model").join("model.gguf"), support::model()).unwrap();
+        fs::write(root.join("model").join("model.gguf"), model).unwrap();
         let (cancel, deadline) = (AtomicBool::new(false), Instant::now() + Duration::from_secs(120));
         let (_, state) = private_folder_at(&root.join("state")).unwrap();
-        let (offer, copy) = offer_import(&root.join("app").join(PROGRAM), &state.join("runtimes"), deadline, &cancel).unwrap();
+        let (offer, copy) = offer_import(server.unwrap_or(&root.join("app").join(PROGRAM)), &state.join("runtimes"), deadline, &cancel).unwrap();
         let runtime = path_of(&copy.directory).unwrap();
         if trusted {
             // Allowed here: a fixture, never a real runtime.
@@ -39,7 +44,8 @@ impl Trial {
             RuntimeTrustStore::open_at(&state.join(STORE_FILE)).unwrap()
                 .grant(Some(offer), Answer { identity: &identity, confirmed: true }).unwrap();
         }
-        let trial = Self { root, runtime, cancel };
+        let program = if server.is_some() { "llama-server.exe" } else { PROGRAM };
+        let trial = Self { root, runtime, program, cancel };
         trial.app("power", "mains");
         trial
     }
@@ -54,7 +60,7 @@ impl Trial {
         // As the application holds them, and only during the run.
         let model = File::open(self.root.join("model").join("model.gguf")).unwrap();
         let runtime = ImportedRuntime {
-            directory: private_folder(&self.runtime).unwrap(), executable: open_fixed(&self.runtime.join(PROGRAM)).unwrap(),
+            directory: private_folder(&self.runtime).unwrap(), executable: open_fixed(&self.runtime.join(self.program)).unwrap(),
         };
         let state = private_folder(&self.root.join("state")).unwrap();
         let result = run_supervised(&self.root.join("app").join(PROGRAM), Handover { model: &model, runtime: &runtime, state: &state },
@@ -86,7 +92,7 @@ impl Trial {
     fn assert_ended(&self) {
         let port = self.port().expect("the runtime did not start");
         let until = Instant::now() + Duration::from_secs(5);
-        while fs::remove_file(self.runtime.join(PROGRAM)).is_err() {
+        while fs::remove_file(self.runtime.join(self.program)).is_err() {
             assert!(Instant::now() < until, "the runtime still runs");
             std::thread::sleep(Duration::from_millis(50));
         }
@@ -202,4 +208,14 @@ fn nothing_starts_without_mains_power_trust_or_time_left() {
     fs::write(Path::new(&trial.root).join("state").join(RECORD_FILE), used).unwrap();
     assert_eq!(trial.run().0, Err("reference_total_used"));
     assert!(trial.port().is_none());
+}
+
+#[test]
+#[ignore = "needs AUTOFERENCE_OFFICIAL_SERVER, the llama-server.exe of the unpacked official download"]
+fn the_official_server_is_measured() {
+    let server = PathBuf::from(std::env::var_os("AUTOFERENCE_OFFICIAL_SERVER").expect("set AUTOFERENCE_OFFICIAL_SERVER"));
+    let trial = Trial::of("official", true, Some(&server), &loadable::model(REFERENCE_CONTEXT));
+    let (result, progress) = trial.run();
+    println!("{progress:?} {result:?}");
+    assert_eq!(result.unwrap()["placement"], json!("rate"));
 }
