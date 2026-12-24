@@ -18,6 +18,10 @@ pub mod user_scope;
 
 use std::time::{Duration, Instant};
 
+/// Provisional upper bound on a start frame the application's launcher role
+/// accepts; the supervisor's own budget stays authoritative. Not owner-set.
+pub const LAUNCHER_CEILING: Duration = Duration::from_secs(60 * 60);
+
 pub const START_FRAME_LEN: usize = 44;
 pub const STOP_FRAME_LEN: usize = 36;
 /// The launcher refused before exec (EOF, short or invalid frame, key, setup).

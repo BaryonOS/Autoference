@@ -30,7 +30,7 @@ fn supervise(_: Vec<std::ffi::OsString>) -> i32 {
 
 #[cfg(target_os = "linux")]
 fn launch(args: Vec<std::ffi::OsString>) -> i32 {
-    use autoference_core::supervision::launch::{run_launcher, LAUNCHER_CEILING};
+    use autoference_core::supervision::{launch::run_launcher, LAUNCHER_CEILING};
     close_inherited_descriptors();
     run_launcher(args, LAUNCHER_CEILING)
 }

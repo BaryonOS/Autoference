@@ -31,7 +31,7 @@ fn main() {}
 
 #[cfg(target_os = "linux")]
 mod fixture {
-    use autoference_core::supervision::launch::{run_launcher, API_KEY_ENV, LAUNCHER_CEILING, RUNTIME_ARG0};
+    use autoference_core::supervision::{launch::{run_launcher, API_KEY_ENV, RUNTIME_ARG0}, LAUNCHER_CEILING};
     use autoference_core::supervision::{launcher_role, supervisor_role};
     use autoference_core::v6_workload::prompt_text;
     use serde_json::{json, Value};

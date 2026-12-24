@@ -34,7 +34,6 @@ use autoference_core::{
         CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError, RuntimePin,
     },
     supervision::{
-        launch::LAUNCHER_CEILING,
         linux_limits::{
             SafetyRefusal,
             host_resources::{DiskBudget, HostField, HostResourceError},
@@ -42,7 +41,7 @@ use autoference_core::{
             CgroupBudget, CpuReferenceSafety, Placement,
         },
         user_scope::{self, scope_command, SYSTEMD_RUN},
-        GuardBudget, StopToken, SUPERVISOR_ROLE,
+        GuardBudget, StopToken, LAUNCHER_CEILING, SUPERVISOR_ROLE,
     },
     task_controller::{JobKind, TaskController},
     v6_repetition::{Plan, MANIFEST_SCHEMA, MIN_REPETITIONS},
