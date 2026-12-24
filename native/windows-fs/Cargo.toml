@@ -10,4 +10,3 @@ windows-sys = { version = "=0.101.0", default-features = false, features = ["Win
 
 [target.'cfg(windows)'.dev-dependencies]
 autoference-core = { path = "../core" }
-tempfile = "=3.27.0"
