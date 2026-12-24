@@ -57,6 +57,7 @@ dependencies = [
 name = "autoference-windows-fs"
 version = "0.1.0"
 dependencies = [
+ "autoference-core",
  "windows-sys 0.101.0",
 ]
 
