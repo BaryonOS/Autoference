@@ -12,6 +12,10 @@ pub mod stream;
 pub mod trust;
 #[cfg(target_os = "linux")]
 pub mod import;
+#[cfg(windows)]
+pub mod import_windows;
+#[cfg(any(windows, test))]
+mod pe;
 
 use crate::hardware::graphics_card::GraphicsCard;
 use crate::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
