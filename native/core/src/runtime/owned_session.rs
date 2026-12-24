@@ -1,4 +1,4 @@
-//! ADR-008 after the gate release (Linux): wait until the owned runtime binds
+//! ADR-008 after the gate release: wait until the owned runtime binds
 //! its port, admit it through `await_ready`, then measure completions while the
 //! listener stays the witnessed socket. Composition only: the caller owns the
 //! child, its cleanup, the key and the monitor; no process, signal or port choice.
@@ -100,6 +100,8 @@ where
         let endpoint = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
         let client = LoopbackClient::new(endpoint, POLL_INTERVAL).map_err(ReadyError::Http)?;
         let witness = wait_for_bind(port, deadline, cancel, &mut alive, &mut prove, &mut update)?;
+        #[cfg(windows)]
+        let client = client.answered_by(witness.pid());
         let mut runtime = Self { client, key, witness, alive, prove, update, poisoned: false, measured: false };
         await_ready(&client, key, deadline, cancel, || runtime.owned())?;
         (runtime.update)(Report::Ready).map_err(|e| ReadyError::Owned(Ownership::Monitor(e)))?;

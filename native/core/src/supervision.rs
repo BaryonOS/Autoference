@@ -12,6 +12,16 @@ pub mod launch;
 /// ADR-008 owned loopback listener observation; Linux only, read-only.
 #[cfg(target_os = "linux")]
 pub mod owned_listener;
+/// The same on Windows, by program number and moment of opening.
+#[cfg(windows)]
+pub mod owned_listener {
+    pub use autoference_windows_fs::listener::{
+        prove_listener as prove_owned_listener, Listener as OwnedLoopbackListener, ListenerError as OwnedListenerError,
+    };
+}
+/// Held start of the checked runtime copy inside an owned job; Windows only.
+#[cfg(windows)]
+pub mod launch_windows;
 /// The transient delegated user scope of one supervised run; Linux only.
 #[cfg(target_os = "linux")]
 pub mod user_scope;

@@ -5,7 +5,7 @@
 //! is the loopback-only client in `loopback` (ADR-008).
 
 pub mod loopback;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 pub mod owned_session;
 pub mod readiness;
 pub mod stream;
@@ -423,6 +423,8 @@ impl CpuReferencePlan {
     pub(crate) fn observe_with_memory(mut self, deadline: Instant, cancel: &AtomicBool)
         -> Result<(RuntimeObservation, Option<crate::local_model::CpuMemoryEstimate>, LaunchHold), RuntimeError> {
         self.runtime.recheck(deadline, cancel)?;
+        #[cfg(windows)]
+        self.model.hold_in_place()?;
         let spec = (self.config.precision, self.config.batch, self.config.ubatch, self.config.context);
         let (model, memory) = self.model.observe_for_precision(deadline, cancel, Some(spec))?;
         self.runtime.recheck(deadline, cancel)?;
@@ -470,8 +472,10 @@ impl LaunchHold {
     /// descriptor is inherited. Refuses without the reviewed `LLAMA_API_KEY`
     /// alias record, a split model, and any option that would put a key, a
     /// second port or a model on argv; the key travels only in the launcher's
-    /// closed environment. Linux only.
-    #[cfg(target_os = "linux")]
+    /// closed environment. On Windows, which opens models by name only, it is
+    /// the path read back from that handle. `observe` opened it so that nobody
+    /// can write, rename or replace the file while it is held.
+    #[cfg(any(target_os = "linux", windows))]
     pub fn launch_args(&self, port: u16) -> Result<LaunchArgs, RuntimeError> {
         if !self.api_key_env_alias {
             return Err(RuntimeError::MissingDeclaredValue);
@@ -490,16 +494,42 @@ impl LaunchHold {
         // shortcut: one shard only; the pin finds sibling shards by file name, which a
         // descriptor path does not carry. Split models need their own channel (roadmap).
         let [model] = self.model.files() else { return Err(RuntimeError::SplitModelUnsupported) };
+        #[cfg(target_os = "linux")]
         let model = format!("/proc/{}/fd/{}", std::process::id(), std::os::fd::AsRawFd::as_raw_fd(model));
+        #[cfg(windows)]
+        let model = autoference_windows_fs::program::path_of(model).map_err(|_| RuntimeError::Identity(IdentityError::Io))?;
         args.extend(["--port".into(), port.to_string().into(), "--model".into(), model.into()]);
+        #[cfg(target_os = "linux")]
         let library = self.runtime.closure.directory().map(LaunchArgs::handle_path);
-        Ok(LaunchArgs(args, library, self.card.map(|card| card.product())))
+        #[cfg(windows)]
+        let library = None; // Windows looks beside the program first.
+        #[cfg(target_os = "linux")]
+        let card = self.card.map(|card| card.product());
+        #[cfg(windows)]
+        let card = match self.card { None => None, Some(_) => return Err(RuntimeError::InvalidConfiguration) };
+        Ok(LaunchArgs(args, library, card))
     }
 
     /// A close-on-exec duplicate of the closure's held executable handle;
     /// the launcher executes it and never reopens a path.
     pub fn runtime_handle(&self) -> Result<File, RuntimeError> {
         self.runtime.closure.executable().try_clone().map_err(|_| RuntimeError::Identity(IdentityError::Io))
+    }
+
+    /// The held program of the checked copy, by its plain path.
+    #[cfg(windows)]
+    pub fn program(&self) -> Result<std::path::PathBuf, RuntimeError> {
+        autoference_windows_fs::program::path_of(self.runtime.closure.executable()).map_err(|_| RuntimeError::Identity(IdentityError::Io))
+    }
+
+    /// ADR-009 on Windows: every library the running program loaded is a
+    /// checked member of the copy or lies where only administrators can write.
+    #[cfg(windows)]
+    pub fn mapped(&self, child: &std::process::Child) -> Result<(), RuntimeError> {
+        let program = self.program()?;
+        let names = self.runtime.closure.names();
+        let known = program.parent().is_some_and(|folder| autoference_windows_fs::program::libraries_known(child, folder, &names).is_ok_and(|known| known));
+        known.then_some(()).ok_or(RuntimeError::Closure(ClosureError::UnmappedLibrary))
     }
 
     /// ADR-009: recheck the whole closure, for example after keyed
