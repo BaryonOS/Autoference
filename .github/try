@@ -1,2 +1,2 @@
-ref=cda481da406b55b46834d33d806c689674e21d10
-test=-p autoference-storage
+ref=e2b258fffc233db350bf038db188bb442a432716
+test=-p autoference-core -p autoference-windows-fs
