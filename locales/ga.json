@@ -1258,6 +1258,21 @@
       "source": "7508afbe",
       "status": "ai-verified"
     },
+    "reference_too_slow": {
+      "text": "Tá an tsamhail seo rómhall don am a roghnaíodh ar an ríomhaire seo, agus mar sin stop an chomparáid roimh am. Níor coinníodh aon rud. Roghnaigh am níos faide nó samhail níos lú.",
+      "source": "85b27a87",
+      "status": "ai-verified"
+    },
+    "reference_run_too_long": {
+      "text": "Thóg tomhas amháin níos mó ná uair an chloig, agus ní cheadaítear níos mó. Níor coinníodh aon rud. Roghnaigh samhail níos lú.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
+    "reference_time_needed": {
+      "text": "Am le roghnú (meastachán):",
+      "source": "9cfebecf",
+      "status": "ai-verified"
+    },
     "reference_changed": {
       "text": "D'athraigh an tsamhail, na bogearraí IS nó na próiseálaithe atá ar fáil. Déan comparáid arís.",
       "source": "1b6c7ce6",

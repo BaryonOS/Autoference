@@ -1258,6 +1258,21 @@
       "source": "7508afbe",
       "status": "ai-verified"
     },
+    "reference_too_slow": {
+      "text": "Ez a modell ezen a számítógépen túl lassú a választott időhöz, ezért az összehasonlítás idő előtt leállt. Semmi sem lett megőrizve. Válasszon hosszabb időt vagy kisebb modellt.",
+      "source": "85b27a87",
+      "status": "ai-verified"
+    },
+    "reference_run_too_long": {
+      "text": "Egy mérés egy óránál tovább tartott, és ennél több nem megengedett. Semmi sem lett megőrizve. Válasszon kisebb modellt.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
+    "reference_time_needed": {
+      "text": "Választandó idő (becslés):",
+      "source": "9cfebecf",
+      "status": "ai-verified"
+    },
     "reference_changed": {
       "text": "Megváltozott a modell, az MI-szoftver vagy az elérhető processzorok köre. Végezze el újra az összehasonlítást.",
       "source": "1b6c7ce6",

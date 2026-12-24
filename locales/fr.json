@@ -1258,6 +1258,21 @@
       "source": "7508afbe",
       "status": "ai-verified"
     },
+    "reference_too_slow": {
+      "text": "Ce modèle est trop lent pour la durée choisie sur cet ordinateur ; la comparaison s'est donc arrêtée avant la fin. Rien n'a été conservé. Choisissez une durée plus longue ou un modèle plus petit.",
+      "source": "85b27a87",
+      "status": "ai-verified"
+    },
+    "reference_run_too_long": {
+      "text": "Une mesure a duré plus d'une heure, et il n'est pas permis de dépasser cette durée. Rien n'a été conservé. Choisissez un modèle plus petit.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
+    "reference_time_needed": {
+      "text": "Durée à choisir (estimation) :",
+      "source": "9cfebecf",
+      "status": "ai-verified"
+    },
     "reference_changed": {
       "text": "Le modèle, le logiciel d'IA ou les processeurs disponibles ont changé. Relancez la comparaison.",
       "source": "1b6c7ce6",

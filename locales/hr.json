@@ -1258,6 +1258,21 @@
       "source": "7508afbe",
       "status": "ai-verified"
     },
+    "reference_too_slow": {
+      "text": "Ovaj je model na ovom računalu prespor za odabrano vrijeme pa se usporedba zaustavila prije kraja. Ništa nije sačuvano. Odaberite dulje vrijeme ili manji model.",
+      "source": "85b27a87",
+      "status": "ai-verified"
+    },
+    "reference_run_too_long": {
+      "text": "Jedno je mjerenje trajalo dulje od sat vremena, a više nije dopušteno. Ništa nije sačuvano. Odaberite manji model.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
+    "reference_time_needed": {
+      "text": "Vrijeme koje treba odabrati (procjena):",
+      "source": "9cfebecf",
+      "status": "ai-verified"
+    },
     "reference_changed": {
       "text": "Promijenili su se model, softver za umjetnu inteligenciju ili dostupni procesori. Usporedite ponovno.",
       "source": "1b6c7ce6",
