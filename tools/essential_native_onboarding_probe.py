@@ -714,8 +714,12 @@ def probe_local_selection(root_dir, process):
 
     selected.write_bytes(data)
     db = learning_fixture(root_dir, data)
+    # The database is new since the last check, and without one there is nothing to train.
     activate("Local knowledge")
+    visible_text("There is nothing on this page yet.")
+    activate("Check device")
     button = "Check GGUF and train predictor"
+    visible_text(button)
     for keys, expected in [
         (("Return",), "Inspection cancelled."),
         (("Tab", "Return"), "The selected model differs from the latest completed session."),
@@ -807,15 +811,15 @@ def main():
             file_status("ROCm / HIP (AMD) · HIP runtime library", "File found")
             file_status("Google TPU / XLA (libtpu)", "File found")
             file_status("Vulkan Compute", "GGML — File found")
+            file_status("ONNX Runtime", "File found")
+            file_status("Qualcomm QNN HTP", "File found")
+            # The number after the label depends on what the test computer has.
+            rest = "Not found or not checked:"
+            tab_to(next(part for part in content(visible_text(rest)) if rest in part))
+            key("Return")
             file_status("Apple Metal", "Not inspected on this operating system")
             for label in ("CUDA ABI", "OpenCL", "Intel oneAPI / SYCL", "DirectML", "WebGPU"):
                 visible_text(label)
-            tab_to("AI runtimes and translation layers")
-            key("Return")
-            file_status("ONNX Runtime", "File found")
-            tab_to("NPU libraries and frameworks")
-            key("Return")
-            file_status("Qualcomm QNN HTP", "File found")
             visible_text("GPU execution is not enabled")
             probe_local_selection(root_dir, proc)
             # Only "Nederlands" starts with an n, so its place in the list does not matter.

@@ -33,8 +33,13 @@
       "text": "Check what this device already has before choosing or downloading a model."
     },
     "boundary": {
-      "text": "This is a test version. It runs a model on this computer only when you start a measurement. It cannot send research data.",
+      "text": "This is a test version. It cannot send research data.",
       "context": "Notice on the first view",
+      "critical": true
+    },
+    "boundary_model": {
+      "text": "It runs a model on this computer only when you start a measurement.",
+      "context": "Follows the notice on the first view, only where measuring is possible",
       "critical": true
     },
     "platform": {
@@ -133,17 +138,8 @@
     "rocm_title": {
       "text": "Compute platforms and AI libraries"
     },
-    "libraries": {
-      "text": "AI runtimes and translation layers"
-    },
-    "npu_files": {
-      "text": "NPU libraries and frameworks"
-    },
     "rocm_intro": {
       "text": "Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer."
-    },
-    "rocm_tools": {
-      "text": "ROCm tools"
     },
     "rocm_hip_runtime": {
       "text": "ROCm / HIP (AMD) · HIP runtime library"
@@ -334,7 +330,7 @@
       "context": "Value that could not be determined; stands alone"
     },
     "missing": {
-      "text": "Default database not found",
+      "text": "There is nothing on this page yet. This is normal, and nothing is broken.",
       "context": "Status of the local research database"
     },
     "not_initialized": {
@@ -372,6 +368,13 @@
     "not_found": {
       "text": "Not detected in this scan",
       "context": "Status of a program file"
+    },
+    "nothing_found": {
+      "text": "No local AI programs, libraries or models were found in the places that the app checked."
+    },
+    "not_found_rest": {
+      "text": "Not found or not checked:",
+      "context": "Followed by a number; opens the list of programs, libraries and model folders"
     },
     "device": {
       "text": "Device",
@@ -534,8 +537,12 @@
       "context": "Notice above the preferences form",
       "critical": true
     },
+    "needs_now": {
+      "text": "For now the app keeps these choices and compares some of them with your models when you check local services. It cannot recommend a model yet.",
+      "context": "Above the preferences form"
+    },
     "needs_caution": {
-      "text": "Saving preferences does not install a model, authorize research or start inference. Model recommendations are not available in this build.",
+      "text": "Saving preferences does not install a model, authorize research or start inference.",
       "context": "Notice below the preferences form",
       "critical": true
     },
@@ -1746,7 +1753,11 @@
     },
     "research_state_unavailable": {
       "text": "Tests are not available here",
-      "context": "State in the line at the top of every place"
+      "context": "State in the line at the top of every place, and heading: this device has too little memory for tests"
+    },
+    "research_linux_only": {
+      "text": "Finding a faster setting works only on Linux for now",
+      "context": "State in the line at the top of every place, and heading of the first block"
     },
     "research_stop": {
       "text": "Stop",
@@ -1795,7 +1806,11 @@
       "text": "Testing always keeps part of the memory free to protect the device, and this device has too little memory for that. Everything else works as usual."
     },
     "research_unavailable_lead": {
-      "text": "Testing needs readings that protect the device, and this app can take them only on Linux. Everything else works as usual."
+      "text": "Testing needs readings that protect the device, and this app can take them only on Linux for now."
+    },
+    "research_linux_only_lead": {
+      "text": "On this computer you can look at your device and save what you want from local AI. This app installs nothing, does not change your other programs or system settings, and sends no data from this computer.",
+      "critical": true
     },
     "research_unread_lead": {
       "text": "The state of the tests could not be read."
@@ -2175,6 +2190,11 @@
     },
     "research_join_note": {
       "text": "This build keeps your choice on this device and tells nobody.",
+      "critical": true
+    },
+    "research_join_idle": {
+      "text": "Joining does nothing more on this computer for now, because tests cannot run here.",
+      "context": "Follows research_join_note where tests cannot run",
       "critical": true
     },
     "research_leave_note": {

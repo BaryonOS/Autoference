@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {parseInterfaces, acceleratorReport} from "../essential/frontend/accelerator-presentation.js";
-import {computeInspection, parseComputeFiles, parseRocmInventory, rocmInspectionState} from "../essential/frontend/rocm-presentation.js";
+import {computeInspection, parseComputeFiles, parseRocmInventory, rocmInspectionState, wasFound} from "../essential/frontend/rocm-presentation.js";
 
 function fixture(presence = "found") {
   return {
@@ -210,4 +210,10 @@ test("AMD GC and PCIe reports remain bounded, ordered and local to one interface
       .map(current_link => ({snapshot:{used_vram_bytes:null, current_link}}))]) {
     assert.equal(inspect(change), null);
   }
+});
+
+test("only a sighting counts as found, also when it is only the GGML part", () => {
+  for (const seen of [[true], ["found"], ["directory_hint"], ["unknown", "found"]]) assert.equal(wasFound(...seen), true);
+  for (const rest of [[], [false], [undefined, null], ["not_observed", "unknown"], ["unsupported"], ["not_found"], ["unavailable"]])
+    assert.equal(wasFound(...rest), false);
 });

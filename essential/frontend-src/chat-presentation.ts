@@ -43,7 +43,7 @@ export class LocalChatPresentation {
   private readonly stop: HTMLButtonElement;
   private readonly text = document.createTextNode("");
 
-  constructor(root: HTMLElement, language: Language) {
+  constructor(private readonly root: HTMLElement, language: Language) {
     const status = root.querySelector<HTMLElement>("[data-chat-status]");
     const response = root.querySelector<HTMLElement>("[data-chat-response]");
     const detail = root.querySelector<HTMLElement>("[data-chat-detail]");
@@ -160,6 +160,8 @@ export class LocalChatPresentation {
     // The response itself has no known language.
     for (const node of [this.status, this.detail, this.stop]) node.lang = language;
     const observation = this.observation;
+    // Without a task there is nothing to show or do here.
+    this.root.hidden = !observation;
     const phase = observation?.phase;
     const status = copy(phase ?? (observation?.sealed ? "status_unknown" : "unavailable"));
     if (this.status.textContent !== status) this.status.textContent = status;

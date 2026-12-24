@@ -31,7 +31,7 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
     case "local_knowledge_summary":
       if (f.knowledgeFails) throw new Error("fixture knowledge read failure");
       return {schema:"essential-local-knowledge-inventory-v1",
-      state:"missing", counts:null, compatibility_verified:false, activation_enabled:false,
+      state:f.knowledge || "empty", counts:null, compatibility_verified:false, activation_enabled:false,
       offline_collective:f.offlineCollective};
     case "local_runtime_inventory": return {schema:"essential-runtime-inventory-v1",
       scope:"desktop_path_only", truncated:false, hints:[]};
@@ -190,7 +190,7 @@ def probe(page, url, output):
     capture(page, output, "device-en")
     open_panel(page, "Next: view local AI options", "#runtimes-title")
     expect(page.locator("#runtimes")).to_contain_text("It skips relative paths and empty entries")
-    expect(page.locator("#rocm-list dt").first).to_have_text("ROCm / HIP (AMD) · HIP runtime library")
+    expect(page.locator("#rocm-missing dt").first).to_have_text("ROCm / HIP (AMD) · HIP runtime library")
     assert "inspect_local_models" not in page.evaluate("window.__fixture.calls")
     unavailable = {
         "schema": "essential-local-models-v1", "scope": "fixed_loopback_metadata",
@@ -243,7 +243,7 @@ def probe(page, url, output):
     expect(page.locator("#language-state")).to_have_text("Apptaal op dit apparaat opgeslagen.")
     expect(page.get_by_role("status", name="Apptaal op dit apparaat opgeslagen.", exact=True)).to_be_visible()
     expect(page.locator("#runtimes")).to_contain_text("Relatieve paden en lege vermeldingen worden overgeslagen")
-    expect(page.locator("#rocm-list dt").first).to_have_text("ROCm / HIP (AMD) · HIP-runtimebibliotheek")
+    expect(page.locator("#rocm-missing dt").first).to_have_text("ROCm / HIP (AMD) · HIP-runtimebibliotheek")
     page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("Opgeslagen voorkeuren geladen.")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
@@ -396,6 +396,7 @@ def probe_chat(page, url, output):
         "Partial device information available; not a safety check.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
     open_panel(page, "Local AI", "#runtimes-title")
+    expect(page.locator("#chat-presentation")).to_be_hidden()
     expect(page.locator("[data-chat-status]")).to_have_text("Local chat is not available in this build.")
     expect(page.locator("[data-chat-stop]")).to_be_disabled()
     expect(page.locator("#chat-presentation textarea")).to_have_count(0)
@@ -1062,7 +1063,14 @@ def probe_offline_cache_status(page, url, output):
             "hardware_inventory", "model_cache_inventory",
         ]
 
+    page.evaluate("window.__fixture.knowledge = 'missing'")
+    set_cache_state(None)
+    expect(page.locator("#knowledge-state")).to_have_text(
+        "There is nothing on this page yet. This is normal, and nothing is broken.")
+    expect(page.locator("#knowledge-body")).to_be_hidden()
+    page.evaluate("window.__fixture.knowledge = null")
     set_cache_state({"state": "unconfigured"})
+    expect(page.locator("#knowledge-body")).to_be_visible()
     expect(diagnostic).to_have_text("Not configured")
     set_cache_state({"state": "fixture_match"})
     expect(diagnostic).to_have_text("Matching synthetic test data")

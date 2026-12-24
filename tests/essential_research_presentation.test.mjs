@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, parseRecords, parseResearchState,
+import {allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, linuxOnly, nextDay, outcomeKey, parseRecords, parseResearchState,
   questionKey, refusalKey, sharingView, topLine, unavailableKey, unshared, whyKey, workView} from "../essential/frontend/research-presentation.js";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
@@ -81,6 +81,13 @@ test("a computer without tests gives its own reason", () => {
   assert.equal(unavailableKey(state({available: false})), english("research_unavailable_lead"));
   assert.equal(unavailableKey(state({available: false, unavailable: "memory"})), english("research_unavailable_memory"));
   assert.equal(parseResearchState(answer({unavailable: "weather"})), null);
+  const elsewhere = state({available: false}), small = state({available: false, unavailable: "memory"});
+  assert.deepEqual([null, state(), small, elsewhere].map(linuxOnly), [false, false, false, true]);
+  assert.deepEqual(workView(elsewhere, false), {heading: english("research_linux_only"), lead: english("research_linux_only_lead")});
+  assert.deepEqual(workView(small, false), {heading: english("research_state_unavailable"), lead: "research_unavailable_memory"});
+  assert.equal(topLine(small, false).key, "research_state_unavailable");
+  for (const known of [null, state()]) assert.deepEqual(joinNotes(known), ["research_join_note"]);
+  for (const without of [small, elsewhere]) assert.deepEqual(joinNotes(without), ["research_join_note", english("research_join_idle")]);
 });
 test("what is not known is not zero", () => {
   assert.equal(leftToday(state({today: {allowed_ms: 600000}})), undefined);
@@ -101,8 +108,8 @@ test("stop is on every place while a test runs, and the state says so", () => {
   assert.deepEqual(topLine(state({session: {...running, stopping: true}}), false), {key: "research_state_stopping", stop: true});
   // Also when the last question to the service failed.
   assert.equal(topLine(state({session: running}), true).stop, true);
-  for (const [parts, key] of [[{}, "off"], [{tests: allowed}, "resting"], [{available: false}, "unavailable"]])
-    assert.deepEqual(topLine(state(parts), false), {key: "research_state_" + key, stop: false});
+  for (const [parts, key] of [[{}, "off"], [{tests: allowed}, "resting"], [{available: false}, "linux_only"]])
+    assert.deepEqual(topLine(state(parts), false), {key: "research_" + (key === "linux_only" ? "" : "state_") + key, stop: false});
   assert.deepEqual(topLine(null, false), {key: "research_state_loading", stop: false});
   // Tests can run while their state cannot be read.
   assert.deepEqual(topLine(null, true), {key: "research_state_unread", stop: true});
