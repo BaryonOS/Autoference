@@ -1099,7 +1099,7 @@
       "status": "ai-verified"
     },
     "reference_no_temperature": {
-      "text": "Windows ei anna Autoferencen lukea suorittimen lämpötilaa. Siksi Autoference mittaa vain verkkovirralla, enintään 2 minuuttia kerrallaan ja sen jälkeen vähintään yhtä pitkä lepo, sekä enintään 30 minuuttia yhteensä. Pysäytä mittaus, jos tietokone kuumenee epätavallisen paljon.",
+      "text": "Windows ei anna Autoferencen lukea suorittimen lämpötilaa. Siksi Autoference mittaa vain verkkovirralla, enintään 2 minuuttia kerrallaan niin, että jokaista mittausta seuraa vähintään yhtä pitkä lepo, ja yhteensä enintään 30 minuuttia. Pysäytä mittaus, jos tietokone kuumenee epätavallisen paljon.",
       "source": "4416777d",
       "status": "machine-translated"
     },
@@ -1334,7 +1334,7 @@
       "status": "ai-verified"
     },
     "reference_two_minutes": {
-      "text": "Yksi mittaus kesti yli 2 minuuttia. Pidempi ei ole sallittu, kun Autoference ei voi lukea suorittimen lämpötilaa. Mitään ei säilytetty. Valitse pienempi malli.",
+      "text": "Yksi mittaus kesti yli 2 minuuttia. Pidempi mittaus ei ole sallittu, kun Autoference ei voi lukea suorittimen lämpötilaa. Mitään ei säilytetty. Valitse pienempi malli.",
       "source": "3cd0e9e1",
       "status": "machine-translated"
     },

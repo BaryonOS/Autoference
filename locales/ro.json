@@ -1334,7 +1334,7 @@
       "status": "ai-verified"
     },
     "reference_two_minutes": {
-      "text": "O măsurare a durat mai mult de 2 minute. Mai mult nu este permis cât timp Autoference nu poate citi temperatura procesorului. Nu s-a păstrat nimic. Alegeți un model mai mic.",
+      "text": "O măsurătoare a durat mai mult de 2 minute. Mai mult nu este permis cât timp Autoference nu poate citi temperatura procesorului. Nu s-a păstrat nimic. Alegeți un model mai mic.",
       "source": "3cd0e9e1",
       "status": "machine-translated"
     },

@@ -1099,7 +1099,7 @@
       "status": "ai-verified"
     },
     "reference_no_temperature": {
-      "text": "Windows programu Autoference ne dovoli brati temperature procesorja. Zato Autoference meri samo pri napajanju iz omrežja, največ 2 minuti naenkrat z vsaj enako dolgim počitkom zatem in skupaj največ 30 minut. Ustavite meritev, če se računalnik nenavadno segreje.",
+      "text": "Windows programu Autoference ne dovoli brati temperature procesorja. Zato Autoference meri samo pri napajanju iz električnega omrežja, največ 2 minuti naenkrat z vsaj enako dolgim počitkom zatem in skupaj največ 30 minut. Ustavite meritev, če se računalnik nenavadno segreje.",
       "source": "4416777d",
       "status": "machine-translated"
     },
@@ -1349,7 +1349,7 @@
       "status": "machine-translated"
     },
     "reference_not_on_mains": {
-      "text": "Autoference tukaj meri samo pri napajanju iz omrežja, ker ne more brati temperature procesorja. Nič ni bilo ohranjeno. Priključite polnilnik in poskusite znova.",
+      "text": "Autoference tukaj meri samo pri napajanju iz električnega omrežja, ker ne more brati temperature procesorja. Nič ni bilo ohranjeno. Priključite polnilnik in poskusite znova.",
       "source": "1a412825",
       "status": "machine-translated"
     },

@@ -1099,7 +1099,7 @@
       "status": "ai-verified"
     },
     "reference_no_temperature": {
-      "text": "Windows nie pozwala programowi Autoference odczytywać temperatury procesora. Dlatego Autoference mierzy tylko przy zasilaniu z sieci, najwyżej 2 minuty bez przerwy, po czym następuje co najmniej tak samo długi odpoczynek, i łącznie najwyżej 30 minut. Zatrzymaj pomiar, jeśli komputer nadmiernie się nagrzeje.",
+      "text": "Windows nie pozwala programowi Autoference odczytywać temperatury procesora. Dlatego Autoference mierzy tylko przy zasilaniu z sieci, najwyżej 2 minuty bez przerwy, po czym następuje co najmniej tak samo długi odpoczynek, i łącznie najwyżej 30 minut. Zatrzymaj pomiar, jeśli komputer nietypowo mocno się nagrzeje.",
       "source": "4416777d",
       "status": "machine-translated"
     },

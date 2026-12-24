@@ -954,7 +954,7 @@
       "status": "ai-verified"
     },
     "runtime_source_windows": {
-      "text": "Autoference enthält keine KI-Software. Es ist für die Version b13069 von llama.cpp gemacht. Öffne auf GitHub das Release b13069 von ggml-org/llama.cpp und lade llama-b13069-bin-win-cpu-x64.zip herunter. Diese Datei funktioniert mit dem Prozessor. Entpacke sie und wähle im entpackten Ordner llama-server.exe aus.",
+      "text": "Autoference enthält keine KI-Software. Es ist für die Version b13069 von llama.cpp gemacht. Öffne auf GitHub die Version b13069 von ggml-org/llama.cpp und lade llama-b13069-bin-win-cpu-x64.zip herunter. Diese Datei funktioniert mit dem Prozessor. Entpacke sie und wähle im entpackten Ordner llama-server.exe aus.",
       "source": "b89002d9",
       "status": "machine-translated"
     },
