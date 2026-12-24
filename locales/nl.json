@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Dit is een testversie. Ze voert alleen een model uit op deze computer als je een meting start. Ze kan geen onderzoeksgegevens verzenden.",
-      "source": "e9100c14",
+      "text": "Dit is een testversie. Ze kan geen onderzoeksgegevens verzenden.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Ze voert alleen een model uit op deze computer als je een meting start.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Rekenplatforms en AI-bibliotheken",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "AI-runtimes en vertaallagen",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU-bibliotheken en frameworks",
-      "source": "0b523f3a",
+      "text": "Technische details: rekenplatforms en AI-bibliotheken",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Elk resultaat gaat over een lokaal bestand of de gegevens van een Apple-framework. GGML-modules worden apart gecontroleerd. Een CUDA-bestand kan ook van een vertaallaag zijn.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm-hulpmiddelen",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference controleert absolute mappaden in PATH en bekende bibliotheeklocaties. Relatieve paden en lege vermeldingen worden overgeslagen. De app maakt hierbij geen verbinding met actieve diensten.",
-      "source": "c88fb289",
+      "text": "Autoference zoekt in de mappen waarin je systeem programma's vindt en op bekende plekken voor bibliotheken. Het zoeken naar deze programma's en bibliotheken maakt geen verbinding met actieve programma's.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Lokale AI voorbereiden in drie stappen",
-      "source": "faab09fe",
+      "text": "In drie stappen klaar voor lokale AI",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Gedeeltelijke apparaatinformatie beschikbaar; geen veiligheidscontrole.",
-      "source": "28486136",
+      "text": "Er is enige apparaatinformatie beschikbaar. Dit is geen veiligheidscontrole.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Bekijk de beschikbare informatie. Onbekende waarden betekenen niet dat hardware ontbreekt. Doorgaan geeft geen toestemming voor uitvoering.",
-      "source": "914c4cf6",
+      "text": "Bekijk wat er is gevonden. “Onbekend” betekent niet dat een onderdeel ontbreekt. Als je naar de volgende pagina gaat, wordt er niets gestart.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Native inspectie afgerond.",
-      "source": "c4ca5f5c",
+      "text": "Apparaatcontrole afgerond.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Standaarddatabase niet gevonden",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "Op deze computer is geen onderzoeksdatabase van Autoference gevonden, dus hier is niets om te tonen. Dat is normaal als je de onderzoekstools niet hebt gebruikt. Heb je er net een toegevoegd, kies dan “Apparaat controleren”.",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Beperkte desktop-PATH-scan",
-      "source": "f8936f71",
+      "text": "Alleen de mappen in de zoeklijst voor programma's van je systeem zijn gecontroleerd",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Niet gedetecteerd tijdens deze scan",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Programma's en bibliotheken op deze computer",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Er zijn geen lokale AI-programma's, AI-bibliotheken of AI-modellen gevonden op de plaatsen die de app heeft gecontroleerd.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Niet gevonden of niet gecontroleerd (veel computers hebben dit niet allemaal):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Hardwaredetectie is geen veiligheidscontrole. Beschikbaar geheugen is een momentopname, geen toegestaan budget. Onbekend GPU-geheugen kan gedeeld geheugen of ontbrekende informatie betekenen.",
-      "source": "8aa664da",
+      "text": "Dit is geen veiligheidscontrole. Het beschikbare geheugen is gelezen op het moment van de controle en dit is geen garantie dat een model past. Als het grafische geheugen hier ontbreekt, wordt het misschien gedeeld met het hoofdgeheugen of is het niet gemeld.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Gedeeltelijke native desktopinventarisatie",
-      "source": "a44c542a",
+      "text": "Dit kon de app over deze computer lezen.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Voorlopig bewaart de app de keuzes die je opslaat en vergelijkt ze een deel daarvan met je modellen als je lokale diensten controleert. Ze kan nog geen model aanbevelen.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Voorkeuren opslaan installeert geen model, geeft geen onderzoekstoestemming en start geen inferentie. Modelaanbevelingen zijn in deze versie niet beschikbaar.",
-      "source": "28dc5676",
+      "text": "Voorkeuren opslaan installeert geen model, geeft geen onderzoekstoestemming en start geen inferentie.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Draaiende lokale diensten en modellen",
-      "source": "31ce4ecd",
+      "text": "Draait er lokale AI op deze computer?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Controleer de gedocumenteerde standaard-loopbackendpoints. Er worden alleen metadata opgevraagd; geen modellen gestart of geladen.",
-      "source": "507ebb6b",
+      "text": "Autoference vraagt lokale AI-programma's op hun gebruikelijke adressen op deze computer welke modellen ze hebben. Het start of laadt geen model. Autoference stuurt deze vraag alleen naar deze computer, maar een programma dat de vraag ontvangt, kan die doorgeven.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Standaard-loopbackendpoints gecontroleerd",
-      "source": "56b6e03c",
+      "text": "De gebruikelijke adressen op deze computer zijn gecontroleerd.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Een snellere instelling vinden werkt voorlopig alleen op Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Stoppen",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Voor het testen zijn metingen nodig die het apparaat beschermen, en deze app kan die alleen op Linux doen. Al het andere werkt zoals gewoonlijk.",
-      "source": "1ef04376",
+      "text": "Voor het testen zijn metingen nodig die het apparaat beschermen, en deze app kan die voorlopig alleen op Linux doen.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Op deze computer kun je je apparaat bekijken, je voorkeuren opslaan en zoeken naar lokale AI die hier al is. Deze app installeert niets, wijzigt je andere programma's of systeeminstellingen niet en verzendt geen gegevens vanaf deze computer.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Deze versie bewaart je keuze op dit apparaat en vertelt die aan niemand.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Meedoen doet voorlopig niets extra's op deze computer, omdat hier geen tests kunnen draaien.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

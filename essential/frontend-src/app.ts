@@ -1,12 +1,12 @@
 import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
-import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
+import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
 import {chosenKeys, chosenNotes, optionParts, parseChosen} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
-import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
+import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type View = "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
 interface Status {
@@ -338,18 +338,35 @@ function paintHardware(): void {
     devices.append(item);
   }
 }
+type FoundRow = [label: string, value: string, found: boolean];
+// What was found stays in view; the rest goes to the one closed list.
+function paintRows(name: string, rows: FoundRow[]): void {
+  const found = element(name + "-list"), missing = element(name + "-missing");
+  for (const list of [found, missing]) list.replaceChildren();
+  for (const [label, value, seen] of rows) {
+    const term = document.createElement("dt"); term.textContent = label;
+    const detail = document.createElement("dd"); detail.textContent = value;
+    (seen ? found : missing).append(term, detail);
+  }
+  for (const list of [found, missing]) list.hidden = !list.childElementCount;
+}
+function paintFound(): void {
+  const names = ["runtime", "rocm", "cache"];
+  for (const name of ["rocm", "cache"]) element(name + "-found").hidden = element(name + "-list").hidden;
+  for (const name of ["rocm", "cache"]) (element(name + "-missing").previousElementSibling as HTMLElement).hidden = element(name + "-missing").hidden;
+  const scanned = inventory?.scope === "desktop_path_only" && !!caches?.hints.length;
+  element("nothing-found").hidden = !scanned || names.some(name => !element(name + "-list").hidden)
+    || !!localModels?.services.some(service => service.state === "metadata_responded");
+  const rest = names.reduce((sum, name) => sum + element(name + "-missing").querySelectorAll("dt").length, 0);
+  element("not-found").hidden = connection === "pending" || !rest;
+  showParts(element("not-found-summary"), [{key: "not_found_rest"}, new Intl.NumberFormat(language).format(rest)]);
+}
 function paintCaches(): void {
   element("cache-state").textContent = t(caches?.scope ?? "unknown");
-  const list = element("cache-list"); list.replaceChildren();
-  for (const h of caches?.hints ?? []) {
-    if (!Object.prototype.hasOwnProperty.call(cacheNames,h.provider)) continue;
-    const label = document.createElement("dt"); label.textContent = cacheNames[h.provider];
-    const value = document.createElement("dd");
-    value.textContent = t(h.state === "not_found" ? "cache_not_found" : h.state) +
+  paintRows("cache", (caches?.hints ?? []).filter(h => Object.prototype.hasOwnProperty.call(cacheNames, h.provider)).map(h =>
+    [cacheNames[h.provider], t(h.state === "not_found" ? "cache_not_found" : h.state) +
       (h.state === "directory_hint" ? " · " + h.entries + " " + t("cache_entries") : "") +
-      (h.truncated ? " · " + t("cache_truncated") : "");
-    list.append(label,value);
-  }
+      (h.truncated ? " · " + t("cache_truncated") : ""), wasFound(h.state)]));
 }
 type ReportedFit = "reported_match" | "unknown" | "reported_mismatch";
 type ModelHypothesis = "plausible" | "needs_evidence" | "reported_incompatible";
@@ -950,6 +967,7 @@ function paintModels(): void {
   }
   element("model-service-state").textContent=t(modelServiceState);
   const shortlist=paintShortlist();
+  element("shortlist").hidden=!localModels?.services.some(service=>service.models.length>0);
   const list=element("model-service-list"); list.replaceChildren();
   for (const service of localModels?.services ?? []) {
     const card=document.createElement("article"); card.className="gpu-card";
@@ -1086,27 +1104,15 @@ function showView(next: View): void {
 function paintComputeFiles(): void {
   const {rocm, files, state} = computeInspection(inventory?.rocm, inventory?.compute);
   element("rocm-state").textContent = t("rocm_" + state);
-  const rows = element("rocm-list");
-  const tools = element("rocm-tool-list");
-  for (const list of [rows, tools, element("library-list"), element("npu-list")]) list.replaceChildren();
   const status = (value?: string | null) => t(!value || value === "unknown" ? "unknown" : "rocm_" + value);
-  const row = (list: HTMLElement, label: string, value: string): void => {
-    const term = document.createElement("dt");
-    term.textContent = label;
-    const detail = document.createElement("dd");
-    detail.textContent = value;
-    list.append(term, detail);
-  };
-  row(rows, t("rocm_hip_runtime"), status(rocm?.hip_runtime));
-  row(rows, t("rocm_llama_backend"), status(rocm?.llama_hip_backend));
-  for (const [key, label, , module, target] of computeFiles) {
-    const entry = files?.rows.get(key);
-    const details = module && entry?.runtime !== "unsupported" ? " · " + module + " — " + status(entry?.ggml) : "";
-    row(element(target), label, status(entry?.runtime) + details);
-  }
-  for (const [tool, label] of Object.entries(rocmToolNames)) {
-    row(tools, label, status(rocm?.tools.find(hint => hint.tool === tool)?.presence));
-  }
+  const row = (label: string, value?: string | null): FoundRow => [label, status(value), wasFound(value)];
+  paintRows("rocm", [row(t("rocm_hip_runtime"), rocm?.hip_runtime), row(t("rocm_llama_backend"), rocm?.llama_hip_backend),
+    ...computeFiles.map(([key, label, , module]): FoundRow => {
+      const entry = files?.rows.get(key);
+      const details = module && entry?.runtime !== "unsupported" && entry?.ggml && entry.ggml !== "unknown" ? " · " + module + " — " + status(entry?.ggml) : "";
+      return [label, status(entry?.runtime) + details, wasFound(entry?.runtime, entry?.ggml)];
+    }),
+    ...Object.entries(rocmToolNames).map(([tool, label]) => row(label, rocm?.tools.find(hint => hint.tool === tool)?.presence))]);
 }
 let research: ResearchState | null = null;
 let researchFailed = false;
@@ -1297,6 +1303,8 @@ function paintNow(): void {
     element("now-last-limits").hidden = !last.protected;
     element("now-last-unsaved").hidden = !last.unsaved;
   }
+  element("now-today").hidden = research?.available === false;
+  element("boundary-model").hidden = status?.os !== "linux";
   showParts(element("today-used"), [duration(research?.today.used_ms)]);
   showParts(element("today-allowed"), [duration(research ? allowedADay(research) : undefined)]);
   showParts(element("today-tests"), [amount(research?.records.complete)]);
@@ -1310,7 +1318,7 @@ function paintParticipation(): void {
   element("membership-terms").hidden = joined;
   mean("membership", joined ? "research_leave" : "research_join");
   element("membership").dataset.sign = joined ? "leave" : "people";
-  put("membership-note", joined ? "research_leave_note" : "research_join_note");
+  showParts(element("membership-note"), (joined ? ["research_leave_note"] : joinNotes(research)).map(key => ({key})));
   (element("membership") as HTMLButtonElement).disabled = !readable;
   for (const [name, panel] of [["rules", "rules"], ["sample", "sample"], ["records-json", "json"]]) {
     const open = !element(name).hidden;
@@ -1458,7 +1466,9 @@ function paint(): void {
   show(element("bridge"), connection);
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
   element("threads").textContent = String(status?.available_parallelism ?? t("unknown"));
-  show(element("knowledge-state"), knowledge?.state ?? "unknown");
+  show(element("knowledge-state"), knowledge?.state === "missing" ? "knowledge_missing" : knowledge?.state ?? "unknown");
+  // Unchanged while a check runs, so that nothing appears and disappears.
+  if (connection !== "pending") for (const id of ["knowledge-scope", "knowledge-body"]) element(id).hidden = knowledge?.state === "missing";
   const offlineCache = knowledge?.offline_collective;
   const cacheState = objectRecord(offlineCache) ? offlineCache.state : undefined;
   element("offline-test-cache-state").textContent = t(
@@ -1472,17 +1482,9 @@ function paint(): void {
   element("runtime-state").removeAttribute("lang");
   element("runtime-state").textContent = t(inventory?.scope ?? "unknown") +
     (inventory?.truncated ? " — " + t("truncated") : "");
-  const rows = element("runtime-list");
-  rows.replaceChildren();
-  for (const hint of inventory?.hints ?? []) {
-    if (!Object.prototype.hasOwnProperty.call(runtimeNames, hint.runtime)) continue;
-    const label = document.createElement("dt");
-    label.textContent = runtimeNames[hint.runtime];
-    const value = document.createElement("dd");
-    value.textContent = t(hint.binary_found ? "found" : "not_found");
-    rows.append(label, value);
-  }
-  paintHardware(); paintCaches(); paintLocation(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles();
+  paintRows("runtime", (inventory?.hints ?? []).filter(hint => Object.prototype.hasOwnProperty.call(runtimeNames, hint.runtime))
+    .map(hint => [runtimeNames[hint.runtime], t(hint.binary_found ? "found" : "not_found"), wasFound(hint.binary_found)]));
+  paintHardware(); paintCaches(); paintLocation(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles(); paintFound();
   chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();

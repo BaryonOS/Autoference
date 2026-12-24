@@ -61,27 +61,27 @@ const desktop = ["linux", "windows", "macos"];
 const pc = ["linux", "windows"];
 // Names and grouping stay in the renderer. IPC supplies only file observations.
 export const computeFiles = [
-  ["vulkan", "Vulkan Compute", desktop, "GGML", "rocm-list"],
-  ["cuda", "CUDA ABI (NVIDIA / ZLUDA)", pc, "GGML", "rocm-list"],
-  ["opencl", "OpenCL", desktop, "GGML", "rocm-list"],
-  ["metal", "Apple Metal", ["macos"], "GGML", "rocm-list"],
-  ["sycl", "Intel oneAPI / SYCL", pc, "GGML", "rocm-list"],
-  ["tpu_xla", "Google TPU / XLA (libtpu)", ["linux"], null, "rocm-list"],
-  ["directml", "DirectML", ["windows"], null, "rocm-list"],
-  ["webgpu", "WebGPU (wgpu-native / Dawn)", desktop, "GGML", "rocm-list"],
-  ["llama_cpp", "llama.cpp", desktop, null, "library-list"],
-  ["ggml", "GGML", desktop, "GGML CPU", "library-list"],
-  ["openvino", "OpenVINO", desktop, "GGML", "library-list"],
-  ["onnxruntime", "ONNX Runtime", desktop, null, "library-list"],
-  ["mlx", "MLX", ["linux", "macos"], null, "library-list"],
-  ["tensorrt", "TensorRT", pc, null, "library-list"],
-  ["executorch", "ExecuTorch", desktop, null, "library-list"],
-  ["litert", "LiteRT / TensorFlow Lite C", desktop, null, "library-list"],
-  ["zluda", "ZLUDA", pc, null, "library-list"],
-  ["qnn", "Qualcomm QNN System", pc, null, "npu-list"],
-  ["qnn_htp", "Qualcomm QNN HTP", pc, null, "npu-list"],
-  ["openvino_npu", "OpenVINO Intel NPU", pc, null, "npu-list"],
-  ["coreml", "Apple Core ML", ["macos"], null, "npu-list"],
+  ["vulkan", "Vulkan Compute", desktop, "GGML"],
+  ["cuda", "CUDA ABI (NVIDIA / ZLUDA)", pc, "GGML"],
+  ["opencl", "OpenCL", desktop, "GGML"],
+  ["metal", "Apple Metal", ["macos"], "GGML"],
+  ["sycl", "Intel oneAPI / SYCL", pc, "GGML"],
+  ["tpu_xla", "Google TPU / XLA (libtpu)", ["linux"], null],
+  ["directml", "DirectML", ["windows"], null],
+  ["webgpu", "WebGPU (wgpu-native / Dawn)", desktop, "GGML"],
+  ["llama_cpp", "llama.cpp", desktop, null],
+  ["ggml", "GGML", desktop, "GGML CPU"],
+  ["openvino", "OpenVINO", desktop, "GGML"],
+  ["onnxruntime", "ONNX Runtime", desktop, null],
+  ["mlx", "MLX", ["linux", "macos"], null],
+  ["tensorrt", "TensorRT", pc, null],
+  ["executorch", "ExecuTorch", desktop, null],
+  ["litert", "LiteRT / TensorFlow Lite C", desktop, null],
+  ["zluda", "ZLUDA", pc, null],
+  ["qnn", "Qualcomm QNN System", pc, null],
+  ["qnn_htp", "Qualcomm QNN HTP", pc, null],
+  ["openvino_npu", "OpenVINO Intel NPU", pc, null],
+  ["coreml", "Apple Core ML", ["macos"], null],
 ] as const;
 
 export function parseComputeFiles(value: unknown) {
@@ -125,3 +125,7 @@ export function computeInspection(hip: unknown, compute: unknown) {
   const limited = !files || files.limited || state === "limited" || state === "unknown";
   return {rocm, files, state: limited ? "limited" : "scanned"};
 }
+
+/** Only a sighting counts. What could not be checked is listed with what was not found. */
+export const wasFound = (...states: unknown[]): boolean =>
+  states.some(state => state === true || state === "found" || state === "directory_hint");

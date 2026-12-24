@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Dette er en testversion. Den kører kun en model på denne computer, når du starter en måling. Den kan ikke sende forskningsdata.",
-      "source": "e9100c14",
+      "text": "Dette er en testversion. Den kan ikke sende forskningsdata.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Den kører kun en model på denne computer, når du starter en måling.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Beregningsplatforme og AI-biblioteker",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "AI-runtimes og oversættelseslag",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU-biblioteker og frameworks",
-      "source": "0b523f3a",
+      "text": "Tekniske detaljer: beregningsplatforme og AI-biblioteker",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Hvert resultat beskriver en lokal fil eller en Apple-frameworkpost. GGML-moduler kontrolleres separat. En CUDA-fil kan også stamme fra et oversættelseslag.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm-værktøjer",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference kontrollerer absolutte mapper i PATH og kendte biblioteksplaceringer. Den springer relative stier og tomme poster over og kontakter ikke kørende tjenester.",
-      "source": "c88fb289",
+      "text": "Autoference kigger i de mapper, hvor dit system finder programmer, og på kendte steder for biblioteker. Søgningen efter disse programmer og biblioteker kontakter ingen kørende programmer.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Opsæt lokal AI i tre trin",
-      "source": "faab09fe",
+      "text": "Gør dig klar til lokal AI i tre trin",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Delvise enhedsoplysninger tilgængelige; ikke en sikkerhedskontrol.",
-      "source": "28486136",
+      "text": "Nogle enhedsoplysninger er tilgængelige. Dette er ikke en sikkerhedskontrol.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Gennemgå de tilgængelige oplysninger. Ukendte værdier betyder ikke, at hardwaren mangler. At fortsætte godkender ingen arbejdsbelastning.",
-      "source": "914c4cf6",
+      "text": "Se igennem, hvad der blev fundet. ”Ukendt” betyder ikke, at en del mangler. Der startes ikke noget, når du går videre til næste side.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Native kontrol fuldført.",
-      "source": "c4ca5f5c",
+      "text": "Enhedskontrol fuldført.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Standarddatabase ikke fundet",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "Der blev ikke fundet nogen Autoference-forskningsdatabase på denne computer, så der er intet at vise her. Det er normalt, hvis du ikke har brugt forskningsværktøjerne. Hvis du lige har tilføjet en, skal du vælge ”Kontrollér enhed”.",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Begrænset PATH-scanning på desktop",
-      "source": "f8936f71",
+      "text": "Kun mapperne på dit systems søgeliste for programmer blev kontrolleret",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Ikke registreret i denne scanning",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Programmer og biblioteker på denne computer",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Der blev ikke fundet lokale AI-programmer, -biblioteker eller -modeller de steder, som appen kontrollerede.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Ikke fundet eller ikke kontrolleret (mange computere har ikke alt dette):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Hardwareregistrering er ikke en sikkerhedskontrol. Tilgængelig hukommelse er et øjebliksbillede, ikke et autoriseret budget. Manglende GPU-hukommelse kan betyde delt hukommelse eller utilgængelige oplysninger.",
-      "source": "8aa664da",
+      "text": "Dette er ikke en sikkerhedskontrol. Den tilgængelige hukommelse blev aflæst på tidspunktet for kontrollen, og det er ingen garanti for, at der er plads til en model. Hvis grafikhukommelse mangler her, kan den være delt med hovedhukommelsen eller ikke være oplyst.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Delvis native opgørelse på desktop",
-      "source": "a44c542a",
+      "text": "Dette kunne appen læse om denne computer.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Indtil videre beholder appen de valg, du gemmer, og sammenligner nogle af dem med dine modeller, når du kontrollerer lokale tjenester. Den kan endnu ikke anbefale en model.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "At gemme præferencer installerer ikke en model, autoriserer ikke forskning og starter ikke inferens. Modelanbefalinger er ikke tilgængelige i denne version.",
-      "source": "28dc5676",
+      "text": "At gemme præferencer installerer ikke en model, autoriserer ikke forskning og starter ikke inferens.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Kørende lokale tjenester og modeller",
-      "source": "31ce4ecd",
+      "text": "Kører der lokal AI på denne computer?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Kontrollér de dokumenterede standardslutpunkter for loopback. Der sendes kun metadataforespørgsler; ingen modeller startes eller indlæses.",
-      "source": "507ebb6b",
+      "text": "Autoference spørger lokale AI-programmer på deres sædvanlige adresser på denne computer, hvilke modeller de har. Den hverken starter eller indlæser nogen model. Autoference sender dette spørgsmål kun til denne computer, men et program, der modtager det, kan sende det videre.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Standardslutpunkter for loopback kontrolleret",
-      "source": "56b6e03c",
+      "text": "De sædvanlige adresser på denne computer blev kontrolleret.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "At finde en hurtigere indstilling virker indtil videre kun på Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Stop",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Testning kræver aflæsninger, der beskytter enheden, og denne app kan kun foretage dem på Linux. Alt andet fungerer som normalt.",
-      "source": "1ef04376",
+      "text": "Testning kræver aflæsninger, der beskytter enheden, og denne app kan indtil videre kun foretage dem på Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "På denne computer kan du se din enhed, gemme dine præferencer og lede efter lokal AI, der allerede er her. Denne app installerer intet, ændrer ikke dine andre programmer eller systemindstillinger og sender ingen data fra denne computer.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Denne version gemmer dit valg på denne enhed og fortæller det ikke til nogen.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "At deltage gør indtil videre ikke andet på denne computer, fordi test ikke kan køre her.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

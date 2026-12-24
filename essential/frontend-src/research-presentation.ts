@@ -131,6 +131,12 @@ export function outcomeKey(attempt: Attempt): string {
 const testsOn = (state: ResearchState): boolean =>
   state.choices.readable && state.choices.tests.allowed === true && state.choices.tests.kinds.length > 0;
 
+/** Too little memory is a limit of this device; anything else is that measuring exists on Linux only. */
+export const linuxOnly = (state: ResearchState | null): boolean =>
+  state?.available === false && state.unavailable !== "memory";
+const unavailableHeading = (state: ResearchState): string => linuxOnly(state) ? "linux_only" : "state_unavailable";
+export const joinNotes = (state: ResearchState | null): string[] =>
+  ["research_join_note", ...(state?.available === false ? ["research_join_idle"] : [])];
 export const unavailableKey = (state: ResearchState): string =>
   state.unavailable === "memory" ? "research_unavailable_memory" : "research_unavailable_lead";
 
@@ -139,7 +145,8 @@ export function topLine(state: ResearchState | null, failed: boolean): {key: str
   const line = (name: string, stop = false) => ({key: "research_state_" + name, stop});
   if (!state) return line(failed ? "unread" : "loading", failed);
   if (state.session.state === "running") return line(state.session.stopping ? "stopping" : "running", true);
-  return line(!state.available ? "unavailable" : testsOn(state) ? "resting" : "off");
+  if (!state.available) return {key: "research_" + unavailableHeading(state), stop: false};
+  return line(testsOn(state) ? "resting" : "off");
 }
 
 export type Action = "start" | "choose" | "reset" | "limits" | "retry" | "delete-attempt" | "delete-everything";
@@ -151,7 +158,8 @@ export function workView(state: ResearchState | null, failed: boolean): Work {
     : {heading: key("next"), lead: key("state_loading")};
   if (state.session.state === "running") return {heading: key("testing_now"),
     lead: state.session.test === undefined ? key("state_loading") : questionKey(state.session.kind)};
-  if (!state.available) return {heading: key("state_unavailable"), lead: unavailableKey(state)};
+  if (!state.available) return {heading: key(unavailableHeading(state)),
+    lead: linuxOnly(state) ? key("linux_only_lead") : unavailableKey(state)};
   if (!state.choices.readable) return {heading: key("state_off"), lead: key("choices_unread"), action: "reset"};
   if (state.records.state === "unavailable")
     return {heading: key("next"), lead: key("records_repair"),

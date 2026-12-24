@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Tämä on testiversio. Se suorittaa mallin tällä tietokoneella vain, kun käynnistät mittauksen. Se ei voi lähettää tutkimustietoja.",
-      "source": "e9100c14",
+      "text": "Tämä on testiversio. Se ei voi lähettää tutkimustietoja.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Se suorittaa mallin tällä tietokoneella vain, kun käynnistät mittauksen.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Laskenta-alustat ja tekoälykirjastot",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "Tekoälyn ajoympäristöt ja käännöskerrokset",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU-kirjastot ja -kehykset",
-      "source": "0b523f3a",
+      "text": "Tekniset tiedot: laskenta-alustat ja tekoälykirjastot",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Kukin tulos kuvaa paikallista tiedostoa tai Apple-kehyksen tietuetta. GGML-moduulit tarkistetaan erikseen. CUDA-tiedosto voi olla peräisin myös käännöskerroksesta.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm-työkalut",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference tarkistaa PATH-muuttujan absoluuttiset kansiot ja tunnetut kirjastosijainnit. Se ohittaa suhteelliset polut ja tyhjät merkinnät eikä ota yhteyttä käynnissä oleviin palveluihin.",
-      "source": "c88fb289",
+      "text": "Autoference etsii kansioista, joista järjestelmäsi löytää ohjelmat, ja tunnetuista kirjastojen paikoista. Näiden ohjelmien ja kirjastojen etsiminen ei ota yhteyttä mihinkään käynnissä olevaan ohjelmaan.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Ota paikallinen tekoäly käyttöön kolmessa vaiheessa",
-      "source": "faab09fe",
+      "text": "Valmistaudu paikalliseen tekoälyyn kolmessa vaiheessa",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Laitteen tiedot ovat osittain saatavilla; tämä ei ole turvallisuustarkistus.",
-      "source": "28486136",
+      "text": "Joitakin laitteen tietoja on saatavilla. Tämä ei ole turvallisuustarkistus.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Tarkastele saatavilla olevia tietoja. Tuntematon arvo ei tarkoita, että laitteisto puuttuu. Jatkaminen ei hyväksy minkään kuorman suorittamista.",
-      "source": "914c4cf6",
+      "text": "Katso läpi, mitä löytyi. ”Ei tiedossa” ei tarkoita, että jokin osa puuttuu. Seuraavalle sivulle siirtyminen ei käynnistä mitään.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Natiivisovelluksen tarkistus on valmis.",
-      "source": "c4ca5f5c",
+      "text": "Laitteen tarkistus on valmis.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Oletustietokantaa ei löytynyt",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "Tältä tietokoneelta ei löytynyt Autoferencen tutkimustietokantaa, joten täällä ei ole mitään näytettävää. Tämä on normaalia, jos et ole käyttänyt tutkimustyökaluja. Jos lisäsit tietokannan juuri äsken, valitse ”Tarkista laite”.",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Rajoitettu työpöytäsovelluksen PATH-tarkistus",
-      "source": "f8936f71",
+      "text": "Vain järjestelmäsi ohjelmien hakuluettelossa olevat kansiot tarkistettiin",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Ei havaittu tässä tarkistuksessa",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Ohjelmat ja kirjastot tässä tietokoneessa",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Sovelluksen tarkistamista paikoista ei löytynyt paikallisia tekoälyohjelmia, -kirjastoja tai -malleja.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Ei löytynyt tai ei tarkistettu (monissa tietokoneissa ei ole näitä kaikkia):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Laitteiston tunnistus ei ole turvallisuustarkistus. Käytettävissä oleva muisti on tilannekuva, ei käyttöön hyväksytty budjetti. Jos GPU-muistin tieto puuttuu, kyse voi olla jaetusta muistista tai siitä, ettei tietoa ole saatavilla.",
-      "source": "8aa664da",
+      "text": "Tämä ei ole turvallisuustarkistus. Käytettävissä oleva muisti luettiin tarkistushetkellä, eikä tämä takaa, että malli mahtuu muistiin. Jos näytönohjaimen muisti puuttuu tästä, se voi olla jaettu keskusmuistin kanssa tai sitä ei ole ilmoitettu.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Osittainen natiivi työpöytäkartoitus",
-      "source": "a44c542a",
+      "text": "Nämä tiedot sovellus pystyi lukemaan tästä tietokoneesta.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Toistaiseksi sovellus säilyttää tallentamasi valinnat ja vertaa joitakin niistä malleihisi, kun tarkistat paikalliset palvelut. Se ei voi vielä suositella mallia.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Valintojen tallentaminen ei asenna mallia, anna lupaa tutkimukseen eikä käynnistä päättelyä. Mallisuositukset eivät ole käytettävissä tässä versiossa.",
-      "source": "28dc5676",
+      "text": "Valintojen tallentaminen ei asenna mallia, anna lupaa tutkimukseen eikä käynnistä päättelyä.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Käynnissä olevat paikalliset palvelut ja mallit",
-      "source": "31ce4ecd",
+      "text": "Onko tässä tietokoneessa käynnissä paikallista tekoälyä?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Tarkista dokumentoidut loopback-oletuspäätepisteet. Vain metatietopyyntöjä lähetetään; malleja ei käynnistetä eikä ladata muistiin.",
-      "source": "507ebb6b",
+      "text": "Autoference kysyy paikallisilta tekoälyohjelmilta niiden tavallisissa osoitteissa tässä tietokoneessa, mitä malleja niillä on. Se ei käynnistä eikä lataa muistiin mitään mallia. Autoference lähettää tämän kysymyksen vain tälle tietokoneelle, mutta ohjelma, joka vastaanottaa sen, voi välittää sen eteenpäin.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Loopback-oletuspäätepisteet tarkistettu",
-      "source": "56b6e03c",
+      "text": "Tämän tietokoneen tavalliset osoitteet tarkistettiin.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Nopeamman asetuksen etsiminen toimii toistaiseksi vain Linuxissa",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Pysäytä",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Testaus tarvitsee laitetta suojaavia mittauslukemia, ja tämä sovellus saa niitä vain Linuxissa. Kaikki muu toimii tavalliseen tapaan.",
-      "source": "1ef04376",
+      "text": "Testaus tarvitsee laitetta suojaavia mittauslukemia, ja tämä sovellus saa niitä toistaiseksi vain Linuxissa.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Tällä tietokoneella voit tarkastella laitettasi, tallentaa valintasi ja etsiä paikallista tekoälyä, joka on jo täällä. Tämä sovellus ei asenna mitään, ei muuta muita ohjelmiasi tai järjestelmäasetuksia eikä lähetä tietoja tältä tietokoneelta.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Tämä versio säilyttää valintasi tällä laitteella eikä kerro siitä kenellekään.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Liittyminen ei toistaiseksi tee tällä tietokoneella mitään muuta, koska testejä ei voi suorittaa täällä.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

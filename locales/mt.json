@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Din hija verżjoni tat-test. Tħaddem mudell fuq dan il-kompjuter biss meta tibda kejl. Ma tistax tibgħat data tar-riċerka.",
-      "source": "e9100c14",
+      "text": "Din hija verżjoni tat-test. Ma tistax tibgħat data tar-riċerka.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Tħaddem mudell fuq dan il-kompjuter biss meta tibda kejl.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Pjattaformi tal-komputazzjoni u libreriji tal-AI",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "Runtimes tal-AI u saffi ta' traduzzjoni",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Libreriji u frameworks tal-NPU",
-      "source": "0b523f3a",
+      "text": "Dettalji tekniċi: pjattaformi tal-komputazzjoni u libreriji tal-AI",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Kull riżultat jiddeskrivi fajl lokali jew rekord ta' framework ta' Apple. Il-moduli GGML jiġu ċċekkjati separatament. Fajl CUDA jista' jiġi wkoll minn saff ta' traduzzjoni.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Għodod ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference jiċċekkja l-folders assoluti fil-PATH u l-postijiet magħrufa tal-libreriji. Jaqbeż il-paths relattivi u l-entrati vojta u ma jikkuntattjax servizzi li qed jaħdmu.",
-      "source": "c88fb289",
+      "text": "Autoference ifittex fil-folders fejn is-sistema tiegħek issib il-programmi u f'postijiet magħrufa għal-libreriji. It-tiftix għal dawn il-programmi u l-libreriji ma jikkuntattja l-ebda programm li qed jaħdem.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Issettja l-AI lokali fi tliet passi",
-      "source": "faab09fe",
+      "text": "Ipprepara ruħek għall-AI lokali fi tliet passi",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Informazzjoni parzjali tal-apparat disponibbli; mhux kontroll ta' sigurtà.",
-      "source": "28486136",
+      "text": "Hemm xi informazzjoni dwar l-apparat disponibbli. Dan mhux kontroll ta' sigurtà.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Irrevedi l-informazzjoni disponibbli. Valuri mhux magħrufa ma jfissrux li l-ħardwer huwa nieqes. Li tkompli ma japprova l-ebda tagħbija ta' xogħol.",
-      "source": "914c4cf6",
+      "text": "Ħares lejn dak li nstab. “Mhux magħruf” ma jfissirx li xi parti hija nieqsa. Jekk tgħaddi għall-paġna li jmiss, ma jinbeda xejn.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "L-ispezzjoni nattiva tlestiet.",
-      "source": "c4ca5f5c",
+      "text": "Il-kontroll tal-apparat tlesta.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Id-database predefinita ma nstabitx",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "Ma nstabet l-ebda database tar-riċerka ta' Autoference fuq dan il-kompjuter, għalhekk m'hemm xejn x'jintwera hawn. Dan huwa normali jekk ma użajtx l-għodod tar-riċerka. Jekk għadek kif żidt waħda, agħżel “Iċċekkja l-apparat”.",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Skan limitat tal-PATH tad-desktop",
-      "source": "f8936f71",
+      "text": "Ġew iċċekkjati biss il-folders fil-lista tat-tiftix tal-programmi tas-sistema tiegħek",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Mhux identifikat f'dan l-iskan",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Programmi u libreriji fuq dan il-kompjuter",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Ma nstabu l-ebda programmi, libreriji jew mudelli lokali tal-AI fil-postijiet li ċċekkjat l-app.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Ma nstabx jew ma ġiex iċċekkjat (ħafna kompjuters m'għandhomx dawn kollha):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "L-iskoperta tal-ħardwer mhijiex kontroll ta' sigurtà. Il-memorja disponibbli hija stampa tal-mument, mhux baġit awtorizzat. Memorja tal-GPU nieqsa tista' tfisser memorja kondiviża jew informazzjoni mhux disponibbli.",
-      "source": "8aa664da",
+      "text": "Dan mhux kontroll ta' sigurtà. Il-memorja disponibbli nqrat fil-ħin tal-kontroll, u dan ma jiggarantix li mudell se joqgħod. Jekk il-memorja tal-grafika hija nieqsa hawn, tista' tkun kondiviża mal-memorja prinċipali jew mhux irrappurtata.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Inventarju nattiv parzjali tad-desktop",
-      "source": "a44c542a",
+      "text": "Dan huwa dak li l-app setgħet taqra dwar dan il-kompjuter.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Għalissa l-app iżżomm l-għażliet li tissejvja u tqabbel uħud minnhom mal-mudelli tiegħek meta tiċċekkja s-servizzi lokali. Għadha ma tistax tirrakkomanda mudell.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "L-issejvjar tal-preferenzi ma jinstallax mudell, ma jawtorizzax riċerka u ma jibdix inferenza. Ir-rakkomandazzjonijiet tal-mudelli mhumiex disponibbli f'din il-verżjoni.",
-      "source": "28dc5676",
+      "text": "L-issejvjar tal-preferenzi ma jinstallax mudell, ma jawtorizzax riċerka u ma jibdix inferenza.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Servizzi u mudelli lokali li qed jaħdmu",
-      "source": "31ce4ecd",
+      "text": "Hemm AI lokali qed taħdem fuq dan il-kompjuter?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Iċċekkja l-endpoints predefiniti dokumentati tal-loopback. Jintbagħtu biss talbiet għall-metadata; ma jinbeda jew jitgħabba l-ebda mudell.",
-      "source": "507ebb6b",
+      "text": "Autoference jistaqsi lill-programmi lokali tal-AI, fl-indirizzi tas-soltu tagħhom fuq dan il-kompjuter, liema mudelli għandhom. Ma jibda u ma jgħabbi l-ebda mudell. Autoference jibgħat din il-mistoqsija lil dan il-kompjuter biss, iżda programm li jirċeviha jista' jgħaddiha.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Endpoints predefiniti tal-loopback spezzjonati",
-      "source": "56b6e03c",
+      "text": "Ġew iċċekkjati l-indirizzi tas-soltu fuq dan il-kompjuter.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Is-sejba ta' ssettjar aktar mgħaġġel għalissa taħdem biss fuq Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Waqqaf",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "L-ittestjar jeħtieġ qarjiet li jipproteġu l-apparat, u din l-app tista' teħodhom biss fuq Linux. Il-bqija kollha taħdem bħas-soltu.",
-      "source": "1ef04376",
+      "text": "L-ittestjar jeħtieġ qarjiet li jipproteġu l-apparat, u għalissa din l-app tista' teħodhom biss fuq Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Fuq dan il-kompjuter tista' tara l-apparat tiegħek, tissejvja l-preferenzi tiegħek u tfittex AI lokali li diġà tinsab hawn. Din l-app ma tinstalla xejn, ma tibdilx il-programmi l-oħra tiegħek jew is-settings tas-sistema, u ma tibgħat l-ebda data minn dan il-kompjuter.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Din il-verżjoni żżomm l-għażla tiegħek fuq dan l-apparat u ma tgħid lil ħadd.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Għalissa, li tingħaqad ma jagħmel xejn aktar fuq dan il-kompjuter, għax it-testijiet ma jistgħux jitħaddmu hawn.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

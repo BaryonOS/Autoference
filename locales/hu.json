@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ez egy tesztverzió. Csak akkor futtat modellt ezen a számítógépen, amikor Ön mérést indít. Nem tud kutatási adatokat küldeni.",
-      "source": "e9100c14",
+      "text": "Ez egy tesztverzió. Nem tud kutatási adatokat küldeni.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Csak akkor futtat modellt ezen a számítógépen, amikor Ön mérést indít.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Számítási platformok és MI-programkönyvtárak",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "MI-futtatókörnyezetek és fordítórétegek",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU-programkönyvtárak és keretrendszerek",
-      "source": "0b523f3a",
+      "text": "Műszaki részletek: számítási platformok és MI-programkönyvtárak",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Minden eredmény egy helyi fájlt vagy egy Apple-keretrendszer bejegyzését írja le. A GGML-modulok ellenőrzése külön történik. Egy CUDA-fájl fordítórétegből is származhat.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm-segédprogramok",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Az Autoference a PATH abszolút mappáit és az ismert programkönyvtár-helyeket ellenőrzi. A relatív elérési utakat és az üres bejegyzéseket kihagyja, és nem lép kapcsolatba futó szolgáltatásokkal.",
-      "source": "c88fb289",
+      "text": "Az Autoference azokban a mappákban keres, ahol a rendszere a programokat találja, valamint a programkönyvtárak ismert helyein. E programok és programkönyvtárak keresése egyetlen futó programmal sem lép kapcsolatba.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "A helyi MI beállítása három lépésben",
-      "source": "faab09fe",
+      "text": "Készüljön fel a helyi MI használatára három lépésben",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Részleges eszközadatok érhetők el; ez nem biztonsági ellenőrzés.",
-      "source": "28486136",
+      "text": "Néhány eszközadat elérhető. Ez nem biztonsági ellenőrzés.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Tekintse át az elérhető adatokat. Az ismeretlen értékek nem jelentik azt, hogy a hardver hiányzik. A folytatás semmilyen munkaterhelést nem hagy jóvá.",
-      "source": "914c4cf6",
+      "text": "Nézze át a talált adatokat. Az „Ismeretlen” nem jelenti azt, hogy egy alkatrész hiányzik. A következő oldalra lépés semmit sem indít el.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "A natív ellenőrzés befejeződött.",
-      "source": "c4ca5f5c",
+      "text": "Az eszköz ellenőrzése befejeződött.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Az alapértelmezett adatbázis nem található",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "Ezen a számítógépen nem található Autoference kutatási adatbázis, ezért itt nincs mit megjeleníteni. Ez normális, ha nem használta a kutatási eszközöket. Ha most adott hozzá egyet, válassza az „Eszköz ellenőrzése” gombot.",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Korlátozott asztali PATH-vizsgálat",
-      "source": "f8936f71",
+      "text": "Csak a rendszere programkeresési listáján szereplő mappák lettek ellenőrizve",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Ez a vizsgálat nem észlelte",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Programok és programkönyvtárak ezen a számítógépen",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Az alkalmazás által ellenőrzött helyeken nem található helyi MI-program, MI-programkönyvtár vagy MI-modell.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Nem található vagy nincs ellenőrizve (sok számítógépen nincs meg mindez):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "A hardverfelderítés nem biztonsági ellenőrzés. Az elérhető memória pillanatkép, és nem jelent engedélyezett keretet. A hiányzó GPU-memória megosztott memóriát vagy nem elérhető információt jelenthet.",
-      "source": "8aa664da",
+      "text": "Ez nem biztonsági ellenőrzés. Az elérhető memória értéke az ellenőrzés pillanatából származik, és ez nem garantálja, hogy egy modell elfér. Ha itt hiányzik a grafikus memória, lehet, hogy a fő memóriával közös, vagy nincs róla adat.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Részleges natív asztali leltár",
-      "source": "a44c542a",
+      "text": "Ezt tudta az alkalmazás kiolvasni erről a számítógépről.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Az alkalmazás egyelőre megőrzi az Ön által mentett választásokat, és néhányat közülük összevet a modelljeivel, amikor ellenőrzi a helyi szolgáltatásokat. Modellt még nem tud ajánlani.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "A preferenciák mentése nem telepít modellt, nem engedélyez kutatást, és nem indít inferenciát. Modellajánlások ebben a verzióban nem érhetők el.",
-      "source": "28dc5676",
+      "text": "A preferenciák mentése nem telepít modellt, nem engedélyez kutatást, és nem indít inferenciát.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Futó helyi szolgáltatások és modellek",
-      "source": "31ce4ecd",
+      "text": "Fut helyi MI ezen a számítógépen?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Ellenőrizze a dokumentált alapértelmezett loopback-végpontokat. Csak metaadat-kérések kerülnek elküldésre; modell nem indul el és nem töltődik be.",
-      "source": "507ebb6b",
+      "text": "Az Autoference megkérdezi a helyi MI-programokat a szokásos címeiken ezen a számítógépen, hogy milyen modelljeik vannak. Nem indít el és nem tölt be modellt. Az Autoference ezt a kérdést csak ennek a számítógépnek küldi el, de az a program, amely megkapja, továbbadhatja.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Az alapértelmezett loopback-végpontok ellenőrizve",
-      "source": "56b6e03c",
+      "text": "A szokásos címek ellenőrizve ezen a számítógépen.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "A gyorsabb beállítás keresése egyelőre csak Linuxon működik",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Leállítás",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "A teszteléshez az eszközt védő mérési adatok kellenek, és ez az alkalmazás csak Linuxon tudja ezeket beolvasni. Minden más a megszokott módon működik.",
-      "source": "1ef04376",
+      "text": "A teszteléshez az eszközt védő mérési adatok kellenek, és ez az alkalmazás egyelőre csak Linuxon tudja ezeket beolvasni.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Ezen a számítógépen megtekintheti az eszközét, mentheti a preferenciáit, és megkeresheti a már itt lévő helyi MI-t. Ez az alkalmazás semmit sem telepít, nem módosítja a többi programját vagy a rendszerbeállításokat, és nem küld adatokat erről a számítógépről.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Ez a verzió ezen az eszközön tárolja a választását, és senkivel sem közli.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "A csatlakozás egyelőre semmi mást nem tesz ezen a számítógépen, mert itt nem futtathatók tesztek.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

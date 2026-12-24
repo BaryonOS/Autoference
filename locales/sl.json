@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "To je preizkusna različica. Model v tem računalniku zažene samo, ko začnete meritev. Raziskovalnih podatkov ne more pošiljati.",
-      "source": "e9100c14",
+      "text": "To je preizkusna različica. Raziskovalnih podatkov ne more pošiljati.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Model v tem računalniku zažene samo, ko začnete meritev.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Računske platforme in knjižnice UI",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "Izvajalna okolja UI in prevajalne plasti",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Knjižnice in ogrodja NPU",
-      "source": "0b523f3a",
+      "text": "Tehnične podrobnosti: računske platforme in knjižnice UI",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Vsak rezultat opisuje lokalno datoteko ali zapis ogrodja Apple. Moduli GGML se preverjajo ločeno. Datoteka CUDA lahko izvira tudi iz prevajalne plasti.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Orodja ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference preveri absolutne mape v spremenljivki PATH in znana mesta knjižnic. Relativne poti in prazne vnose preskoči ter ne vzpostavlja stika z delujočimi storitvami.",
-      "source": "c88fb289",
+      "text": "Autoference išče v mapah, v katerih vaš sistem najde programe, in na znanih mestih za knjižnice. Iskanje teh programov in knjižnic ne vzpostavi stika z nobenim delujočim programom.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Nastavite lokalno UI v treh korakih",
-      "source": "faab09fe",
+      "text": "Pripravite se na lokalno UI v treh korakih",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Na voljo so delni podatki o napravi; to ni varnostno preverjanje.",
-      "source": "28486136",
+      "text": "Na voljo so nekateri podatki o napravi. To ni varnostno preverjanje.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Oglejte si razpoložljive podatke. Neznane vrednosti ne pomenijo, da strojne opreme ni. Z nadaljevanjem ne odobrite nobene delovne obremenitve.",
-      "source": "914c4cf6",
+      "text": "Preglejte, kaj je bilo najdeno. „Neznano“ ne pomeni, da kakšen del manjka. S prehodom na naslednjo stran se nič ne zažene.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Izvorni pregled končan.",
-      "source": "c4ca5f5c",
+      "text": "Preverjanje naprave je končano.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Privzeta zbirka podatkov ni najdena",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "V tem računalniku ni bilo mogoče najti raziskovalne zbirke podatkov Autoference, zato tu ni ničesar za prikaz. To je običajno, če niste uporabljali raziskovalnih orodij. Če ste jo pravkar dodali, izberite „Preveri napravo“.",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Omejen namizni pregled PATH",
-      "source": "f8936f71",
+      "text": "Preverjene so bile samo mape na seznamu, po katerem vaš sistem išče programe",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Ni zaznano v tem pregledu",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Programi in knjižnice v tem računalniku",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Na mestih, ki jih je aplikacija preverila, ni bilo najdenih lokalnih programov, knjižnic ali modelov UI.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Ni najdeno ali ni preverjeno (veliko računalnikov nima vsega tega):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Zaznavanje strojne opreme ni varnostno preverjanje. Razpoložljivi pomnilnik je posnetek stanja, ne odobren proračun. Če pomnilnik GPU ni naveden, to lahko pomeni deljeni pomnilnik ali nedostopne podatke.",
-      "source": "8aa664da",
+      "text": "To ni varnostno preverjanje. Razpoložljivi pomnilnik je bil odčitan v času preverjanja in to ne zagotavlja, da bo model šel v pomnilnik. Če tukaj manjka grafični pomnilnik, je morda v skupni rabi z glavnim pomnilnikom ali pa ni sporočen.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Delni izvorni namizni popis",
-      "source": "a44c542a",
+      "text": "To je aplikacija lahko prebrala o tem računalniku.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Aplikacija za zdaj hrani izbire, ki jih shranite, in nekatere od njih primerja z vašimi modeli, ko preverite lokalne storitve. Modela še ne more priporočiti.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Shranjevanje želja ne namesti modela, ne odobri raziskav in ne zažene sklepanja. Priporočila modelov v tej različici niso na voljo.",
-      "source": "28dc5676",
+      "text": "Shranjevanje želja ne namesti modela, ne odobri raziskav in ne zažene sklepanja.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Delujoče lokalne storitve in modeli",
-      "source": "31ce4ecd",
+      "text": "Ali v tem računalniku deluje lokalna UI?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Preverite dokumentirane privzete končne točke povratne zanke. Pošljejo se samo zahteve za metapodatke; noben model se ne zažene in ne naloži.",
-      "source": "507ebb6b",
+      "text": "Autoference vpraša lokalne programe UI na njihovih običajnih naslovih v tem računalniku, katere modele imajo. Nobenega modela ne zažene in ne naloži. Autoference pošlje to vprašanje samo temu računalniku, vendar ga lahko program, ki ga prejme, posreduje naprej.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Privzete končne točke povratne zanke so pregledane",
-      "source": "56b6e03c",
+      "text": "Običajni naslovi v tem računalniku so preverjeni.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Iskanje hitrejše nastavitve za zdaj deluje samo v sistemu Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Ustavi",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Preskušanje potrebuje odčitane vrednosti, ki varujejo napravo, ta aplikacija pa jih lahko pridobi samo v sistemu Linux. Vse drugo deluje kot običajno.",
-      "source": "1ef04376",
+      "text": "Preskušanje potrebuje odčitane vrednosti, ki varujejo napravo, ta aplikacija pa jih lahko za zdaj pridobi samo v sistemu Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "V tem računalniku si lahko ogledate svojo napravo, shranite svoje želje in poiščete lokalno UI, ki je že tukaj. Ta aplikacija ničesar ne namesti, ne spreminja vaših drugih programov ali sistemskih nastavitev in ne pošilja podatkov iz tega računalnika.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Ta različica hrani vašo izbiro v tej napravi in je nikomur ne sporoči.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Pridružitev v tem računalniku za zdaj ne naredi nič več, ker tu ni mogoče izvajati preskusov.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

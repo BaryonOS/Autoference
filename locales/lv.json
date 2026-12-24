@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Šī ir testa versija. Tā šajā datorā palaiž modeli tikai tad, kad jūs sākat mērījumu. Tā nevar nosūtīt pētniecības datus.",
-      "source": "e9100c14",
+      "text": "Šī ir testa versija. Tā nevar nosūtīt pētniecības datus.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Tā šajā datorā palaiž modeli tikai tad, kad jūs sākat mērījumu.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Skaitļošanas platformas un MI bibliotēkas",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "MI izpildvides un tulkošanas slāņi",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU bibliotēkas un ietvari",
-      "source": "0b523f3a",
+      "text": "Tehniskā informācija: skaitļošanas platformas un MI bibliotēkas",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Katrs rezultāts apraksta lokālu failu vai Apple ietvara ierakstu. GGML moduļi tiek pārbaudīti atsevišķi. CUDA fails var būt arī no tulkošanas slāņa.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm rīki",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference pārbauda absolūtās mapes, kas norādītas PATH, un zināmās bibliotēku atrašanās vietas. Relatīvie ceļi un tukši ieraksti tiek izlaisti, un saziņa ar palaistiem pakalpojumiem nenotiek.",
-      "source": "c88fb289",
+      "text": "Autoference meklē mapēs, kurās jūsu sistēma atrod programmas, un zināmās bibliotēku atrašanās vietās. Šo programmu un bibliotēku meklēšana nesazinās ne ar vienu palaistu programmu.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Lokālā MI iestatīšana trīs soļos",
-      "source": "faab09fe",
+      "text": "Sagatavojieties lokālajam MI trīs soļos",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Pieejama daļēja ierīces informācija; tā nav drošības pārbaude.",
-      "source": "28486136",
+      "text": "Ir pieejama daļa ierīces informācijas. Tā nav drošības pārbaude.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Pārskatiet pieejamo informāciju. Nezināmas vērtības nenozīmē, ka aparatūras nav. Turpinot netiek apstiprināta neviena darba slodze.",
-      "source": "914c4cf6",
+      "text": "Apskatiet, kas tika atrasts. „Nav zināms” nenozīmē, ka kādas daļas trūkst. Pārejot uz nākamo lapu, nekas netiek palaists.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Vietējā pārbaude pabeigta.",
-      "source": "c4ca5f5c",
+      "text": "Ierīces pārbaude pabeigta.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Noklusējuma datubāze nav atrasta",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "Šajā datorā netika atrasta Autoference pētniecības datubāze, tāpēc šeit nav ko rādīt. Tas ir normāli, ja neesat izmantojis pētniecības rīkus. Ja tikko pievienojāt datubāzi, izvēlieties „Pārbaudīt ierīci”.",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Ierobežota darbvirsmas PATH skenēšana",
-      "source": "f8936f71",
+      "text": "Pārbaudītas tikai mapes, kas ir jūsu sistēmas programmu meklēšanas sarakstā",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Šajā skenēšanā nav konstatēts",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Programmas un bibliotēkas šajā datorā",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Vietās, ko lietotne pārbaudīja, netika atrastas lokālas MI programmas, bibliotēkas vai modeļi.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Nav atrasts vai nav pārbaudīts (daudzos datoros nav visa šī):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Aparatūras noteikšana nav drošības pārbaude. Pieejamā atmiņa ir momentuzņēmums, nevis atļauts budžets. Ja GPU atmiņa nav norādīta, tas var nozīmēt koplietojamu atmiņu vai nepieejamu informāciju.",
-      "source": "8aa664da",
+      "text": "Tā nav drošības pārbaude. Pieejamā atmiņa tika nolasīta pārbaudes brīdī, un tas negarantē, ka modelim pietiks vietas. Ja šeit trūkst grafikas atmiņas, tā var būt koplietota ar galveno atmiņu vai par to nav ziņots.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Daļēja vietējā darbvirsmas inventarizācija",
-      "source": "a44c542a",
+      "text": "To lietotne varēja nolasīt par šo datoru.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Pagaidām lietotne glabā jūsu saglabātās izvēles un dažas no tām salīdzina ar jūsu modeļiem, kad pārbaudāt lokālos pakalpojumus. Tā vēl nevar ieteikt modeli.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Preferenču saglabāšana neinstalē modeli, nedod atļauju pētniecībai un nesāk secināšanu. Modeļu ieteikumi šajā būvējumā nav pieejami.",
-      "source": "28dc5676",
+      "text": "Preferenču saglabāšana neinstalē modeli, nedod atļauju pētniecībai un nesāk secināšanu.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Palaistie lokālie pakalpojumi un modeļi",
-      "source": "31ce4ecd",
+      "text": "Vai šajā datorā darbojas lokālais MI?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Pārbaudiet dokumentētos noklusējuma atgriezeniskās cilpas galapunktus. Tiek sūtīti tikai metadatu pieprasījumi; modeļi netiek ne palaisti, ne ielādēti.",
-      "source": "507ebb6b",
+      "text": "Autoference jautā lokālajām MI programmām to parastajās adresēs šajā datorā, kādi modeļi tām ir. Tā nepalaiž un neielādē nevienu modeli. Autoference sūta šo jautājumu tikai šim datoram, bet programma, kas to saņem, var to nodot tālāk.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Noklusējuma atgriezeniskās cilpas galapunkti pārbaudīti",
-      "source": "56b6e03c",
+      "text": "Parastās adreses šajā datorā ir pārbaudītas.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Ātrāka iestatījuma atrašana pagaidām darbojas tikai Linux sistēmā",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Apturēt",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Testiem ir vajadzīgi rādījumi, kas aizsargā ierīci, un šī lietotne tos var nolasīt tikai Linux sistēmā. Viss pārējais darbojas kā parasti.",
-      "source": "1ef04376",
+      "text": "Testiem ir vajadzīgi rādījumi, kas aizsargā ierīci, un šī lietotne tos pagaidām var nolasīt tikai Linux sistēmā.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Šajā datorā varat apskatīt savu ierīci, saglabāt savas preferences un meklēt lokālo MI, kas šeit jau ir. Šī lietotne neko neinstalē, nemaina citas jūsu programmas vai sistēmas iestatījumus un nesūta datus no šī datora.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Šis būvējums glabā jūsu izvēli šajā ierīcē un nevienam par to neziņo.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Pievienošanās šajā datorā pagaidām neko vairāk nedara, jo šeit nevar palaist testus.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

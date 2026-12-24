@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "To jest wersja testowa. Uruchamia model na tym komputerze tylko wtedy, gdy rozpoczniesz pomiar. Nie może wysyłać danych badawczych.",
-      "source": "e9100c14",
+      "text": "To jest wersja testowa. Nie może wysyłać danych badawczych.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Uruchamia model na tym komputerze tylko wtedy, gdy rozpoczniesz pomiar.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Platformy obliczeniowe i biblioteki AI",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "Środowiska uruchomieniowe AI i warstwy translacji",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Biblioteki i frameworki NPU",
-      "source": "0b523f3a",
+      "text": "Szczegóły techniczne: platformy obliczeniowe i biblioteki AI",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Każdy wynik opisuje plik lokalny lub rekord frameworku Apple. Moduły GGML są sprawdzane osobno. Plik CUDA może też pochodzić z warstwy translacji.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Narzędzia ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference sprawdza foldery o ścieżkach bezwzględnych w PATH i znane lokalizacje bibliotek. Pomija ścieżki względne i puste wpisy oraz nie kontaktuje się z działającymi usługami.",
-      "source": "c88fb289",
+      "text": "Autoference szuka w folderach, w których twój system znajduje programy, oraz w znanych miejscach dla bibliotek. Szukanie tych programów i bibliotek nie kontaktuje się z żadnym działającym programem.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Skonfiguruj lokalną AI w trzech krokach",
-      "source": "faab09fe",
+      "text": "Przygotuj się na lokalną AI w trzech krokach",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Dostępne są częściowe informacje o urządzeniu; to nie jest kontrola bezpieczeństwa.",
-      "source": "28486136",
+      "text": "Dostępne są niektóre informacje o urządzeniu. To nie jest kontrola bezpieczeństwa.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Przejrzyj dostępne informacje. Nieznane wartości nie oznaczają, że sprzętu brakuje. Kontynuowanie nie zatwierdza żadnego zadania obliczeniowego.",
-      "source": "914c4cf6",
+      "text": "Przejrzyj, co znaleziono. „Nieznane” nie oznacza, że brakuje jakiejś części. Przejście do następnej strony niczego nie uruchamia.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Natywne sprawdzanie zakończone.",
-      "source": "c4ca5f5c",
+      "text": "Sprawdzanie urządzenia zakończone.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Nie znaleziono domyślnej bazy danych",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "Na tym komputerze nie znaleziono badawczej bazy danych Autoference, więc nie ma tu nic do pokazania. To normalne, jeśli narzędzia badawcze nie były używane. Jeśli właśnie dodano bazę danych, wybierz „Sprawdź urządzenie”.",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Ograniczone skanowanie PATH na komputerze",
-      "source": "f8936f71",
+      "text": "Sprawdzono tylko foldery z listy, według której twój system szuka programów",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Nie wykryto podczas tego skanowania",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Programy i biblioteki na tym komputerze",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "W miejscach sprawdzonych przez aplikację nie znaleziono lokalnych programów, bibliotek ani modeli AI.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Nie znaleziono lub nie sprawdzono (wiele komputerów nie ma wszystkich tych elementów):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Wykrywanie sprzętu nie jest kontrolą bezpieczeństwa. Dostępna pamięć to odczyt chwilowy, a nie autoryzowany budżet. Brak wartości pamięci GPU może oznaczać pamięć współdzieloną lub niedostępne informacje.",
-      "source": "8aa664da",
+      "text": "To nie jest kontrola bezpieczeństwa. Dostępną pamięć odczytano w chwili sprawdzania i nie gwarantuje to, że model się zmieści. Jeśli brakuje tu pamięci graficznej, może być ona współdzielona z pamięcią główną lub niezgłoszona.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Częściowa natywna inwentaryzacja komputera",
-      "source": "a44c542a",
+      "text": "Oto, co aplikacja mogła odczytać o tym komputerze.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Na razie aplikacja przechowuje zapisane przez Ciebie wybory i porównuje niektóre z nich z Twoimi modelami, gdy sprawdzasz usługi lokalne. Nie może jeszcze polecić modelu.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Zapisanie preferencji nie instaluje modelu, nie autoryzuje badań ani nie uruchamia wnioskowania. Rekomendacje modeli nie są dostępne w tej wersji.",
-      "source": "28dc5676",
+      "text": "Zapisanie preferencji nie instaluje modelu, nie autoryzuje badań ani nie uruchamia wnioskowania.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Działające usługi lokalne i modele",
-      "source": "31ce4ecd",
+      "text": "Czy na tym komputerze działa lokalna AI?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Sprawdź udokumentowane domyślne punkty końcowe pętli zwrotnej. Wysyłane są wyłącznie żądania metadanych; żadne modele nie są uruchamiane ani ładowane.",
-      "source": "507ebb6b",
+      "text": "Autoference pyta lokalne programy AI pod ich typowymi adresami na tym komputerze, jakie mają modele. Nie uruchamia ani nie ładuje żadnego modelu. Autoference wysyła to pytanie tylko do tego komputera, ale program, który je otrzyma, może przekazać je dalej.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Sprawdzono domyślne punkty końcowe pętli zwrotnej",
-      "source": "56b6e03c",
+      "text": "Sprawdzono typowe adresy na tym komputerze.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Znajdowanie szybszego ustawienia działa na razie tylko w systemie Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Zatrzymaj",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Testy wymagają odczytów, które chronią urządzenie, a ta aplikacja może je uzyskać tylko w systemie Linux. Wszystko inne działa jak zwykle.",
-      "source": "1ef04376",
+      "text": "Testy wymagają odczytów, które chronią urządzenie, a ta aplikacja może je na razie uzyskać tylko w systemie Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Na tym komputerze możesz obejrzeć swoje urządzenie, zapisać swoje preferencje i poszukać lokalnej AI, która już tu jest. Ta aplikacja niczego nie instaluje, nie zmienia innych Twoich programów ani ustawień systemu i nie wysyła danych z tego komputera.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Ta wersja przechowuje Twój wybór na tym urządzeniu i nikogo o nim nie informuje.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Dołączenie na razie nie robi nic więcej na tym komputerze, ponieważ nie można tu uruchamiać testów.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

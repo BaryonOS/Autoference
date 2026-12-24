@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ceci est une version de test. Elle n'exécute un modèle sur cet ordinateur que lorsque vous démarrez une mesure. Elle ne peut pas envoyer de données de recherche.",
-      "source": "e9100c14",
+      "text": "Ceci est une version de test. Elle ne peut pas envoyer de données de recherche.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Elle n'exécute un modèle sur cet ordinateur que lorsque vous démarrez une mesure.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Plateformes de calcul et bibliothèques d'IA",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "Runtimes d'IA et couches de traduction",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Bibliothèques et frameworks NPU",
-      "source": "0b523f3a",
+      "text": "Détails techniques : plateformes de calcul et bibliothèques d'IA",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Chaque résultat décrit un fichier local ou un enregistrement de framework Apple. Les modules GGML sont vérifiés séparément. Un fichier CUDA peut aussi provenir d'une couche de traduction.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Outils ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference vérifie les dossiers absolus du PATH et les emplacements de bibliothèques connus. Il ignore les chemins relatifs et les entrées vides et ne contacte pas les services en cours d'exécution.",
-      "source": "c88fb289",
+      "text": "Autoference cherche dans les dossiers où votre système trouve les programmes et aux emplacements connus des bibliothèques. La recherche de ces programmes et bibliothèques ne contacte aucun programme en cours d'exécution.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Configurer l'IA locale en trois étapes",
-      "source": "faab09fe",
+      "text": "Préparez-vous à l'IA locale en trois étapes",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Informations partielles sur l'appareil disponibles ; ce n'est pas un contrôle de sécurité.",
-      "source": "28486136",
+      "text": "Certaines informations sur l'appareil sont disponibles. Ce n'est pas un contrôle de sécurité.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Examinez les informations disponibles. Une valeur inconnue ne signifie pas que le matériel est absent. Continuer n'approuve aucune charge de travail.",
-      "source": "914c4cf6",
+      "text": "Parcourez ce qui a été trouvé. « Inconnu » ne signifie pas qu'un composant est absent. Passer à la page suivante ne démarre rien.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Inspection native terminée.",
-      "source": "c4ca5f5c",
+      "text": "Vérification de l'appareil terminée.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Base de données par défaut introuvable",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "Aucune base de données de recherche Autoference n'a été trouvée sur cet ordinateur, il n'y a donc rien à afficher ici. C'est normal si vous n'avez pas utilisé les outils de recherche. Si vous venez d'en ajouter une, choisissez « Vérifier l'appareil ».",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Analyse limitée du PATH de bureau",
-      "source": "f8936f71",
+      "text": "Seuls les dossiers de la liste de recherche de programmes de votre système ont été vérifiés",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Non détecté lors de cette analyse",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Programmes et bibliothèques sur cet ordinateur",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Aucun programme, aucune bibliothèque ni aucun modèle d'IA local n'a été trouvé aux emplacements que l'app a vérifiés.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Non trouvé ou non vérifié (beaucoup d'ordinateurs n'ont pas tous ces éléments) :",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "La détection du matériel n'est pas un contrôle de sécurité. La mémoire disponible est un instantané, pas un budget autorisé. Une mémoire GPU manquante peut indiquer une mémoire partagée ou une information indisponible.",
-      "source": "8aa664da",
+      "text": "Ce n'est pas un contrôle de sécurité. La mémoire disponible a été relevée au moment de la vérification, et cela ne garantit pas qu'un modèle tiendra en mémoire. Si la mémoire graphique n'apparaît pas ici, elle est peut-être partagée avec la mémoire principale ou n'est pas signalée.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Inventaire natif de bureau partiel",
-      "source": "a44c542a",
+      "text": "Voici ce que l'application a pu lire sur cet ordinateur.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Pour l'instant, l'app conserve les choix que vous enregistrez et en compare certains avec vos modèles lorsque vous vérifiez les services locaux. Elle ne peut pas encore recommander de modèle.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Enregistrer les préférences n'installe aucun modèle, n'autorise aucune recherche et ne démarre aucune inférence. Les recommandations de modèles ne sont pas disponibles dans cette version.",
-      "source": "28dc5676",
+      "text": "Enregistrer les préférences n'installe aucun modèle, n'autorise aucune recherche et ne démarre aucune inférence.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Services et modèles locaux en cours d'exécution",
-      "source": "31ce4ecd",
+      "text": "Une IA locale est-elle en cours d'exécution sur cet ordinateur ?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Vérifiez les points de terminaison de bouclage par défaut documentés. Seules des requêtes de métadonnées sont envoyées ; aucun modèle n'est démarré ni chargé.",
-      "source": "507ebb6b",
+      "text": "Autoference demande aux programmes d'IA locaux, à leurs adresses habituelles sur cet ordinateur, quels modèles ils ont. Il ne démarre ni ne charge aucun modèle. Autoference envoie cette question uniquement à cet ordinateur, mais un programme qui la reçoit peut la transmettre.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Points de terminaison de bouclage par défaut inspectés",
-      "source": "56b6e03c",
+      "text": "Les adresses habituelles sur cet ordinateur ont été vérifiées.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Trouver un réglage plus rapide ne fonctionne pour l'instant que sous Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Arrêter",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Les tests ont besoin de relevés qui protègent l'appareil, et cette app ne peut les effectuer que sous Linux. Tout le reste fonctionne comme d'habitude.",
-      "source": "1ef04376",
+      "text": "Les tests ont besoin de relevés qui protègent l'appareil, et cette app ne peut pour l'instant les effectuer que sous Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Sur cet ordinateur, vous pouvez consulter votre appareil, enregistrer vos préférences et rechercher une IA locale déjà présente ici. Cette app n'installe rien, ne modifie ni vos autres programmes ni les réglages du système, et n'envoie aucune donnée depuis cet ordinateur.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Cette version conserve votre choix sur cet appareil et n'en informe personne.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Pour l'instant, rejoindre la recherche ne fait rien de plus sur cet ordinateur, car les tests ne peuvent pas s'exécuter ici.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

@@ -31,7 +31,7 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
     case "local_knowledge_summary":
       if (f.knowledgeFails) throw new Error("fixture knowledge read failure");
       return {schema:"essential-local-knowledge-inventory-v1",
-      state:"missing", counts:null, compatibility_verified:false, activation_enabled:false,
+      state:f.knowledge || "empty", counts:null, compatibility_verified:false, activation_enabled:false,
       offline_collective:f.offlineCollective};
     case "local_runtime_inventory": return {schema:"essential-runtime-inventory-v1",
       scope:"desktop_path_only", truncated:false, hints:[]};
@@ -145,9 +145,9 @@ def probe(page, url, output):
     page.goto(url)
     expect(page.locator("#guide-goal-state")).to_have_text("No saved preferences yet.")
     expect(page.locator("#guide-device-state")).to_have_text(
-        "Partial device information available; not a safety check.")
+        "Some device information is available. This is not a safety check.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
-    assert page.get_by_role("list", name="Set up local AI in three steps").count() == 1
+    assert page.get_by_role("list", name="Get ready for local AI in three steps").count() == 1
     expect(page.get_by_role("heading", name="Why Autoference exists")).to_be_visible()
     expect(page.locator('[data-i18n="research_purpose"]')).to_contain_text("not your personal activity")
     expect(page.locator('[data-i18n="research_exchange"]')).to_contain_text(
@@ -190,7 +190,7 @@ def probe(page, url, output):
     capture(page, output, "device-en")
     open_panel(page, "Next: view local AI options", "#runtimes-title")
     expect(page.locator("#runtimes")).to_contain_text("It skips relative paths and empty entries")
-    expect(page.locator("#rocm-list dt").first).to_have_text("ROCm / HIP (AMD) · HIP runtime library")
+    expect(page.locator("#rocm-missing dt").first).to_have_text("ROCm / HIP (AMD) · HIP runtime library")
     assert "inspect_local_models" not in page.evaluate("window.__fixture.calls")
     unavailable = {
         "schema": "essential-local-models-v1", "scope": "fixed_loopback_metadata",
@@ -225,7 +225,7 @@ def probe(page, url, output):
     page.locator("#language").select_option("en")
     page.evaluate("window.__fixture.modelResponse = null")
     page.get_by_role("button", name="Check local services").press("Enter")
-    expect(page.locator("#model-service-state")).to_have_text("Default loopback endpoints inspected")
+    expect(page.locator("#model-service-state")).to_have_text("The usual addresses on this computer were checked.")
     expect(page.get_by_text("No model entries reported")).to_be_visible()
     expect(page.locator("#shortlist-state")).to_have_text(
         "No matching hints in the inspected entries. Other models or services may exist.")
@@ -242,8 +242,8 @@ def probe(page, url, output):
     expect(page.locator("html")).to_have_attribute("lang", "nl")
     expect(page.locator("#language-state")).to_have_text("Apptaal op dit apparaat opgeslagen.")
     expect(page.get_by_role("status", name="Apptaal op dit apparaat opgeslagen.", exact=True)).to_be_visible()
-    expect(page.locator("#runtimes")).to_contain_text("Relatieve paden en lege vermeldingen worden overgeslagen")
-    expect(page.locator("#rocm-list dt").first).to_have_text("ROCm / HIP (AMD) · HIP-runtimebibliotheek")
+    expect(page.locator("#runtimes")).to_contain_text("maakt geen verbinding met actieve programma's")
+    expect(page.locator("#rocm-missing dt").first).to_have_text("ROCm / HIP (AMD) · HIP-runtimebibliotheek")
     page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("Opgeslagen voorkeuren geladen.")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
@@ -393,9 +393,10 @@ def probe_chat(page, url, output):
     page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("No saved preferences yet.")
     expect(page.locator("#guide-device-state")).to_have_text(
-        "Partial device information available; not a safety check.")
+        "Some device information is available. This is not a safety check.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
     open_panel(page, "Local AI", "#runtimes-title")
+    expect(page.locator("#chat-presentation")).to_be_hidden()
     expect(page.locator("[data-chat-status]")).to_have_text("Local chat is not available in this build.")
     expect(page.locator("[data-chat-stop]")).to_be_disabled()
     expect(page.locator("#chat-presentation textarea")).to_have_count(0)
@@ -955,7 +956,7 @@ def probe_service_refresh(page, url):
 
 def probe_partial_refresh(page, url, output):
     page.goto(url)
-    expect(page.locator("#bridge")).to_have_text("Native inspection completed.")
+    expect(page.locator("#bridge")).to_have_text("Device check finished.")
     open_panel(page, "Device", "#device-title")
     expect(page.locator("#cpu-model")).to_have_text("Fixture CPU")
 
@@ -1011,7 +1012,7 @@ def probe_partial_refresh(page, url, output):
             linux_groups:{packages:0, numa_nodes:2.5, unified_l3:32769}};
         window.__fixture.interfaces.rows[0].snapshot.current_link = [64000, 16]""")
     page.locator("#refresh").press("Enter")
-    expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
+    expect(page.locator("#bridge")).to_have_text("Apparaatcontrole afgerond.")
     expect(cards).to_have_count(0)
     expect(page.locator("#accelerator-state")).to_have_text("Onbekend")
     expect(page.locator("#node-kfd")).to_have_text("Onbekend")
@@ -1030,7 +1031,7 @@ def probe_partial_refresh(page, url, output):
     expect(page.locator("#cpu-features")).to_have_text("NEON, SVE2")
     page.evaluate("window.__fixture.admission = 'admitted'")
     page.locator("#refresh").press("Enter")
-    expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
+    expect(page.locator("#bridge")).to_have_text("Apparaatcontrole afgerond.")
     expect(page.locator("#cpu-features")).to_have_text("Onbekend")
 
     page.evaluate("window.__fixture.calls = []; window.__fixture.invalidStatus = true")
@@ -1062,7 +1063,14 @@ def probe_offline_cache_status(page, url, output):
             "hardware_inventory", "model_cache_inventory",
         ]
 
+    page.evaluate("window.__fixture.knowledge = 'missing'")
+    set_cache_state(None)
+    expect(page.locator("#knowledge-state")).to_have_text(
+        "No Autoference research database was found on this computer, so there is nothing to show here. This is normal if you have not used the research tools. If you have just added one, choose Check device.")
+    expect(page.locator("#knowledge-body")).to_be_hidden()
+    page.evaluate("window.__fixture.knowledge = null")
     set_cache_state({"state": "unconfigured"})
+    expect(page.locator("#knowledge-body")).to_be_visible()
     expect(diagnostic).to_have_text("Not configured")
     set_cache_state({"state": "fixture_match"})
     expect(diagnostic).to_have_text("Matching synthetic test data")

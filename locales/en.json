@@ -33,8 +33,13 @@
       "text": "Check what this device already has before choosing or downloading a model."
     },
     "boundary": {
-      "text": "This is a test version. It runs a model on this computer only when you start a measurement. It cannot send research data.",
+      "text": "This is a test version. It cannot send research data.",
       "context": "Notice on the first view",
+      "critical": true
+    },
+    "boundary_model": {
+      "text": "It runs a model on this computer only when you start a measurement.",
+      "context": "Follows the notice on the first view, only where measuring is possible",
       "critical": true
     },
     "platform": {
@@ -131,19 +136,10 @@
       "text": "Check known executables without starting them."
     },
     "rocm_title": {
-      "text": "Compute platforms and AI libraries"
-    },
-    "libraries": {
-      "text": "AI runtimes and translation layers"
-    },
-    "npu_files": {
-      "text": "NPU libraries and frameworks"
+      "text": "Technical details: compute platforms and AI libraries"
     },
     "rocm_intro": {
       "text": "Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer."
-    },
-    "rocm_tools": {
-      "text": "ROCm tools"
     },
     "rocm_hip_runtime": {
       "text": "ROCm / HIP (AMD) · HIP runtime library"
@@ -203,7 +199,7 @@
       "text": "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet."
     },
     "runtime_scope": {
-      "text": "Autoference checks absolute folders in PATH and known library locations. It skips relative paths and empty entries and does not contact running services."
+      "text": "Autoference looks in the folders where your system finds programs and in known places for libraries. Looking for these programs and libraries contacts no running program."
     },
     "runtime_caution": {
       "text": "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
@@ -246,7 +242,7 @@
       "critical": true
     },
     "guide_title": {
-      "text": "Set up local AI in three steps"
+      "text": "Get ready for local AI in three steps"
     },
     "guide_intro": {
       "text": "Tell us what you want to do, review what this device reports, and optionally look for existing local AI."
@@ -273,7 +269,7 @@
       "text": "View local AI options"
     },
     "guide_device_partial": {
-      "text": "Partial device information available; not a safety check."
+      "text": "Some device information is available. This is not a safety check."
     },
     "guide_reviewed": {
       "text": "Reviewed this session."
@@ -300,7 +296,7 @@
       "text": "Next: view local AI options"
     },
     "guide_device_review": {
-      "text": "Review the available information. Unknown values do not mean the hardware is absent. Continuing does not approve any workload."
+      "text": "Look through what was found. “Unknown” does not mean that a part is missing. Going on to the next page starts nothing."
     },
     "needs_loading": {
       "text": "Loading local preferences…"
@@ -324,7 +320,7 @@
       "context": "Status message"
     },
     "connected": {
-      "text": "Native inspection completed."
+      "text": "Device check finished."
     },
     "failed": {
       "text": "Some native inspection results are unavailable. No absence or compatibility conclusion can be drawn."
@@ -336,6 +332,10 @@
     "missing": {
       "text": "Default database not found",
       "context": "Status of the local research database"
+    },
+    "knowledge_missing": {
+      "text": "No Autoference research database was found on this computer, so there is nothing to show here. This is normal if you have not used the research tools. If you have just added one, choose Check device.",
+      "context": "Whole page Local knowledge when there is no research database. Check device is the button with the key of that name"
     },
     "not_initialized": {
       "text": "Profile index not initialized"
@@ -356,7 +356,7 @@
       "context": "Status: best-known configurations are stored"
     },
     "desktop_path_only": {
-      "text": "Limited desktop PATH scan"
+      "text": "Only the folders in your system's program search list were checked"
     },
     "truncated": {
       "text": "Scan limited to the first 64 PATH entries",
@@ -372,6 +372,17 @@
     "not_found": {
       "text": "Not detected in this scan",
       "context": "Status of a program file"
+    },
+    "found_title": {
+      "text": "Programs and libraries on this computer",
+      "context": "Heading above what was found on the Local AI page"
+    },
+    "nothing_found": {
+      "text": "No local AI programs, libraries or models were found in the places that the app checked."
+    },
+    "not_found_rest": {
+      "text": "Not found or not checked (many computers do not have all of these):",
+      "context": "Followed by a number; opens the list of programs, libraries and model folders"
     },
     "device": {
       "text": "Device",
@@ -513,11 +524,11 @@
       "text": "Available RAM"
     },
     "hardware_caution": {
-      "text": "Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.",
+      "text": "This is not a safety check. The available memory was read at the time of the check, and this does not promise that a model will fit. If graphics memory is missing here, it may be shared with the main memory or not reported.",
       "critical": true
     },
     "desktop_native_partial": {
-      "text": "Partial native desktop inventory"
+      "text": "This is what the app could read about this computer."
     },
     "partial": {
       "text": "Partial inventory",
@@ -534,8 +545,13 @@
       "context": "Notice above the preferences form",
       "critical": true
     },
+    "needs_now": {
+      "text": "For now the app keeps the choices you save and compares some of them with your models when you check local services. It cannot recommend a model yet.",
+      "context": "Above the preferences form",
+      "critical": true
+    },
     "needs_caution": {
-      "text": "Saving preferences does not install a model, authorize research or start inference. Model recommendations are not available in this build.",
+      "text": "Saving preferences does not install a model, authorize research or start inference.",
       "context": "Notice below the preferences form",
       "critical": true
     },
@@ -1232,17 +1248,17 @@
       "max": 24
     },
     "services_title": {
-      "text": "Running local services and models"
+      "text": "Is local AI running on this computer?"
     },
     "services_intro": {
-      "text": "Check the documented default loopback endpoints. Only metadata requests are sent; no models are started or loaded.",
+      "text": "Autoference asks local AI programs at their usual addresses on this computer which models they have. It does not start or load a model. Autoference sends this question only to this computer, but a program that receives it can pass it on.",
       "critical": true
     },
     "inspect_models": {
       "text": "Check local services"
     },
     "fixed_loopback_metadata": {
-      "text": "Default loopback endpoints inspected"
+      "text": "The usual addresses on this computer were checked."
     },
     "custom_service_intro": {
       "text": "For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.",
@@ -1746,7 +1762,11 @@
     },
     "research_state_unavailable": {
       "text": "Tests are not available here",
-      "context": "State in the line at the top of every place"
+      "context": "State in the line at the top of every place, and heading: this device has too little memory for tests"
+    },
+    "research_linux_only": {
+      "text": "Finding a faster setting works only on Linux for now",
+      "context": "State in the line at the top of every place, and heading of the first block"
     },
     "research_stop": {
       "text": "Stop",
@@ -1795,7 +1815,11 @@
       "text": "Testing always keeps part of the memory free to protect the device, and this device has too little memory for that. Everything else works as usual."
     },
     "research_unavailable_lead": {
-      "text": "Testing needs readings that protect the device, and this app can take them only on Linux. Everything else works as usual."
+      "text": "Testing needs readings that protect the device, and this app can take them only on Linux for now."
+    },
+    "research_linux_only_lead": {
+      "text": "On this computer you can view your device, save your preferences and look for local AI that is already here. This app installs nothing, does not change your other programs or system settings, and sends no data from this computer.",
+      "critical": true
     },
     "research_unread_lead": {
       "text": "The state of the tests could not be read."
@@ -2175,6 +2199,11 @@
     },
     "research_join_note": {
       "text": "This build keeps your choice on this device and tells nobody.",
+      "critical": true
+    },
+    "research_join_idle": {
+      "text": "Joining does nothing more on this computer for now, because tests cannot run here.",
+      "context": "Follows research_join_note where tests cannot run",
       "critical": true
     },
     "research_leave_note": {

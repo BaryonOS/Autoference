@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Tai bandomoji versija. Modelį šiame kompiuteryje ji paleidžia tik tada, kai pradedate matavimą. Tyrimų duomenų ji siųsti negali.",
-      "source": "e9100c14",
+      "text": "Tai bandomoji versija. Tyrimų duomenų ji siųsti negali.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Modelį šiame kompiuteryje ji paleidžia tik tada, kai pradedate matavimą.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -199,28 +204,13 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Skaičiavimo platformos ir DI bibliotekos",
-      "source": "cc0e1260",
-      "status": "ai-verified"
-    },
-    "libraries": {
-      "text": "DI vykdyklės ir vertimo sluoksniai",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU bibliotekos ir karkasai",
-      "source": "0b523f3a",
+      "text": "Techninė informacija: skaičiavimo platformos ir DI bibliotekos",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Kiekvienas rezultatas apibūdina vietinį failą arba „Apple“ karkaso įrašą. GGML moduliai tikrinami atskirai. CUDA failas gali būti ir iš vertimo sluoksnio.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm įrankiai",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -314,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "„Autoference“ tikrina absoliučius aplankus, nurodytus PATH, ir žinomas bibliotekų vietas. Programa praleidžia santykinius kelius bei tuščius įrašus ir nesikreipia į veikiančias tarnybas.",
-      "source": "c88fb289",
+      "text": "„Autoference“ ieško aplankuose, kuriuose jūsų sistema randa programas, ir žinomose bibliotekų vietose. Šių programų ir bibliotekų paieška nesikreipia į jokią veikiančią programą.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -374,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Paruoškite vietinį DI trimis žingsniais",
-      "source": "faab09fe",
+      "text": "Pasiruoškite vietiniam DI trimis žingsniais",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -414,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Pasiekiama dalinė įrenginio informacija; tai nėra saugos patikra.",
-      "source": "28486136",
+      "text": "Pasiekiama dalis įrenginio informacijos. Tai nėra saugos patikra.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -459,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Peržiūrėkite turimą informaciją. Nežinomos reikšmės nereiškia, kad aparatinės įrangos nėra. Tęsimas nesuteikia leidimo jokiam darbo krūviui.",
-      "source": "914c4cf6",
+      "text": "Peržiūrėkite, kas rasta. „Nežinoma“ nereiškia, kad kurios nors dalies nėra. Perėjus į kitą puslapį niekas nepaleidžiama.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -494,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Savoji patikra baigta.",
-      "source": "c4ca5f5c",
+      "text": "Įrenginio patikra baigta.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -511,6 +501,11 @@
     "missing": {
       "text": "Numatytoji duomenų bazė nerasta",
       "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "knowledge_missing": {
+      "text": "Šiame kompiuteryje nerasta „Autoference“ tyrimų duomenų bazės, todėl čia nėra ko rodyti. Tai normalu, jei nenaudojote tyrimų įrankių. Jei ką tik pridėjote duomenų bazę, pasirinkite „Patikrinti įrenginį“.",
+      "source": "df5a5b9f",
       "status": "ai-verified"
     },
     "not_initialized": {
@@ -539,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Ribotas kompiuterio PATH nuskaitymas",
-      "source": "f8936f71",
+      "text": "Patikrinti tik aplankai, esantys jūsų sistemos programų paieškos sąraše",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -561,6 +556,21 @@
     "not_found": {
       "text": "Šio nuskaitymo metu neaptikta",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "found_title": {
+      "text": "Programos ir bibliotekos šiame kompiuteryje",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Vietose, kurias programa patikrino, nerasta vietinių DI programų, bibliotekų ar modelių.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Nerasta arba nepatikrinta (daugelyje kompiuterių yra ne visa tai):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -784,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Aparatinės įrangos aptikimas nėra saugos patikra. Pasiekiama atmintis yra momentinė nuotrauka, o ne leistas biudžetas. Nenurodyta GPU atmintis gali reikšti bendrinamą atmintį arba nepasiekiamą informaciją.",
-      "source": "8aa664da",
+      "text": "Tai nėra saugos patikra. Pasiekiama atmintis nuskaityta patikros metu ir tai negarantuoja, kad modelis tilps. Jei čia nenurodyta grafikos atmintis, ji gali būti bendra su pagrindine atmintimi arba apie ją nepranešta.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Dalinė savoji kompiuterio inventorizacija",
-      "source": "a44c542a",
+      "text": "Štai ką programa galėjo nuskaityti apie šį kompiuterį.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -813,9 +823,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Kol kas programa saugo jūsų įrašytus pasirinkimus ir kai kuriuos iš jų palygina su jūsų modeliais, kai tikrinate vietines tarnybas. Rekomenduoti modelio ji dar negali.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Pageidavimų įrašymas neįdiegia modelio, nesuteikia leidimo tyrimams ir nepaleidžia inferencijos. Modelių rekomendacijos šioje versijoje nepasiekiamos.",
-      "source": "28dc5676",
+      "text": "Pageidavimų įrašymas neįdiegia modelio, nesuteikia leidimo tyrimams ir nepaleidžia inferencijos.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -1819,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Veikiančios vietinės tarnybos ir modeliai",
-      "source": "31ce4ecd",
+      "text": "Ar šiame kompiuteryje veikia vietinis DI?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Patikrinkite dokumentuotus numatytuosius kilpinės sąsajos (loopback) galinius punktus. Siunčiamos tik metaduomenų užklausos; jokie modeliai nepaleidžiami ir neįkeliami.",
-      "source": "507ebb6b",
+      "text": "„Autoference“ klausia vietinių DI programų jų įprastais adresais šiame kompiuteryje, kokius modelius jos turi. Ji nepaleidžia ir neįkelia jokio modelio. „Autoference“ siunčia šį klausimą tik šiam kompiuteriui, bet jį gavusi programa gali jį perduoti toliau.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1834,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Numatytieji kilpinės sąsajos galiniai punktai patikrinti",
-      "source": "56b6e03c",
+      "text": "Įprasti adresai šiame kompiuteryje patikrinti.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
@@ -2558,6 +2573,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Rasti greitesnę nuostatą kol kas galima tik sistemoje „Linux“",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Sustabdyti",
       "source": "cae7d57b",
@@ -2619,8 +2639,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Bandymams reikia rodmenų, kurie saugo įrenginį, o ši programa juos gali nuskaityti tik sistemoje „Linux“. Visa kita veikia kaip įprasta.",
-      "source": "1ef04376",
+      "text": "Bandymams reikia rodmenų, kurie saugo įrenginį, o ši programa juos kol kas gali nuskaityti tik sistemoje „Linux“.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Šiame kompiuteryje galite peržiūrėti savo įrenginį, įrašyti pageidavimus ir ieškoti vietinio DI, kuris čia jau yra. Ši programa nieko neįdiegia, nekeičia kitų jūsų programų ar sistemos nuostatų ir nesiunčia duomenų iš šio kompiuterio.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3141,11 @@
     "research_join_note": {
       "text": "Ši versija saugo jūsų pasirinkimą šiame įrenginyje ir niekam apie jį nepraneša.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Įstojimas šiame kompiuteryje kol kas nieko daugiau nedaro, nes čia negalima vykdyti bandymų.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {
