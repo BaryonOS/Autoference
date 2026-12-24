@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Procesors pārāk uzkarsa, tāpēc mērījums apstājās. Nekas netika paturēts. Ļaujiet datoram atdzist un mēģiniet vēlreiz.",
-      "source": "19e729ad",
+      "text": "Procesors pārāk uzkarsa, tāpēc mērījums apstājās. Nekas netika paturēts. Aizveriet programmas, kas noslogo procesoru, ļaujiet datoram atdzist un mēģiniet vēlreiz.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

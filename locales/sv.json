@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Processorn blev för varm, så mätningen stoppades. Ingenting behölls. Låt datorn svalna och försök igen.",
-      "source": "19e729ad",
+      "text": "Processorn blev för varm, så mätningen stoppades. Ingenting behölls. Stäng program som belastar processorn, låt datorn svalna och försök igen.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

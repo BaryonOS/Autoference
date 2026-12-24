@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "De processor werd te warm, dus de meting is gestopt. Er is niets bewaard. Laat de computer afkoelen en probeer het opnieuw.",
-      "source": "19e729ad",
+      "text": "De processor werd te warm, dus de meting is gestopt. Er is niets bewaard. Sluit programma's die de processor bezighouden, laat de computer afkoelen en probeer het opnieuw.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

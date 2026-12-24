@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Procesor zbyt mocno się nagrzał, więc pomiar został zatrzymany. Niczego nie zachowano. Poczekaj, aż komputer ostygnie, i spróbuj ponownie.",
-      "source": "19e729ad",
+      "text": "Procesor zbyt mocno się nagrzał, więc pomiar został zatrzymany. Niczego nie zachowano. Zamknij programy, które obciążają procesor, poczekaj, aż komputer ostygnie, i spróbuj ponownie.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

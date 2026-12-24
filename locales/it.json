@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Il processore si è scaldato troppo, quindi la misurazione si è interrotta. Nulla è stato conservato. Lascia raffreddare il computer e riprova.",
-      "source": "19e729ad",
+      "text": "Il processore si è scaldato troppo, quindi la misurazione si è interrotta. Nulla è stato conservato. Chiudi i programmi che tengono occupato il processore, lascia raffreddare il computer e riprova.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "A processzor túlságosan felmelegedett, ezért a mérés leállt. Semmi sem lett megőrizve. Hagyja lehűlni a számítógépet, és próbálja újra.",
-      "source": "19e729ad",
+      "text": "A processzor túlságosan felmelegedett, ezért a mérés leállt. Semmi sem lett megőrizve. Zárja be a processzort terhelő programokat, hagyja lehűlni a számítógépet, és próbálja újra.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

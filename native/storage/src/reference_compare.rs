@@ -1,7 +1,8 @@
 //! Compare the thread settings of one model by repeating the supervised
 //! reference run (`reference_run`). One time limit covers the whole
 //! comparison. A run stopped because other programs needed the memory or the
-//! disk is repeated a few times, and the result says how often. Any other
+//! disk is repeated a few times, and the result says how often. A run stopped
+//! by a warm processor is repeated after a pause (`cooled`). Any other
 //! refusal ends the comparison without a verdict, except on the graphics
 //! card: a card that cannot be used is left out, and the result says so. A
 //! comparison that cannot finish in time stops as soon as its runs show that.
@@ -48,6 +49,23 @@ pub fn others_busy() -> bool {
 /// Out of time inside a run shows up as whatever the run was doing then.
 pub fn named(reason: &'static str, end: Instant) -> &'static str {
     if Instant::now() < end || ["reference_cancelled", "reference_teardown_failed"].contains(&reason) { reason } else { "reference_deadline" }
+}
+
+/// Warm from the run before, a processor is often cool enough again within a minute.
+const COOL: Duration = Duration::from_secs(30);
+const COOL_DOWNS: usize = 2;
+
+/// Repeats `run` after the processor cooled down, instead of losing the whole
+/// comparison. The heat limits themselves stay with every run. `wait` returns
+/// false when the time is up; it returns early after a cancel, which the next run then reports.
+pub fn cooled<T>(mut run: impl FnMut() -> Result<T, &'static str>, mut wait: impl FnMut(Duration) -> bool) -> Result<T, &'static str> {
+    for _ in 0..COOL_DOWNS {
+        match run() {
+            Err("reference_too_warm") if wait(COOL) => {}
+            result => return result,
+        }
+    }
+    run()
 }
 
 /// `measure(setting, on the card, time left)` is one supervised run. With
@@ -106,6 +124,8 @@ pub fn compare(
                     }
                     result => {
                         let (value, took) = result?;
+                        // Without the pauses to cool down, which `took` includes.
+                        let took = value["took"].as_f64().and_then(|n| Duration::try_from_secs_f64(n).ok()).map_or(took, |own| own.min(took));
                         if !on_card { fastest = fastest.min(took); }
                         value
                     }
@@ -215,6 +235,36 @@ mod tests {
         let (result, runs) = busy(3);
         assert_eq!((result.unwrap()["repeated"].as_u64(), runs), (Some(3), vec![0, 1, 1, 1, 1, 2, 2, 1, 0, 0, 1, 2]));
         assert_eq!(busy(4), (Err("reference_computer_busy"), vec![0, 1, 1, 1, 1]));
+    }
+
+    #[test]
+    fn a_warm_processor_gets_time_to_cool_down() {
+        let warm = |refusals: usize, waits: bool| {
+            let (mut runs, mut waited) = (0, 0);
+            let result = cooled(|| { runs += 1; if runs <= refusals { Err("reference_too_warm") } else { Ok(runs) } },
+                |time| { waited += time.as_secs(); waits });
+            (result, runs, waited)
+        };
+        assert_eq!(warm(0, true), (Ok(1), 1, 0));
+        assert_eq!(warm(2, true), (Ok(3), 3, 60));
+        assert_eq!(warm(3, true), (Err("reference_too_warm"), 3, 60));
+        assert_eq!(warm(3, false), (Err("reference_too_warm"), 1, 30));
+        let mut runs = 0;
+        assert_eq!(cooled(|| -> Result<(), _> { runs += 1; Err("reference_cancelled") }, |_| true), Err("reference_cancelled"));
+        assert_eq!(runs, 1);
+    }
+
+    #[test]
+    fn a_pause_to_cool_down_does_not_count_in_the_forecast() {
+        let result = compare(Duration::from_millis(1500), false, |setting, _, _| {
+            static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            // The second run waited; at its pace the other seven would not fit.
+            if RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) == 1 { std::thread::sleep(Duration::from_millis(500)); }
+            let mut value = measured(setting, 10.0);
+            value["took"] = json!(0.001);
+            Ok(value)
+        }, |_, _| ());
+        assert!(result.is_ok(), "{result:?}");
     }
 
     #[test]

@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "D'éirigh an próiseálaí róthe, agus mar sin stop an tomhas. Níor coinníodh aon rud. Lig don ríomhaire fuarú agus bain triail eile as.",
-      "source": "19e729ad",
+      "text": "D'éirigh an próiseálaí róthe, agus mar sin stop an tomhas. Níor coinníodh aon rud. Dún ríomhchláir a choinníonn an próiseálaí gnóthach, lig don ríomhaire fuarú agus bain triail eile as.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

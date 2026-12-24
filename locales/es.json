@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "El procesador se ha calentado demasiado, así que la medición se ha detenido. No se ha conservado nada. Deja que el ordenador se enfríe e inténtalo de nuevo.",
-      "source": "19e729ad",
+      "text": "El procesador se ha calentado demasiado, así que la medición se ha detenido. No se ha conservado nada. Cierra los programas que mantengan ocupado el procesador, deja que el ordenador se enfríe e inténtalo de nuevo.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

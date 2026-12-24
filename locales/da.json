@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Processoren blev for varm, så målingen stoppede. Intet blev gemt. Lad computeren køle af, og prøv igen.",
-      "source": "19e729ad",
+      "text": "Processoren blev for varm, så målingen stoppede. Intet blev gemt. Luk programmer, der belaster processoren, lad computeren køle af, og prøv igen.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Suoritin lämpeni liikaa, joten mittaus pysähtyi. Mitään ei säilytetty. Anna tietokoneen jäähtyä ja yritä uudelleen.",
-      "source": "19e729ad",
+      "text": "Suoritin lämpeni liikaa, joten mittaus pysähtyi. Mitään ei säilytetty. Sulje ohjelmat, jotka kuormittavat suoritinta, anna tietokoneen jäähtyä ja yritä uudelleen.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

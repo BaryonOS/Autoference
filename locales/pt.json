@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "O processador aqueceu demasiado, pelo que a medição parou. Nada foi mantido. Deixe o computador arrefecer e tente novamente.",
-      "source": "19e729ad",
+      "text": "O processador aqueceu demasiado, pelo que a medição parou. Nada foi mantido. Feche os programas que mantêm o processador ocupado, deixe o computador arrefecer e tente novamente.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

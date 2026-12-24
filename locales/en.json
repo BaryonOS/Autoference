@@ -869,7 +869,7 @@
       "text": "Other programs used too much memory or disk, so the measurement stopped. Nothing was kept. Close programs you do not need and try again."
     },
     "reference_too_warm": {
-      "text": "The processor became too warm, so the measurement stopped. Nothing was kept. Let the computer cool down and try again."
+      "text": "The processor became too warm, so the measurement stopped. Nothing was kept. Close programs that keep the processor busy, let the computer cool down and try again."
     },
     "reference_sensor_missing": {
       "text": "Autoference could not read everything it needs to measure safely, such as the temperature of the processor, so the measurement stopped. Nothing was kept. Let the computer cool down and try again. In a virtual machine this often cannot be read."

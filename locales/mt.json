@@ -1304,8 +1304,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Il-proċessur saħan wisq, għalhekk il-kejl waqaf. Ma nżamm xejn. Ħalli l-kompjuter jibred u erġa' pprova.",
-      "source": "19e729ad",
+      "text": "Il-proċessur saħan wisq, għalhekk il-kejl waqaf. Ma nżamm xejn. Agħlaq il-programmi li jżommu l-proċessur okkupat, imbagħad ħalli l-kompjuter jibred u erġa' pprova.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {
