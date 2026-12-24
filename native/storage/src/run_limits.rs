@@ -9,6 +9,9 @@
 //!
 //! Every time counts from the start of the computer, not from the clock, which
 //! anyone can set. After a restart only the time since then counts as rest.
+//!
+//! The private folder must stay one fixed place per person where these limits
+//! apply: a choice of folder would start the count afresh.
 use serde_json::{json, Value};
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
@@ -97,6 +100,8 @@ impl Turn {
     pub fn end(self, now: Duration) {
         // A failed write leaves the full run recorded.
         let Some(run) = now.checked_sub(self.started) else { return };
+        // The computer may have slept for hours in between.
+        let run = run.min(TOTAL);
         let _ = Record { ended: now, run, total: self.before.saturating_add(run) }.write(&self.path);
     }
 }
@@ -220,6 +225,15 @@ mod tests {
             assert_eq!(Turn::begin(&folder, START + TOTAL - SECOND).unwrap_err(), TOTAL_USED);
             assert!(Turn::begin(&folder, START + TOTAL).is_ok());
         }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_sleep_during_a_run_costs_no_more_than_the_longest_rest() {
+        let folder = folder("sleep");
+        Turn::begin(&folder, START).unwrap().end(START + 10 * TOTAL);
+        assert_eq!(Turn::begin(&folder, START + 11 * TOTAL - SECOND).unwrap_err(), RESTING);
+        assert!(Turn::begin(&folder, START + 11 * TOTAL).is_ok());
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

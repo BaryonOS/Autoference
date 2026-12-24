@@ -74,7 +74,7 @@ pub fn cooled<T>(mut run: impl FnMut() -> Result<T, &'static str>, mut wait: imp
     loop {
         match run() {
             Err("reference_too_warm") if warm < COOL_DOWNS && wait(COOL) => warm += 1,
-            Err("reference_resting") if rests < RESTS && wait(REST) => rests += 1,
+            Err("reference_resting") if rests < RESTS => if wait(REST) { rests += 1 } else { return Err("reference_deadline") },
             result => return result,
         }
     }
