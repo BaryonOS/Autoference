@@ -264,8 +264,13 @@ pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
 pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
     if let Some(next) = store(app)?.go_back(&comparison)? {
-        *app.state::<Compared>().0.lock().map_err(|_| "settings_unreadable")? = Some(next);
-        remember(app);
+        let state = app.state::<Compared>();
+        let mut held = state.0.lock().map_err(|_| "settings_unreadable")?;
+        // Forget or a folder switch meanwhile keeps what it left.
+        let same = held.as_ref() == Some(&comparison);
+        if same { *held = Some(next); }
+        drop(held);
+        if same { remember(app); }
     }
     settings(app)
 }
