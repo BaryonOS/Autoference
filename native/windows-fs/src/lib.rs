@@ -9,7 +9,11 @@ mod processors;
 #[cfg(windows)]
 pub mod listener;
 #[cfg(windows)]
+pub mod program;
+#[cfg(windows)]
 pub mod readings;
+#[cfg(windows)]
+pub mod job;
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
