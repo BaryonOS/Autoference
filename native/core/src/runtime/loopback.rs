@@ -614,30 +614,6 @@ mod owner_tests {
     use super::*;
 
     #[test]
-    fn zz_experiment() {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        let mut worst = (Duration::ZERO, 0);
-        for round in 0..1500 {
-            let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
-            let client = stream.local_addr().unwrap().port();
-            let start = Instant::now();
-            let mut looks = 0;
-            let answer = loop {
-                looks += 1;
-                let answer = autoference_windows_fs::listener::answering(client, port);
-                if !matches!(answer, Ok(None)) || start.elapsed() > Duration::from_secs(1) { break answer; }
-                std::thread::sleep(Duration::from_millis(5));
-            };
-            if round < 3 || answer != Ok(Some(std::process::id())) { println!("EXP {round} {answer:?} {looks} {:?}", start.elapsed()); }
-            worst = worst.max((start.elapsed(), looks));
-            if round % 2 == 0 { drop(listener.accept().unwrap()); drop(stream); } else { drop(stream); drop(listener.accept()); }
-        }
-        println!("EXP worst {worst:?}");
-        panic!("EXP done");
-    }
-
-    #[test]
     fn nothing_is_sent_when_another_program_answers() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let SocketAddr::V4(endpoint) = listener.local_addr().unwrap() else { panic!() };

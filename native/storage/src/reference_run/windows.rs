@@ -260,7 +260,7 @@ fn measure(
     // Only wait for a job that was stopped; any other ends with this program.
     if job.stop().is_err() || child.wait().is_err() { return Err("reference_teardown_failed"); }
     let manifest = measured.map_err(|error| match error {
-        ServeError::Ready(error) => { let _ = std::fs::write(std::env::current_exe().unwrap().with_file_name("why.txt"), format!("{error:?}")); "reference_runtime_not_ready" }
+        ServeError::Ready(error) => { let _ = std::fs::write(std::env::current_exe().unwrap().with_file_name("why.txt"), format!("{error:?} running {} cpu {:?}", 0, std::time::SystemTime::now())); "reference_runtime_not_ready" }
         ServeError::Closure(error) => runtime_code(error),
         ServeError::Prompt | ServeError::Completion(CompletionError::Tokens) => "reference_prompt_unavailable",
         ServeError::Completion(_) | ServeError::Repetition(_) => "reference_measurement_failed",
