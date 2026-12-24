@@ -57,7 +57,8 @@ fn nothing_above_a_held_folder_can_be_moved() {
 fn an_open_folder_a_link_and_a_file_are_refused_unchanged() {
     let parent = Parent::new("refused");
     let open = parent.0.join("open");
-    fs::create_dir(&open).unwrap();
+    drop(private_folder(&open).unwrap());
+    assert!(Command::new("icacls").arg(&open).args(["/grant", "*S-1-1-0:R"]).status().unwrap().success());
     let before = access(&open);
     assert_eq!(private_folder(&open).err(), Some(InspectError::NonPrivate));
     assert_eq!(access(&open), before);
