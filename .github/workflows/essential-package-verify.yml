@@ -112,7 +112,7 @@ jobs:
           test "${#packages[@]}" -eq 1
           # The file the application tells a person to download, never run outside the container.
           official="$RUNNER_TEMP/llama-official"
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 36639763 \
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 36639763 \
             'https://github.com/ggml-org/llama.cpp/releases/download/b13069/llama-b13069-bin-ubuntu-vulkan-x64.tar.gz' --output "$official.tar.gz"
           printf '%s  %s\n' '37c43405dd64d000d7fc1654c35095695408d29c9c842eb329b903453e41034a' "$official.tar.gz" | sha256sum --check --strict
           mkdir "$official"
@@ -139,7 +139,7 @@ jobs:
               sleep 0.5
             done
             echo "No window"; exit 1'
-          runuser -u person -- env HOME=/srv/person AUTOFERENCE_OFFICIAL_SERVER=/official/llama-server /official-trial --ignored --nocapture
+          runuser -u person -- env HOME=/srv/person AUTOFERENCE_OFFICIAL_SERVER=/official/llama-server /official-trial --include-ignored --nocapture
           dpkg -L autoference-essential > /tmp/files
           "${apt[@]}" remove autoference-essential > /dev/null
           while IFS= read -r file; do
