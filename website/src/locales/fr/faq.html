@@ -1,12 +1,12 @@
-<!-- source: 08d4c19d status: ai-verified -->
+<!-- source: d5d5ed5e status: ai-verified -->
 <h2>Autoference télécharge-t-il des modèles ou des logiciels ?</h2>
-<p>Non. Le logiciel de recherche utilise les modèles et le serveur d’inférence déjà présents sur l’ordinateur.</p>
+<p>Non. Le logiciel de recherche utilise les modèles et le serveur d’inférence déjà présents sur l’ordinateur. L’application de bureau indique le téléchargement officiel de llama.cpp pour lequel elle est conçue, mais c’est l’utilisateur qui le récupère.</p>
 
 <h2>Modifie-t-il des pilotes, des micrologiciels ou des paramètres système ?</h2>
 <p>Non. Le logiciel de recherche ne modifie aucun de ces éléments.</p>
 
 <h2>Rendra-t-il un modèle plus rapide ?</h2>
-<p>Pas nécessairement. Une exécution cherche une meilleure configuration dans les limites de son budget de temps et rend compte de ce qu’elle a mesuré. Il est possible qu’elle ne trouve aucune amélioration par rapport à la référence, et ce résultat est lui aussi consigné.</p>
+<p>Pas nécessairement. Une exécution cherche une meilleure configuration dans les limites de son budget de temps et rend compte de ce qu’elle a mesuré. Il est possible qu’elle ne trouve aucune amélioration par rapport à la référence, et ce résultat est lui aussi consigné. L’application de bureau peut elle aussi conclure que le paramètre standard doit rester.</p>
 
 <h2>Pourquoi une exécution refuse-t-elle de démarrer ?</h2>
 <p>Chaque refus protège le système ou la mesure. Vérifiez les points suivants :</p>
@@ -20,8 +20,19 @@
 </ul>
 <p>Le logiciel ne réduit ni le contexte ni la précision pour contourner un refus. Certains messages de refus sont actuellement rédigés en néerlandais.</p>
 
+<h2>Pourquoi l’application de bureau arrête-t-elle une mesure ?</h2>
+<p>La version de développement indique la cause trouvée et ce qui peut aider. Par exemple :</p>
+<ul>
+  <li>le processeur est trop chaud, ou sa température ne peut pas être lue, ce qui est fréquent dans une machine virtuelle ;</li>
+  <li>d’autres programmes utilisent trop la mémoire ou le disque ;</li>
+  <li>la durée choisie est trop courte, ou une seule exécution dure plus d’une heure ;</li>
+  <li>le logiciel d’IA n’a pas démarré.</li>
+</ul>
+<p>Une mesure arrêtée ne laisse aucun résultat. Si seule la carte graphique est inutilisable, la comparaison se poursuit sur le processeur et le signale.</p>
+<p>L’application refuse aussi un dossier destiné à sa copie du logiciel d’IA si quelqu’un d’autre peut modifier ce dossier ou un dossier situé au-dessus, ou s’il se trouve sur un lecteur réseau ou sur un système de fichiers non pris en charge. Elle en explique alors la cause. Elle crée son propre dossier dans le dossier choisi et ne modifie pas les droits d’accès des dossiers existants.</p>
+
 <h2>Fonctionne-t-il sous Windows ou macOS ?</h2>
-<p>Le logiciel de recherche fonctionne uniquement sous Linux. Windows et macOS sont des cibles de l’application de bureau en cours de développement ; aucun des deux n’est vérifié.</p>
+<p>Le logiciel de recherche fonctionne uniquement sous Linux. Windows et macOS sont des cibles de l’application de bureau en cours de développement ; aucun des deux n’est vérifié. Dans cette application aussi, un modèle ne peut être mesuré que sous Linux.</p>
 
 <h2>Comment signaler un problème de sécurité ?</h2>
 <p>En privé, par la voie indiquée dans la politique de sécurité. Ne publiez pas de détails exploitables dans un ticket public.</p>

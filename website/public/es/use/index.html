@@ -62,7 +62,7 @@
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>¿Qué está disponible para su uso?</h2>
-        <p><strong>Estado: experimental.</strong> El software de investigación puede ejecutarse desde una copia del repositorio en Linux. No hay ningún instalador ni ninguna versión firmada para uso general. Autoference Essential existe como paquete de desarrollo sin firmar; la aplicación no está lista para su uso.</p>
+        <p><strong>Estado: experimental.</strong> El software de investigación puede ejecutarse desde una copia del repositorio en Linux. No hay ningún instalador ni ninguna versión firmada para uso general. Autoference Essential existe como paquete de desarrollo sin firmar. Todavía no se ha publicado ninguna versión de prueba.</p>
 
         <h2>¿Qué se necesita?</h2>
         <ul>
@@ -80,6 +80,15 @@
           <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
         </ol>
         <p>Elige un ejecutable y un modelo por su número. El modo guiado elabora primero un plan sin cargar el modelo. Después ofrece terminar sin cargar ningún modelo o autorizar una prueba de rendimiento de la duración que se elija, por ejemplo una validación rápida de hasta 10 minutos o una ejecución exploratoria de hasta 45 minutos. Se niega a iniciar una prueba de rendimiento cuando el plan ha fallado, hay otro proceso de inferencia activo o la telemetría muestra un estado no seguro.</p>
+
+        <h2>¿Qué necesitaría una primera versión de prueba?</h2>
+        <p><strong>Estado: previsto.</strong> Sería un paquete de la aplicación de escritorio para Ubuntu 24.04 en x86-64. No hay fecha. Haría falta:</p>
+        <ul>
+          <li>un archivo de modelo en formato GGUF, que aporta el usuario;</li>
+          <li>una versión concreta del programa llama-server de llama.cpp; la aplicación indica la descarga oficial, pero no la obtiene;</li>
+          <li>al menos tres núcleos de procesador, una temperatura del procesador que se pueda leer y una sesión de escritorio normal con systemd. Una máquina virtual no suele cumplirlo.</li>
+        </ul>
+        <p>Una comprobación automática ejecuta el programa de esa descarga de llama.cpp en un sistema Ubuntu limpio, en el procesador y con un diminuto modelo inventado. El archivo descargado no se ha probado en una tarjeta gráfica real.</p>
 
         <h2>¿Dónde se guardan los resultados?</h2>
         <p>En un directorio de salida privado, de forma predeterminada <code>~/ai/autotuner-results</code>. La opción <code>--output</code> selecciona otro directorio y <code>python3 autotune.py --help</code> enumera todas las opciones.</p>

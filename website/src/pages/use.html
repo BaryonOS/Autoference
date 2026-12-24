@@ -1,5 +1,5 @@
 <h2>What is available to use?</h2>
-<p><strong>Status: experimental.</strong> The research software can be run from a copy of the repository on Linux. There is no installer and no signed release for general use. Autoference Essential exists as an unsigned development package and is not ready for use.</p>
+<p><strong>Status: experimental.</strong> The research software can be run from a copy of the repository on Linux. There is no installer and no signed release for general use. Autoference Essential exists as an unsigned development package. No test version has been released.</p>
 
 <h2>What is needed?</h2>
 <ul>
@@ -17,6 +17,15 @@
   <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
 </ol>
 <p>Choose an executable and a model by number. The guide first produces a plan without loading the model. It then offers to finish without loading a model, or to authorise a benchmark of a chosen duration, for example a quick validation of up to 10 minutes or an exploratory run of up to 45 minutes. It refuses to start a benchmark when the plan failed, another inference process is active or the telemetry shows an unsafe state.</p>
+
+<h2>What would a first test version need?</h2>
+<p><strong>Status: planned.</strong> It would be a package of the desktop application for Ubuntu 24.04 on x86-64. There is no date. It would need:</p>
+<ul>
+  <li>a model file in the GGUF format, which the user supplies;</li>
+  <li>one specific release of the llama.cpp program llama-server; the application names the official download but does not fetch it;</li>
+  <li>at least three processor cores, a processor temperature that can be read and an ordinary desktop session with systemd. A virtual machine usually does not meet this.</li>
+</ul>
+<p>An automatic check runs the program from that llama.cpp download on a clean Ubuntu system, on the processor and with a tiny made-up model. The downloaded file has not been tried on a real graphics card.</p>
 
 <h2>Where do the results go?</h2>
 <p>To a private output directory, by default <code>~/ai/autotuner-results</code>. The option <code>--output</code> selects another directory, and <code>python3 autotune.py --help</code> lists every option.</p>

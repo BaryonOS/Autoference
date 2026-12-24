@@ -1,6 +1,6 @@
-<!-- source: e9be63c4 status: ai-verified -->
+<!-- source: 8eaaf3d4 status: ai-verified -->
 <h2>Qu’est-ce qui est disponible ?</h2>
-<p><strong>État : expérimental.</strong> Le logiciel de recherche peut être exécuté sous Linux à partir d’une copie du dépôt. Il n’existe ni programme d’installation ni version signée destinée à un usage général. Autoference Essential existe sous la forme d’un paquet de développement non signé et n’est pas prêt à être utilisé.</p>
+<p><strong>État : expérimental.</strong> Le logiciel de recherche peut être exécuté sous Linux à partir d’une copie du dépôt. Il n’existe ni programme d’installation ni version signée destinée à un usage général. Autoference Essential existe sous la forme d’un paquet de développement non signé. Aucune version de test n’a encore été publiée.</p>
 
 <h2>Que faut-il ?</h2>
 <ul>
@@ -18,6 +18,15 @@
   <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
 </ol>
 <p>Choisissez un exécutable et un modèle par leur numéro. Le guide établit d’abord un plan sans charger le modèle. Il propose ensuite de terminer sans charger de modèle, ou d’autoriser un banc d’essai d’une durée choisie, par exemple une validation rapide de 10 minutes au maximum ou une exécution exploratoire de 45 minutes au maximum. Il refuse de démarrer un banc d’essai lorsque le plan a échoué, qu’un autre processus d’inférence est actif ou que la télémétrie signale un état non sûr.</p>
+
+<h2>De quoi une première version de test aurait-elle besoin ?</h2>
+<p><strong>État : prévu.</strong> Il s’agirait d’un paquet de l’application de bureau pour Ubuntu 24.04 sur x86-64. Aucune date n’est fixée. Il faudrait :</p>
+<ul>
+  <li>un fichier de modèle au format GGUF, fourni par l’utilisateur ;</li>
+  <li>une version précise du programme llama-server de llama.cpp ; l’application indique le téléchargement officiel, mais ne le récupère pas ;</li>
+  <li>au moins trois cœurs de processeur, une température du processeur lisible et une session de bureau ordinaire avec systemd. Une machine virtuelle ne remplit généralement pas ces conditions.</li>
+</ul>
+<p>Une vérification automatique lance le programme issu de ce téléchargement de llama.cpp sur un système Ubuntu vierge, sur le processeur et avec un minuscule modèle fictif. Le fichier téléchargé n’a pas été essayé sur une vraie carte graphique.</p>
 
 <h2>Où vont les résultats ?</h2>
 <p>Dans un répertoire de sortie privé, par défaut <code>~/ai/autotuner-results</code>. L’option <code>--output</code> sélectionne un autre répertoire, et <code>python3 autotune.py --help</code> affiche la liste de toutes les options.</p>

@@ -62,7 +62,7 @@
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>Wat is er beschikbaar voor gebruik?</h2>
-        <p><strong>Status: experimenteel.</strong> De onderzoekssoftware kan op Linux worden uitgevoerd vanuit een kopie van de repository. Er is geen installatieprogramma en geen ondertekende release voor algemeen gebruik. Autoference Essential bestaat als niet-ondertekend ontwikkelpakket en is niet klaar voor gebruik.</p>
+        <p><strong>Status: experimenteel.</strong> De onderzoekssoftware kan op Linux worden uitgevoerd vanuit een kopie van de repository. Er is geen installatieprogramma en geen ondertekende release voor algemeen gebruik. Autoference Essential bestaat als niet-ondertekend ontwikkelpakket. Er is nog geen testversie uitgebracht.</p>
 
         <h2>Wat is er nodig?</h2>
         <ul>
@@ -80,6 +80,15 @@
           <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
         </ol>
         <p>Kies een uitvoerbaar bestand en een model op nummer. De begeleide modus maakt eerst een plan zonder het model te laden. Daarna is er de keuze om af te sluiten zonder een model te laden, of om toestemming te geven voor een benchmark met een gekozen duur, bijvoorbeeld een snelle validatie van maximaal 10 minuten of een verkennende run van maximaal 45 minuten. De begeleide modus weigert een benchmark te starten als het plan is mislukt, een ander inferentieproces actief is of de telemetrie een onveilige toestand laat zien.</p>
+
+        <h2>Wat zou een eerste testversie nodig hebben?</h2>
+        <p><strong>Status: gepland.</strong> Het zou gaan om een pakket van de desktopapplicatie voor Ubuntu 24.04 op x86-64. Er is geen datum. Nodig zouden zijn:</p>
+        <ul>
+          <li>een modelbestand in GGUF-formaat, waar de gebruiker zelf voor zorgt;</li>
+          <li>één bepaalde versie van het llama.cpp-programma llama-server; de applicatie noemt de officiële download, maar haalt die niet op;</li>
+          <li>minstens drie processorkernen, een processortemperatuur die uitgelezen kan worden en een gewone bureaubladsessie met systemd. Een virtuele machine voldoet daar meestal niet aan.</li>
+        </ul>
+        <p>Een automatische controle draait het programma uit die download van llama.cpp op een schoon Ubuntu-systeem, op de processor en met een heel klein verzonnen model. Het gedownloade bestand is niet geprobeerd op een echte grafische kaart.</p>
 
         <h2>Waar komen de resultaten terecht?</h2>
         <p>In een privé-uitvoermap, standaard <code>~/ai/autotuner-results</code>. Met de optie <code>--output</code> kies je een andere map, en <code>python3 autotune.py --help</code> toont alle opties.</p>

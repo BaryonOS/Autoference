@@ -1,4 +1,4 @@
-<!-- source: 136ecb5f status: ai-verified -->
+<!-- source: 0b7fff38 status: ai-verified -->
 <h2>¿Qué hace una ejecución?</h2>
 <ol>
   <li><strong>Inspeccionar.</strong> El software enumera los modelos que hay en el ordenador y comprueba las condiciones previas: telemetría utilizable, memoria y espacio en disco suficientes, temperaturas y carga seguras, ningún otro proceso de inferencia o de prueba de rendimiento, y una comprobación del aislamiento que funcione.</li>
@@ -12,6 +12,11 @@
 
 <h2>¿Cómo se elige un modelo?</h2>
 <p>El software de investigación trabaja con modelos que ya están en el ordenador; el usuario elige uno de una lista numerada. Aconsejar qué modelo conviene a una máquina determinada corresponde a Autoference Essential. La versión de desarrollo muestra consejos, pero esos consejos no están verificados.</p>
+
+<h2>¿Qué compara la aplicación de escritorio?</h2>
+<p><strong>Estado: experimental.</strong> La versión de desarrollo para Linux todavía no se ha publicado. Ejecuta varias veces la misma tarea generada con distintos números de hilos del procesador, en tres rondas. Si es posible, también prueba una tarjeta gráfica AMD. Otro ajuste solo se considera mejor si ahorra al menos un 5 % del tiempo en cada ronda y con texto repetido nunca es más de un 5 % más lento. De lo contrario, se mantiene el ajuste estándar.</p>
+<p>El tiempo máximo abarca toda la comparación y se puede fijar hasta en 24 horas; una sola ejecución dispone de una hora como máximo. Si la comparación no puede terminar en el tiempo que queda, se detiene antes. Entonces da una estimación aproximada del tiempo que habría que elegir, si es posible fijarlo. Todavía no se ha probado ninguna comparación real de más de una hora.</p>
+<p>Un ajuste más rápido se puede guardar para ese modelo, ese software de IA y ese tamaño de contexto. También se puede deshacer más adelante; a veces hay que volver a comprobar antes el modelo. Autoference no cambia ningún otro programa: el usuario copia las opciones. Si otros programas usaban el procesador justo antes de una ejecución, el resultado lo indica, porque puede ser distinto en un ordenador en reposo.</p>
 
 <h2>¿Qué mantiene una ejecución dentro de los límites?</h2>
 <p>Un proceso de vigilancia independiente funciona junto a la prueba de rendimiento. Hace cumplir los límites de tiempo, comprueba que el proceso padre sigue activo y confirma la limpieza. La prueba de rendimiento se ejecuta en su propio grupo de control, con un límite de memoria, sin espacio de intercambio, con una cuota de procesador y con un límite de tareas. Los límites de memoria, de intercambio y de procesador, la pertenencia al grupo y la afinidad de procesador se vuelven a leer antes de la ejecución. Cuando el aislamiento falla, no se recurre a un inicio sin límites.</p>
