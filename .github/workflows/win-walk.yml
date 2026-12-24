@@ -22,7 +22,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r run < .github/walk/run-id
+          run=$(tr -d "\r\n" < .github/walk/run-id)
           gh run download "$run" -R "$GITHUB_REPOSITORY" -p 'essential-development-Windows-*' -D "$RUNNER_TEMP/package"
           find "$RUNNER_TEMP/package" -type f | sed 's|.*/||'
       - name: Install by hand, as a person would
