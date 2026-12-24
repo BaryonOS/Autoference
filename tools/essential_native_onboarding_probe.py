@@ -716,7 +716,7 @@ def probe_local_selection(root_dir, process):
     db = learning_fixture(root_dir, data)
     # The database is new since the last check, and without one there is nothing to train.
     activate("Local knowledge")
-    visible_text("There is nothing on this page yet.")
+    visible_text("No Autoference research database was found on this computer")
     activate("Check device")
     button = "Check GGUF and train predictor"
     visible_text(button)

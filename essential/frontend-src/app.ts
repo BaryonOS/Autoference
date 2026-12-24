@@ -1,7 +1,7 @@
 import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
-import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, linuxOnly, nextDay, outcomeKey, outcomes, parseRecords,
+import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
 import {chosenKeys, chosenNotes, optionParts, parseChosen} from "./settings-presentation.js";
@@ -355,7 +355,8 @@ function paintFound(): void {
   for (const name of ["rocm", "cache"]) element(name + "-found").hidden = element(name + "-list").hidden;
   for (const name of ["rocm", "cache"]) (element(name + "-missing").previousElementSibling as HTMLElement).hidden = element(name + "-missing").hidden;
   const scanned = inventory?.scope === "desktop_path_only" && !!caches?.hints.length;
-  element("nothing-found").hidden = !scanned || names.some(name => !element(name + "-list").hidden);
+  element("nothing-found").hidden = !scanned || names.some(name => !element(name + "-list").hidden)
+    || !!localModels?.services.some(service => service.state === "metadata_responded");
   const rest = names.reduce((sum, name) => sum + element(name + "-missing").querySelectorAll("dt").length, 0);
   element("not-found").hidden = connection === "pending" || !rest;
   showParts(element("not-found-summary"), [{key: "not_found_rest"}, new Intl.NumberFormat(language).format(rest)]);
@@ -1303,7 +1304,7 @@ function paintNow(): void {
     element("now-last-unsaved").hidden = !last.unsaved;
   }
   element("now-today").hidden = research?.available === false;
-  element("boundary-model").hidden = !research || linuxOnly(research);
+  element("boundary-model").hidden = status?.os !== "linux";
   showParts(element("today-used"), [duration(research?.today.used_ms)]);
   showParts(element("today-allowed"), [duration(research ? allowedADay(research) : undefined)]);
   showParts(element("today-tests"), [amount(research?.records.complete)]);
@@ -1465,7 +1466,7 @@ function paint(): void {
   show(element("bridge"), connection);
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
   element("threads").textContent = String(status?.available_parallelism ?? t("unknown"));
-  show(element("knowledge-state"), knowledge?.state ?? "unknown");
+  show(element("knowledge-state"), knowledge?.state === "missing" ? "knowledge_missing" : knowledge?.state ?? "unknown");
   // Unchanged while a check runs, so that nothing appears and disappears.
   if (connection !== "pending") for (const id of ["knowledge-scope", "knowledge-body"]) element(id).hidden = knowledge?.state === "missing";
   const offlineCache = knowledge?.offline_collective;

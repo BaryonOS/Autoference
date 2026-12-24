@@ -1066,7 +1066,7 @@ def probe_offline_cache_status(page, url, output):
     page.evaluate("window.__fixture.knowledge = 'missing'")
     set_cache_state(None)
     expect(page.locator("#knowledge-state")).to_have_text(
-        "There is nothing on this page yet. This is normal, and nothing is broken.")
+        "No Autoference research database was found on this computer, so there is nothing to show here. This is normal if you have not used the research tools. If you have just added one, choose Check device.")
     expect(page.locator("#knowledge-body")).to_be_hidden()
     page.evaluate("window.__fixture.knowledge = null")
     set_cache_state({"state": "unconfigured"})

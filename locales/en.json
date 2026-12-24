@@ -330,8 +330,12 @@
       "context": "Value that could not be determined; stands alone"
     },
     "missing": {
-      "text": "There is nothing on this page yet. This is normal, and nothing is broken.",
+      "text": "Default database not found",
       "context": "Status of the local research database"
+    },
+    "knowledge_missing": {
+      "text": "No Autoference research database was found on this computer, so there is nothing to show here. This is normal if you have not used the research tools. If you have just added one, choose Check device.",
+      "context": "Whole page Local knowledge when there is no research database. Check device is the button with the key of that name"
     },
     "not_initialized": {
       "text": "Profile index not initialized"
@@ -538,8 +542,9 @@
       "critical": true
     },
     "needs_now": {
-      "text": "For now the app keeps these choices and compares some of them with your models when you check local services. It cannot recommend a model yet.",
-      "context": "Above the preferences form"
+      "text": "For now the app keeps the choices you save and compares some of them with your models when you check local services. It cannot recommend a model yet.",
+      "context": "Above the preferences form",
+      "critical": true
     },
     "needs_caution": {
       "text": "Saving preferences does not install a model, authorize research or start inference.",
@@ -1809,7 +1814,7 @@
       "text": "Testing needs readings that protect the device, and this app can take them only on Linux for now."
     },
     "research_linux_only_lead": {
-      "text": "On this computer you can look at your device and save what you want from local AI. This app installs nothing, does not change your other programs or system settings, and sends no data from this computer.",
+      "text": "On this computer you can view your device, save your preferences and look for local AI that is already here. This app installs nothing, does not change your other programs or system settings, and sends no data from this computer.",
       "critical": true
     },
     "research_unread_lead": {

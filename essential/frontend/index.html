@@ -309,7 +309,6 @@
         <article class="gpu-card" id="rocm-found" hidden aria-labelledby="rocm-title">
           <h3 id="rocm-title" data-i18n="rocm_title">Compute platforms and AI libraries</h3>
           <p data-i18n="rocm_intro">Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer.</p>
-          <p id="rocm-state" role="status" aria-live="polite">—</p>
           <dl id="rocm-list"></dl>
           <p class="notice" data-i18n="rocm_caution">Driver compatibility and inference have not been tested. GPU execution is not enabled. These results cannot start a workload on any device.</p>
         </article>
@@ -321,6 +320,7 @@
         </div>
         <p data-i18n="runtime_scope">Autoference checks absolute folders in PATH and known library locations. It skips relative paths and empty entries and does not contact running services.</p>
         <p id="runtime-state" role="status" data-i18n="unknown">Unknown</p>
+        <p id="rocm-state" role="status" aria-live="polite">—</p>
         <details id="not-found" hidden>
           <summary id="not-found-summary">—</summary>
           <dl id="runtime-missing"></dl>
