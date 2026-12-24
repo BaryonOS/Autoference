@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference solo puede usar una carpeta que esté en un disco de este mismo ordenador. Elige otra carpeta.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Copiar y revisar un runtime",
       "source": "c7a8fc9b",

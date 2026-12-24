@@ -141,9 +141,13 @@ fn forget_held_runtime(app: &tauri::AppHandle) {
 /// Store Autoference's own folder in the folder the user picked, once it passes the walk.
 #[cfg(target_os = "linux")]
 fn choose_runtime_root(app: &tauri::AppHandle, root: &std::path::Path) -> Result<Value, &'static str> {
+    // A server can report any owner and mode, so nothing there proves that only this user can open it.
+    let local = |folder: &std::fs::File| autoference_core::local_model::selection_linux::checked_filesystem(folder)
+        .then_some(()).ok_or("runtime-folder-not-local");
+    local(&std::fs::File::open(root).map_err(|_| "location")?)?;  // Before anything is created.
     let root = &autoference_storage::runtime_trust::own_folder(root);
     let text = root.to_str().filter(|_| root.is_absolute()).ok_or("location")?;
-    private_folder_code(root)?;
+    local(&private_folder_code(root)?)?;
     let config = app.path().app_config_dir().map_err(|_| "unavailable")?;
     std::fs::create_dir_all(&config).map_err(|_| "unavailable")?;
     let staged = config.join(format!("{RUNTIME_FOLDER_FILE}.new"));

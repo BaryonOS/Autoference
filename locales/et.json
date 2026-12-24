@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference saab kasutada ainult selle arvuti enda kettal olevat kausta. Vali mõni teine kaust.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Kopeeri käituskeskkond ja vaata see üle",
       "source": "c7a8fc9b",

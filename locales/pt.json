@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "O Autoference só pode utilizar uma pasta num disco deste próprio computador. Escolha outra pasta.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Copiar e rever um runtime",
       "source": "c7a8fc9b",

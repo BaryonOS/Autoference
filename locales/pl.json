@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference może używać tylko folderu na dysku tego komputera. Wybierz inny folder.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Skopiuj i przejrzyj środowisko uruchomieniowe",
       "source": "c7a8fc9b",

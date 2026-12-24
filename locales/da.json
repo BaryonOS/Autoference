@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference kan kun bruge en mappe på en disk i selve denne computer. Vælg en anden mappe.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Kopiér og gennemgå en runtime",
       "source": "c7a8fc9b",

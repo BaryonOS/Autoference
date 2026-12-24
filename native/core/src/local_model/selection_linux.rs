@@ -12,7 +12,8 @@ pub struct SelectedGguf {
     bytes: u64,
 }
 
-fn checked_filesystem(file: &File) -> bool {
+/// Whether the open file or folder is on a known local file system.
+pub fn checked_filesystem(file: &File) -> bool {
     // Linux magic.h: ext2/3/4, XFS, Btrfs, tmpfs. Refuse network and unknown types.
     fstatfs(file).is_ok_and(|fs| {
         matches!(

@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference kan bara använda en mapp på en disk i själva den här datorn. Välj en annan mapp.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Kopiera och granska en körmiljö",
       "source": "c7a8fc9b",
