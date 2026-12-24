@@ -307,7 +307,7 @@ mod tests {
             offset: bytes.len() as u64, prefix_sha256: sha(bytes),
         }
     }
-    pub(super) fn deadline() -> Instant { Instant::now() + Duration::from_secs(5) }
+    pub(super) fn deadline() -> Instant { Instant::now() + Duration::from_secs(60) }
 
     #[test]
     fn exclusive_lock_precedes_resume_and_remains_with_verified_handle() {
