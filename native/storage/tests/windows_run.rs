@@ -217,6 +217,7 @@ fn the_official_server_is_measured() {
     let trial = Trial::of("official", true, Some(&server), &loadable::model(REFERENCE_CONTEXT));
     let (result, progress) = trial.run();
     println!("{progress:?} {result:?}");
+    println!("DIAG supervisor {:?}", fs::read_to_string(trial.root.join("state").join("diagnose.txt")));
     if result.is_err() { diagnose(&trial); }
     assert_eq!(result.unwrap()["placement"], json!("rate"));
 }

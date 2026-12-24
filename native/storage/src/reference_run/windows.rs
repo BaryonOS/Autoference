@@ -248,6 +248,9 @@ fn measure(
             if matches!(check, Check::Admitted) { hold.recheck(deadline, halt)?; }
             hold.mapped(&child)
         }, &guard, workload, || (Instant::now(), None), deadline, halt);
+    if let Err(ServeError::Ready(error)) = &measured {
+        let _ = std::fs::write(state.join("diagnose.txt"), format!("{error:?} {:?} limits {limits:?} {:?}", child.try_wait(), job.members().map(|m| format!("{m:?}"))));
+    }
     // Only wait for a job that was stopped; any other ends with this program.
     if job.stop().is_err() || child.wait().is_err() { return Err("reference_teardown_failed"); }
     let manifest = measured.map_err(|error| match error {
