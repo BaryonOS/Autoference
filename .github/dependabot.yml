@@ -8,6 +8,7 @@ updates:
       time: "06:00"
       timezone: Europe/Amsterdam
     open-pull-requests-limit: 2
+    milestone: 1 # A0
     commit-message:
       prefix: "chore(actions)"
     groups:
@@ -32,6 +33,7 @@ updates:
       time: "06:00"
       timezone: Europe/Amsterdam
     open-pull-requests-limit: 2
+    milestone: 1 # A0
     commit-message:
       prefix: "chore(python)"
     groups:
@@ -50,6 +52,7 @@ updates:
       time: "06:00"
       timezone: Europe/Amsterdam
     open-pull-requests-limit: 2
+    milestone: 1 # A0
     commit-message:
       prefix: "chore(cargo)"
     groups:
@@ -68,6 +71,7 @@ updates:
       time: "06:00"
       timezone: Europe/Amsterdam
     open-pull-requests-limit: 2
+    milestone: 1 # A0
     commit-message:
       prefix: "chore(cargo)"
     groups:
@@ -86,6 +90,7 @@ updates:
       time: "06:00"
       timezone: Europe/Amsterdam
     open-pull-requests-limit: 2
+    milestone: 1 # A0
     commit-message:
       prefix: "chore(npm)"
     groups:
@@ -104,6 +109,7 @@ updates:
       time: "06:00"
       timezone: Europe/Amsterdam
     open-pull-requests-limit: 2
+    milestone: 1 # A0
     commit-message:
       prefix: "chore(npm)"
     groups:
