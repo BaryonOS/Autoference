@@ -113,6 +113,11 @@ fn nothing_runs_before_release() {
 
     assert!(held.release().unwrap().wait().unwrap().success());
     assert_eq!(fs::read(&file).unwrap(), b"ran");
+    // Windows may list an ended program for a moment longer.
+    for _ in 0..100 {
+        if job.members().unwrap().process_ids.is_empty() { break; }
+        sleep(Duration::from_millis(50));
+    }
     check(&job, 0, JobStage::AfterCleanup);
 }
 
