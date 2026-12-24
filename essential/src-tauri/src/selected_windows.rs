@@ -68,6 +68,8 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
 pub async fn offer_runtime(window: tauri::WebviewWindow, language: &str) -> Reply {
     blocking(window, language, |app, owner, text| {
         let path = pick(owner, text.copy_runtime_title, PROGRAM)?;
+        // Another name can be typed in the window.
+        if !path.file_name().is_some_and(|name| name.eq_ignore_ascii_case(PROGRAM)) { return Err("runtime-executable-not-member"); }
         let (folder, _) = super::runtime_folder(&app)?;
         let held = super::folder_id(&folder)?;
         let deadline = Instant::now() + Duration::from_secs(120);

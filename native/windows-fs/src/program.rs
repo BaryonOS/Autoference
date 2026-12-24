@@ -138,7 +138,18 @@ mod tests {
         let folder = local_data().unwrap();
         assert!(folder.is_absolute() && folder.is_dir(), "{folder:?}");
         assert_eq!(folder, PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()));
+        // The supervisor asks with this environment, in this folder.
+        let windows = windows_folder().unwrap();
+        let answer = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "program::tests::local_data_for_a_child", "--ignored", "--nocapture"])
+            .env_clear().env("SystemRoot", &windows).current_dir(&windows).output().unwrap();
+        let said = String::from_utf8_lossy(&answer.stdout);
+        assert!(said.contains(&format!("found {folder:?}")), "{said}");
     }
+
+    #[test]
+    #[ignore = "started by the test above"]
+    fn local_data_for_a_child() { println!("found {:?}", local_data().unwrap()); }
 
     #[test]
     fn an_open_file_gives_its_plain_path() {
