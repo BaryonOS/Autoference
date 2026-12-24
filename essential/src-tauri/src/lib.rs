@@ -26,6 +26,7 @@ mod selected_gguf;
 #[cfg(windows)]
 mod selected_windows;
 #[cfg(any(target_os = "linux", windows))]
+#[allow(dead_code, reason = "some questions are asked on one system only")]
 mod native_text;
 #[cfg(any(target_os = "linux", windows))]
 mod reference_measurement;

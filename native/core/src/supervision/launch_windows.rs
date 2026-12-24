@@ -1,7 +1,7 @@
 //! Starting the checked runtime copy on Windows (ADR-008): inside an owned job,
 //! held before its first instruction, with a closed environment.
 use super::StopToken;
-use crate::runtime::{loopback::ApiKey, LaunchArgs};
+use crate::runtime::{loopback::{can_open, ApiKey}, LaunchArgs};
 use autoference_windows_fs::job::{HeldChild, OwnedJob};
 use std::io;
 use std::path::Path;
@@ -41,8 +41,6 @@ pub fn draw_port() -> io::Result<u16> {
     Err(io::ErrorKind::AddrNotAvailable.into())
 }
 
-fn can_open(port: u16) -> bool { std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok() }
-
 /// Hold `program` in `job` with `args` from `LaunchHold::launch_args`; it runs
 /// nothing until it is released. It gets no input or output, and its working
 /// folder is its own: this runtime also looks there for its processor parts.
@@ -58,15 +56,6 @@ pub fn hold(job: &OwnedJob, program: &Path, key: &ApiKey, args: &LaunchArgs) -> 
 mod tests {
     use super::*;
     use autoference_windows_fs::job::JobLimits;
-
-    #[test]
-    fn a_port_that_cannot_be_opened_is_not_drawn() {
-        let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        assert!(!can_open(taken.local_addr().unwrap().port()));
-        for _ in 0..64 { assert!(draw_port().unwrap() >= 49152); }
-        let refused: Vec<_> = (49152..=65535).filter(|port| !can_open(*port)).collect();
-        println!("{} ports of the range cannot be opened here", refused.len());
-    }
 
     #[test]
     fn the_program_gets_only_the_named_environment_and_its_own_folder() {

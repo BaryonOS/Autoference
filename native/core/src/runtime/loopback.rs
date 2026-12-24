@@ -609,9 +609,20 @@ pub fn await_ready<E>(
     owned().map_err(ReadyError::Owned)
 }
 
+/// Whether a program can listen on `port` of this computer now.
+#[cfg(windows)]
+pub(crate) fn can_open(port: u16) -> bool { std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok() }
+
 #[cfg(all(test, windows))]
 mod owner_tests {
     use super::*;
+
+    #[test]
+    fn a_port_that_cannot_be_opened_is_not_drawn() {
+        let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        assert!(!can_open(taken.local_addr().unwrap().port()));
+        for _ in 0..64 { assert!(crate::supervision::launch_windows::draw_port().unwrap() >= 49152); }
+    }
 
     #[test]
     fn nothing_is_sent_when_another_program_answers() {
