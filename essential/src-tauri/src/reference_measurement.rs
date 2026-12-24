@@ -215,13 +215,23 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         let result = reference_compare::compare(inputs.deadline, GraphicsCard::find().is_some(),
             |setting, card, deadline| {
-                let start = std::time::Instant::now();
-                let busy = reference_compare::others_busy();
-                let deadline = deadline.saturating_sub(start.elapsed());
-                if deadline.is_zero() { return Err("reference_deadline"); }
-                let mut value = run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context, card }, &run.cancel, |_, _| ())?;
-                value["busy"] = json!(busy);
-                Ok(value)
+                let end = std::time::Instant::now() + deadline;
+                let left = || end.saturating_duration_since(std::time::Instant::now());
+                reference_compare::cooled(|| {
+                    let busy = reference_compare::others_busy();
+                    let deadline = left();
+                    if deadline.is_zero() { return Err("reference_deadline"); }
+                    let mut value = run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context, card }, &run.cancel, |_, _| ())?;
+                    value["busy"] = json!(busy);
+                    Ok(value)
+                }, |pause| {
+                    if left() <= pause { return false; }
+                    let resume = std::time::Instant::now() + pause;
+                    while std::time::Instant::now() < resume && !run.cancel.load(Ordering::Acquire) {
+                        std::thread::sleep(std::time::Duration::from_millis(200));
+                    }
+                    true
+                })
             },
             |done, planned| show(count(done), count(planned)))?;
         *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result.clone());
