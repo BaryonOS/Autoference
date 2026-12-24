@@ -1,0 +1,26 @@
+name: Try Windows tests
+on:
+  push:
+    branches: [claude/win-walk]
+    paths: [.github/try, .github/workflows/win-try.yml]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: what
+        shell: bash
+        run: tr -d '\r' < .github/try >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ steps.what.outputs.ref }}
+          persist-credentials: false
+      - shell: bash
+        env:
+          WHAT: ${{ steps.what.outputs.test }}
+        run: cargo test --locked --manifest-path native/Cargo.toml $WHAT

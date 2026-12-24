@@ -3,6 +3,7 @@ name: Windows walk
 on:
   push:
     branches: [claude/win-walk]
+    paths: [.github/walk/**, .github/workflows/win-walk.yml]
 permissions:
   contents: read
   actions: read
