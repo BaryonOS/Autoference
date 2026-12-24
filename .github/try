@@ -1,2 +1,2 @@
-ref=6a06397d2e9e9317f84273c4bc7d5bb92e80f70c
-test=-p autoference-windows-fs --test job -- --nocapture
+ref=ce3125a4dd9cf76244615529e86cd3e4737d6adc
+test=-p autoference-windows-fs -p autoference-storage --test private_folder --test windows_trust_folder -- --nocapture
