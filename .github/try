@@ -1,4 +1,4 @@
-ref=c666bee01138e0c8d92719b33646e3dcc173accf
-test=-p autoference-storage -p autoference-core -p autoference-windows-fs
-app=1
+ref=c42f24a273e6f8a2880dd0b787a96e1a84eb334a
+test=-p autoference-storage
+app=0
 official=1
