@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Az Autoference nem tartalmaz MI-szoftvert. A llama.cpp b13069-es kiadásához készült. Nyissa meg a GitHubon a ggml-org/llama.cpp b13069-es kiadását, és töltse le ezt a fájlt: llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Ez a fájl a processzorral és AMD grafikus kártyával is működik. Csomagolja ki, és a kicsomagolt mappában válassza ki a llama-server programot.",
+      "source": "b6f06c59",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Mappa kiválasztása…",
       "source": "dbdbacff",

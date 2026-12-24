@@ -1151,6 +1151,45 @@ int main(int argc, char **argv) {
             Err(RuntimeError::Closure(ClosureError::UnmappedLibrary)));
     }
 
+    /// The layout of the official downloads: backends beside the program that
+    /// nothing links to.
+    #[test]
+    fn loadable_backends_are_imported_only_when_none_is_linked() {
+        let source = upstream_build();
+        let at = |name: &str| source.0.join(name);
+        let library = |name: &str, needs: &[&str]| {
+            let (output, soname, search) = (at(name), format!("-Wl,-soname,{name}"), format!("-L{}", source.0.display()));
+            let base = at("base.c");
+            let mut args: Vec<&std::ffi::OsStr> = vec!["-shared".as_ref(), "-fPIC".as_ref(), soname.as_ref(), "-o".as_ref(), output.as_ref(),
+                base.as_ref(), search.as_ref(), "-Wl,--no-as-needed".as_ref()];
+            args.extend(needs.iter().map(|need| std::ffi::OsStr::new(*need)));
+            cc(&args);
+        };
+        let link = |needs: &str| cc(&["-o".as_ref(), at("server").as_os_str(), at("main.c").as_os_str(), format!("-L{}", source.0.display()).as_ref(),
+            "-lmark".as_ref(), "-Wl,--no-as-needed".as_ref(), needs.as_ref(), format!("-Wl,-rpath,{}", source.0.display()).as_ref()]);
+        let imported = || {
+            let destination = destination();
+            let folder = import(&source, &destination).unwrap().directory;
+            let names = rustix::fs::Dir::read_from(&folder).unwrap().map(|entry| entry.unwrap().file_name().to_str().unwrap().to_owned());
+            let mut names: Vec<_> = names.filter(|name| name.starts_with("libggml")).collect();
+            names.sort();
+            names
+        };
+        library("libggml-only-vulkan-needs.so.1", &[]);
+        library("libggml-vulkan.so", &["-l:libggml-only-vulkan-needs.so.1"]);
+        library("libggml-cpu-real.so.1", &[]);
+        std::os::unix::fs::symlink("libggml-cpu-real.so.1", at("libggml-cpu-x64.so")).unwrap();
+        library("libggml-rpc.so", &[]);
+        library("libggml.so.1", &[]);
+        // A program without the shared library loads no backends.
+        assert_eq!(imported(), [""; 0]);
+        link("-l:libggml.so.1");
+        assert_eq!(imported(), ["libggml-cpu-x64.so", "libggml-only-vulkan-needs.so.1", "libggml-vulkan.so", "libggml.so.1"]);
+        library("libggml-cpu.so.1", &[]);
+        library("libggml.so.1", &["-l:libggml-cpu.so.1"]);
+        assert_eq!(imported(), ["libggml-cpu.so.1", "libggml.so.1"]);
+    }
+
     #[test]
     fn a_link_leaving_the_source_refuses_the_import_and_leaves_nothing() {
         let source = upstream_build();

@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "„Autoference“ neturi DI programinės įrangos. „Autoference“ sukurta „llama.cpp“ laidai b13069. Svetainėje „GitHub“ atverkite „ggml-org/llama.cpp“ laidą b13069 ir atsisiųskite llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Šis failas veikia su procesoriumi ir su AMD vaizdo plokšte. Išskleiskite jį ir išskleistame aplanke pasirinkite „llama-server“.",
+      "source": "b6f06c59",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Pasirinkti aplanką…",
       "source": "dbdbacff",

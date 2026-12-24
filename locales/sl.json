@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Autoference ne vsebuje programske opreme za UI. Narejen je za izdajo b13069 programa llama.cpp. V storitvi GitHub odprite izdajo b13069 projekta ggml-org/llama.cpp in prenesite llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Ta datoteka deluje s procesorjem in z grafično kartico AMD. Razširite jo in v razširjeni mapi izberite llama-server.",
+      "source": "b6f06c59",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Izberi mapo …",
       "source": "dbdbacff",

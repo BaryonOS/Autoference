@@ -36,9 +36,10 @@ fn io<E>(_: E) -> RuntimeError {
 /// 0500, libraries 0400), written, synced and re-read through the held
 /// descriptor; the copy must equal the bytes read. At most `max_bytes` in
 /// total. On refusal the partial directory is removed.
-// shortcut: copies DT_NEEDED only; a backend loaded by dlopen (GGML_BACKEND_DL
-// builds) is not imported and fails to load. Import it explicitly when such
-// builds are supported.
+///
+/// The official llama.cpp downloads link no processor backend: the program
+/// loads the best one beside it when it starts. For those builds the processor
+/// and Vulkan backends are copied too, and no other (`rpc`, for one).
 pub fn import_runtime(
     source: &File,
     name: &str,
@@ -81,7 +82,16 @@ fn copy_closure(
     cancel: &AtomicBool,
 ) -> Result<File, RuntimeError> {
     let mut queue = VecDeque::from([name.to_owned()]);
-    while let Some(wanted) = queue.pop_front() {
+    let mut linked_only = true;
+    loop {
+        // Only once the linked libraries are known.
+        if queue.is_empty() && std::mem::take(&mut linked_only) {
+            let linked = |library: &str| written.iter().any(|name| name.starts_with(library));
+            if linked("libggml.so") && !linked("libggml-cpu") {
+                queue.extend(loadable_backends(source)?);
+            }
+        }
+        let Some(wanted) = queue.pop_front() else { break };
         if written.contains(&wanted) {
             continue;
         }
@@ -113,6 +123,20 @@ fn copy_closure(
         }
     }
     openat(directory, name, OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC, Mode::empty()).map(File::from).map_err(io)
+}
+
+/// The names in `source` a build with loadable backends looks for beside itself.
+fn loadable_backends(source: &File) -> Result<Vec<String>, RuntimeError> {
+    let mut names = Vec::new();
+    for entry in rustix::fs::Dir::read_from(source).map_err(io)? {
+        let entry = entry.map_err(io)?;
+        let Ok(name) = entry.file_name().to_str() else { continue };
+        if name.ends_with(".so") && ["libggml-cpu", "libggml-vulkan"].iter().any(|backend| name.starts_with(backend)) {
+            names.push(name.to_owned());
+        }
+    }
+    names.sort();
+    Ok(names)
 }
 
 /// `name` in `source`, following soname links that stay in `source`, as an

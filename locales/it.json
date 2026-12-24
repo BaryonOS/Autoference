@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Autoference non include software di IA. È fatto per la versione b13069 di llama.cpp. Apri la versione b13069 di ggml-org/llama.cpp su GitHub e scarica llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Questo file funziona con il processore e con una scheda grafica AMD. Estrailo e scegli llama-server nella cartella estratta.",
+      "source": "b6f06c59",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Scegli una cartella…",
       "source": "dbdbacff",

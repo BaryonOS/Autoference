@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Autoference не включва софтуер за ИИ. Създаден е за версия b13069 на llama.cpp. Отворете версия b13069 на ggml-org/llama.cpp в GitHub и изтеглете llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Този файл работи с процесора и с видеокарта AMD. Разархивирайте го и изберете llama-server в разархивираната папка.",
+      "source": "b6f06c59",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Избор на папка…",
       "source": "dbdbacff",
