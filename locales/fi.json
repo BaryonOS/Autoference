@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Olet aiemmin tehnyt tälle mallille vertailun käyttäen tätä tekoälyohjelmistoa.",
-      "source": "ce55efe8",
+      "text": "Tälle mallille ja tälle tekoälyohjelmistolle on tallennettu asetus aiemmasta vertailusta.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

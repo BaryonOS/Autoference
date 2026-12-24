@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Diġà għamilt tqabbil għal dan il-mudell b'dan is-softwer tal-IA.",
-      "source": "ce55efe8",
+      "text": "Għal dan il-mudell u għal dan is-softwer tal-IA hemm issettjar issejvjat minn tqabbil preċedenti.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Šim modelim jau ir veikta salīdzināšana, izmantojot šo MI programmatūru.",
-      "source": "ce55efe8",
+      "text": "Šim modelim un šai MI programmatūrai ir saglabāts iestatījums no agrākas salīdzināšanas.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

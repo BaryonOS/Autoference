@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Za ta model ste že opravili primerjavo z uporabo te programske opreme za UI.",
-      "source": "ce55efe8",
+      "text": "Za ta model in to programsko opremo za UI je shranjena nastavitev iz prejšnje primerjave.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Já fez uma comparação para este modelo utilizando este software de IA.",
-      "source": "ce55efe8",
+      "text": "Está guardada uma definição proveniente de uma comparação anterior para este modelo e este software de IA.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

@@ -32,9 +32,10 @@ export function parseChosen(value: unknown): Chosen | null {
 
 /** What was found, and what is saved. An earlier saved setting is never called the faster one. */
 export function chosenKeys(chosen: Chosen, failure: string | null): {found: string; saved: string | null} {
-  return {found: chosen.recalled ? "settings_recalled" : chosen.better === null ? "compare_same" : "compare_better",
+  if (chosen.recalled) return {found: chosen.saved ? "settings_recalled" : "settings_standard", saved: failure};
+  return {found: chosen.better === null ? "compare_same" : "compare_better",
     saved: failure ?? (chosen.unreadable ? "settings_unreadable" : chosen.saved === null ? "settings_standard"
-      : chosen.current && !chosen.recalled ? "settings_saved" : null)};
+      : chosen.current ? "settings_saved" : null)};
 }
 
 /** What to know beside the result. */

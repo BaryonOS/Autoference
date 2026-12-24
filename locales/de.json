@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Du hast für dieses Modell schon einmal einen Vergleich mithilfe dieser KI-Software durchgeführt.",
-      "source": "ce55efe8",
+      "text": "Für dieses Modell und diese KI-Software ist eine Einstellung aus einem früheren Vergleich gespeichert.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

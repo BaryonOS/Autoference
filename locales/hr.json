@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Već ste napravili usporedbu za ovaj model koristeći ovaj softver za umjetnu inteligenciju.",
-      "source": "ce55efe8",
+      "text": "Za ovaj model i ovaj softver za umjetnu inteligenciju spremljena je postavka iz ranije usporedbe.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

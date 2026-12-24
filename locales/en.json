@@ -810,7 +810,7 @@
       "context": "Button"
     },
     "settings_recalled": {
-      "text": "You already ran a comparison for this model using this AI software."
+      "text": "A setting from an earlier comparison is saved for this model and this AI software."
     },
     "settings_standard": {
       "text": "Saved for this model: the standard setting."

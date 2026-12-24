@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Вече сте правили сравнение за този модел с помощта на този софтуер за ИИ.",
-      "source": "ce55efe8",
+      "text": "За този модел и този софтуер за ИИ е запазена настройка от по-ранно сравнение.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

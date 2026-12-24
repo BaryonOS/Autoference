@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Pre tento model už prebehlo porovnanie s použitím tohto softvéru AI.",
-      "source": "ce55efe8",
+      "text": "Pre tento model a tento softvér AI je uložené nastavenie zo skoršieho porovnania.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

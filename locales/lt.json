@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Šiam modeliui jau atliktas palyginimas naudojant šią DI programinę įrangą.",
-      "source": "ce55efe8",
+      "text": "Šiam modeliui ir šiai DI programinei įrangai įrašyta nuostata iš ankstesnio palyginimo.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

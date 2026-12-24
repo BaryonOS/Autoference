@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Oled selle mudeli jaoks juba varem võrdluse teinud, kasutades seda tehisintellekti tarkvara.",
-      "source": "ce55efe8",
+      "text": "Selle mudeli ja selle tehisintellekti tarkvara jaoks on salvestatud säte varasemast võrdlusest.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

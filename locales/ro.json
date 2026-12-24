@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Ați mai făcut o comparație pentru acest model folosind acest software de IA.",
-      "source": "ce55efe8",
+      "text": "Pentru acest model și acest software de IA este salvată o setare dintr-o comparație anterioară.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {

@@ -1214,8 +1214,8 @@
       "status": "ai-verified"
     },
     "settings_recalled": {
-      "text": "Du har tidigare gjort en jämförelse för den här modellen med hjälp av den här AI-programvaran.",
-      "source": "ce55efe8",
+      "text": "En inställning från en tidigare jämförelse är sparad för den här modellen och den här AI-programvaran.",
+      "source": "8b980fd9",
       "status": "ai-verified"
     },
     "settings_standard": {
