@@ -153,7 +153,7 @@ impl AuthorizedLocalSelection {
         for file in &mut self.files {
             let path = autoference_windows_fs::program::path_of(file).map_err(|_| IdentityError::Io)
                 .map_err(crate::runtime::RuntimeError::Identity)?;
-            *file = crate::runtime::import_windows::open_fixed(&path)?;
+            *file = crate::runtime::import_windows::open_fixed_again(file, &path)?;
         }
         Ok(())
     }
