@@ -14,6 +14,9 @@ const FILE_SHARE_READ: u32 = 1;
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
 const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 
+/// As many as the content check takes.
+const MAX_FILES: usize = 128;
+
 fn refuse(error: ClosureError) -> RuntimeError {
     RuntimeError::Closure(error)
 }
@@ -83,14 +86,15 @@ fn copy_closure(source: &Path, name: &str, folder: &Path, mut budget: u64, cance
             }
         }
         let Some(wanted) = queue.pop_front() else { return Ok(()) };
+        if cancel.load(Ordering::Acquire) { return Err(RuntimeError::Identity(IdentityError::Cancelled)); }
         if copied.contains(&wanted) { continue; }
         let Some(found) = beside.get(&wanted) else { continue };  // A library of Windows itself.
-        if cancel.load(Ordering::Acquire) { return Err(RuntimeError::Identity(IdentityError::Cancelled)); }
+        if copied.len() == MAX_FILES { return Err(refuse(ClosureError::Io)); }
         let mut bytes = Vec::new();
         open_fixed(&source.join(found))?.take(budget.saturating_add(1)).read_to_end(&mut bytes).map_err(io)?;
         budget = budget.checked_sub(bytes.len() as u64).ok_or(io(()))?;
         queue.extend(pe::needed(&bytes)?.iter().map(|name| name.to_ascii_lowercase()));
-        let target = folder.join(found);
+        let target = folder.join(&wanted);  // One spelling, one identity.
         let mut copy = OpenOptions::new().write(true).create_new(true).share_mode(0).open(&target).map_err(io)?;
         copy.write_all(&bytes).and_then(|()| copy.sync_all()).map_err(io)?;
         drop(copy);
@@ -176,6 +180,32 @@ mod tests {
         assert_eq!(folder.import(program.len() as u64).err(), Some(refuse(ClosureError::Io)));
         assert_eq!(folder.copies(), 0);
         assert!(folder.import(1 << 20).is_ok());
+    }
+
+    #[test]
+    fn a_stop_too_many_files_and_a_link_are_refused_and_spelling_does_not_matter() {
+        let folder = Folder::new("limits");
+        folder.put("llama-server.exe", &image(&["LLAMA.dll"], &[]));
+        folder.put("Llama.DLL", &image(&[], &[]));
+        let first = inspect(folder.import(1 << 20).unwrap()).unwrap();
+        fs::remove_file(folder.0.join("source").join("Llama.DLL")).unwrap();
+        folder.put("llama.dll", &image(&[], &[]));
+        assert_eq!(first.identity(), inspect(folder.import(1 << 20).unwrap()).unwrap().identity());
+
+        let (_held, own) = private_folder_at(&folder.0.join("stopped")).unwrap();
+        let stopped = import_runtime(&folder.0.join("source"), "llama-server.exe", &own, 1 << 20, &AtomicBool::new(true));
+        assert_eq!(stopped.err(), Some(RuntimeError::Identity(IdentityError::Cancelled)));
+        assert_eq!(names(&own).len(), 0);
+
+        let many: Vec<_> = (0..MAX_FILES).map(|i| format!("{i}.dll")).collect();
+        for name in &many { folder.put(name, &image(&[], &[])); }
+        folder.put("llama-server.exe", &image(&many.iter().map(String::as_str).collect::<Vec<_>>(), &[]));
+        assert_eq!(folder.import(1 << 24).err(), Some(refuse(ClosureError::Io)));
+
+        let link = folder.0.join("source").join("linked.dll");
+        std::os::windows::fs::symlink_file(folder.0.join("source").join("0.dll"), &link).unwrap();
+        folder.put("llama-server.exe", &image(&["linked.dll"], &[]));
+        assert_eq!(folder.import(1 << 20).err(), Some(refuse(ClosureError::Symlink)));
     }
 
     #[test]
