@@ -8,6 +8,7 @@ function Shot($name) {
   $graphics.CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
   $image.Save((Join-Path $shots "$name.png")); $graphics.Dispose(); $image.Dispose()
 }
+try { Set-DisplayResolution -Width 1600 -Height 1200 -Force } catch { "resolution unchanged: $_" }
 $msi = @(Get-ChildItem "$env:RUNNER_TEMP/package" -Recurse -Filter *.msi)
 if ($msi.Count -ne 1) { throw "Expected one MSI, found $($msi.Count)" }
 $setup = Start-Process msiexec.exe -PassThru -ArgumentList '/i', "`"$($msi[0].FullName)`""
@@ -35,10 +36,34 @@ if (-not $program) { throw 'Not installed' }
 "program=$($program.FullName)"; "PROGRAM=$($program.FullName)" >> $env:GITHUB_ENV
 Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*utoference*' -ErrorAction SilentlyContinue | Select-Object Name
 
-# Does the window open at all, and how was its browser part started?
-$app = Start-Process $program.FullName -PassThru
-Start-Sleep 15; Shot 'window'
-"alive=$(-not $app.HasExited)"
-Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 | ForEach-Object { $_.CommandLine.Substring(0, [Math]::Min(900, $_.CommandLine.Length)) }
-Get-NetTCPConnection -State Listen -LocalPort 9222 -ErrorAction SilentlyContinue | Select-Object LocalAddress, LocalPort
-Stop-Process -Id $app.Id -ErrorAction SilentlyContinue; Start-Sleep 3
+# The window's browser part takes no debugging port, so the walk goes through Windows' own accessibility interface.
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$auto = [System.Windows.Automation.AutomationElement]; $all = [System.Windows.Automation.TreeScope]::Descendants
+$app = Start-Process $program.FullName -PassThru -WindowStyle Maximized
+Start-Sleep 12
+$window = $auto::FromHandle((Get-Process -Id $app.Id).MainWindowHandle)
+function Elements { $window.FindAll($all, [System.Windows.Automation.Condition]::TrueCondition) }
+function Look($name) {
+  Start-Sleep 2; Shot $name
+  $lines = foreach ($e in (Elements)) { $c = $e.Current; if ($c.Name -and $c.ControlType.ProgrammaticName -ne 'ControlType.Pane') {
+    "$($c.ControlType.ProgrammaticName -replace 'ControlType.')$(if (-not $c.IsEnabled) { ' (off)' }): $($c.Name)" } }
+  Add-Content (Join-Path $shots 'notes.md') "# $name`n$(($lines | Select-Object -Unique) -join "`n")`n"
+  # The rest of a long screen, one window at a time.
+  $last = ''
+  foreach ($n in 2..7) {
+    [System.Windows.Forms.SendKeys]::SendWait('{PGDN}'); Start-Sleep 1; Shot "$name-$n"
+    $hash = (Get-FileHash (Join-Path $shots "$name-$n.png")).Hash
+    if ($hash -eq $last) { Remove-Item (Join-Path $shots "$name-$n.png"); break }
+    $last = $hash
+  }
+  [System.Windows.Forms.SendKeys]::SendWait('^{HOME}')
+}
+function Press($name) {
+  $button = Elements | Where-Object { $_.Current.Name -eq $name -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
+  if (-not $button) { "no button: $name"; return }
+  $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+$null = Elements; Start-Sleep 3
+Look 'app-1-now'
+foreach ($view in 'Device', 'Your needs', 'Local AI', 'Local knowledge', 'Participation', 'Settings') { Press $view; Look "app-$($view -replace ' ', '-')" }
+Stop-Process -Id $app.Id

@@ -14,9 +14,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
       - name: Get the development package
         shell: bash
         env:
@@ -27,17 +24,7 @@ jobs:
           find "$RUNNER_TEMP/package" -type f | sed 's|.*/||'
       - name: Install by hand, as a person would
         shell: pwsh
-        env:
-          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
         run: ./.github/walk/install.ps1
-      - name: Walk through the screens
-        shell: bash
-        env:
-          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
-        run: |
-          mkdir -p "$RUNNER_TEMP/tool" && cp .github/walk/walk.mjs "$RUNNER_TEMP/tool/" && cd "$RUNNER_TEMP/tool"
-          npm install --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
-          node walk.mjs
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
