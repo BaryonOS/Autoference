@@ -1,2 +1,2 @@
-ref=0c2f03e3882b97bbc38f47b28059ec812a661f04
-test=-p autoference-windows-fs --lib
+ref=d383b4e6fdffabde52fb6bc076f5e1d4f43b8141
+test=-p autoference-core -p autoference-windows-fs --lib
