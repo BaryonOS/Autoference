@@ -62,13 +62,13 @@
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>¿Autoference descarga modelos o software?</h2>
-        <p>No. El software de investigación utiliza los modelos y el servidor de inferencia que ya están en el ordenador.</p>
+        <p>No. El software de investigación utiliza los modelos y el servidor de inferencia que ya están en el ordenador. La aplicación de escritorio indica la descarga oficial de llama.cpp para la que está hecha, pero es el usuario quien la obtiene.</p>
 
         <h2>¿Cambia controladores, firmware o ajustes del sistema?</h2>
         <p>No. El software de investigación no cambia nada de eso.</p>
 
         <h2>¿Hará que un modelo sea más rápido?</h2>
-        <p>No necesariamente. Una ejecución busca una configuración mejor dentro de su presupuesto de tiempo e informa de lo que ha medido. Es posible que no encuentre ninguna mejora respecto a la referencia, y ese resultado también se registra.</p>
+        <p>No necesariamente. Una ejecución busca una configuración mejor dentro de su presupuesto de tiempo e informa de lo que ha medido. Es posible que no encuentre ninguna mejora respecto a la referencia, y ese resultado también se registra. La aplicación de escritorio también puede concluir que conviene mantener el ajuste estándar.</p>
 
         <h2>¿Por qué se rechaza el inicio de una ejecución?</h2>
         <p>Cada rechazo protege el sistema o la medición. Comprueba estos puntos:</p>
@@ -82,8 +82,19 @@
         </ul>
         <p>El software no reduce el contexto ni la precisión para sortear un rechazo. Algunos mensajes de rechazo están escritos actualmente en neerlandés.</p>
 
+        <h2>¿Por qué detiene una medición la aplicación de escritorio?</h2>
+        <p>La versión de desarrollo indica la causa encontrada y qué puede ayudar. Por ejemplo:</p>
+        <ul>
+          <li>el procesador está demasiado caliente o no se puede leer su temperatura, algo frecuente en una máquina virtual;</li>
+          <li>otros programas usan demasiado la memoria o el disco;</li>
+          <li>el tiempo elegido es demasiado corto o una sola ejecución dura más de una hora;</li>
+          <li>el software de IA no se ha iniciado.</li>
+        </ul>
+        <p>Una medición detenida no deja ningún resultado. Si lo único que no se puede usar es la tarjeta gráfica, la comparación continúa en el procesador y lo indica.</p>
+        <p>La aplicación también rechaza una carpeta para su copia del software de IA cuando otra persona podría cambiar esa carpeta o una carpeta superior, o cuando está en una unidad de red o en un sistema de archivos no compatible. En ese caso explica la causa. Crea su propia carpeta dentro de la elegida y no cambia los permisos de las carpetas existentes.</p>
+
         <h2>¿Funciona en Windows o macOS?</h2>
-        <p>El software de investigación funciona solo en Linux. Windows y macOS son plataformas de destino de la aplicación de escritorio en desarrollo; ninguna de las dos está verificada.</p>
+        <p>El software de investigación funciona solo en Linux. Windows y macOS son plataformas de destino de la aplicación de escritorio en desarrollo; ninguna de las dos está verificada. También en esa aplicación, un modelo solo se puede medir en Linux.</p>
 
         <h2>¿Cómo se notifica un problema de seguridad?</h2>
         <p>De forma privada, por la vía indicada en la política de seguridad. No incluyas en una incidencia pública detalles que permitan explotar el problema.</p>

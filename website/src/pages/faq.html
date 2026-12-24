@@ -1,11 +1,11 @@
 <h2>Does Autoference download models or software?</h2>
-<p>No. The research software uses the models and the inference server that are already on the computer.</p>
+<p>No. The research software uses the models and the inference server that are already on the computer. The desktop application names the official llama.cpp download it was made for, but the user fetches it.</p>
 
 <h2>Does it change drivers, firmware or system settings?</h2>
 <p>No. The research software changes none of them.</p>
 
 <h2>Will it make a model faster?</h2>
-<p>Not necessarily. A run searches for a better configuration within its time budget and reports what it measured. It may find no improvement over the reference, and that outcome is recorded too.</p>
+<p>Not necessarily. A run searches for a better configuration within its time budget and reports what it measured. It may find no improvement over the reference, and that outcome is recorded too. The desktop application can also find that the standard setting should stay.</p>
 
 <h2>Why does a run refuse to start?</h2>
 <p>Each refusal protects the system or the measurement. Check these points:</p>
@@ -19,8 +19,19 @@
 </ul>
 <p>The software does not lower context or precision to get past a refusal. Some refusal messages are currently written in Dutch.</p>
 
+<h2>Why does the desktop application stop a measurement?</h2>
+<p>The development version names the cause it found and what can help. For example:</p>
+<ul>
+  <li>the processor is too warm, or its temperature cannot be read, as often happens in a virtual machine;</li>
+  <li>other programs use too much memory or disk;</li>
+  <li>the chosen time is too short, or a single run takes longer than an hour;</li>
+  <li>the AI software did not start.</li>
+</ul>
+<p>A measurement that stopped leaves no result. If only the graphics card cannot be used, the comparison continues on the processor and says so.</p>
+<p>The application also refuses a folder for its copy of the AI software when someone else could change that folder or a folder above it, or when it is on a network drive or on a file system that is not supported. It then explains the cause. It makes its own folder in the chosen one and does not change the permissions of existing folders.</p>
+
 <h2>Does it run on Windows or macOS?</h2>
-<p>The research software runs on Linux only. Windows and macOS are targets of the desktop application in development; neither is verified.</p>
+<p>The research software runs on Linux only. Windows and macOS are targets of the desktop application in development; neither is verified. In that application, too, a model can be measured only on Linux.</p>
 
 <h2>How is a security problem reported?</h2>
 <p>Privately, through the route in the security policy. Do not put exploitable details in a public issue.</p>

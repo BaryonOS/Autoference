@@ -62,13 +62,13 @@
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>Downloadt Autoference modellen of software?</h2>
-        <p>Nee. De onderzoekssoftware gebruikt de modellen en de inferentieserver die al op de computer staan.</p>
+        <p>Nee. De onderzoekssoftware gebruikt de modellen en de inferentieserver die al op de computer staan. De desktopapplicatie noemt de officiële download van llama.cpp waarvoor ze is gemaakt, maar de gebruiker haalt die zelf op.</p>
 
         <h2>Wijzigt het stuurprogramma’s, firmware of systeeminstellingen?</h2>
         <p>Nee. De onderzoekssoftware wijzigt niets daarvan.</p>
 
         <h2>Wordt een model er sneller van?</h2>
-        <p>Niet noodzakelijk. Een run zoekt binnen het tijdbudget naar een betere configuratie en rapporteert wat er is gemeten. Het kan zijn dat er geen verbetering ten opzichte van de referentie wordt gevonden, en ook die uitkomst wordt vastgelegd.</p>
+        <p>Niet noodzakelijk. Een run zoekt binnen het tijdbudget naar een betere configuratie en rapporteert wat er is gemeten. Het kan zijn dat er geen verbetering ten opzichte van de referentie wordt gevonden, en ook die uitkomst wordt vastgelegd. Ook de desktopapplicatie kan uitkomen op de standaardinstelling.</p>
 
         <h2>Waarom weigert een run te starten?</h2>
         <p>Elke weigering beschermt het systeem of de meting. Controleer deze punten:</p>
@@ -82,8 +82,19 @@
         </ul>
         <p>De software verkleint de context niet en verlaagt de precisie niet om langs een weigering te komen. Sommige weigeringsmeldingen zijn op dit moment in het Nederlands geschreven.</p>
 
+        <h2>Waarom stopt de desktopapplicatie een meting?</h2>
+        <p>De ontwikkelversie noemt de oorzaak die ze vond en wat kan helpen. Bijvoorbeeld:</p>
+        <ul>
+          <li>de processor is te warm, of de temperatuur is niet uit te lezen, zoals vaak in een virtuele machine;</li>
+          <li>andere programma’s belasten het geheugen of de schijf te zwaar;</li>
+          <li>de gekozen tijd is te kort, of één run duurt langer dan een uur;</li>
+          <li>de AI-software is niet gestart.</li>
+        </ul>
+        <p>Een gestopte meting laat geen resultaat achter. Als alleen de grafische kaart niet te gebruiken is, gaat de vergelijking verder op de processor en staat dat erbij.</p>
+        <p>De applicatie weigert ook een map voor haar kopie van de AI-software wanneer iemand anders die map of een map erboven zou kunnen wijzigen, of wanneer die op een netwerkschijf of een niet-ondersteund bestandssysteem staat. Ze legt dan de oorzaak uit. Ze maakt een eigen map in de gekozen map en wijzigt de rechten van bestaande mappen niet.</p>
+
         <h2>Draait het op Windows of macOS?</h2>
-        <p>De onderzoekssoftware draait alleen op Linux. Windows en macOS zijn doelplatforms van de desktopapplicatie in ontwikkeling; geen van beide is geverifieerd.</p>
+        <p>De onderzoekssoftware draait alleen op Linux. Windows en macOS zijn doelplatforms van de desktopapplicatie in ontwikkeling; geen van beide is geverifieerd. Ook in die applicatie is een model alleen op Linux te meten.</p>
 
         <h2>Hoe wordt een beveiligingsprobleem gemeld?</h2>
         <p>Vertrouwelijk, via de route in het beveiligingsbeleid. Zet geen details die misbruik mogelijk maken in een openbare issue.</p>

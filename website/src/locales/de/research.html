@@ -1,4 +1,4 @@
-<!-- source: be36c513 status: ai-verified -->
+<!-- source: 2e407ceb status: ai-verified -->
 <h2>Was ist das Ziel?</h2>
 <p>Autoference soll eine Forschungs-Engine werden, die selbst herausfindet, welche Kombinationen aus Hardware, Software und Einstellungen zu welchen Bedingungen passen und warum. Sie soll erkennen, was noch nicht bekannt ist, ein Experiment entwerfen, es innerhalb der vom Nutzer gesetzten Grenzen durchführen und das Ergebnis prüfen, bevor sie sich darauf stützt. Lokale KI ist das erste Einsatzgebiet, weil sie Teilnehmenden einen direkten Nutzen bringt. Sie ist nicht die Grenze der Forschung.</p>
 <p>Büroarbeit, Spiele, Medien, Software-Builds, Datenspeicher, Netzwerk, Energieverbrauch und Wärme sind vorgesehene Gebiete. Das gilt auch für Kombinationen von Aufgaben und für den Wechsel von einer Aufgabe zur anderen.</p>
@@ -13,22 +13,22 @@
 <p>Es wurde kein Messergebnis veröffentlicht.</p>
 
 <h2>Was gibt es nur als getesteten Code?</h2>
-<p><strong>Status: experimentell.</strong> Diese Teile sind mit synthetischen Daten getestet. Noch stützt sich keine Funktion für Nutzer darauf; einige lassen sich als Entwicklerbefehle mit generierten Beispielen ausführen.</p>
+<p><strong>Status: experimentell.</strong> Diese Teile sind mit synthetischen Daten getestet. Die Entwicklungsversion der Desktop-Anwendung nutzt einige davon; sie ist noch nicht veröffentlicht.</p>
 <ul>
-  <li><strong>Synthetische Rechenlasten.</strong> Ein Generator beschreibt künstliche Aufgaben, damit die Forschung nicht davon abhängt, was ein Mensch tut. Nur Aufgaben für Prozessor, Arbeitsspeicher und Cache lassen sich ausführen.</li>
+  <li><strong>Synthetische Rechenlasten.</strong> Ein Generator beschreibt künstliche Aufgaben, damit die Forschung nicht davon abhängt, was ein Mensch tut. Nur Aufgaben für Prozessor, Arbeitsspeicher und Cache lassen sich ausführen. Die Desktop-Anwendung führt sie unter Linux erst aus, nachdem der Nutzer sie erlaubt hat, und nur innerhalb der Zeit und des Speichers, die er festlegt.</li>
   <li><strong>Rückkehr zu einer vertrauenswürdigen Konfiguration.</strong> Die Logik ist getestet, aber nichts im Produkt aktiviert eine Konfiguration.</li>
   <li><strong>Gemeinsames Wissen.</strong> Ein Register, die Erkennung doppelter Experimente und Vorhersagemodelle sind mit generierten Beispielen getestet. Zwischen Computern wird nichts geteilt.</li>
+  <li><strong>Was geteilt würde.</strong> Unter jedem synthetischen Test zeigt die Desktop-Anwendung genau den Text, der beim Teilen gesendet würde, oder warum nichts geteilt würde. Diese Form ist nicht endgültig, und es wird nichts gesendet.</li>
 </ul>
 
 <h2>Was ist noch ein Ziel?</h2>
 <p><strong>Status: geplant.</strong></p>
 <ul>
   <li>Experimente außerhalb lokaler KI, die Grafikkarte, Anzeige, Datenspeicher oder Netzwerk nutzen.</li>
-  <li>Aufgaben, die gleichzeitig laufen, und die Kosten für das Ändern von Einstellungen zwischen Aufgaben.</li>
+  <li>Die Kosten für das Ändern von Einstellungen zwischen Aufgaben sowie gleichzeitige Aufgaben, die mehr als Prozessor und Arbeitsspeicher nutzen.</li>
   <li>Forschungszeitfenster und Energiebudgets, die der Nutzer festlegt.</li>
   <li>Wissen, das aus den Beiträgen der Teilnehmenden entsteht, mit unabhängiger Replikation.</li>
   <li>Eine Übersicht über die eigenen Experimente einer teilnehmenden Person, die Fragen, zu deren Beantwortung diese beigetragen haben, und die Kombinationen, die weiter untersucht werden müssen.</li>
-  <li>Eine Ansicht, die genau zeigt, was geteilt würde, bevor es geteilt wird.</li>
 </ul>
 
 <h2>Beobachtet die Forschung den Nutzer?</h2>

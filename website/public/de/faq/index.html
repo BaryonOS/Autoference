@@ -62,13 +62,13 @@
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>Lädt Autoference Modelle oder Software herunter?</h2>
-        <p>Nein. Die Forschungssoftware verwendet die Modelle und den Inferenzserver, die bereits auf dem Computer vorhanden sind.</p>
+        <p>Nein. Die Forschungssoftware verwendet die Modelle und den Inferenzserver, die bereits auf dem Computer vorhanden sind. Die Desktop-Anwendung nennt den offiziellen Download von llama.cpp, für den sie gemacht ist, aber der Nutzer lädt ihn selbst herunter.</p>
 
         <h2>Ändert Autoference Treiber, Firmware oder Systemeinstellungen?</h2>
         <p>Nein. Die Forschungssoftware ändert nichts davon.</p>
 
         <h2>Wird ein Modell dadurch schneller?</h2>
-        <p>Nicht unbedingt. Ein Lauf sucht innerhalb seines Zeitbudgets nach einer besseren Konfiguration und meldet, was er gemessen hat. Möglicherweise findet er keine Verbesserung gegenüber der Referenz, und auch dieses Ergebnis wird aufgezeichnet.</p>
+        <p>Nicht unbedingt. Ein Lauf sucht innerhalb seines Zeitbudgets nach einer besseren Konfiguration und meldet, was er gemessen hat. Möglicherweise findet er keine Verbesserung gegenüber der Referenz, und auch dieses Ergebnis wird aufgezeichnet. Auch die Desktop-Anwendung kann zu dem Ergebnis kommen, dass die Standardeinstellung bleiben soll.</p>
 
         <h2>Warum verweigert ein Lauf den Start?</h2>
         <p>Jede Verweigerung schützt das System oder die Messung. Diese Punkte sind zu prüfen:</p>
@@ -82,8 +82,19 @@
         </ul>
         <p>Die Software verringert weder Kontext noch Präzision, um eine Verweigerung zu umgehen. Einige Verweigerungsmeldungen sind derzeit auf Niederländisch verfasst.</p>
 
+        <h2>Warum bricht die Desktop-Anwendung eine Messung ab?</h2>
+        <p>Die Entwicklungsversion nennt die gefundene Ursache und was helfen kann. Zum Beispiel:</p>
+        <ul>
+          <li>der Prozessor ist zu warm, oder seine Temperatur lässt sich nicht auslesen, wie es in virtuellen Maschinen oft vorkommt;</li>
+          <li>andere Programme beanspruchen Arbeitsspeicher oder Datenträger zu stark;</li>
+          <li>die gewählte Zeit ist zu kurz, oder ein einzelner Lauf dauert länger als eine Stunde;</li>
+          <li>die KI-Software ist nicht gestartet.</li>
+        </ul>
+        <p>Eine abgebrochene Messung hinterlässt kein Ergebnis. Lässt sich nur die Grafikkarte nicht nutzen, läuft der Vergleich auf dem Prozessor weiter und weist darauf hin.</p>
+        <p>Die Anwendung lehnt auch einen Ordner für ihre Kopie der KI-Software ab, wenn jemand anderes diesen Ordner oder einen Ordner darüber ändern könnte oder wenn er auf einem Netzlaufwerk oder einem nicht unterstützten Dateisystem liegt. Sie erklärt dann die Ursache. Sie legt im gewählten Ordner einen eigenen Ordner an und ändert die Zugriffsrechte vorhandener Ordner nicht.</p>
+
         <h2>Läuft Autoference unter Windows oder macOS?</h2>
-        <p>Die Forschungssoftware läuft nur unter Linux. Windows und macOS sind Zielplattformen der Desktop-Anwendung, die in Entwicklung ist; keine von beiden ist bestätigt.</p>
+        <p>Die Forschungssoftware läuft nur unter Linux. Windows und macOS sind Zielplattformen der Desktop-Anwendung, die in Entwicklung ist; keine von beiden ist bestätigt. Auch in dieser Anwendung lässt sich ein Modell nur unter Linux messen.</p>
 
         <h2>Wie wird ein Sicherheitsproblem gemeldet?</h2>
         <p>Vertraulich, auf dem Weg, den die Sicherheitsrichtlinie nennt. Ausnutzbare Einzelheiten gehören nicht in ein öffentliches Issue.</p>

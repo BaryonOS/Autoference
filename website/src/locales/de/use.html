@@ -1,6 +1,6 @@
-<!-- source: e9be63c4 status: ai-verified -->
+<!-- source: 8eaaf3d4 status: ai-verified -->
 <h2>Was lässt sich nutzen?</h2>
-<p><strong>Status: experimentell.</strong> Die Forschungssoftware lässt sich unter Linux aus einer Kopie des Repositorys ausführen. Es gibt kein Installationsprogramm und kein signiertes Release für die allgemeine Nutzung. Autoference Essential liegt als unsigniertes Entwicklungspaket vor und ist nicht einsatzbereit.</p>
+<p><strong>Status: experimentell.</strong> Die Forschungssoftware lässt sich unter Linux aus einer Kopie des Repositorys ausführen. Es gibt kein Installationsprogramm und kein signiertes Release für die allgemeine Nutzung. Autoference Essential liegt als unsigniertes Entwicklungspaket vor. Eine Testversion wurde noch nicht veröffentlicht.</p>
 
 <h2>Was wird benötigt?</h2>
 <ul>
@@ -18,6 +18,15 @@
   <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
 </ol>
 <p>Die ausführbare Datei und das Modell werden über ihre Nummer ausgewählt. Der geführte Modus erstellt zuerst einen Plan, ohne das Modell zu laden. Danach bietet er an, ohne Laden eines Modells zu beenden oder einen Benchmark von gewählter Dauer zu genehmigen, zum Beispiel eine schnelle Validierung von bis zu 10 Minuten oder einen explorativen Lauf von bis zu 45 Minuten. Er verweigert den Start eines Benchmarks, wenn der Plan fehlgeschlagen ist, ein anderer Inferenzprozess aktiv ist oder die Telemetrie einen unsicheren Zustand zeigt.</p>
+
+<h2>Was würde eine erste Testversion voraussetzen?</h2>
+<p><strong>Status: geplant.</strong> Es wäre ein Paket der Desktop-Anwendung für Ubuntu 24.04 auf x86-64. Es gibt keinen Termin. Nötig wären:</p>
+<ul>
+  <li>eine Modelldatei im GGUF-Format, die der Nutzer selbst beschafft;</li>
+  <li>eine bestimmte Version des llama.cpp-Programms llama-server; die Anwendung nennt den offiziellen Download, lädt ihn aber nicht herunter;</li>
+  <li>mindestens drei Prozessorkerne, eine auslesbare Prozessortemperatur und eine normale Desktop-Sitzung mit systemd. Eine virtuelle Maschine erfüllt das meist nicht.</li>
+</ul>
+<p>Eine automatische Prüfung startet das Programm aus diesem llama.cpp-Download auf einem frischen Ubuntu-System, auf dem Prozessor und mit einem winzigen künstlichen Modell. Auf einer echten Grafikkarte wurde die heruntergeladene Datei nicht erprobt.</p>
 
 <h2>Wo werden die Ergebnisse gespeichert?</h2>
 <p>In einem privaten Ausgabeverzeichnis, standardmäßig <code>~/ai/autotuner-results</code>. Die Option <code>--output</code> wählt ein anderes Verzeichnis, und <code>python3 autotune.py --help</code> listet alle Optionen auf.</p>

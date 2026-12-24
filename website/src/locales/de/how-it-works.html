@@ -1,4 +1,4 @@
-<!-- source: 136ecb5f status: ai-verified -->
+<!-- source: 0b7fff38 status: ai-verified -->
 <h2>Was geschieht bei einem Lauf?</h2>
 <ol>
   <li><strong>Prüfen.</strong> Die Software listet die Modelle auf dem Computer auf und prüft die Voraussetzungen: nutzbare Telemetrie, genug Arbeitsspeicher und Speicherplatz, sichere Temperaturen und sichere Last, kein anderer Inferenz- oder Benchmark-Prozess und ein funktionierender Isolierungstest.</li>
@@ -12,6 +12,11 @@
 
 <h2>Wie wird ein Modell ausgewählt?</h2>
 <p>Die Forschungssoftware arbeitet mit Modellen, die bereits auf dem Computer vorhanden sind; der Nutzer wählt eines aus einer nummerierten Liste. Empfehlungen dazu, welches Modell zu einem bestimmten Computer passt, sind Aufgabe von Autoference Essential. Die Entwicklungsversion zeigt Empfehlungen an, diese sind jedoch nicht bestätigt.</p>
+
+<h2>Was vergleicht die Desktop-Anwendung?</h2>
+<p><strong>Status: experimentell.</strong> Die Entwicklungsversion für Linux ist noch nicht veröffentlicht. Sie führt dieselbe generierte Aufgabe mehrmals mit unterschiedlich vielen Prozessor-Threads aus, in drei Runden. Wenn möglich, probiert sie auch eine AMD-Grafikkarte. Eine andere Einstellung gilt nur dann als besser, wenn sie in jeder Runde mindestens 5 % der Zeit spart und bei wiederholtem Text nie mehr als 5 % langsamer ist. Sonst bleibt die Standardeinstellung.</p>
+<p>Die Höchstzeit gilt für den gesamten Vergleich und lässt sich auf bis zu 24 Stunden einstellen; ein einzelner Lauf bekommt höchstens eine Stunde. Kann der Vergleich in der verbleibenden Zeit nicht fertig werden, endet er vorzeitig. Er nennt dann eine grobe Schätzung der Zeit, die zu wählen wäre, sofern sie sich einstellen lässt. Ein echter Vergleich von mehr als einer Stunde wurde noch nicht erprobt.</p>
+<p>Eine schnellere Einstellung lässt sich für dieses Modell, diese KI-Software und diese Kontextgröße speichern. Sie kann auch später rückgängig gemacht werden; eventuell muss das Modell dann zuerst erneut geprüft werden. Autoference ändert kein anderes Programm: Der Nutzer kopiert die Optionen selbst. Haben andere Programme kurz vor einem Lauf den Prozessor genutzt, steht das beim Ergebnis, denn auf einem ruhigen Computer kann es anders ausfallen.</p>
 
 <h2>Was hält einen Lauf in seinen Grenzen?</h2>
 <p>Neben dem Benchmark läuft eine unabhängige Überwachung. Sie setzt Zeitgrenzen durch, prüft, ob der übergeordnete Prozess noch läuft, und bestätigt das Aufräumen. Der Benchmark läuft in einer eigenen Control Group mit einer Grenze für den Arbeitsspeicher, ohne Auslagerung, mit einem Prozessorkontingent und einer Obergrenze für Tasks. Die Grenzen für Arbeitsspeicher, Auslagerung und Prozessor, die Gruppenzugehörigkeit und die Prozessoraffinität werden vor der Ausführung zurückgelesen. Schlägt die Isolierung fehl, wird nicht auf einen unbegrenzten Start ausgewichen.</p>

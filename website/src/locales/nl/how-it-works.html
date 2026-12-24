@@ -1,4 +1,4 @@
-<!-- source: 136ecb5f status: ai-verified -->
+<!-- source: 0b7fff38 status: ai-verified -->
 <h2>Wat doet een run?</h2>
 <ol>
   <li><strong>Inspecteren.</strong> De software toont een lijst van de modellen op de computer en controleert de voorwaarden vooraf: bruikbare telemetrie, genoeg geheugen en schijfruimte, veilige temperaturen en belasting, geen ander inferentie- of benchmarkproces en een werkende isolatietest.</li>
@@ -12,6 +12,11 @@
 
 <h2>Hoe wordt een model gekozen?</h2>
 <p>De onderzoekssoftware werkt met modellen die al op de computer staan; de gebruiker kiest er een uit een genummerde lijst. Advies over welk model bij een bepaalde computer past, hoort bij Autoference Essential. De ontwikkelversie toont advies, maar dat advies is niet geverifieerd.</p>
+
+<h2>Wat vergelijkt de desktopapplicatie?</h2>
+<p><strong>Status: experimenteel.</strong> De ontwikkelversie voor Linux is nog niet uitgebracht. Ze voert dezelfde gegenereerde taak meermaals uit met verschillende aantallen processorthreads, in drie ronden. Als het kan, probeert ze ook één grafische kaart van AMD. Een andere instelling geldt pas als beter wanneer die in elke ronde minstens 5% van de tijd bespaart en bij herhaalde tekst nooit meer dan 5% trager is. Anders blijft de standaardinstelling staan.</p>
+<p>De maximale tijd geldt voor de hele vergelijking en is in te stellen tot 24 uur; één run krijgt hoogstens een uur. Kan de vergelijking niet klaar zijn in de tijd die over is, dan stopt ze eerder. Ze geeft dan een ruwe schatting van de te kiezen tijd, als die in te stellen is. Een echte vergelijking van meer dan een uur is nog niet geprobeerd.</p>
+<p>Een snellere instelling is te bewaren voor dat model, die AI-software en die contextgrootte. Ze is ook later ongedaan te maken; soms moet het model dan eerst opnieuw worden gecontroleerd. Autoference wijzigt geen ander programma: de gebruiker kopieert de opties zelf. Als andere programma’s vlak voor een run de processor gebruikten, staat dat bij het resultaat, want op een rustige computer kan het anders uitvallen.</p>
 
 <h2>Wat houdt een run binnen de grenzen?</h2>
 <p>Naast de benchmark draait een onafhankelijke bewaking. Die handhaaft tijdslimieten, controleert of het bovenliggende proces nog actief is en bevestigt het opruimen. De benchmark draait in een eigen control group met een geheugenlimiet, zonder swap, met een processorquotum en met een limiet op het aantal taken. De limieten voor geheugen, swap en processor, het lidmaatschap van de groep en de processoraffiniteit worden vóór de uitvoering teruggelezen. Als de isolatie mislukt, wordt er niet teruggevallen op een onbegrensde start.</p>

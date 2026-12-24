@@ -75,22 +75,22 @@
         <p>No measurement result has been published.</p>
 
         <h2>What exists only as tested code?</h2>
-        <p><strong>Status: experimental.</strong> These parts are tested with synthetic data. No feature for users relies on them yet; some can be run as developer commands on generated examples.</p>
+        <p><strong>Status: experimental.</strong> These parts are tested with synthetic data. The development version of the desktop application uses some of them; it has not been released.</p>
         <ul>
-          <li><strong>Synthetic workloads.</strong> A generator describes artificial tasks, so that research does not depend on what a person does. Only processor, memory and cache tasks can be executed.</li>
+          <li><strong>Synthetic workloads.</strong> A generator describes artificial tasks, so that research does not depend on what a person does. Only processor, memory and cache tasks can be executed. The desktop application runs them on Linux only after the user has allowed them, within the time and memory that the user sets.</li>
           <li><strong>Return to a trusted configuration.</strong> The logic is tested, but nothing in the product activates a configuration.</li>
           <li><strong>Collective knowledge.</strong> A registry, the detection of duplicate experiments and predictive models are tested with generated examples. Nothing is shared between computers.</li>
+          <li><strong>What would be shared.</strong> Below each synthetic test, the desktop application shows the exact text that sharing would send, or why nothing would be shared. This form is not final, and nothing is sent.</li>
         </ul>
 
         <h2>What is still a goal?</h2>
         <p><strong>Status: planned.</strong></p>
         <ul>
           <li>Experiments outside local AI that use the graphics card, display, storage or network.</li>
-          <li>Tasks that run at the same time, and the cost of changing settings between tasks.</li>
+          <li>The cost of changing settings between tasks, and tasks at the same time that use more than the processor and memory.</li>
           <li>Research windows and energy budgets that the user sets.</li>
           <li>Knowledge built from the contributions of participants, with independent replication.</li>
           <li>An overview of a participant's own experiments, the questions they helped to answer and the combinations that need more study.</li>
-          <li>A view of exactly what would be shared before it is shared.</li>
         </ul>
 
         <h2>Does the research observe the user?</h2>
