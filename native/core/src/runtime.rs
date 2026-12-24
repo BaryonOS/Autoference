@@ -438,6 +438,15 @@ impl CpuReferencePlan {
         Ok((observation, memory, self.into_hold()))
     }
 
+    /// As `observe`, with the handles for the start and the memory the whole
+    /// checked model needs at its peak.
+    #[cfg(windows)]
+    pub fn observe_and_hold(self, deadline: Instant, cancel: &AtomicBool)
+        -> Result<(RuntimeObservation, Option<u64>, LaunchHold), RuntimeError> {
+        let (observation, memory, hold) = self.observe_with_memory(deadline, cancel)?;
+        Ok((observation, memory.and_then(|memory| memory.required_host(false)), hold))
+    }
+
     fn into_hold(self) -> LaunchHold {
         LaunchHold {
             api_key_env_alias: self.runtime.pin.values.api_key_env_alias,

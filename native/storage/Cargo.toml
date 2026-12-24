@@ -15,9 +15,11 @@ serde_json = "=1.0.157"
 # Supervisor role: random stop token and attempt nonce, page size (reference_run.rs); already locked.
 rustix = { version = "=1.1.6", features = ["param", "process", "rand"] }
 
+[target.'cfg(windows)'.dependencies]
+# Supervisor role: the owned job and the readings of the computer (reference_run/windows.rs).
+autoference-windows-fs = { path = "../windows-fs" }
+
 [dev-dependencies]
 # Test fixture only: maps a non-member file (examples/cpu_reference_fixture.rs).
 rustix = { version = "=1.1.6", features = ["mm"] }
 
-[target.'cfg(windows)'.dev-dependencies]
-autoference-windows-fs = { path = "../windows-fs" }

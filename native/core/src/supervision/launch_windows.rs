@@ -23,6 +23,11 @@ impl ApiKey {
     }
 }
 
+/// The random value that lets only this supervisor end its own guard.
+pub fn stop_token() -> io::Result<StopToken> {
+    StopToken::from_bytes(random()?).map_err(|_| io::ErrorKind::InvalidData.into())
+}
+
 /// A uniform candidate from the same 2^14 ports as on Linux, not a reservation;
 /// ownership is proven after the runtime listens on it.
 pub fn draw_port() -> io::Result<u16> {

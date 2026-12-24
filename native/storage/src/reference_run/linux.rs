@@ -22,29 +22,25 @@
 //! also cancelled when the application dies. The supervisor is never
 //! signalled, because signalling would skip teardown.
 use autoference_core::{
-    advisor::preflight::CpuAllocationEstimate,
     hardware::resources::{linux_memory, CapacityComparison},
     hardware::{cpu_reserve::{self, CpuReserve}, graphics_card::GraphicsCard},
     inference_measurement::GuardedStreamError,
     local_model::{AuthorizedLocalSelection, CpuMemoryEstimate},
-    thread_settings,
     runtime::{
-        declares_context,
         import::ImportedRuntime, loopback::ReadyError, owned_session::{CompletionError, Ownership}, trust::RuntimeClosure,
-        CpuReferenceConfig, ObservedRuntime, RuntimePin,
+        ObservedRuntime, RuntimePin,
     },
     supervision::{
         linux_limits::{
             SafetyRefusal,
             host_resources::{DiskBudget, HostField, HostResourceError},
             scope::prepare::{CpuPlanWatchError, CpuWatchError},
-            CgroupBudget, CpuReferenceSafety, Placement,
+            CgroupBudget, Placement,
         },
         user_scope::{self, scope_command, SYSTEMD_RUN},
         GuardBudget, StopToken, LAUNCHER_CEILING, SUPERVISOR_ROLE,
     },
     task_controller::{JobKind, TaskController},
-    v6_repetition::{Plan, MIN_REPETITIONS},
     ResourceAdmission,
 };
 use crate::runtime_journal::{CleanupObservation, CpuMonitorError, CpuRunError, JobStart, RecoveryStatus, RuntimeJournal};
@@ -60,7 +56,7 @@ use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use super::{drive, emit, read_request, runtime_code, watch_stdin, ReferenceInputs, KV, PROGRESS_POLL};
+use super::{drive, emit, memory_ceiling, prepare, read_request, runtime_code, watch_stdin, Host, Prepared, ReferenceInputs, PROGRESS_POLL};
 
 /// The run journal, beside the trust store in the folder handed over.
 pub const JOURNAL_FILE: &str = "runtime-journal-v1.sqlite3";
@@ -135,7 +131,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     let (model, directory, executable, state) = (open(model)?, open(directory)?, open(executable)?, open(state)?);
     // The parent may have died between the check and the opens.
     handover(args, parent_id())?;
-    let mut inputs = read_request()?;
+    let (mut inputs, _) = read_request()?;
     // One run never gets more than the guard allows, however long the whole limit is.
     inputs.deadline = inputs.deadline.min(LAUNCHER_CEILING);
     watch_stdin(cancel.clone());
@@ -154,49 +150,21 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     drop(store);
     let pin = RuntimePin::reviewed_reference().map_err(runtime_code)?;
     let runtime = ObservedRuntime::inspect(trusted, pin, deadline, cancel).map_err(runtime_code)?;
-    let bytes = model.metadata().map_err(|_| "reference_model_invalid")?.len();
     let selection = || {
         let file = File::open(format!("/proc/self/fd/{}", model.as_raw_fd())).map_err(|_| "reference_model_invalid")?;
+        let bytes = file.metadata().map_err(|_| "reference_model_invalid")?.len();
         AuthorizedLocalSelection::from_open_files(true, vec![file], bytes).map_err(|_| "reference_model_invalid")
     };
-    // H03.2 groundwork: catalog.estimate_candidate's CPU host peak
-    // (`reference_host_bytes`) for the catalog.baseline geometry, Q8_0 with
-    // batch 256 and microbatch 64, from the metadata only. The start hashes
-    // the whole model, derives the peak again and refuses a lower estimate.
-    let (declared, memory) = selection()?.memory_at(inputs.context, deadline, cancel).map_err(|_| "reference_model_invalid")?;
-    if declared.is_some() && !declares_context(declared, inputs.context) {
-        return Err("reference_context_too_large");
-    }
-    let memory = memory.ok_or("reference_estimate_unavailable")?;
-    let card = if inputs.card { Some(usable_card(&memory)?) } else { None };
-    let required_host_bytes = memory.required_host(card.is_some()).ok_or("reference_estimate_unavailable")?;
-    // No extra RAM or disk reserve (autotune.py:52 `--extra-reserve-gib` 0);
-    // the core floors apply (max(8 GiB, 15 % of RAM), `MIN_DISK_RESERVE`).
-    let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).map_err(|_| "reference_budget_invalid")?;
-    // Said before a large model is read; the watch at the start decides.
-    if linux_memory::observe(deadline, cancel).and_then(|ram| policy.peak_shortfall(&ram, required_host_bytes, Instant::now())) == Some(true) {
-        return Err("reference_memory_insufficient");
-    }
-    let cpus = cpu_reserve::observe().ok_or("reference_cpu_reserve_unavailable")?;
-    let all = u32::try_from(cpus.all.len()).map_err(|_| "reference_cpu_reserve_unavailable")?;
-    // catalog.baseline (catalog.py:373): physical cores, every CPU, 256/64.
-    // The other settings differ from it only in thread counts, so the memory
-    // estimate above holds for each of them.
-    let settings = thread_settings::candidates(cpus.physical, all);
-    let threads = *settings.get(inputs.setting).ok_or("reference_request_invalid")?;
-    let config = CpuReferenceConfig { threads: threads.generation, threads_batch: threads.prompt, batch: 256, ubatch: 64, precision: KV.0, context: inputs.context, card };
-    // catalog.norm caps both thread counts at the affinity's CPUs (catalog.py:379).
-    let plan = runtime.plan_cpu(selection()?, config, all).map_err(runtime_code)?;
-    let estimate = CpuAllocationEstimate {
-        model_sha256: None, runtime_sha256: runtime_identity, config, required_host_bytes,
+    let host = Host {
+        ram: &|| linux_memory::observe(deadline, cancel), cpus: &cpu_reserve::observe,
+        card: &|memory| if inputs.card { usable_card(memory).map(Some) } else { Ok(None) },
     };
+    let Prepared { plan, estimate, policy, cpus, threads, settings, workload, planned_units } =
+        prepare(runtime, runtime_identity, selection, &inputs, host, deadline, cancel)?;
+    let required_host_bytes = estimate.required_host_bytes;
     let work = scope.work().map_err(|refusal| refusal.code())?;
     let limits = cpu_period(&work).and_then(|period| budget(required_host_bytes, &cpus, period))
         .ok_or("reference_budget_invalid")?;
-    // shortcut: the smallest count with a median and spread, not a Python
-    // value (v6 runs the triple once); upgrade with a reviewed budget model.
-    let workload = Plan::new(MIN_REPETITIONS, KV.1).and_then(|plan| plan.in_context(inputs.context.into())).ok_or("reference_request_invalid")?;
-    let planned_units = workload.steps().iter().map(|(_, request)| request.generated_tokens()).sum();
     let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
     let millis = u64::try_from(inputs.deadline.as_millis()).map_err(|_| "reference_request_invalid")?;
     let token = || StopToken::from_bytes(random().ok_or("reference_entropy")?).map_err(|_| "reference_entropy");
@@ -245,7 +213,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     });
     torn.map_err(|_| "reference_teardown_failed")?;
     let (observation, placement, manifest) = run.map_err(run_code)?;
-    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt], "settings": settings.len(), "card": inputs.card, "placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
+    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt], "settings": settings, "card": inputs.card, "placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
         "runtime_identity": observation.runtime_identity, "model_sha256": observation.model.identity.model_sha256,
         "measurement": manifest}))
 }
@@ -281,14 +249,12 @@ fn report_progress(controller: &TaskController, done: &AtomicBool) {
     }
 }
 
-/// The memory ceiling is the estimate over the 91 % planning allowance
-/// (autotune.allocation_requirement: ceil(host_bytes / 0.91)), rounded up to
-/// the page size, because the kernel page-rounds `memory.max` and the
+/// The memory ceiling (`memory_ceiling`), rounded up to the page size, because the kernel page-rounds `memory.max` and the
 /// readback is compared exactly. The CPU quota is 100 % per job CPU
 /// (adapter.py:162, `CPUQuota=` in guard.py:36) of `period`.
 fn budget(required_host_bytes: u64, cpus: &CpuReserve, period: u64) -> Option<CgroupBudget> {
     let page = u64::try_from(rustix::param::page_size()).ok()?;
-    let memory = required_host_bytes.checked_mul(100)?.div_ceil(91).checked_next_multiple_of(page)?;
+    let memory = memory_ceiling(required_host_bytes)?.checked_next_multiple_of(page)?;
     let quota = period.checked_mul(u64::try_from(cpus.all.len()).ok()?)?;
     CgroupBudget::new(memory, quota, period, TASKS_MAX, &cpus.all, &cpus.reserved).ok()
 }

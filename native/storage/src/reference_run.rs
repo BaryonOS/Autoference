@@ -3,9 +3,15 @@
 //! reasons and the fixed result fields. `linux` runs it inside a delegated user
 //! scope, `windows` inside an owned job.
 use autoference_core::{
-    runtime::{RuntimeError, KvPrecision, CONTEXTS},
-    runtime::trust::TrustState,
-    v6_repetition::MANIFEST_SCHEMA,
+    advisor::preflight::CpuAllocationEstimate,
+    hardware::{cpu_reserve::CpuReserve, graphics_card::GraphicsCard, resources::{ByteCapacity, Timed}},
+    local_model::{AuthorizedLocalSelection, CpuMemoryEstimate},
+    runtime::{
+        declares_context, trust::TrustState, CpuReferenceConfig, CpuReferencePlan, KvPrecision, ObservedRuntime, RuntimeError, CONTEXTS,
+    },
+    supervision::linux_limits::CpuReferenceSafety,
+    thread_settings::{self, Threads},
+    v6_repetition::{Plan, MANIFEST_SCHEMA, MIN_REPETITIONS},
 };
 use crate::reference_limit::TimeLimit;
 use serde_json::{json, Value};
@@ -14,7 +20,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::process::Child;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -22,6 +28,12 @@ mod linux;
 pub use linux::{run_supervised, Handover, JOURNAL_FILE, LAST_RUN_FILE, LOCK_FILE};
 #[cfg(target_os = "linux")]
 use linux::supervise;
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::{run_supervised, run_supervisor_on, Computer, Handover, LOCK_FILE};
+#[cfg(windows)]
+use windows::supervise;
 
 const MAX_LINE: u64 = 1 << 20;
 const PROGRESS_POLL: Duration = Duration::from_millis(100);
@@ -47,6 +59,7 @@ pub const REASONS: &[&str] = &[
     "runtime-executable-not-member", "runtime-invalid-name", "runtime-changed", "runtime-unmapped-library",
     "reference_deadline", "reference_changed", "reference_context_too_large",
     "reference_computer_busy", "reference_too_warm", "reference_sensor_missing", "reference_card_unusable",
+    "reference_resting", "reference_total_used", "reference_not_on_mains",
     "runtime-link-escapes", "runtime-not-elf", "runtime-not-private", "runtime-unsupported", "runtime-io",
 ];
 
@@ -140,14 +153,14 @@ fn read_outcome(mut reader: impl BufRead, progress: &mut impl FnMut(u32, u32)) -
 /// Only the fixed fields leave the supervisor's result.
 fn project(result: &Value) -> Option<Value> {
     let hex = |key: &str| result.get(key)?.as_str().filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
-    let placement = result.get("placement")?.as_str().filter(|p| matches!(*p, "cpuset" | "affinity"))?;
+    let placement = result.get("placement")?.as_str().filter(|p| matches!(*p, "cpuset" | "affinity" | "rate"))?;
     let count = |value: &Value| value.as_u64().filter(|n| (1..=1 << 16).contains(n));
     let threads = result.get("threads")?.as_array().filter(|t| t.len() == 2)?;
     Some(json!({"schema":"essential-reference-measurement-v3", "placement":placement,
         "threads":[count(&threads[0])?, count(&threads[1])?], "settings":count(result.get("settings")?)?, "card":result.get("card")?.as_bool()?,
         "context":result.get("context")?.as_u64().filter(|n| CONTEXTS.iter().any(|c| u64::from(*c) == *n))?,
-        // ADR-007: affinity is the weaker placement; the evidence must say so.
-        "isolation_weaker":placement == "affinity",
+        // ADR-007: only a cpuset keeps the processors apart; the evidence must say so.
+        "isolation_weaker":placement != "cpuset",
         "runtime_identity":hex("runtime_identity")?, "model_sha256":hex("model_sha256")?,
         "measurement":result.get("measurement").filter(|m| m["schema"] == MANIFEST_SCHEMA)?.clone()}))
 }
@@ -178,11 +191,11 @@ fn emit(line: &Value) -> std::io::Result<()> {
     out.flush()
 }
 
-fn read_request() -> Result<ReferenceInputs, &'static str> {
+fn read_request() -> Result<(ReferenceInputs, Value), &'static str> {
     let mut line = String::new();
     std::io::stdin().lock().take(MAX_LINE).read_line(&mut line).map_err(|_| "reference_request_invalid")?;
     let value: Value = serde_json::from_str(&line).map_err(|_| "reference_request_invalid")?;
-    ReferenceInputs::from_json(&value).ok_or("reference_request_invalid")
+    Ok((ReferenceInputs::from_json(&value).ok_or("reference_request_invalid")?, value))
 }
 
 /// The request's end, or any later byte, cancels the run.
@@ -191,6 +204,74 @@ fn watch_stdin(cancel: Arc<AtomicBool>) {
         let _ = std::io::stdin().read(&mut [0; 1]);
         cancel.store(true, Ordering::Release);
     });
+}
+
+/// What a system tells about itself, for `prepare`.
+struct Host<'a> {
+    ram: &'a dyn Fn() -> Option<Timed<ByteCapacity>>,
+    cpus: &'a dyn Fn() -> Option<CpuReserve>,
+    /// The graphics card to use, or `None` for the processor.
+    card: &'a dyn Fn(&CpuMemoryEstimate) -> Result<Option<GraphicsCard>, &'static str>,
+}
+
+struct Prepared {
+    plan: CpuReferencePlan,
+    estimate: CpuAllocationEstimate,
+    policy: CpuReferenceSafety,
+    cpus: CpuReserve,
+    threads: Threads,
+    /// How many settings can be compared here.
+    settings: usize,
+    workload: Plan,
+    planned_units: u32,
+}
+
+/// Everything the supervisor derives itself before it starts the runtime.
+fn prepare(
+    runtime: ObservedRuntime, runtime_identity: String,
+    selection: impl Fn() -> Result<AuthorizedLocalSelection, &'static str>,
+    inputs: &ReferenceInputs, host: Host, deadline: Instant, cancel: &AtomicBool,
+) -> Result<Prepared, &'static str> {
+    // H03.2 groundwork: catalog.estimate_candidate's CPU host peak
+    // (`reference_host_bytes`) for the catalog.baseline geometry, Q8_0 with
+    // batch 256 and microbatch 64, from the metadata only. The start hashes
+    // the whole model, derives the peak again and refuses a lower estimate.
+    let (declared, memory) = selection()?.memory_at(inputs.context, deadline, cancel).map_err(|_| "reference_model_invalid")?;
+    if declared.is_some() && !declares_context(declared, inputs.context) {
+        return Err("reference_context_too_large");
+    }
+    let memory = memory.ok_or("reference_estimate_unavailable")?;
+    let card = (host.card)(&memory)?;
+    let required_host_bytes = memory.required_host(card.is_some()).ok_or("reference_estimate_unavailable")?;
+    // No extra RAM or disk reserve (autotune.py:52 `--extra-reserve-gib` 0);
+    // the core floors apply (max(8 GiB, 15 % of RAM), `MIN_DISK_RESERVE`).
+    let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).map_err(|_| "reference_budget_invalid")?;
+    // Said before a large model is read; the watch at the start decides.
+    if (host.ram)().and_then(|ram| policy.peak_shortfall(&ram, required_host_bytes, Instant::now())) == Some(true) {
+        return Err("reference_memory_insufficient");
+    }
+    let cpus = (host.cpus)().ok_or("reference_cpu_reserve_unavailable")?;
+    let all = u32::try_from(cpus.all.len()).map_err(|_| "reference_cpu_reserve_unavailable")?;
+    // catalog.baseline (catalog.py:373): physical cores, every CPU, 256/64.
+    // The other settings differ from it only in thread counts, so the memory
+    // estimate above holds for each of them.
+    let settings = thread_settings::candidates(cpus.physical, all);
+    let threads = *settings.get(inputs.setting).ok_or("reference_request_invalid")?;
+    let config = CpuReferenceConfig { threads: threads.generation, threads_batch: threads.prompt, batch: 256, ubatch: 64, precision: KV.0, context: inputs.context, card };
+    // catalog.norm caps both thread counts at the affinity's CPUs (catalog.py:379).
+    let plan = runtime.plan_cpu(selection()?, config, all).map_err(runtime_code)?;
+    let estimate = CpuAllocationEstimate { model_sha256: None, runtime_sha256: runtime_identity, config, required_host_bytes };
+    // shortcut: the smallest count with a median and spread, not a Python
+    // value (v6 runs the triple once); upgrade with a reviewed budget model.
+    let workload = Plan::new(MIN_REPETITIONS, KV.1).and_then(|plan| plan.in_context(inputs.context.into())).ok_or("reference_request_invalid")?;
+    let planned_units = workload.steps().iter().map(|(_, request)| request.generated_tokens()).sum();
+    Ok(Prepared { plan, estimate, policy, cpus, threads, settings: settings.len(), workload, planned_units })
+}
+
+/// The memory ceiling is the estimate over the 91 % planning allowance
+/// (autotune.allocation_requirement: ceil(host_bytes / 0.91)).
+fn memory_ceiling(required_host_bytes: u64) -> Option<u64> {
+    Some(required_host_bytes.checked_mul(100)?.div_ceil(91))
 }
 
 fn runtime_code(error: RuntimeError) -> &'static str {

@@ -1,0 +1,253 @@
+//! The supervised run on Windows (ADR-007/008/009). The application starts its
+//! own executable in the supervisor role and writes one request line with the
+//! places of the model, the runtime copy and the private folder; paths cross
+//! stdin only. The supervisor checks all of them itself, holds the runtime in
+//! an owned job and ends with one answer.
+//!
+//! There is no journal and no recovery: the job ends everything in it when the
+//! supervisor ends, for whatever reason. A computer that gives no processor
+//! temperature gets the limits of `run_limits`, which are looked at in a thread
+//! of their own that needs nothing from the measurement.
+use super::{drive, emit, memory_ceiling, prepare, read_request, runtime_code, watch_stdin, Host, Prepared, ReferenceInputs};
+use crate::reference_serve::{serve, Check, CpuUpdate, ServeError};
+use crate::run_limits::{self, Reading, Turn};
+use crate::runtime_trust::{RuntimeTrustStore, MAX_RUNTIME_BYTES, STORE_FILE};
+use autoference_core::{
+    hardware::{cpu_reserve, resources::{ByteCapacity, Timed}},
+    local_model::AuthorizedLocalSelection,
+    runtime::{loopback::ApiKey, owned_session::CompletionError, trust::{private_folder_at, RuntimeClosure}, ObservedRuntime, RuntimePin},
+    supervision::{
+        launch_windows::{draw_port, hold as hold_runtime, stop_token},
+        linux_limits::CpuReferenceSafety,
+        owned_listener::prove_owned_listener,
+        GuardBudget, LAUNCHER_CEILING, SUPERVISOR_ROLE,
+    },
+};
+use autoference_windows_fs::{job::{JobLimits, OwnedJob}, program, readings::{self, Memory, Processors}};
+use serde_json::{json, Value};
+use std::ffi::OsString;
+use std::fs::{File, OpenOptions};
+use std::os::windows::{fs::OpenOptionsExt, process::CommandExt};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+/// Locked by the one supervisor that may run.
+pub const LOCK_FILE: &str = "supervisor-v1.lock";
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const FILE_SHARE_READ: u32 = 1;
+
+/// What the application hands over, all absolute paths.
+pub struct Handover<'a> {
+    pub model: &'a Path,
+    /// The folder of the runtime copy and the name of the program in it.
+    pub runtime: &'a Path,
+    pub program: &'a str,
+    /// Autoference's private folder, with the trust store.
+    pub state: &'a Path,
+}
+
+/// Where the supervisor reads the computer. Only the test fixture replaces it.
+pub struct Computer {
+    pub on_mains: fn() -> Option<bool>,
+    pub memory: fn() -> Option<Memory>,
+    pub processors: fn() -> Option<Processors>,
+}
+
+impl Computer {
+    pub const THIS: Self = Self { on_mains: readings::on_mains, memory: readings::memory, processors: readings::processors };
+
+    fn ram(&self) -> Option<Timed<ByteCapacity>> {
+        let observed_at = Instant::now();
+        let Memory { total, available } = (self.memory)()?;
+        Some(Timed { observed_at, value: ByteCapacity { total_bytes: total, available_bytes: available } })
+    }
+
+    fn reading(&self) -> Reading {
+        // Something must stay above the reserve that the policy keeps free.
+        let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).ok();
+        let short = policy.and_then(|policy| policy.cache_shortfall(&self.ram()?, 1, Instant::now()));
+        Reading { on_mains: (self.on_mains)(), memory_left: short.map(|short| !short) }
+    }
+}
+
+/// Application side: run one supervised measurement and wait for it. `Ok` is
+/// the measurement; `Err` is one of `REASONS`.
+pub fn run_supervised(
+    program: &Path, handover: Handover, inputs: &ReferenceInputs, cancel: &AtomicBool, mut progress: impl FnMut(u32, u32),
+) -> Result<Value, &'static str> {
+    if !program.is_absolute() { return Err("reference_supervisor_failed"); }
+    let place = |path: &Path| path.is_absolute().then(|| path.to_str().map(str::to_owned)).flatten().ok_or("reference_handover");
+    let mut request = inputs.to_json();
+    request["places"] = json!({"model": place(handover.model)?, "runtime": place(handover.runtime)?,
+        "program": handover.program, "state": place(handover.state)?});
+    let windows = program::windows_folder().map_err(|_| "reference_supervisor_failed")?;
+    let mut child = Command::new(program).arg(SUPERVISOR_ROLE).env_clear().env("SystemRoot", &windows).current_dir(&windows)
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW)
+        .spawn().map_err(|_| "reference_supervisor_failed")?;
+    let (outcome, _) = drive(&mut child, &request, cancel, &mut progress);
+    outcome.unwrap_or(Err("reference_supervisor_failed"))
+}
+
+/// The supervisor role of the test fixture, on a computer it describes itself.
+pub fn run_supervisor_on(computer: &Computer) -> i32 {
+    let line = match supervise_on(computer, &Arc::default()) {
+        Ok(result) => json!({"result": result}),
+        Err(reason) => json!({"refused": reason}),
+    };
+    i32::from(emit(&line).is_err())
+}
+
+pub(super) fn supervise(args: &[OsString], cancel: &Arc<AtomicBool>) -> Result<Value, &'static str> {
+    if !args.is_empty() { return Err("reference_handover"); }
+    supervise_on(&Computer::THIS, cancel)
+}
+
+struct Places { model: PathBuf, runtime: PathBuf, program: String, state: PathBuf }
+
+fn places(request: &Value) -> Option<Places> {
+    let text = |name: &str| request["places"][name].as_str();
+    let path = |name: &str| text(name).map(PathBuf::from).filter(|path| path.is_absolute());
+    Some(Places { model: path("model")?, runtime: path("runtime")?, program: text("program")?.to_owned(), state: path("state")? })
+}
+
+fn supervise_on(computer: &Computer, cancel: &Arc<AtomicBool>) -> Result<Value, &'static str> {
+    let started = Instant::now();
+    program::keep_own_streams().map_err(|_| "reference_supervisor_failed")?;
+    let (inputs, request) = read_request()?;
+    let places = places(&request).ok_or("reference_handover")?;
+    if inputs.card { return Err("reference_card_unusable"); }
+    watch_stdin(cancel.clone());
+    let (_held, state) = private_folder_at(&places.state).map_err(runtime_code)?;
+    let _alone = lock(&state)?;
+    // Refused here, a run costs no rest.
+    run_limits::allowed(computer.reading())?;
+    let turn = Turn::begin(&state, run_limits::wall_clock())?;
+    let deadline = started + inputs.deadline.min(run_limits::RUN);
+    let outcome = watched(computer, &places, &state, &inputs, deadline, cancel);
+    turn.end(run_limits::wall_clock());
+    outcome
+}
+
+fn lock(state: &Path) -> Result<File, &'static str> {
+    let file = OpenOptions::new().write(true).create(true).truncate(false).open(state.join(LOCK_FILE))
+        .map_err(|_| "reference_journal_unavailable")?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(std::fs::TryLockError::WouldBlock) => Err("reference_busy"),
+        Err(_) => Err("reference_journal_unavailable"),
+    }
+}
+
+/// Set also when the measurement panics, so the watch always ends.
+struct Done<'a>(&'a AtomicBool);
+impl Drop for Done<'_> {
+    fn drop(&mut self) { self.0.store(true, Ordering::Release); }
+}
+
+/// The measurement beside its watch. When this returns, the job is closed.
+fn watched(computer: &Computer, places: &Places, state: &Path, inputs: &ReferenceInputs, deadline: Instant, cancel: &AtomicBool)
+    -> Result<Value, &'static str> {
+    let (halt, done, job) = (AtomicBool::new(false), AtomicBool::new(false), OnceLock::new());
+    let (halt, done, job) = (&halt, &done, &job);
+    std::thread::scope(|threads| {
+        let stop = move || {
+            halt.store(true, Ordering::Release);
+            if let Some(job) = job.get() { let _ = OwnedJob::stop(job); }
+        };
+        let watch = threads.spawn(move || run_limits::watch(deadline, cancel, done, Instant::now, || computer.reading(), stop));
+        let outcome = {
+            let _done = Done(done);
+            measure(computer, places, state, inputs, deadline, halt, job)
+        };
+        // Why it was stopped, not what the measurement made of that.
+        match watch.join() {
+            Ok(None) => outcome,
+            Ok(Some(broken)) => Err(broken),
+            Err(_) => Err("reference_monitor_refused"),
+        }
+    })
+}
+
+fn measure(
+    computer: &Computer, places: &Places, state: &Path, inputs: &ReferenceInputs, deadline: Instant, halt: &AtomicBool, job: &OnceLock<OwnedJob>,
+) -> Result<Value, &'static str> {
+    // ADR-009: the supervisor decides trust itself, from the store.
+    let (directory, folder) = private_folder_at(&places.runtime).map_err(runtime_code)?;
+    let closure = RuntimeClosure::inspect_copy(directory, folder, &places.program, MAX_RUNTIME_BYTES, deadline, halt).map_err(runtime_code)?;
+    let runtime_identity = closure.identity().to_owned();
+    let store = RuntimeTrustStore::open_at(&state.join(STORE_FILE)).map_err(|_| "reference_trust_unavailable")?;
+    let trusted = closure.trust(&store).map_err(runtime_code)?;
+    drop(store);
+    let pin = RuntimePin::reviewed_reference().map_err(runtime_code)?;
+    let runtime = ObservedRuntime::inspect(trusted, pin, deadline, halt).map_err(runtime_code)?;
+    let selection = || {
+        let file = OpenOptions::new().read(true).share_mode(FILE_SHARE_READ).open(&places.model).map_err(|_| "reference_model_invalid")?;
+        let bytes = file.metadata().map_err(|_| "reference_model_invalid")?.len();
+        AuthorizedLocalSelection::from_open_files(true, vec![file], bytes).map_err(|_| "reference_model_invalid")
+    };
+    let processors = (computer.processors)().ok_or("reference_cpu_reserve_unavailable")?;
+    let host = Host {
+        ram: &|| computer.ram(), card: &|_| Ok(None),
+        cpus: &|| cpu_reserve::from_masks(processors.allowed, &processors.cores, &processors.caches),
+    };
+    let Prepared { plan, estimate, policy: _, cpus, threads, settings, workload, planned_units } =
+        prepare(runtime, runtime_identity, selection, inputs, host, deadline, halt)?;
+
+    // Reads the whole model and derives the memory again.
+    let (observed, needed, mut hold) = plan.observe_and_hold(deadline, halt).map_err(runtime_code)?;
+    if needed.is_none_or(|needed| needed > estimate.required_host_bytes) { return Err("reference_estimate_unavailable"); }
+    let limits = job_limits(estimate.required_host_bytes, cpus.all.len(), &processors).ok_or("reference_budget_invalid")?;
+    let owned = OwnedJob::create(limits).map_err(|_| "reference_launch_failed")?;
+    if !owned.settings().is_ok_and(|settings| settings.limits == limits) { return Err("reference_monitor_refused"); }
+    let job = job.get_or_init(|| owned);
+
+    let millis = u64::try_from(inputs.deadline.as_millis()).map_err(|_| "reference_request_invalid")?;
+    let guard = GuardBudget::new(millis, stop_token().map_err(|_| "reference_entropy")?, LAUNCHER_CEILING)
+        .map_err(|_| "reference_request_invalid")?.begin(Instant::now()).map_err(|_| "reference_request_invalid")?;
+    let key = ApiKey::generate().map_err(|_| "reference_entropy")?;
+    let port = draw_port().map_err(|_| "reference_entropy")?;
+    let args = hold.launch_args(port).map_err(runtime_code)?;
+    let held = hold_runtime(job, &hold.program().map_err(runtime_code)?, &key, &args).map_err(|_| "reference_launch_failed")?;
+    if !job.owns(held.child()).is_ok_and(|inside| inside) { return Err("reference_monitor_refused"); }
+    if halt.load(Ordering::Acquire) { return Err("reference_cancelled"); }
+    let mut child = held.release().map_err(|_| "reference_launch_failed")?;
+
+    let mut last = None;
+    let update = |update| {
+        if halt.load(Ordering::Acquire) { return Err(()); }
+        if let CpuUpdate::Progress(units) = update {
+            if last.replace(units) != Some(units) { let _ = emit(&json!({"progress": [units, planned_units]})); }
+        }
+        Ok(())
+    };
+    let pid = child.id();
+    let measured = serve(port, &key, || program::running(&child), |port| prove_owned_listener(pid, port), planned_units, update,
+        |check| {
+            if matches!(check, Check::Admitted) { hold.recheck(deadline, halt)?; }
+            hold.mapped(&child)
+        }, &guard, workload, || (Instant::now(), None), deadline, halt);
+    // Only wait for a job that was stopped; any other ends with this program.
+    if job.stop().is_err() || child.wait().is_err() { return Err("reference_teardown_failed"); }
+    let manifest = measured.map_err(|error| match error {
+        ServeError::Ready(_) => "reference_runtime_not_ready",
+        ServeError::Closure(error) => runtime_code(error),
+        ServeError::Prompt | ServeError::Completion(CompletionError::Tokens) => "reference_prompt_unavailable",
+        ServeError::Completion(_) | ServeError::Repetition(_) => "reference_measurement_failed",
+    })?;
+    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt], "settings": settings, "card": false,
+        "placement": "rate", "runtime_identity": observed.runtime_identity, "model_sha256": observed.model.identity.model_sha256,
+        "measurement": manifest}))
+}
+
+/// One program, the memory of the estimate, and the processor time of as many
+/// processors as the measurement may use. Which processors those are is left
+/// to Windows, so this keeps less apart than a cpuset.
+fn job_limits(required_host_bytes: u64, usable: usize, processors: &Processors) -> Option<JobLimits> {
+    let bytes = memory_ceiling(required_host_bytes)?;
+    let all = processors.cores.iter().map(|core| core.count_ones()).sum::<u32>();
+    let cpu_rate = u32::try_from(usable).ok()?.checked_mul(10_000)?.checked_div(all)?;
+    Some(JobLimits { job_commit_bytes: bytes, process_commit_bytes: bytes, active_processes: 1, cpu_rate })
+}
