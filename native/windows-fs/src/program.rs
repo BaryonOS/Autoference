@@ -97,12 +97,13 @@ mod tests {
         fs::create_dir(&folder).unwrap();
         let program = folder.join("copy.exe");
         fs::copy(Path::new(&std::env::var("SystemRoot").unwrap()).join(r"System32\cmd.exe"), &program).unwrap();
+        // Its long name, as in a real start: a temporary folder may have a short one too.
+        let program = path_of(&fs::File::open(&program).unwrap()).unwrap();
         let mut child = Command::new(&program).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         // Its first output comes after its libraries are loaded.
         std::io::Read::read_exact(child.stdout.as_mut().unwrap(), &mut [0]).unwrap();
         assert!(running(&child));
-        let own = path_of(&fs::File::open(&program).unwrap()).unwrap();
-        let own = own.parent().unwrap();
+        let own = program.parent().unwrap();
         assert!(libraries_known(&child, own).unwrap());
         // The program itself lies in a folder that was not named.
         assert!(!libraries_known(&child, &own.join("other")).unwrap());
