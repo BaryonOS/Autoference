@@ -105,11 +105,21 @@ jobs:
           python3 tools/python_runtime_boundary.py package "${packages[0]}"
       - name: Install, start and remove the package on a clean Ubuntu system
         if: runner.os == 'Linux'
-        timeout-minutes: 10
+        timeout-minutes: 15
         shell: bash
         run: |
           packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
           test "${#packages[@]}" -eq 1
+          # The file the application tells a person to download, never run outside the container.
+          official="$RUNNER_TEMP/llama-official"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 36639763 \
+            'https://github.com/ggml-org/llama.cpp/releases/download/b13069/llama-b13069-bin-ubuntu-vulkan-x64.tar.gz' --output "$official.tar.gz"
+          printf '%s  %s\n' '37c43405dd64d000d7fc1654c35095695408d29c9c842eb329b903453e41034a' "$official.tar.gz" | sha256sum --check --strict
+          mkdir "$official"
+          tar --extract --gzip --file "$official.tar.gz" --directory "$official" --strip-components 1 --no-same-owner
+          trial="$(cargo test --locked --manifest-path native/Cargo.toml -p autoference-storage --test official_runtime --no-run --message-format json \
+            | jq -r 'select(.target.name? == "official_runtime") | .executable // empty')"
+          test -x "$trial"
           cat > "$RUNNER_TEMP/clean-install.sh" <<'CLEAN'
           set -euo pipefail
           export DEBIAN_FRONTEND=noninteractive
@@ -129,15 +139,17 @@ jobs:
               sleep 0.5
             done
             echo "No window"; exit 1'
+          runuser -u person -- env HOME=/srv/person AUTOFERENCE_OFFICIAL_SERVER=/official/llama-server /official-trial --include-ignored --nocapture
           dpkg -L autoference-essential > /tmp/files
           "${apt[@]}" remove autoference-essential > /dev/null
           while IFS= read -r file; do
             if [ -f "$file" ] || [ -L "$file" ]; then echo "Left behind: $file"; exit 1; fi
           done < /tmp/files
-          echo "Installed, opened a window as a normal user, and removed."
+          echo "Installed, opened a window and started the official llama.cpp file as a normal user, and removed."
           CLEAN
           docker run --rm --volume "$PWD/${packages[0]}:/package.deb:ro" \
             --volume "$RUNNER_TEMP/clean-install.sh:/clean-install.sh:ro" \
+            --volume "$official:/official:ro" --volume "$trial:/official-trial:ro" \
             ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 bash /clean-install.sh
       - name: Record and verify unsigned Linux package manifest
         id: release-evidence
