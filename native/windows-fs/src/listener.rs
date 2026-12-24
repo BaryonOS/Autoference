@@ -98,22 +98,3 @@ fn table<Row: Copy>(family: u32, class: TCP_TABLE_CLASS) -> Result<Vec<Row>, Lis
     }
     Err(ListenerError::Unavailable)
 }
-
-#[cfg(test)]
-mod zz {
-    use super::*;
-
-    #[test]
-    fn zz_clock() {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        let look = |what: &str| println!("CLOCK {what} {:?}", prove_listener(std::process::id(), port));
-        for _ in 0..3 { look("before"); std::thread::sleep(std::time::Duration::from_millis(300)); }
-        for change in ["AddSeconds(2)", "AddMilliseconds(-40)", "AddSeconds(-2)"] {
-            let done = std::process::Command::new("powershell").args(["-NoProfile", "-Command", &format!("Set-Date (Get-Date).{change}")]).output().unwrap();
-            println!("CLOCK {change} {}", done.status);
-            for _ in 0..3 { look("after"); std::thread::sleep(std::time::Duration::from_millis(300)); }
-        }
-        panic!("CLOCK done");
-    }
-}

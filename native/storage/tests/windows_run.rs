@@ -111,7 +111,6 @@ impl Drop for Trial {
 fn a_trusted_copy_is_measured_and_the_next_run_waits_for_its_rest() {
     let trial = Trial::new("whole", true);
     let (result, progress) = trial.run();
-    println!("WHY {:?}", fs::read_to_string(trial.root.join("app").join("why.txt")));
     let value = result.unwrap();
     assert_eq!((&value["placement"], &value["isolation_weaker"]), (&json!("rate"), &json!(true)));
     assert_eq!(value["measurement"]["protocol"]["repetitions"], 2);
@@ -216,20 +215,6 @@ fn the_official_server_is_measured() {
     let server = PathBuf::from(std::env::var_os("AUTOFERENCE_OFFICIAL_SERVER").expect("set AUTOFERENCE_OFFICIAL_SERVER"));
     let trial = Trial::of("official", true, Some(&server), &loadable::model(REFERENCE_CONTEXT));
     let (result, progress) = trial.run();
-    println!("WHY {:?}", fs::read_to_string(trial.root.join("app").join("why.txt")));
     println!("{progress:?} {result:?}");
     assert_eq!(result.unwrap()["placement"], json!("rate"));
-}
-
-#[test]
-#[ignore = "temporary"]
-fn zz_many() {
-    let server = PathBuf::from(std::env::var_os("AUTOFERENCE_OFFICIAL_SERVER").unwrap());
-    for round in 0..24 {
-        let official = round % 2 == 0;
-        let trial = if official { Trial::of(&format!("many{round}"), true, Some(&server), &loadable::model(REFERENCE_CONTEXT)) } else { Trial::new(&format!("many{round}"), true) };
-        let start = Instant::now();
-        let (result, progress) = trial.run();
-        println!("MANY {round} official {official} {:?} {:?} {:?} {:?}", start.elapsed(), result.map(|_| ()), progress.last(), fs::read_to_string(trial.root.join("app").join("why.txt")));
-    }
 }

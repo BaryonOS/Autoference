@@ -29,11 +29,19 @@ pub fn stop_token() -> io::Result<StopToken> {
     StopToken::from_bytes(random()?).map_err(|_| io::ErrorKind::InvalidData.into())
 }
 
-/// A uniform candidate from the same 2^14 ports as on Linux, not a reservation;
-/// ownership is proven after the runtime listens on it.
+/// A random one of the same 2^14 ports as on Linux. Windows gives ports of this
+/// range to other programs and keeps parts of it for itself, so only one that
+/// can be opened now is taken. Not a reservation; ownership is proven after the
+/// runtime listens on it.
 pub fn draw_port() -> io::Result<u16> {
-    Ok(49152 + (u16::from_le_bytes(random()?) & 0x3fff))
+    for _ in 0..64 {
+        let port = 49152 + (u16::from_le_bytes(random()?) & 0x3fff);
+        if can_open(port) { return Ok(port); }
+    }
+    Err(io::ErrorKind::AddrNotAvailable.into())
 }
+
+fn can_open(port: u16) -> bool { std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok() }
 
 /// Hold `program` in `job` with `args` from `LaunchHold::launch_args`; it runs
 /// nothing until it is released. It gets no input or output, and its working
@@ -50,6 +58,15 @@ pub fn hold(job: &OwnedJob, program: &Path, key: &ApiKey, args: &LaunchArgs) -> 
 mod tests {
     use super::*;
     use autoference_windows_fs::job::JobLimits;
+
+    #[test]
+    fn a_port_that_cannot_be_opened_is_not_drawn() {
+        let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        assert!(!can_open(taken.local_addr().unwrap().port()));
+        for _ in 0..64 { assert!(draw_port().unwrap() >= 49152); }
+        let refused: Vec<_> = (49152..=65535).filter(|port| !can_open(*port)).collect();
+        println!("{} ports of the range cannot be opened here", refused.len());
+    }
 
     #[test]
     fn the_program_gets_only_the_named_environment_and_its_own_folder() {
