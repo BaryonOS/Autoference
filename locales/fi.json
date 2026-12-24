@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Valitse ”Valitse kansio…” ja sitten kotikansiosi. Autoference luo sinne oman kansionsa, ja vain sinä voit avata sen.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Syynä on itse kotikansiosi. Autoference ei muuta sitä. Voit varmistaa, että vain sinä voit muuttaa sitä: kirjoita päätteeseen ”chmod go-w ~” ja avaa Autoference uudelleen. Voit myös käyttää tilapäistä tallennustilaa tässä istunnossa.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Ajoympäristökansiota ei voitu tarkistaa.",
       "source": "0558bcec",
@@ -1439,13 +1449,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Jokin Autoferencen kansion yläkansioista on ryhmän kirjoitettavissa.",
-      "source": "37caa40e",
+      "text": "Käyttäjäryhmällä on lupa muuttaa Autoferencen kansion yläpuolella olevaa kansiota, joten sen sisältö voidaan korvata.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Jokin Autoferencen kansion yläkansioista on kaikkien kirjoitettavissa.",
-      "source": "2e051572",
+      "text": "Jokaisella tämän tietokoneen tilillä on lupa muuttaa Autoferencen kansion yläpuolella olevaa kansiota, joten sen sisältö voidaan korvata.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2239,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Koko paikallinen _polku kansioon\nVain sinä saat pystyä avaamaan sen ja kaikki sen yläpuolella olevat kansiot. Autoference luo puuttuvan kansion mutta ei koskaan muuta olemassa olevaa.",
-      "source": "11834fa1",
+      "text": "Koko paikallinen _polku kansioon\nAutoference luo valitsemaasi kansioon oman kansionsa, ja vain sinä voit avata sen. Kenelläkään muulla ei saa olla lupaa muuttaa valitsemaasi kansiota eikä mitään sen yläpuolella olevaa kansiota. Jos et ole varma, valitse kotikansiosi.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

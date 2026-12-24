@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Klicke auf „Ordner auswählen …“ und wähle deinen persönlichen Ordner aus. Autoference legt dort einen eigenen Ordner an, den nur du öffnen kannst.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Die Ursache ist dein persönlicher Ordner selbst. Autoference ändert ihn nicht. Du kannst dafür sorgen, dass nur du ihn ändern kannst: Gib „chmod go-w ~“ in einem Terminal ein und öffne Autoference erneut. Du kannst auch temporären Speicher für diese Sitzung verwenden.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Der Runtime-Ordner konnte nicht geprüft werden.",
       "source": "0558bcec",
@@ -1439,13 +1449,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Ein übergeordneter Ordner des Autoference-Ordners ist für die Gruppe beschreibbar.",
-      "source": "37caa40e",
+      "text": "Eine Benutzergruppe darf einen Ordner oberhalb des Autoference-Ordners ändern. Dadurch könnte sein Inhalt ersetzt werden.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Ein übergeordneter Ordner des Autoference-Ordners ist für alle beschreibbar.",
-      "source": "2e051572",
+      "text": "Jedes Konto auf diesem Computer darf einen Ordner oberhalb des Autoference-Ordners ändern. Dadurch könnte sein Inhalt ersetzt werden.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2239,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Vollständiger lokaler _Pfad zum Ordner\nNur du darfst diesen Ordner und jeden Ordner darüber öffnen können. Autoference legt einen fehlenden Ordner an, ändert aber nie einen vorhandenen.",
-      "source": "11834fa1",
+      "text": "Vollständiger lokaler _Pfad zum Ordner\nAutoference legt in dem Ordner, den du auswählst, einen eigenen Ordner an, den nur du öffnen kannst. Niemand sonst darf die Berechtigung haben, den ausgewählten Ordner oder einen Ordner darüber zu ändern. Wenn du unsicher bist, wähle deinen persönlichen Ordner aus.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

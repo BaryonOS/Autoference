@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Kliknij „Wybierz folder…” i wskaż swój folder domowy. Autoference utworzy tam własny folder, który możesz otworzyć tylko Ty.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Przyczyną jest sam Twój folder domowy. Autoference go nie zmienia. Możesz sprawić, że tylko Ty będziesz mieć możliwość jego zmieniania: wpisz „chmod go-w ~” w terminalu i ponownie otwórz Autoference. Możesz też użyć tymczasowej pamięci masowej w tej sesji.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Nie udało się sprawdzić folderu środowiska uruchomieniowego.",
       "source": "0558bcec",
@@ -1439,13 +1449,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Jeden z folderów nadrzędnych folderu Autoference jest zapisywalny dla grupy.",
-      "source": "37caa40e",
+      "text": "Grupa użytkowników ma uprawnienia do zmieniania folderu nadrzędnego wobec folderu Autoference, więc jego zawartość może zostać podmieniona.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Jeden z folderów nadrzędnych folderu Autoference jest zapisywalny dla wszystkich.",
-      "source": "2e051572",
+      "text": "Każde konto na tym komputerze ma uprawnienia do zmieniania folderu nadrzędnego wobec folderu Autoference, więc jego zawartość może zostać podmieniona.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2239,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Pełna lokalna ś_cieżka do folderu\nMożliwość otwarcia tego folderu i każdego folderu nadrzędnego musisz mieć wyłącznie Ty. Autoference tworzy brakujący folder, ale nigdy nie zmienia istniejącego.",
-      "source": "11834fa1",
+      "text": "Pełna lokalna ś_cieżka do folderu\nAutoference tworzy własny folder w wybranym przez Ciebie folderze i tylko Ty możesz go otworzyć. Nikt inny nie może mieć uprawnień do zmieniania wybranego folderu ani żadnego folderu nadrzędnego. Jeśli nie masz pewności, wybierz swój folder domowy.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Selectați „Alegeți un dosar…” și alegeți dosarul dvs. personal. Autoference își creează acolo propriul dosar, pe care numai dvs. îl puteți deschide.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Cauza este chiar dosarul dvs. personal. Autoference nu îl modifică. Puteți face astfel încât numai dvs. să îl puteți modifica: introduceți „chmod go-w ~” într-un terminal și deschideți din nou Autoference. Puteți folosi și stocarea temporară pentru această sesiune.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Dosarul runtime nu a putut fi verificat.",
       "source": "0558bcec",
@@ -1439,13 +1449,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Un dosar părinte al dosarului Autoference permite scrierea de către grup.",
-      "source": "37caa40e",
+      "text": "Un grup de utilizatori are permisiunea de a modifica un dosar aflat deasupra dosarului Autoference, așa că conținutul acestuia ar putea fi înlocuit.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Un dosar părinte al dosarului Autoference permite scrierea de către oricine.",
-      "source": "2e051572",
+      "text": "Orice cont de pe acest computer are permisiunea de a modifica un dosar aflat deasupra dosarului Autoference, așa că conținutul acestuia ar putea fi înlocuit.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2239,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "_Calea locală completă a dosarului\nAcest dosar și toate dosarele de deasupra lui trebuie să poată fi deschise numai de dvs. Autoference creează un dosar care lipsește, dar nu modifică niciodată unul existent.",
-      "source": "11834fa1",
+      "text": "_Calea locală completă a dosarului\nAutoference își creează propriul dosar în dosarul pe care îl alegeți și numai dvs. îl puteți deschide. Nimeni altcineva nu trebuie să aibă permisiunea de a modifica dosarul ales sau un dosar aflat deasupra lui. Dacă aveți îndoieli, alegeți dosarul dvs. personal.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

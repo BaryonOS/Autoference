@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Spustelėkite „Pasirinkti aplanką…“ ir pasirinkite savo namų aplanką. „Autoference“ jame sukuria savo atskirą aplanką, kurį atverti galite tik jūs.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Priežastis yra pats jūsų namų aplankas. „Autoference“ jo nekeičia. Galite pasirūpinti, kad jį keisti galėtumėte tik jūs: terminale įveskite „chmod go-w ~“ ir vėl atverkite „Autoference“. Šiam seansui taip pat galite naudoti laikinąją saugyklą.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Vykdyklių aplanko patikrinti nepavyko.",
       "source": "0558bcec",
@@ -1439,13 +1449,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Į vieną iš aukštesnio lygio aplankų, kuriuose yra „Autoference“ aplankas, gali rašyti grupė.",
-      "source": "37caa40e",
+      "text": "Naudotojų grupei leidžiama keisti aukštesnio lygio aplanką, kuriame yra „Autoference“ aplankas, todėl jo turinys gali būti pakeistas kitu.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Į vieną iš aukštesnio lygio aplankų, kuriuose yra „Autoference“ aplankas, gali rašyti visi naudotojai.",
-      "source": "2e051572",
+      "text": "Kiekvienai šio kompiuterio paskyrai leidžiama keisti aukštesnio lygio aplanką, kuriame yra „Autoference“ aplankas, todėl jo turinys gali būti pakeistas kitu.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2239,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Visas vietinis aplanko _kelias\nŠį aplanką ir kiekvieną aukštesnio lygio aplanką turi galėti atverti tik jūs. „Autoference“ sukuria trūkstamą aplanką, bet niekada nekeičia esamo.",
-      "source": "11834fa1",
+      "text": "Visas vietinis aplanko _kelias\n„Autoference“ jūsų pasirinktame aplanke sukuria savo atskirą aplanką, kurį atverti galite tik jūs. Niekam kitam neturi būti leidžiama keisti jūsų pasirinkto aplanko ar bet kurio aukštesnio lygio aplanko. Jei abejojate, pasirinkite savo namų aplanką.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

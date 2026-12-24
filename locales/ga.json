@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Roghnaigh “Roghnaigh fillteán…” agus ansin roghnaigh d'fhillteán baile. Cruthaíonn Autoference a fhillteán féin ansin, agus ní féidir ach leatsa é a oscailt.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Is é d'fhillteán baile féin is cúis leis seo. Ní athraíonn Autoference é. Is féidir leat a chinntiú nach féidir ach leatsa é a athrú: cuir isteach “chmod go-w ~” i dteirminéal agus oscail Autoference arís. Is féidir leat stóras sealadach a úsáid don seisiún seo freisin.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Níorbh fhéidir an fillteán am rite a sheiceáil.",
       "source": "0558bcec",
@@ -1439,13 +1449,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Tá máthairchomhadlann d'fhillteán Autoference inscríofa ag an ngrúpa.",
-      "source": "37caa40e",
+      "text": "Tá cead ag grúpa úsáideoirí fillteán os cionn fhillteán Autoference a athrú, agus mar sin d'fhéadfaí a bhfuil ann a ionadú.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Tá máthairchomhadlann d'fhillteán Autoference inscríofa ag cách.",
-      "source": "2e051572",
+      "text": "Tá cead ag gach cuntas ar an ríomhaire seo fillteán os cionn fhillteán Autoference a athrú, agus mar sin d'fhéadfaí a bhfuil ann a ionadú.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2239,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "_Conair áitiúil iomlán an fhillteáin\nNí ceart go mbeadh aon duine ach tusa in ann é féin agus gach fillteán os a chionn a oscailt. Cruthaíonn Autoference fillteán atá ar iarraidh ach ní athraíonn sé fillteán atá ann cheana riamh.",
-      "source": "11834fa1",
+      "text": "_Conair áitiúil iomlán an fhillteáin\nCruthaíonn Autoference a fhillteán féin san fhillteán a roghnaíonn tú, agus ní féidir ach leatsa é a oscailt. Ní mór a chinntiú nach bhfuil cead ag aon duine eile an fillteán a roghnaíonn tú ná aon fhillteán os a chionn a athrú. Mura bhfuil tú cinnte, roghnaigh d'fhillteán baile.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {
