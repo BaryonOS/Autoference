@@ -20,7 +20,8 @@ struct Trial { root: PathBuf, runtime: PathBuf, cancel: AtomicBool }
 impl Trial {
     fn new(name: &str, trusted: bool) -> Self {
         // Built by `cargo test -p autoference-storage`; `--test` alone does not build examples.
-        let built = std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().join("examples").join(PROGRAM);
+        let built = std::env::current_exe().unwrap().ancestors().map(|folder| folder.join("examples").join(PROGRAM))
+            .find(|built| built.is_file()).expect("the stand-in program is not built");
         let root = std::env::temp_dir().join(format!("autoference-run-{name}-{}", std::process::id()));
         let (_, root) = private_folder_at(&root).unwrap();
         for folder in ["app", "model"] { fs::create_dir(root.join(folder)).unwrap(); }
