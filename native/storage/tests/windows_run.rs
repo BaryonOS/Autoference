@@ -135,9 +135,9 @@ fn two_minutes_end_the_run_however_long_was_asked() {
     assert_eq!(trial.run().0, Err("reference_two_minutes"));
     let took = start.elapsed();
     assert!(took >= RUN - Duration::from_secs(1) && took < RUN + Duration::from_secs(5), "{took:?}");
-    trial.assert_ended();
     assert!(trial.record().unwrap()["run_ms"].as_u64().unwrap() >= 115_000);
     assert_eq!(trial.run().0, Err("reference_resting"));
+    trial.assert_ended();
 }
 
 #[test]
@@ -166,9 +166,9 @@ fn a_cancel_ends_the_run() {
     let (result, took) = trial.run_until(|trial| trial.cancel.store(true, Ordering::Release));
     assert_eq!(result, Err("reference_cancelled"));
     assert!(took < Duration::from_secs(5), "{took:?}");
-    trial.assert_ended();
     // Also while the next run would still rest.
     assert_eq!(trial.run().0, Err("reference_cancelled"));
+    trial.assert_ended();
 }
 
 #[test]
@@ -217,5 +217,24 @@ fn the_official_server_is_measured() {
     let trial = Trial::of("official", true, Some(&server), &loadable::model(REFERENCE_CONTEXT));
     let (result, progress) = trial.run();
     println!("{progress:?} {result:?}");
+    if result.is_err() { diagnose(&trial); }
     assert_eq!(result.unwrap()["placement"], json!("rate"));
+}
+
+// Temporary: what the server itself says, with and without the options.
+fn diagnose(trial: &Trial) {
+    let model = trial.root.join("model").join("model.gguf");
+    let all = "--ctx-size 524288 --parallel 1 --threads 2 --threads-batch 2 --batch-size 2048 --ubatch-size 512 --device none --cache-type-k f16 --cache-type-v f16 --no-context-shift --no-repack --lazy-mode auto --flash-attn off --cache-ram 0 --fit off --spec-type none --no-webui --gpu-layers 0 --load-mode mmap --no-kv-offload --no-op-offload";
+    for (name, options) in [("all", all), ("few", "--ctx-size 4096 --device none")] {
+        let log = trial.root.join(format!("{name}.log"));
+        let mut child = std::process::Command::new(trial.runtime.join(trial.program)).args(["--host", "127.0.0.1", "--port", "48123", "--model"]).arg(&model)
+            .args(options.split(' ')).current_dir(&trial.runtime).env_clear().env("SystemRoot", std::env::var_os("SystemRoot").unwrap())
+            .env("LLAMA_API_KEY", "x").stdin(std::process::Stdio::null()).stdout(File::create(&log).unwrap()).stderr(File::create(log.with_extension("err")).unwrap()).spawn().unwrap();
+        std::thread::sleep(Duration::from_secs(12));
+        println!("DIAG {name}: ended {:?}", child.try_wait().unwrap());
+        let _ = child.kill(); let _ = child.wait();
+        for file in [log.clone(), log.with_extension("err")] {
+            for line in String::from_utf8_lossy(&fs::read(file).unwrap()).lines().rev().take(25).collect::<Vec<_>>().into_iter().rev() { println!("DIAG {name}| {line}"); }
+        }
+    }
 }
