@@ -79,6 +79,44 @@ impl ChosenSettings {
             params![model, runtime, context])?;
         self.current(model, runtime, context)
     }
+
+    /// The comparison with the setting now in use for its model and AI software.
+    /// `flags` are the arguments for the same setting in llama.cpp's own server.
+    pub fn view(&self, comparison: &Value) -> Result<Value, &'static str> {
+        let (model, runtime, context) = identity(comparison)?;
+        let chosen = self.current(model, runtime, context).map_err(|_| "settings_unreadable")?;
+        // All that was measured with, so the options do the same in llama.cpp itself.
+        let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
+            --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
+            if t.card { "--device Vulkan0 --gpu-layers 9999" } else { "--device none --no-kv-offload" }));
+        Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
+            "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false}))
+    }
+
+    /// Save the setting that the comparison found better.
+    pub fn use_better(&mut self, comparison: &Value) -> Result<(), &'static str> {
+        let (model, runtime, context) = identity(comparison)?;
+        let place = comparison["better"]["setting"].as_u64().and_then(|n| usize::try_from(n).ok()).ok_or("settings_none_better")?;
+        let count = |i: usize| comparison["settings"][place]["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
+        let threads = Threads { generation: count(0).ok_or("settings_unreadable")?, prompt: count(1).ok_or("settings_unreadable")?,
+            card: comparison["settings"][place]["card"] == true };
+        self.choose(model, runtime, context, threads).map_err(|_| "settings_not_saved")
+    }
+
+    /// Undo for the model of this comparison. A recalled one with nothing left
+    /// gives way to what is still saved for another context.
+    pub fn go_back(&mut self, comparison: &Value) -> Result<Option<Value>, &'static str> {
+        let (model, runtime, context) = identity(comparison)?;
+        let left = self.undo(model, runtime, context).map_err(|_| "settings_unreadable")?;
+        if left.is_some() || comparison["recalled"] != true { return Ok(None); }
+        Ok(self.recalled(model, runtime).unwrap_or(None))
+    }
+}
+
+fn identity(comparison: &Value) -> Result<(&str, &str, u32), &'static str> {
+    Ok((comparison["model_sha256"].as_str().ok_or("settings_unreadable")?,
+        comparison["runtime_identity"].as_str().ok_or("settings_unreadable")?,
+        comparison["context"].as_u64().and_then(|n| u32::try_from(n).ok()).ok_or("settings_unreadable")?))
 }
 
 #[cfg(test)]
@@ -86,20 +124,31 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_saved_setting_is_recalled_for_its_own_model_and_software_until_it_is_undone() {
+    fn a_better_setting_is_saved_recalled_after_a_switch_and_undone() {
         let [model, other, runtime] = ["a", "b", "c"].map(|c| c.repeat(64));
         let folder = std::env::temp_dir().join(format!("recalled-settings-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut store = ChosenSettings::open(&folder.join("chosen.sqlite3")).unwrap();
-        for context in [8_192, 16_384] {
-            store.choose(&model, &runtime, context, Threads { generation: 14, prompt: 14, card: false }).unwrap();
-        }
-        let context = |store: &ChosenSettings, model: &str| store.recalled(model, &runtime).unwrap().map(|value| value["context"].clone());
-        assert_eq!((context(&store, &model), context(&store, &other)), (Some(json!(16_384)), None));
-        store.undo(&model, &runtime, 16_384).unwrap();
-        assert_eq!(context(&store, &model), Some(json!(8_192)));
-        store.undo(&model, &runtime, 8_192).unwrap();
-        assert_eq!(context(&store, &model), None);
+        let compared = |context: u32, better: Value| json!({"model_sha256": model, "runtime_identity": runtime, "context": context, "better": better,
+            "settings": [{"threads": [14, 28], "card": false}, {"threads": [14, 14], "card": false}, {"threads": [14, 28], "card": true}]});
+        assert_eq!(store.use_better(&compared(8_192, Value::Null)), Err("settings_none_better"));
+        store.use_better(&compared(8_192, json!({"setting": 1}))).unwrap();
+        store.use_better(&compared(16_384, json!({"setting": 2}))).unwrap();
+        assert_eq!(store.recalled(&other, &runtime).unwrap(), None);
+
+        let last = store.recalled(&model, &runtime).unwrap().unwrap();
+        let view = store.view(&last).unwrap();
+        assert_eq!((&view["chosen"], &view["chosen_card"]), (&json!([14, 28]), &json!(true)));
+        let flags = view["flags"].as_str().unwrap();
+        assert!(flags.starts_with("--ctx-size 16384 --threads 14 --threads-batch 28 ") && flags.ends_with("--device Vulkan0 --gpu-layers 9999"));
+        assert_eq!(store.use_better(&last), Err("settings_none_better"));
+
+        // Nothing left for this context, so the other one comes forward.
+        let first = store.go_back(&last).unwrap().unwrap();
+        assert_eq!((&first["context"], &store.view(&first).unwrap()["chosen"]), (&json!(8_192), &json!([14, 14])));
+        assert_eq!(store.go_back(&first), Ok(None));
+        assert_eq!(store.view(&first).unwrap()["flags"], Value::Null);
+        assert_eq!(store.recalled(&model, &runtime).unwrap(), None);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

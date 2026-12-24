@@ -7,7 +7,7 @@ use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::last_choice::{self, LastChoice};
 use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
-use autoference_core::{hardware::graphics_card::GraphicsCard, supervision::LAUNCHER_CEILING, thread_settings::Threads};
+use autoference_core::{hardware::graphics_card::GraphicsCard, supervision::LAUNCHER_CEILING};
 use autoference_storage::reference_limit::TimeLimit;
 use autoference_storage::research_service::ResearchService;
 use serde_json::{json, Value};
@@ -249,48 +249,24 @@ fn compared(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     app.state::<Compared>().0.lock().ok().and_then(|held| held.clone()).ok_or("settings_not_compared")
 }
 
-fn identity(comparison: &Value) -> Result<(&str, &str, u32), &'static str> {
-    Ok((comparison["model_sha256"].as_str().ok_or("settings_unreadable")?,
-        comparison["runtime_identity"].as_str().ok_or("settings_unreadable")?,
-        comparison["context"].as_u64().and_then(|n| u32::try_from(n).ok()).ok_or("settings_unreadable")?))
-}
-
 /// The comparison, and the setting now in use for its model and AI software.
-/// `flags` are the arguments for the same setting in llama.cpp's own server.
 fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
-    let (model, runtime, context) = identity(&comparison)?;
-    let chosen = store(app)?.current(model, runtime, context).map_err(|_| "settings_unreadable")?;
-    // All that was measured with, so the options do the same in llama.cpp itself.
-    let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
-        --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
-        if t.card { "--device Vulkan0 --gpu-layers 9999" } else { "--device none --no-kv-offload" }));
-    Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
-        "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false}))
+    store(app)?.view(&comparison)
 }
 
 pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
-    let (model, runtime, context) = identity(&comparison)?;
-    let place = comparison["better"]["setting"].as_u64().and_then(|n| usize::try_from(n).ok()).ok_or("settings_none_better")?;
-    let count = |i: usize| comparison["settings"][place]["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
-    let threads = Threads { generation: count(0).ok_or("settings_unreadable")?, prompt: count(1).ok_or("settings_unreadable")?,
-        card: comparison["settings"][place]["card"] == true };
-    store(app)?.choose(model, runtime, context, threads).map_err(|_| "settings_not_saved")?;
+    store(app)?.use_better(&comparison)?;
     settings(app)
 }
 
 pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
-    let (model, runtime, context) = identity(&comparison)?;
-    let mut store = store(app)?;
-    let left = store.undo(model, runtime, context).map_err(|_| "settings_unreadable")?;
-    // The next one saved may be for another context.
-    if let (None, true, Ok(Some(next))) = (left, comparison["recalled"] == true, store.recalled(model, runtime)) {
+    if let Some(next) = store(app)?.go_back(&comparison)? {
         *app.state::<Compared>().0.lock().map_err(|_| "settings_unreadable")? = Some(next);
         remember(app);
     }
-    drop(store);
     settings(app)
 }
 
