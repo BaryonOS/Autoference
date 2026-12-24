@@ -131,7 +131,7 @@ fn supervise_on(computer: &Computer, cancel: &Arc<AtomicBool>) -> Result<Value, 
     let places = places(&request).ok_or("reference_handover")?;
     if inputs.card { return Err("reference_card_unusable"); }
     watch_stdin(cancel.clone());
-    let (_held, state) = private_folder_at(&computer.folder().ok_or("reference_journal_unavailable")?).map_err(runtime_code)?;
+    let (_held, state) = private_folder_at(&(computer.folder)().ok_or("reference_journal_unavailable")?).map_err(runtime_code)?;
     let _alone = lock(&state)?;
     // Refused here, a run costs no rest.
     run_limits::allowed(computer.reading())?;
