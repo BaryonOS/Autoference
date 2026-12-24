@@ -76,6 +76,8 @@ fn observation(settings: JobSettings) -> JobLimitObservation {
     }
 }
 
+/// The hosted computer runs the tests inside its own job, so the scope is
+/// filled in here; everything else is read from Windows.
 fn check(job: &OwnedJob, owned: u32, stage: JobStage) {
     let nested = inside_another_job().unwrap();
     println!("inside another job: {nested}");
@@ -97,6 +99,15 @@ fn end_of(job: &OwnedJob, what: &str, file: &Path) -> i32 {
     job.launch(&mut fixture(what, file)).unwrap().release().unwrap().wait().unwrap().code().unwrap()
 }
 
+/// Windows may list an ended program for a moment longer.
+fn wait_until_empty(job: &OwnedJob) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !job.members().unwrap().process_ids.is_empty() {
+        assert!(Instant::now() < deadline, "a program stayed in the job");
+        sleep(Duration::from_millis(50));
+    }
+}
+
 #[test]
 fn nothing_runs_before_release() {
     let folder = tempfile::tempdir().unwrap();
@@ -113,11 +124,7 @@ fn nothing_runs_before_release() {
 
     assert!(held.release().unwrap().wait().unwrap().success());
     assert_eq!(fs::read(&file).unwrap(), b"ran");
-    // Windows may list an ended program for a moment longer.
-    for _ in 0..100 {
-        if job.members().unwrap().process_ids.is_empty() { break; }
-        sleep(Duration::from_millis(50));
-    }
+    wait_until_empty(&job);
     check(&job, 0, JobStage::AfterCleanup);
 }
 
@@ -127,7 +134,7 @@ fn a_child_that_is_not_released_never_runs() {
     let file = folder.path().join("ran");
     let job = OwnedJob::create(LIMITS).unwrap();
     drop(job.launch(&mut fixture("write", &file)).unwrap());
-    assert!(job.members().unwrap().process_ids.is_empty());
+    wait_until_empty(&job);
     assert!(!file.exists());
 }
 
@@ -135,14 +142,15 @@ fn a_child_that_is_not_released_never_runs() {
 fn memory_and_process_limits_hold() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("model");
-    let job = OwnedJob::create(LIMITS).unwrap();
-    assert_eq!(end_of(&job, "allocate", &file), REFUSED);
-    let roomy = OwnedJob::create(JobLimits { job_commit_bytes: 512 << 20, process_commit_bytes: 512 << 20, ..LIMITS }).unwrap();
-    assert_eq!(end_of(&roomy, "allocate", &file), 0);
+    // Each memory limit by itself, and then neither.
+    for (job, process, end) in [(512, 96, REFUSED), (128, 128, REFUSED), (512, 512, 0)] {
+        let limits = JobLimits { job_commit_bytes: job << 20, process_commit_bytes: process << 20, ..LIMITS };
+        assert_eq!(end_of(&OwnedJob::create(limits).unwrap(), "allocate", &file), end, "{limits:?}");
+    }
 
     let alone = OwnedJob::create(JobLimits { active_processes: 1, ..LIMITS }).unwrap();
     assert_eq!(end_of(&alone, "second", &file), REFUSED);
-    assert_eq!(end_of(&job, "second", &file), 0);
+    assert_eq!(end_of(&OwnedJob::create(LIMITS).unwrap(), "second", &file), 0);
 }
 
 /// The known gap: a mapped model is not committed memory. If this ever fails,
@@ -174,12 +182,12 @@ fn closing_or_stopping_the_job_ends_child_and_grandchild() {
             assert_ne!(raw, null_mut());
             unsafe { OwnedHandle::from_raw_handle(raw) }
         }).collect();
-        if stop { job.stop().unwrap(); }
-        drop(job);
+        let job = if stop { job.stop().unwrap(); Some(job) } else { drop(job); None };
         for process in open {
             // SAFETY: the handle is alive and allows waiting.
             assert_eq!(unsafe { WaitForSingleObject(process.as_raw_handle(), 10_000) }, WAIT_OBJECT_0);
         }
+        drop(job);
     }
 }
 

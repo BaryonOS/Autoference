@@ -26,7 +26,7 @@ use windows_sys::Win32::System::{
     Threading::{GetCurrentProcess, ResumeThread, CREATE_SUSPENDED, DETACHED_PROCESS},
 };
 
-/// More members than this are reported as an incomplete list.
+/// With more members than this, reading the list fails.
 const MAX_MEMBERS: usize = 512;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -34,7 +34,8 @@ pub struct JobLimits {
     pub job_commit_bytes: u64,
     pub process_commit_bytes: u64,
     pub active_processes: u32,
-    /// Processor time of the whole computer, in parts per 10,000.
+    /// Processor time in parts per 10,000, of the whole computer or, inside
+    /// another job, of what that job may use.
     pub cpu_rate: u32,
 }
 
@@ -97,10 +98,12 @@ impl OwnedJob {
 
     /// Starts the command without letting it run: it is a member of the job
     /// before it can execute anything. Check the job, then release the child.
+    /// This replaces creation flags of the command, so do not use it again elsewhere.
     ///
     /// The child gets no console: Windows would add a console program to the job.
     ///
-    /// If this program is killed between those two steps, a child that never
+    /// If this program is killed between creating the child and
+    /// adding it to the job, a child that never
     /// ran and never will can stay behind.
     pub fn launch(&self, command: &mut Command) -> io::Result<HeldChild> {
         let held = HeldChild(Some(command.creation_flags(CREATE_SUSPENDED | DETACHED_PROCESS).spawn()?));
