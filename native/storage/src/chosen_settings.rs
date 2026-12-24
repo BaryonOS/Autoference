@@ -149,6 +149,7 @@ mod tests {
         assert_eq!(store.go_back(&first), Ok(None));
         assert_eq!(store.view(&first).unwrap()["flags"], Value::Null);
         assert_eq!(store.recalled(&model, &runtime).unwrap(), None);
+        drop(store); // Windows refuses to delete an open file.
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
