@@ -26,3 +26,15 @@ jobs:
         run: cargo test --locked --manifest-path native/Cargo.toml $WHAT
       - if: always() && steps.what.outputs.app == '1'
         run: cargo check --locked --manifest-path essential/src-tauri/Cargo.toml
+      # Only here, on a hosted computer: the file the application tells a person to download.
+      - if: always() && steps.what.outputs.official == '1'
+        shell: bash
+        run: |
+          zip="$RUNNER_TEMP/official.zip"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 25641809 \
+            'https://github.com/ggml-org/llama.cpp/releases/download/b13069/llama-b13069-bin-win-cpu-x64.zip' --output "$zip"
+          printf '%s  %s\n' '19c88376235e807a482052c277ada9cd87c10f060fc60fd9b552f94bd1dd44eb' "$zip" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/official"; 7z x "$zip" -o"$RUNNER_TEMP/official" > /dev/null; ls "$RUNNER_TEMP/official"
+          server="$(find "$RUNNER_TEMP/official" -name llama-server.exe)"
+          AUTOFERENCE_OFFICIAL_SERVER="$(cygpath -w "$server")" cargo test --locked --manifest-path native/Cargo.toml -p autoference-storage \
+            --test windows_run -- --ignored --nocapture
