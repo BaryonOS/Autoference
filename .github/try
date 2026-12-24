@@ -1,4 +1,4 @@
-ref=02b4a197762a8e340c81d6904c3d005e082c0fd3
-test=-p autoference-storage
+ref=bab9649041a75a4ad6b0d2c03465d99c1696583f
+test=--no-fail-fast -p autoference-storage -p autoference-core
 app=1
 official=1
