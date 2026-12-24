@@ -151,7 +151,7 @@ impl AuthorizedLocalSelection {
     #[cfg(windows)]
     pub(crate) fn hold_in_place(&mut self) -> Result<(), crate::runtime::RuntimeError> {
         for file in &mut self.files {
-            let path = autoference_windows_fs::program::path_of(file).map_err(|_| autoference_contracts::IdentityError::Io)
+            let path = autoference_windows_fs::program::path_of(file).map_err(|_| IdentityError::Io)
                 .map_err(crate::runtime::RuntimeError::Identity)?;
             *file = crate::runtime::import_windows::open_fixed(&path)?;
         }
