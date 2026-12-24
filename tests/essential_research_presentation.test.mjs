@@ -86,6 +86,8 @@ test("a computer without tests gives its own reason", () => {
   assert.deepEqual(workView(elsewhere, false), {heading: english("research_linux_only"), lead: english("research_linux_only_lead")});
   assert.deepEqual(workView(small, false), {heading: english("research_state_unavailable"), lead: "research_unavailable_memory"});
   assert.equal(topLine(small, false).key, "research_state_unavailable");
+  const windows = state({available: false, unavailable: "readings"});
+  assert.deepEqual(workView(windows, false), {heading: english("research_state_unavailable"), lead: english("research_unavailable_lead")});
   for (const known of [null, state()]) assert.deepEqual(joinNotes(known), ["research_join_note"]);
   for (const without of [small, elsewhere]) assert.deepEqual(joinNotes(without), ["research_join_note", english("research_join_idle")]);
 });

@@ -11,7 +11,7 @@ export const outcomes = ["complete", "unmeasured", "failed", "stopped", "interru
 export interface ResearchState {
   available: boolean;
   /** Why not, when it is not the system. */
-  unavailable?: "memory";
+  unavailable?: "memory" | "readings";
   sharing_open: false;
   choices: {readable: boolean; joined?: boolean; sharing?: string; tests: Tests & {allowed?: boolean}};
   limits: Record<Limit, [number, number]>;
@@ -49,7 +49,7 @@ export const levelOf = ({levels}: ResearchState, tests: Limits): string | undefi
 
 export function parseResearchState(value: unknown): ResearchState | null {
   if (!record(value) || value.schema !== "essential-research-state-v1" || !flag(value.available) ||
-      !maybe(value.unavailable, why => why === "memory") ||
+      !maybe(value.unavailable, why => why === "memory" || why === "readings") ||
       value.sharing_open !== false) return null;
   const {choices, limits, levels, session, today, kinds, records, last} = value;
   if (!record(choices) || !flag(choices.readable) || !maybe(choices.joined, flag) ||
@@ -131,9 +131,9 @@ export function outcomeKey(attempt: Attempt): string {
 const testsOn = (state: ResearchState): boolean =>
   state.choices.readable && state.choices.tests.allowed === true && state.choices.tests.kinds.length > 0;
 
-/** Too little memory is a limit of this device; anything else is that measuring exists on Linux only. */
+/** With a reason this app can measure here, only not run tests. Without one it cannot measure on this system. */
 export const linuxOnly = (state: ResearchState | null): boolean =>
-  state?.available === false && state.unavailable !== "memory";
+  state?.available === false && state.unavailable === undefined;
 const unavailableHeading = (state: ResearchState): string => linuxOnly(state) ? "linux_only" : "state_unavailable";
 export const joinNotes = (state: ResearchState | null): string[] =>
   ["research_join_note", ...(state?.available === false ? ["research_join_idle"] : [])];

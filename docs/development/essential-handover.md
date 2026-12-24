@@ -133,7 +133,7 @@ This section supersedes the open-PR list and next action in the runtime chain ch
 - Merged: #339 (R02.2 attach), #341, #342, #343, #344 (O03.1 warm prefix and repetition), #345 (R03.2 start frame released only after attachment), #346 (C06 free-tier guard) and #347 (S03.2 draft terms, not operative).
 - Branch `codex/r02-2-placement-modes`: ADR-007 placement modes. The mode is detected when the leaf is prepared (strict cpuset or quota plus affinity), and `attach_and_release_linux` returns the `Placement`. There is no consumer yet.
 - Branch `codex/o03-1-guarded-stream-loop` (stacked): `run_guarded_stream` moves the guarded measurement loop from test support into core. A sampler error ends the run. There is still no production caller.
-- The installed app measures on Linux only; there is no chat path. On Windows and macOS the preview is limited to inventory and preferences until the P03.1 and P03.4 adapters exist and the GTK-only dialogs are replaced.
+- The installed app measures on Linux and on Windows x86-64; there is no chat path. On Windows it offers one model file and one runtime program, only the processor, and no research sessions. On macOS the preview is limited to inventory and preferences until the P03.4 adapter exists and the GTK-only dialogs are replaced.
 - Next, in this order:
   1. ADR-008: how a user-supplied runtime receives its port and API key (not on argv), and how it proves readiness behind the gate.
   2. A `ControlledJob` method that runs attach and release, readiness, running and `run_guarded_stream`. It samples through the existing Linux CPU watch, because ADR-007 requires the running check to reread placement.
