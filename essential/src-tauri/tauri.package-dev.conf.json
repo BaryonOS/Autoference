@@ -3,8 +3,14 @@
     "active": true,
     "category": "Utility",
     "shortDescription": "Autoference Essential test version",
-    "longDescription": "Test version. Compares settings for local AI on this computer. It brings no AI software or model, sends no data and has no automatic updates.",
+    "longDescription": "Test version. Looks at this computer and, on Linux only for now, compares settings for local AI. It brings no AI software or model, sends no data and has no automatic updates.",
     "copyright": "BaryonOS contributors",
-    "licenseFile": "../../LICENSE"
+    "licenseFile": "../../LICENSE",
+    "windows": {
+      "wix": {
+        "bannerPath": "installer/banner.bmp",
+        "dialogImagePath": "installer/dialog.bmp"
+      }
+    }
   }
 }
