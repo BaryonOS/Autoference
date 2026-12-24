@@ -5,6 +5,8 @@
 #[cfg(any(windows,test))]
 mod policy;
 #[cfg(windows)]
+pub mod job;
+#[cfg(windows)]
 mod native;
 #[cfg(windows)]
 pub use native::{
