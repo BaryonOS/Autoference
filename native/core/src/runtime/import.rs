@@ -82,13 +82,16 @@ fn copy_closure(
     cancel: &AtomicBool,
 ) -> Result<File, RuntimeError> {
     let mut queue = VecDeque::from([name.to_owned()]);
-    let mut backends = Some(loadable_backends(source)?);
-    while let Some(wanted) = queue.pop_front().or_else(|| {
+    let mut linked_only = true;
+    loop {
         // Only once the linked libraries are known.
-        let linked = |library: &str| written.iter().any(|name| name.starts_with(library));
-        queue.extend(backends.take().filter(|_| linked("libggml.so") && !linked("libggml-cpu"))?);
-        queue.pop_front()
-    }) {
+        if queue.is_empty() && std::mem::take(&mut linked_only) {
+            let linked = |library: &str| written.iter().any(|name| name.starts_with(library));
+            if linked("libggml.so") && !linked("libggml-cpu") {
+                queue.extend(loadable_backends(source)?);
+            }
+        }
+        let Some(wanted) = queue.pop_front() else { break };
         if written.contains(&wanted) {
             continue;
         }

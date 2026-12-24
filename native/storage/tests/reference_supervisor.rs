@@ -229,8 +229,7 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         return None;
     }
     // Built by `cargo test -p autoference-storage`; `--test` alone does not build examples.
-    let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap()
-        .join(if cfg!(debug_assertions) { "debug" } else { "release" }).join("examples/cpu_reference_fixture");
+    let fixture = trial_program();
     assert!(fixture.is_file(), "build {} first", fixture.display());
     // ADR-009 ancestors: the per-user runtime directory, as the existing test does.
     let base = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|dir| dir.is_dir())
@@ -311,8 +310,9 @@ fn supervised(trust: Trust) -> Option<Outcome> {
 }
 
 fn trial_program() -> PathBuf {
-    Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap()
-        .join(if cfg!(debug_assertions) { "debug" } else { "release" }).join("examples/cpu_reference_fixture")
+    let target = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap();
+    let release = std::env::current_exe().unwrap().starts_with(target.join("release"));
+    target.join(if release { "release" } else { "debug" }).join("examples/cpu_reference_fixture")
 }
 
 /// The model and a trusted copy of the server named in the environment.
