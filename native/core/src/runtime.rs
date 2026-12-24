@@ -500,7 +500,11 @@ impl LaunchHold {
         let library = self.runtime.closure.directory().map(LaunchArgs::handle_path);
         #[cfg(windows)]
         let library = None; // Windows looks beside the program first.
-        Ok(LaunchArgs(args, library, self.card.map(|card| card.product())))
+        #[cfg(target_os = "linux")]
+        let card = self.card.map(|card| card.product());
+        #[cfg(windows)]
+        let card = match self.card { None => None, Some(_) => return Err(RuntimeError::InvalidConfiguration) };
+        Ok(LaunchArgs(args, library, card))
     }
 
     /// A close-on-exec duplicate of the closure's held executable handle;

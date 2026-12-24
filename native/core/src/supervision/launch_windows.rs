@@ -52,7 +52,7 @@ mod tests {
         let program = folder.join("runtime.exe");
         std::fs::copy(Path::new(&std::env::var("SystemRoot").unwrap()).join(r"System32\cmd.exe"), &program).unwrap();
         let job = OwnedJob::create(JobLimits {
-            job_commit_bytes: 256 << 20, process_commit_bytes: 256 << 20, active_processes: 1, cpu_rate_per_10_000: 9_000,
+            job_commit_bytes: 256 << 20, process_commit_bytes: 256 << 20, active_processes: 1, cpu_rate: 9_000,
         }).unwrap();
         let args = LaunchArgs::unreviewed_fixture(["/d", "/c", "set>seen"].map(Into::into).into());
         let key = ApiKey::generate().unwrap();
