@@ -102,8 +102,10 @@ pub struct NativeStatus {
 /// the person starts, with the model and trusted runtime they chose, within
 /// their time limit and the memory reserve. Changed only in its own reviewed
 /// pull request; the owner authorized starting on 2026-12-23. Sending stays off.
-/// Only Linux has a verified way to start and limit one.
-pub const INFERENCE_ENABLED: bool = cfg!(target_os = "linux");
+/// Only Linux and Windows have a verified way to start and limit one. On Windows
+/// that is without a processor temperature, within the limits the owner set on
+/// 2026-12-24: mains power, two minutes a run, as much rest, thirty in all.
+pub const INFERENCE_ENABLED: bool = cfg!(any(target_os = "linux", all(windows, target_arch = "x86_64")));
 
 impl NativeStatus {
     pub fn current() -> Self {
@@ -137,7 +139,8 @@ mod tests {
         let status = NativeStatus::current();
         assert!(status.development_mode);
         assert!(!status.research_transmission_enabled);
-        assert_eq!(status.inference_enabled, cfg!(target_os = "linux"));
+        let measures = matches!((status.os, status.architecture), ("linux", _) | ("windows", "x86_64"));
+        assert_eq!(status.inference_enabled, measures);
         assert_eq!(status.admission, ResourceAdmission::Unknown);
         assert_eq!(status.hardware_discovery, DiscoveryState::NotInspected);
         assert_eq!(status.local_ai_discovery, DiscoveryState::NotInspected);

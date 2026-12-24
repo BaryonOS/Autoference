@@ -341,6 +341,8 @@ impl ResearchService {
             "session": state.running.as_ref().map_or_else(|| json!({ "state": "idle" }), Running::describe),
             "today": today, "kinds": kinds, "records": records });
         if self.available && self.memory_too_small() { answer["unavailable"] = "memory".into(); }
+        // This app can measure here, but not with the readings that tests need.
+        if !self.available && autoference_core::INFERENCE_ENABLED { answer["unavailable"] = "readings".into(); }
         if let Some(levels) = levels {
             answer["levels"] = levels.iter().map(|(name, tests)| json!({ "name": name,
                 "minutes_per_day": tests.minutes_per_day, "memory_ceiling_bytes": tests.memory_ceiling_bytes,
@@ -1013,6 +1015,7 @@ mod tests {
             ..ResearchService::new(ready.choices.clone(), ready.records.clone()) });
         assert_eq!(elsewhere.start_with(until_stopped), Err("tests_unsupported"));
         assert_eq!(elsewhere.state()["available"], false);
+        assert_eq!(elsewhere.state().get("unavailable").is_some(), autoference_core::INFERENCE_ENABLED);
         assert!(!ready.records.exists());
 
         std::fs::write(&ready.records, b"damaged").unwrap();

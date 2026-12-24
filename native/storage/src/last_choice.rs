@@ -74,8 +74,15 @@ pub fn clear(folder: &File) -> std::io::Result<()> {
 
 fn model(value: &Value) -> Option<File> {
     let path = Path::new(value["path"].as_str()?);
+    // Where nobody could choose one, or without the digest every run compares.
+    if cfg!(windows) && !(on_a_drive(path) && value["sha256"].is_string()) { return None; }
     let file = open_model(path.is_absolute().then_some(path)?)?;
     (stamp(&file)? == value["stamp"]).then_some(file)
+}
+
+/// `C:\...` and nothing else, as a person could choose it. A letter can still stand for a network folder.
+fn on_a_drive(path: &Path) -> bool {
+    path.to_str().is_some_and(|path| path.as_bytes().first().is_some_and(u8::is_ascii_alphabetic) && path.as_bytes().get(1..3) == Some(b":\\"))
 }
 
 fn runtime(folder: &File, value: &Value) -> Option<ImportedRuntime> {
@@ -231,6 +238,20 @@ mod tests {
             let found = load(&open);
             assert!(found.model.is_some() && found.runtime.is_none() && found.identity.is_none() && found.comparison.is_none(), "{file}");
         }
+    }
+
+    #[test]
+    fn only_a_path_on_a_drive_of_this_computer_counts() {
+        assert!(on_a_drive(Path::new(r"C:\models\a.gguf")));
+        for path in [r"\\server\share\a.gguf", r"\\?\C:\a.gguf", r"C:a.gguf", "/a.gguf", ""] { assert!(!on_a_drive(Path::new(path)), "{path}"); }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_model_without_its_digest_is_not_restored() {
+        let (root, open) = folder("digest");
+        save(&open, &LastChoice { digest: None, ..chosen(&root.0) }).unwrap();
+        assert!(load(&open).model.is_none());
     }
 
     #[test]
