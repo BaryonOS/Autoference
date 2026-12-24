@@ -1,2 +1,2 @@
-ref=e4dcf6f44d7b2953819834c54cf0cdd107372af9
-test=-p autoference-core --lib runtime:: -- --nocapture
+ref=9e1f03ca19db86c8ff05df90749ab781da2e94e3
+test=-p autoference-windows-fs -p autoference-storage --test private_folder --test windows_trust_folder -- --nocapture
