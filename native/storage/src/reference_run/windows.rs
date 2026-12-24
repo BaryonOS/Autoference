@@ -9,6 +9,7 @@
 //! temperature gets the limits of `run_limits`, which are looked at in a thread
 //! of their own that needs nothing from the measurement.
 use super::{drive, emit, memory_ceiling, prepare, read_request, runtime_code, watch_stdin, Host, Prepared, ReferenceInputs};
+use crate::reference_compare::named;
 use crate::reference_serve::{serve, Check, CpuUpdate, ServeError};
 use crate::run_limits::{self, Reading, Turn};
 use crate::runtime_trust::{RuntimeTrustStore, MAX_RUNTIME_BYTES, STORE_FILE};
@@ -83,9 +84,15 @@ pub fn run_supervised(
     program: &Path, handover: Handover, inputs: &ReferenceInputs, cancel: &AtomicBool, mut progress: impl FnMut(u32, u32),
 ) -> Result<Value, &'static str> {
     if !program.is_absolute() { return Err("reference_supervisor_failed"); }
+<<<<<<< HEAD
     let place = |file: &File| program::path_of(file).ok().and_then(|path| path.to_str().map(str::to_owned)).ok_or("reference_handover");
     let name = program::path_of(&handover.runtime.executable).ok()
         .and_then(|path| path.file_name()?.to_str().map(str::to_owned)).ok_or("reference_handover")?;
+=======
+    // Before the supervisor can answer that it still rests.
+    if cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
+    let place = |path: &Path| path.is_absolute().then(|| path.to_str().map(str::to_owned)).flatten().ok_or("reference_handover");
+>>>>>>> claude/win-run
     let mut request = inputs.to_json();
     request["places"] = json!({"model": place(handover.model)?, "runtime": place(&handover.runtime.directory)?,
         "program": name, "state": place(handover.state)?});
@@ -130,10 +137,12 @@ fn supervise_on(computer: &Computer, cancel: &Arc<AtomicBool>) -> Result<Value, 
     let _alone = lock(&state)?;
     // Refused here, a run costs no rest.
     run_limits::allowed(computer.reading())?;
-    let turn = Turn::begin(&state, run_limits::wall_clock())?;
+    let turn = Turn::begin(&state, readings::uptime())?;
     let deadline = started + inputs.deadline.min(run_limits::RUN);
-    let outcome = watched(computer, &places, &state, &inputs, deadline, cancel);
-    turn.end(run_limits::wall_clock());
+    let outcome = watched(|| computer.reading(), deadline, cancel,
+        |halt, job| measure(computer, &places, &state, &inputs, deadline, halt, job));
+    // Something may still run after a failed teardown, so that counts in full.
+    if outcome != Err("reference_teardown_failed") { turn.end(readings::uptime()); }
     match outcome {
         // The person chose more time, so that is not what ran out.
         Err("reference_deadline") if inputs.deadline > run_limits::RUN => Err(run_limits::RUN_ENDED),
@@ -158,8 +167,10 @@ impl Drop for Done<'_> {
 }
 
 /// The measurement beside its watch. When this returns, the job is closed.
-fn watched(computer: &Computer, places: &Places, state: &Path, inputs: &ReferenceInputs, deadline: Instant, cancel: &AtomicBool)
-    -> Result<Value, &'static str> {
+fn watched(
+    read: impl Fn() -> Reading + Send, deadline: Instant, cancel: &AtomicBool,
+    measure: impl FnOnce(&AtomicBool, &OnceLock<OwnedJob>) -> Result<Value, &'static str>,
+) -> Result<Value, &'static str> {
     let (halt, done, job) = (AtomicBool::new(false), AtomicBool::new(false), OnceLock::new());
     let (halt, done, job) = (&halt, &done, &job);
     std::thread::scope(|threads| {
@@ -167,14 +178,16 @@ fn watched(computer: &Computer, places: &Places, state: &Path, inputs: &Referenc
             halt.store(true, Ordering::Release);
             if let Some(job) = job.get() { let _ = OwnedJob::stop(job); }
         };
-        let watch = threads.spawn(move || run_limits::watch(deadline, cancel, done, Instant::now, || computer.reading(), stop));
+        let watch = threads.spawn(move || run_limits::watch(deadline, cancel, done, Instant::now, read, stop));
         let outcome = {
             let _done = Done(done);
-            measure(computer, places, state, inputs, deadline, halt, job)
+            measure(halt, job)
         };
         // Why it was stopped, not what the measurement made of that.
         match watch.join() {
-            Ok(None) => outcome,
+            // The measurement can notice the deadline before the watch does.
+            Ok(None) => outcome.map_err(|reason| named(reason, deadline)),
+            Ok(Some(_)) if outcome == Err("reference_teardown_failed") => outcome,
             Ok(Some(broken)) => Err(broken),
             Err(_) => Err("reference_monitor_refused"),
         }
@@ -261,4 +274,45 @@ fn job_limits(required_host_bytes: u64, usable: usize, processors: &Processors) 
     let all = processors.cores.iter().map(|core| core.count_ones()).sum::<u32>();
     let cpu_rate = u32::try_from(usable).ok()?.checked_mul(10_000)?.checked_div(all)?;
     Some(JobLimits { job_commit_bytes: bytes, process_commit_bytes: bytes, active_processes: 1, cpu_rate })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const GOOD: Reading = Reading { on_mains: Some(true), memory_left: Some(true) };
+
+    /// The measurement here looks at nothing, so only the watch can end the program.
+    fn deaf(read: Reading, limit: Duration, cancel: bool) -> (Result<Value, &'static str>, Duration) {
+        let start = Instant::now();
+        let outcome = watched(move || read, start + limit, &AtomicBool::new(cancel), |_, job| {
+            let limits = JobLimits { job_commit_bytes: 256 << 20, process_commit_bytes: 256 << 20, active_processes: 1, cpu_rate: 9_000 };
+            let job = job.get_or_init(|| OwnedJob::create(limits).unwrap());
+            let ping = program::windows_folder().unwrap().join(r"System32\ping.exe");
+            let mut child = job.launch(Command::new(ping).args(["-n", "60", "127.0.0.1"]).stdout(Stdio::null())).unwrap().release().unwrap();
+            child.wait().unwrap();
+            Ok(Value::Null)
+        });
+        (outcome, start.elapsed())
+    }
+
+    #[test]
+    fn the_watch_ends_the_program_without_help_from_the_measurement() {
+        for (read, limit, cancel, reason) in [
+            (GOOD, 2, false, "reference_deadline"), (GOOD, 60, true, "reference_cancelled"),
+            (Reading { on_mains: None, ..GOOD }, 60, false, run_limits::NOT_ON_MAINS),
+            (Reading { memory_left: Some(false), ..GOOD }, 60, false, "reference_memory_insufficient"),
+        ] {
+            let (outcome, took) = deaf(read, Duration::from_secs(limit), cancel);
+            assert_eq!(outcome, Err(reason));
+            assert!(took < Duration::from_secs(10), "{reason}: {took:?}");
+        }
+    }
+
+    #[test]
+    fn time_running_out_first_in_the_measurement_and_a_failed_teardown_keep_their_names() {
+        let ended = |reason| watched(|| GOOD, Instant::now(), &AtomicBool::new(false), move |_, _| Err(reason));
+        assert_eq!(ended("reference_model_invalid"), Err("reference_deadline"));
+        assert_eq!(ended("reference_teardown_failed"), Err("reference_teardown_failed"));
+    }
 }

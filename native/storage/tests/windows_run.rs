@@ -6,9 +6,9 @@ mod support;
 use autoference_core::runtime::{import::{open_fixed, ImportedRuntime}, trust::{private_folder, private_folder_at}, REFERENCE_CONTEXT};
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
 use autoference_storage::reference_compare::cooled;
-use autoference_storage::run_limits::{wall_clock, LEAST_REST, RECORD_FILE, RUN};
+use autoference_storage::run_limits::{LEAST_REST, RECORD_FILE, RUN};
 use autoference_storage::runtime_trust::{offer_import, Answer, RuntimeTrustStore, STORE_FILE};
-use autoference_windows_fs::program::path_of;
+use autoference_windows_fs::{program::path_of, readings::uptime};
 use serde_json::{json, Value};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -161,6 +161,19 @@ fn a_cancel_ends_the_run() {
     assert_eq!(result, Err("reference_cancelled"));
     assert!(took < Duration::from_secs(5), "{took:?}");
     trial.assert_ended();
+    // Also while the next run would still rest.
+    assert_eq!(trial.run().0, Err("reference_cancelled"));
+}
+
+#[test]
+fn a_second_copy_of_the_application_starts_nothing() {
+    let trial = Trial::new("second", true);
+    let (result, _) = trial.run_until(|trial| {
+        assert_eq!(trial.run().0, Err("reference_busy"));
+        trial.cancel.store(true, Ordering::Release);
+    });
+    assert_eq!(result, Err("reference_cancelled"));
+    trial.assert_ended();
 }
 
 #[test]
@@ -184,7 +197,7 @@ fn nothing_starts_without_mains_power_trust_or_time_left() {
     assert_eq!(trial.run().0, Err("reference_runtime_untrusted"));
     assert!(trial.port().is_none());
     let trial = Trial::new("total", true);
-    let ended = (wall_clock() - Duration::from_secs(10 * 60)).as_millis() as u64;
+    let ended = (uptime() - Duration::from_secs(40)).as_millis() as u64;
     let used = json!({"ended_ms": ended, "run_ms": 1_000, "total_ms": 29 * 60 * 1_000}).to_string();
     fs::write(Path::new(&trial.root).join("state").join(RECORD_FILE), used).unwrap();
     assert_eq!(trial.run().0, Err("reference_total_used"));

@@ -5,7 +5,7 @@ use std::mem::size_of;
 use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, FILETIME, GetLastError};
 use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows_sys::Win32::System::SystemInformation::{
-    GetLogicalProcessorInformationEx, GlobalMemoryStatusEx, MEMORYSTATUSEX, RelationAll,
+    GetLogicalProcessorInformationEx, GetTickCount64, GlobalMemoryStatusEx, MEMORYSTATUSEX, RelationAll,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessAffinityMask, GetSystemTimes};
 
@@ -35,6 +35,12 @@ pub fn processor_times() -> Option<ProcessorTimes> {
     let [idle, kernel, user] = [idle, kernel, user].map(|t| u64::from(t.dwHighDateTime) << 32 | u64::from(t.dwLowDateTime));
     // Kernel time includes idle time.
     Some(ProcessorTimes { all: kernel.checked_add(user)?, free: idle })
+}
+
+/// Time since the computer started. Nobody can set it, unlike the clock.
+pub fn uptime() -> std::time::Duration {
+    // SAFETY: no arguments and no failure.
+    std::time::Duration::from_millis(unsafe { GetTickCount64() })
 }
 
 /// Whether the computer runs on mains power; `None` when Windows cannot tell.

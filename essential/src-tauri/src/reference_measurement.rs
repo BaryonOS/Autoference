@@ -226,7 +226,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let (limit, card) = (inputs.deadline, GraphicsCard::find().is_some());
         // The total time without a temperature reading may end before the chosen time.
         #[cfg(windows)]
-        let (limit, card) = (inputs.deadline.min(run_limits::comparison_time(&folder, run_limits::wall_clock())), false);
+        let (limit, card) = (inputs.deadline.min(run_limits::comparison_time(&folder, autoference_windows_fs::readings::uptime())), false);
         let result = reference_compare::compare(limit, card,
             |setting, card, deadline| {
                 let end = std::time::Instant::now() + deadline;

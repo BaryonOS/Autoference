@@ -6,11 +6,14 @@
 //! The record lies in the private folder, so a restart or a second copy of the
 //! application does not start afresh. It is written before the run as if the
 //! run takes its full time: a run that is cut off counts in full.
+//!
+//! Every time counts from the start of the computer, not from the clock, which
+//! anyone can set. After a restart only the time since then counts as rest.
 use serde_json::{json, Value};
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 pub const RUN: Duration = Duration::from_secs(2 * 60);
 /// All runs together. The count starts again after as long without a run.
@@ -27,7 +30,7 @@ pub const RUN_ENDED: &str = "reference_two_minutes";
 /// The rest that must follow a run.
 pub fn rest_after(run: Duration) -> Duration { run.max(LEAST_REST) }
 
-/// Durations; `ended` counts from 1970.
+/// Durations; `ended` counts from the start of the computer.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct Record { ended: Duration, run: Duration, total: Duration }
 
@@ -45,18 +48,22 @@ impl Record {
         file.sync_all()
     }
 
+    /// The rest since the run; `None` while a run that was cut off could still take.
+    fn idle(self, now: Duration) -> Option<Duration> {
+        match now.checked_sub(self.ended) {
+            None if now + self.run < self.ended => Some(now), // the computer restarted
+            idle => idle,
+        }
+    }
+
     /// The time already used, when the next run may start now.
     fn next(self, now: Duration) -> Result<Duration, &'static str> {
-        let Some(idle) = now.checked_sub(self.ended) else { return Err(RESTING) };
+        let idle = self.idle(now).ok_or(RESTING)?;
         if idle < rest_after(self.run) { return Err(RESTING); }
         if idle >= TOTAL { return Ok(Duration::ZERO); }
         if self.total.saturating_add(RUN) > TOTAL { return Err(TOTAL_USED); }
         Ok(self.total)
     }
-}
-
-pub fn wall_clock() -> Duration {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default()
 }
 
 /// One admitted run. Without `end` it stays recorded as a full one.
@@ -65,7 +72,7 @@ pub fn wall_clock() -> Duration {
 pub struct Turn { path: PathBuf, started: Duration, before: Duration }
 
 impl Turn {
-    /// `now` is `wall_clock()`. The caller holds the lock on one run at a time.
+    /// `now` is the time since the computer started. The caller holds the lock on one run at a time.
     pub fn begin(folder: &Path, now: Duration) -> Result<Self, &'static str> {
         const UNKNOWN: &str = "reference_journal_unavailable";
         let path = folder.join(RECORD_FILE);
@@ -74,9 +81,8 @@ impl Turn {
             Err(error) if error.kind() == ErrorKind::NotFound => Duration::ZERO,
             Err(error) if error.kind() != ErrorKind::InvalidData => return Err(UNKNOWN),
             _ => {
-                // Damaged, or the clock was set back: the longest rest counts from now.
-                let known = Record::parse(&text).filter(|record| record.ended <= now + RUN);
-                let Some(record) = known else {
+                // Damaged: the longest rest counts from now.
+                let Some(record) = Record::parse(&text) else {
                     Record { ended: now, run: RUN, total: TOTAL }.write(&path).map_err(|_| UNKNOWN)?;
                     return Err(TOTAL_USED);
                 };
@@ -89,7 +95,7 @@ impl Turn {
 
     /// The run is over and everything it started has stopped.
     pub fn end(self, now: Duration) {
-        // A clock that was set back or a failed write leaves the full run recorded.
+        // A failed write leaves the full run recorded.
         let Some(run) = now.checked_sub(self.started) else { return };
         let _ = Record { ended: now, run, total: self.before.saturating_add(run) }.write(&self.path);
     }
@@ -99,7 +105,7 @@ impl Turn {
 /// ends it: a run is followed by at least as much rest.
 pub fn comparison_time(folder: &Path, now: Duration) -> Duration {
     let text = std::fs::read_to_string(folder.join(RECORD_FILE)).unwrap_or_default();
-    let used = Record::parse(&text).filter(|record| now.saturating_sub(record.ended) < TOTAL).map_or(Duration::ZERO, |record| record.total);
+    let used = Record::parse(&text).filter(|record| record.idle(now).is_none_or(|idle| idle < TOTAL)).map_or(Duration::ZERO, |record| record.total);
     // The last run must be able to take its full time.
     2 * TOTAL.saturating_sub(RUN).saturating_sub(used)
 }
@@ -142,7 +148,7 @@ pub fn watch(
 mod tests {
     use super::*;
 
-    const START: Duration = Duration::from_secs(1_800_000_000);
+    const START: Duration = Duration::from_secs(1_000_000);
     const SECOND: Duration = Duration::from_secs(1);
 
     fn folder(name: &str) -> PathBuf {
@@ -159,6 +165,7 @@ mod tests {
         record.write(&folder.join(RECORD_FILE)).unwrap();
         assert_eq!(comparison_time(&folder, START + SECOND), 36 * 60 * SECOND);
         assert_eq!(comparison_time(&folder, START + TOTAL), 2 * (TOTAL - RUN));
+        assert_eq!(comparison_time(&folder, TOTAL), 2 * (TOTAL - RUN)); // restarted
         Record { total: TOTAL, ..record }.write(&folder.join(RECORD_FILE)).unwrap();
         assert_eq!(comparison_time(&folder, START + SECOND), Duration::ZERO);
         std::fs::remove_dir_all(folder).unwrap();
@@ -204,15 +211,27 @@ mod tests {
     }
 
     #[test]
-    fn a_damaged_record_or_a_clock_set_back_waits_and_then_recovers() {
+    fn a_damaged_record_waits_and_then_recovers() {
         let folder = folder("damaged");
-        let later = Record { ended: START + TOTAL, run: SECOND, total: SECOND };
         for write in [&(|path: &Path| std::fs::write(path, "")) as &dyn Fn(&Path) -> std::io::Result<()>,
-            &|path| std::fs::write(path, [0xff; 9]), &|path| later.write(path)] {
+            &|path| std::fs::write(path, [0xff; 9])] {
             write(&folder.join(RECORD_FILE)).unwrap();
             assert_eq!(Turn::begin(&folder, START).unwrap_err(), TOTAL_USED);
             assert_eq!(Turn::begin(&folder, START + TOTAL - SECOND).unwrap_err(), TOTAL_USED);
             assert!(Turn::begin(&folder, START + TOTAL).is_ok());
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn after_a_restart_only_the_time_since_then_is_rest() {
+        let folder = folder("restart");
+        for (run, total, since, answer) in [
+            (RUN, RUN, RUN - SECOND, Err(RESTING)), (RUN, RUN, RUN, Ok(RUN)),
+            (RUN, TOTAL, TOTAL - SECOND, Err(TOTAL_USED)), (RUN, TOTAL, TOTAL, Ok(Duration::ZERO)),
+        ] {
+            Record { ended: START, run, total }.write(&folder.join(RECORD_FILE)).unwrap();
+            assert_eq!(Turn::begin(&folder, since).map(|turn| turn.before), answer, "{since:?}");
         }
         std::fs::remove_dir_all(&folder).unwrap();
     }
