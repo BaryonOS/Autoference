@@ -27,6 +27,8 @@ jobs:
           find "$RUNNER_TEMP/package" -type f | sed 's|.*/||'
       - name: Install by hand, as a person would
         shell: pwsh
+        env:
+          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
         run: ./.github/walk/install.ps1
       - name: Walk through the screens
         shell: bash
