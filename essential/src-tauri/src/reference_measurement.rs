@@ -153,6 +153,8 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
     if runtime { fill(&app.state::<HeldIdentity>().0, found.identity, true); }
     // A result belongs to its own model and copy, never to one held already.
     if model && runtime { fill(&app.state::<Compared>().0, found.comparison, forget); }
+    // Another folder brought its own copy beside the model held already.
+    else if runtime { recall(app); }
     let now = held(app);
     let names: Vec<_> = now.model.iter().chain(now.runtime.as_ref().map(|copy| &copy.executable))
         .filter_map(last_choice::name).collect();
@@ -286,6 +288,7 @@ pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     // The next one saved may be for another context.
     if let (None, true, Ok(Some(next))) = (left, comparison["recalled"] == true, store.recalled(model, runtime)) {
         *app.state::<Compared>().0.lock().map_err(|_| "settings_unreadable")? = Some(next);
+        remember(app);
     }
     drop(store);
     settings(app)
