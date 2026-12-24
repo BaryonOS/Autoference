@@ -43,7 +43,7 @@ pub fn hold(job: &OwnedJob, program: &Path, key: &ApiKey, args: &LaunchArgs) -> 
     let windows = autoference_windows_fs::program::windows_folder()?;
     job.launch(Command::new(program).args(args.as_slice()).current_dir(folder)
         .env_clear().env(RUNTIME_ENV[0], key.expose_hex()).env(RUNTIME_ENV[1], windows)
-        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))
+        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(std::fs::File::create(folder.parent().unwrap().join("said.txt")).unwrap()))
 }
 
 #[cfg(test)]

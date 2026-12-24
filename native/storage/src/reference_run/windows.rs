@@ -229,6 +229,7 @@ fn measure(
     let key = ApiKey::generate().map_err(|_| "reference_entropy")?;
     let port = draw_port().map_err(|_| "reference_entropy")?;
     let args = hold.launch_args(port).map_err(runtime_code)?;
+    let _ = std::fs::write(state.join("args.txt"), format!("{:?}", args.as_slice()));
     let held = hold_runtime(job, &hold.program().map_err(runtime_code)?, &key, &args).map_err(|_| "reference_launch_failed")?;
     if !job.owns(held.child()).is_ok_and(|inside| inside) { return Err("reference_monitor_refused"); }
     if halt.load(Ordering::Acquire) { return Err("reference_cancelled"); }

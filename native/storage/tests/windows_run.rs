@@ -218,6 +218,8 @@ fn the_official_server_is_measured() {
     let (result, progress) = trial.run();
     println!("{progress:?} {result:?}");
     println!("DIAG supervisor {:?}", fs::read_to_string(trial.root.join("state").join("diagnose.txt")));
+    println!("DIAG args {:?}", fs::read_to_string(trial.root.join("state").join("args.txt")));
+    println!("DIAG said {:?}", fs::read_to_string(trial.runtime.parent().unwrap().join("said.txt")));
     if result.is_err() { diagnose(&trial); }
     assert_eq!(result.unwrap()["placement"], json!("rate"));
 }
