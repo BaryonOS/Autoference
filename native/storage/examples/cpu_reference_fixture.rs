@@ -22,6 +22,10 @@
 //!   last admission request, so only the post-admission recheck can see it.
 #![deny(unsafe_code)]
 #[cfg(target_os = "linux")]
+#[path = "fixture_server/mod.rs"]
+mod server;
+
+#[cfg(target_os = "linux")]
 fn main() {
     fixture::main()
 }
@@ -31,8 +35,7 @@ fn main() {}
 
 #[cfg(target_os = "linux")]
 mod fixture {
-    #[path = "../fixture_server/mod.rs"]
-    mod server;
+    use super::server;
     use autoference_core::supervision::{launch::{run_launcher, API_KEY_ENV, RUNTIME_ARG0}, LAUNCHER_CEILING};
     use autoference_core::supervision::{launcher_role, supervisor_role};
     use std::ffi::OsString;
