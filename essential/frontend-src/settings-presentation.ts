@@ -1,7 +1,7 @@
 /** The last comparison, with what is saved for its model, AI software and context. */
 export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
-  /** Whether the saved setting is the one this comparison found. */
+  /** Whether the saved setting is the one this comparison found, or was recalled. */
   current: boolean; unreadable: boolean;
   /** Other programs used the processor meanwhile. */
   busy: boolean;
@@ -20,7 +20,7 @@ export function parseChosen(value: unknown): Chosen | null {
   const busy = value.comparison.busy === true;
   const cardRefused = typeof value.comparison.card_refused === "string";
   const recalled = value.comparison.recalled === true;
-  if (better === null) return {context, busy, card: recalled && value.chosen_card === true, cardRefused, better: null, saving: 0, saved: flags,
+  if (better === null) return {context, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
     current: recalled && flags !== null, unreadable, recalled};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
   const found: unknown = settings[better.setting];
@@ -34,7 +34,7 @@ export function parseChosen(value: unknown): Chosen | null {
 export function chosenKeys(chosen: Chosen, failure: string | null): {found: string; saved: string | null} {
   return {found: chosen.recalled ? "settings_recalled" : chosen.better === null ? "compare_same" : "compare_better",
     saved: failure ?? (chosen.unreadable ? "settings_unreadable" : chosen.saved === null ? "settings_standard"
-      : chosen.current ? "settings_saved" : null)};
+      : chosen.current && !chosen.recalled ? "settings_saved" : null)};
 }
 
 /** What to know beside the result. */

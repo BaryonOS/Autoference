@@ -701,7 +701,7 @@ async function readRemembered(forget: boolean): Promise<void> {
         !value.names.every((name): name is string => typeof name === "string")) return;
     rememberedNames = value.names;
     // Forgetting the choice does not end the trust, so that can still be revoked.
-    if (!forget) trustedCopy = hex64(value.trusted) ? value.trusted : null;
+    if (!forget && hex64(value.trusted)) trustedCopy = value.trusted;
     chosen = parseChosen(value.settings);
     chosenFailure = null;
   } catch (reason) {

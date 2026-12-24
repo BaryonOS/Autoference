@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
-// Both are restored after a restart by `remembered`. The model has its digest once this start checked it.
+// Both are restored after a restart by `remembered`. The digest of the model is missing after a restart without a result.
 #[derive(Default)]
 struct HeldModel(Mutex<Option<(File, Option<String>)>>);
 #[derive(Default)]
@@ -64,11 +64,10 @@ pub(crate) fn hold_model(app: &tauri::AppHandle, model: File, digest: String) {
 /// The held result belongs to the model or copy before; replace it by the
 /// setting saved for what is held now, if there is one.
 fn recall(app: &tauri::AppHandle) {
-    let digest = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.1.clone());
-    let runtime = app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone());
     let held = app.state::<Compared>();
     let Ok(mut compared) = held.0.lock() else { return };
-    let digest = digest.or_else(|| Some(compared.as_ref()?["model_sha256"].as_str()?.to_owned()));
+    let digest = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.1.clone());
+    let runtime = app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone());
     *compared = digest.zip(runtime).and_then(|(model, runtime)| store(app).ok()?.recalled(&model, &runtime).ok()?);
 }
 
@@ -148,7 +147,8 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
             empty
         })
     }
-    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, None)), forget);
+    let digest = found.comparison.as_ref().and_then(|result| result["model_sha256"].as_str().map(str::to_owned));
+    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, digest)), forget);
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
     if runtime { fill(&app.state::<HeldIdentity>().0, found.identity, true); }
     // A result belongs to its own model and copy, never to one held already.
@@ -281,7 +281,13 @@ pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
 pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
     let (model, runtime, context) = identity(&comparison)?;
-    store(app)?.undo(model, runtime, context).map_err(|_| "settings_unreadable")?;
+    let mut store = store(app)?;
+    let left = store.undo(model, runtime, context).map_err(|_| "settings_unreadable")?;
+    // The next one saved may be for another context.
+    if let (None, true, Ok(Some(next))) = (left, comparison["recalled"] == true, store.recalled(model, runtime)) {
+        *app.state::<Compared>().0.lock().map_err(|_| "settings_unreadable")? = Some(next);
+    }
+    drop(store);
     settings(app)
 }
 
