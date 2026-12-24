@@ -138,6 +138,7 @@ name = "autoference-storage"
 version = "0.1.0"
 dependencies = [
  "autoference-core",
+ "autoference-windows-fs",
  "rusqlite",
  "rustix",
  "serde_json",
