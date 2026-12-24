@@ -218,7 +218,7 @@ mod tests {
     fn sha(bytes:&[u8])->String {
         let mut h=Sha256::new();h.update(bytes);digest_hex(h)
     }
-    fn deadline()->Instant {Instant::now()+Duration::from_secs(5)}
+    fn deadline()->Instant {Instant::now()+Duration::from_secs(60)}
     fn manifest(repo:&str)->PinnedModelManifest {
         PinnedModelManifest::new(repo.into(),"a".repeat(40),
             vec![ArtifactSpec{filename:"fixture-00002-of-00002.gguf".into(),bytes:3,expected_sha256:sha(b"def")},

@@ -154,6 +154,18 @@ pub fn probe_private_folder(_: &std::path::Path) -> Result<(), RuntimeError> {
     Err(RuntimeError::Closure(ClosureError::Unsupported))
 }
 
+/// Autoference's own folder on Windows, held open, and the path read back from
+/// it. The app does not use it yet; `private_folder` above still refuses.
+#[cfg(windows)]
+pub fn private_folder_at(path: &std::path::Path) -> Result<(File, std::path::PathBuf), RuntimeError> {
+    use autoference_windows_fs::InspectError;
+    autoference_windows_fs::private_folder(path).map_err(|error| RuntimeError::Closure(match error {
+        InspectError::NonPrivate => ClosureError::NotPrivate,
+        InspectError::UnsupportedVolume => ClosureError::Unsupported,
+        _ => ClosureError::Io,
+    }))
+}
+
 /// A recorded decision. `claimed_revision` is what the user declared when
 /// trusting the runtime, not evidence that the binary is that revision.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -179,10 +191,23 @@ struct Member {
     id: (u64, u64),
 }
 
+/// The sorted names of everything in a copied runtime's folder.
+#[cfg(windows)]
+fn windows_names(path: &std::path::Path) -> Result<Vec<String>, RuntimeError> {
+    let io = |_| RuntimeError::Closure(ClosureError::Io);
+    let mut names = std::fs::read_dir(path).map_err(io)?
+        .map(|entry| entry.map_err(io)?.file_name().into_string().map_err(|_| RuntimeError::Closure(ClosureError::InvalidName)))
+        .collect::<Result<Vec<_>, _>>()?;
+    names.sort();
+    Ok(names)
+}
+
 /// The executable and the shared libraries beside it, each held open with
 /// its stamp and digest, plus the directory handle used to re-list them.
 pub struct RuntimeClosure {
     directory: Option<File>,
+    #[cfg(windows)]
+    path: std::path::PathBuf,
     files: Vec<File>,
     members: Vec<Member>,
     identity: String,
@@ -221,6 +246,33 @@ impl RuntimeClosure {
         Self::hashed(Some(directory), files, members, max_bytes, deadline, cancel)
     }
 
+    /// Bind a copy made by `import_windows`: its held folder and the path read
+    /// back from it. Every file in it is a member, held so that nobody can
+    /// write or delete it; a link or a folder in it refuses the closure.
+    #[cfg(windows)]
+    pub fn inspect_copy(
+        directory: File,
+        path: std::path::PathBuf,
+        executable: &str,
+        max_bytes: u64,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<Self, RuntimeError> {
+        let (mut files, mut members) = (Vec::new(), Vec::new());
+        for name in windows_names(&path)? {
+            let file = super::import_windows::open_fixed(&path.join(&name))?;
+            members.push(Member {
+                stamp: FileStamp::capture(&file)?, executable: name.eq_ignore_ascii_case(executable), name, sha256: String::new(),
+            });
+            files.push(file);
+        }
+        if !members.iter().any(|member| member.executable) {
+            return Err(RuntimeError::Closure(ClosureError::ExecutableNotMember));
+        }
+        let closure = Self::hashed(Some(directory), files, members, max_bytes, deadline, cancel)?;
+        Ok(Self { path, ..closure })
+    }
+
     fn hashed(
         directory: Option<File>,
         mut files: Vec<File>,
@@ -239,7 +291,11 @@ impl RuntimeClosure {
         })).collect();
         let identity = autoference_contracts::digest(&json!({"domain": CLOSURE_DOMAIN, "members": listed}))
             .ok_or(RuntimeError::Closure(ClosureError::Io))?;
-        Ok(Self { directory, files, members, identity, max_bytes })
+        Ok(Self {
+            directory, files, members, identity, max_bytes,
+            #[cfg(windows)]
+            path: Default::default(),
+        })
     }
 
     /// SHA-256 over the canonical sorted (name, executable, size, SHA-256)
@@ -281,6 +337,10 @@ impl RuntimeClosure {
             {
                 return Err(RuntimeError::Closure(ClosureError::Changed));
             }
+        }
+        #[cfg(windows)]
+        if self.directory.is_some() && windows_names(&self.path)?.iter().ne(self.members.iter().map(|m| &m.name)) {
+            return Err(RuntimeError::Closure(ClosureError::Changed));
         }
         for (member, file) in self.members.iter().zip(&self.files) {
             member.stamp.verify(file)?;

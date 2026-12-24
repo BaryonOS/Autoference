@@ -1,9 +1,11 @@
 use super::{check_private, observe_object, private_descriptor_control, user_sid};
 use super::{DirectoryChainEvidence, InspectError, LocalAllocation, ObjectIdentity, ObjectKind};
 use std::ffi::c_void;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::mem::size_of;
+use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
     Foundation::{
@@ -18,7 +20,7 @@ use windows_sys::Win32::{
         SE_DACL_PROTECTED,
     },
     Storage::FileSystem::{
-        FILE_ATTRIBUTE_NORMAL, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_READ_DATA,
+        FILE_ATTRIBUTE_NORMAL, FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_READ_DATA,
         FILE_SHARE_READ, FILE_SHARE_WRITE, READ_CONTROL, SYNCHRONIZE,
     },
 };
@@ -137,7 +139,7 @@ pub fn provision_private_quarantine(
     let child = open_relative(
         parent,
         QUARANTINE_DIRECTORY,
-        RelativeOpen::Quarantine(&descriptor),
+        RelativeOpen::PrivateDirectory(&descriptor),
     )?
     .ok_or(InspectError::Unavailable)?;
 
@@ -156,8 +158,47 @@ pub fn provision_private_quarantine(
     Ok(child)
 }
 
+/// Open or create Autoference's own folder at `path`, whose parent exists.
+/// Only this user, the system and administrators may have any access, and
+/// nothing is inherited from the parent; an existing folder that is more open
+/// or inherits its access is refused, never changed. A link in the folder's own
+/// place is refused.
+///
+/// While the returned handle is open Windows refuses to rename or delete the
+/// folder or anything above it. The returned path is read back from the handle,
+/// so it holds no link either. Use it only while the handle is open.
+///
+/// Others cannot make a folder this user owns, but where they may delete things
+/// in the parent they can move this folder away between two uses and later put
+/// it back, with an older decision in it. So give only a parent that others
+/// cannot change, such as the local application data folder; this is not checked.
+pub fn private_folder(path: &Path) -> Result<(File, PathBuf), InspectError> {
+    let name = path.file_name().and_then(|name| name.to_str()).ok_or(InspectError::UnsafeObject)?;
+    if !path.is_absolute()
+        || name.ends_with(['.', ' '])
+        || name.chars().any(|c| c.is_control() || r#"<>:"/|?*"#.contains(c))
+    {
+        return Err(InspectError::UnsafeObject);
+    }
+    let parent = OpenOptions::new()
+        .access_mode(FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES)
+        .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path.parent().ok_or(InspectError::UnsafeObject)?)
+        .map_err(|_| InspectError::Unavailable)?;
+    // A local NTFS folder, before anything is created in it.
+    observe_object(&parent, ObjectKind::Directory)?;
+    let user = user_sid()?;
+    let descriptor = private_creation_descriptor(&user)?;
+    let folder = open_relative(&parent, name, RelativeOpen::PrivateDirectory(&descriptor))?
+        .ok_or(InspectError::Unavailable)?;
+    let (own, relative) = observe_object(&folder, ObjectKind::Directory)?;
+    check_protected_directory(&folder, &user)?;
+    Ok((folder, format!(r"\\?\Volume{{{}}}\{relative}", own.volume_guid).into()))
+}
+
 enum RelativeOpen<'a> {
-    Quarantine(&'a LocalAllocation),
+    PrivateDirectory(&'a LocalAllocation),
     JournalMember,
 }
 
@@ -166,11 +207,11 @@ fn open_relative(
     name: &str,
     operation: RelativeOpen<'_>,
 ) -> Result<Option<File>, InspectError> {
-    // All callers supply fixed ASCII leaf names. Journal member handles
+    // Callers supply one checked name without a separator. Journal member handles
     // request data-read access to participate in sharing, but read no bytes.
     // They deny write and delete sharing for the observation's lifetime.
     let (access, sharing, disposition, kind, security_descriptor) = match operation {
-        RelativeOpen::Quarantine(descriptor) => (
+        RelativeOpen::PrivateDirectory(descriptor) => (
             FILE_LIST_DIRECTORY,
             FILE_SHARE_READ | FILE_SHARE_WRITE,
             FILE_OPEN_IF,
