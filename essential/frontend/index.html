@@ -84,7 +84,7 @@
           <h3 id="now-setup-title" data-i18n="welcome">Your local AI starts here</h3>
           <p data-i18n="intro">Check what this device already has before choosing or downloading a model.</p>
           <p class="notice"><span data-i18n="boundary">This is a test version. It cannot send research data.</span> <span id="boundary-model" hidden data-i18n="boundary_model">It runs a model on this computer only when you start a measurement.</span></p>
-          <h4 id="guide-title" data-i18n="guide_title">Set up local AI in three steps</h4>
+          <h4 id="guide-title" data-i18n="guide_title">Get ready for local AI in three steps</h4>
           <p data-i18n="guide_intro">Tell us what you want to do, review what this device reports, and optionally look for existing local AI.</p>
           <button id="guide-next" type="button">Choose or update your preferences</button>
           <ol class="guide-steps" aria-labelledby="guide-title">
@@ -254,8 +254,8 @@
         </div>
         <h3 data-i18n="resources">Current resources</h3>
         <dl><dt data-i18n="ram_available">Available RAM</dt><dd id="ram-available">—</dd></dl>
-        <p class="notice" data-i18n="hardware_caution">Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.</p>
-        <p data-i18n="guide_device_review">Review the available information. Unknown values do not mean the hardware is absent. Continuing does not approve any workload.</p>
+        <p class="notice" data-i18n="hardware_caution">This is not a safety check. The available memory was read at the time of the check, and this does not promise that a model will fit. If graphics memory is missing here, it may be shared with the main memory or not reported.</p>
+        <p data-i18n="guide_device_review">Look through what was found. “Unknown” does not mean that a part is missing. Going on to the next page starts nothing.</p>
         <button id="review-device" type="button" data-i18n="guide_continue_ai">Next: view local AI options</button>
       </section>
       <section id="needs" data-panel hidden aria-labelledby="needs-title">
@@ -304,27 +304,42 @@
       </section>
       <section id="runtimes" data-panel hidden aria-labelledby="runtimes-title">
         <h2 id="runtimes-title" tabindex="-1" data-i18n="runtimes">Local AI</h2>
+        <h3 data-i18n="services_title">Is local AI running on this computer?</h3>
+        <p data-i18n="services_intro">Autoference asks local AI programs at their usual addresses on this computer which models they have. It does not start or load a model, and the question does not leave this computer.</p>
+        <p id="custom-service-intro" hidden data-i18n="custom_service_intro">For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.</p>
+        <div class="toolbar">
+          <button id="inspect-models" type="button" data-i18n="inspect_models">Check local services</button>
+          <button id="inspect-service" type="button" hidden data-i18n="inspect_service">Check one local service</button>
+        </div>
+        <p id="model-service-state" role="status" aria-live="polite">—</p>
+        <div id="shortlist" hidden>
+          <h3 data-i18n="shortlist_title">Model metadata hypotheses</h3>
+          <p id="shortlist-state" role="status" aria-live="polite">Check local services after saving preferences to see unverified hypotheses.</p>
+          <p class="notice" data-i18n="shortlist_caution">These are local service reports, not verified compatibility, quality, ownership or installation evidence. No model is selected. Reported local size is not a download or memory estimate.</p>
+          <p class="notice" data-i18n="no_verified_recommendation">No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified.</p>
+        </div>
+        <div id="model-service-list"></div>
         <p id="nothing-found" hidden data-i18n="nothing_found">No local AI programs, libraries or models were found in the places that the app checked.</p>
         <dl id="runtime-list" hidden></dl>
-        <article class="gpu-card" id="rocm-found" hidden aria-labelledby="rocm-title">
-          <h3 id="rocm-title" data-i18n="rocm_title">Compute platforms and AI libraries</h3>
+        <details class="gpu-card" id="rocm-found" hidden>
+          <summary data-i18n="rocm_title">Technical details: compute platforms and AI libraries</summary>
           <p data-i18n="rocm_intro">Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer.</p>
           <dl id="rocm-list"></dl>
           <p class="notice" data-i18n="rocm_caution">Driver compatibility and inference have not been tested. GPU execution is not enabled. These results cannot start a workload on any device.</p>
-        </article>
+        </details>
         <div id="cache-found" hidden>
           <h3 data-i18n="cache_title">Known model locations</h3>
           <p id="cache-state" role="status">—</p>
           <dl id="cache-list"></dl>
           <p data-i18n="cache_caution">Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.</p>
         </div>
-        <p data-i18n="runtime_scope">Autoference checks absolute folders in PATH and known library locations. It skips relative paths and empty entries and does not contact running services.</p>
+        <p data-i18n="runtime_scope">Autoference looks in the folders where your system finds programs and in known places for libraries. This search contacts no running program.</p>
         <p id="runtime-state" role="status" data-i18n="unknown">Unknown</p>
         <p id="rocm-state" role="status" aria-live="polite">—</p>
         <details id="not-found" hidden>
           <summary id="not-found-summary">—</summary>
           <dl id="runtime-missing"></dl>
-          <h3 data-i18n="rocm_title">Compute platforms and AI libraries</h3>
+          <h3 data-i18n="rocm_title">Technical details: compute platforms and AI libraries</h3>
           <dl id="rocm-missing"></dl>
           <h3 data-i18n="cache_title">Known model locations</h3>
           <dl id="cache-missing"></dl>
@@ -410,21 +425,6 @@
           <p id="gguf-state" role="status" aria-live="polite"></p>
           <dl id="gguf-details"></dl>
         </div>
-        <h3 data-i18n="services_title">Running local services and models</h3>
-        <p data-i18n="services_intro">Check the documented default loopback endpoints. This sends only metadata requests and does not start or load models.</p>
-        <p id="custom-service-intro" hidden data-i18n="custom_service_intro">For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.</p>
-        <div class="toolbar">
-          <button id="inspect-models" type="button" data-i18n="inspect_models">Check local services</button>
-          <button id="inspect-service" type="button" hidden data-i18n="inspect_service">Check one local service</button>
-        </div>
-        <p id="model-service-state" role="status" aria-live="polite">—</p>
-        <div id="shortlist" hidden>
-          <h3 data-i18n="shortlist_title">Model metadata hypotheses</h3>
-          <p id="shortlist-state" role="status" aria-live="polite">Check local services after saving preferences to see unverified hypotheses.</p>
-          <p class="notice" data-i18n="shortlist_caution">These are local service reports, not verified compatibility, quality, ownership or installation evidence. No model is selected. Reported local size is not a download or memory estimate.</p>
-          <p class="notice" data-i18n="no_verified_recommendation">No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified.</p>
-        </div>
-        <div id="model-service-list"></div>
         <article class="gpu-card" id="chat-presentation" hidden aria-labelledby="chat-title">
           <h3 id="chat-title" data-i18n="chat_title">Local chat</h3>
           <p data-i18n="chat_privacy">Private AI conversation content is not research data. Chat requires a verified local model and guarded runtime; this build cannot accept or send prompts.</p>

@@ -145,9 +145,9 @@ def probe(page, url, output):
     page.goto(url)
     expect(page.locator("#guide-goal-state")).to_have_text("No saved preferences yet.")
     expect(page.locator("#guide-device-state")).to_have_text(
-        "Partial device information available; not a safety check.")
+        "Some device information is available. This is not a safety check.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
-    assert page.get_by_role("list", name="Set up local AI in three steps").count() == 1
+    assert page.get_by_role("list", name="Get ready for local AI in three steps").count() == 1
     expect(page.get_by_role("heading", name="Why Autoference exists")).to_be_visible()
     expect(page.locator('[data-i18n="research_purpose"]')).to_contain_text("not your personal activity")
     expect(page.locator('[data-i18n="research_exchange"]')).to_contain_text(
@@ -225,7 +225,7 @@ def probe(page, url, output):
     page.locator("#language").select_option("en")
     page.evaluate("window.__fixture.modelResponse = null")
     page.get_by_role("button", name="Check local services").press("Enter")
-    expect(page.locator("#model-service-state")).to_have_text("Default loopback endpoints inspected")
+    expect(page.locator("#model-service-state")).to_have_text("The usual addresses on this computer were checked.")
     expect(page.get_by_text("No model entries reported")).to_be_visible()
     expect(page.locator("#shortlist-state")).to_have_text(
         "No matching hints in the inspected entries. Other models or services may exist.")
@@ -393,7 +393,7 @@ def probe_chat(page, url, output):
     page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("No saved preferences yet.")
     expect(page.locator("#guide-device-state")).to_have_text(
-        "Partial device information available; not a safety check.")
+        "Some device information is available. This is not a safety check.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
     open_panel(page, "Local AI", "#runtimes-title")
     expect(page.locator("#chat-presentation")).to_be_hidden()
@@ -956,7 +956,7 @@ def probe_service_refresh(page, url):
 
 def probe_partial_refresh(page, url, output):
     page.goto(url)
-    expect(page.locator("#bridge")).to_have_text("Native inspection completed.")
+    expect(page.locator("#bridge")).to_have_text("Device check finished.")
     open_panel(page, "Device", "#device-title")
     expect(page.locator("#cpu-model")).to_have_text("Fixture CPU")
 

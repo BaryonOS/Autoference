@@ -1109,7 +1109,7 @@ function paintComputeFiles(): void {
   paintRows("rocm", [row(t("rocm_hip_runtime"), rocm?.hip_runtime), row(t("rocm_llama_backend"), rocm?.llama_hip_backend),
     ...computeFiles.map(([key, label, , module]): FoundRow => {
       const entry = files?.rows.get(key);
-      const details = module && entry?.runtime !== "unsupported" ? " · " + module + " — " + status(entry?.ggml) : "";
+      const details = module && entry?.runtime !== "unsupported" && entry?.ggml && entry.ggml !== "unknown" ? " · " + module + " — " + status(entry?.ggml) : "";
       return [label, status(entry?.runtime) + details, wasFound(entry?.runtime, entry?.ggml)];
     }),
     ...Object.entries(rocmToolNames).map(([tool, label]) => row(label, rocm?.tools.find(hint => hint.tool === tool)?.presence))]);

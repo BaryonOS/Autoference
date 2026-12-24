@@ -136,7 +136,7 @@
       "text": "Check known executables without starting them."
     },
     "rocm_title": {
-      "text": "Compute platforms and AI libraries"
+      "text": "Technical details: compute platforms and AI libraries"
     },
     "rocm_intro": {
       "text": "Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer."
@@ -199,7 +199,7 @@
       "text": "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet."
     },
     "runtime_scope": {
-      "text": "Autoference checks absolute folders in PATH and known library locations. It skips relative paths and empty entries and does not contact running services."
+      "text": "Autoference looks in the folders where your system finds programs and in known places for libraries. This search contacts no running program."
     },
     "runtime_caution": {
       "text": "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
@@ -242,7 +242,7 @@
       "critical": true
     },
     "guide_title": {
-      "text": "Set up local AI in three steps"
+      "text": "Get ready for local AI in three steps"
     },
     "guide_intro": {
       "text": "Tell us what you want to do, review what this device reports, and optionally look for existing local AI."
@@ -269,7 +269,7 @@
       "text": "View local AI options"
     },
     "guide_device_partial": {
-      "text": "Partial device information available; not a safety check."
+      "text": "Some device information is available. This is not a safety check."
     },
     "guide_reviewed": {
       "text": "Reviewed this session."
@@ -296,7 +296,7 @@
       "text": "Next: view local AI options"
     },
     "guide_device_review": {
-      "text": "Review the available information. Unknown values do not mean the hardware is absent. Continuing does not approve any workload."
+      "text": "Look through what was found. “Unknown” does not mean that a part is missing. Going on to the next page starts nothing."
     },
     "needs_loading": {
       "text": "Loading local preferences…"
@@ -320,7 +320,7 @@
       "context": "Status message"
     },
     "connected": {
-      "text": "Native inspection completed."
+      "text": "Device check finished."
     },
     "failed": {
       "text": "Some native inspection results are unavailable. No absence or compatibility conclusion can be drawn."
@@ -356,7 +356,7 @@
       "context": "Status: best-known configurations are stored"
     },
     "desktop_path_only": {
-      "text": "Limited desktop PATH scan"
+      "text": "The usual places for programs were checked."
     },
     "truncated": {
       "text": "Scan limited to the first 64 PATH entries",
@@ -377,7 +377,7 @@
       "text": "No local AI programs, libraries or models were found in the places that the app checked."
     },
     "not_found_rest": {
-      "text": "Not found or not checked:",
+      "text": "Not found or not checked, which is normal:",
       "context": "Followed by a number; opens the list of programs, libraries and model folders"
     },
     "device": {
@@ -520,11 +520,11 @@
       "text": "Available RAM"
     },
     "hardware_caution": {
-      "text": "Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.",
+      "text": "This is not a safety check. The available memory was read at the time of the check, and this does not promise that a model will fit. If graphics memory is missing here, it may be shared with the main memory or not reported.",
       "critical": true
     },
     "desktop_native_partial": {
-      "text": "Partial native desktop inventory"
+      "text": "This is what the app could read about this computer."
     },
     "partial": {
       "text": "Partial inventory",
@@ -1244,17 +1244,17 @@
       "max": 24
     },
     "services_title": {
-      "text": "Running local services and models"
+      "text": "Is local AI running on this computer?"
     },
     "services_intro": {
-      "text": "Check the documented default loopback endpoints. Only metadata requests are sent; no models are started or loaded.",
+      "text": "Autoference asks local AI programs at their usual addresses on this computer which models they have. It does not start or load a model, and the question does not leave this computer.",
       "critical": true
     },
     "inspect_models": {
       "text": "Check local services"
     },
     "fixed_loopback_metadata": {
-      "text": "Default loopback endpoints inspected"
+      "text": "The usual addresses on this computer were checked."
     },
     "custom_service_intro": {
       "text": "For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.",

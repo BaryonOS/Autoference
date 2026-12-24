@@ -807,14 +807,17 @@ def main():
             visible_text("This app checks read and write permissions")
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
-            visible_text("It skips relative paths and empty entries")
+            visible_text("This search contacts no running program")
+            technical = "Technical details: compute platforms"
+            tab_to(next(part for part in content(visible_text(technical)) if technical in part))
+            key("Return")
             file_status("ROCm / HIP (AMD) · HIP runtime library", "File found")
             file_status("Google TPU / XLA (libtpu)", "File found")
             file_status("Vulkan Compute", "GGML — File found")
             file_status("ONNX Runtime", "File found")
             file_status("Qualcomm QNN HTP", "File found")
             # The number after the label depends on what the test computer has.
-            rest = "Not found or not checked:"
+            rest = "Not found or not checked, which is normal:"
             tab_to(next(part for part in content(visible_text(rest)) if rest in part))
             key("Return")
             file_status("Apple Metal", "Not inspected on this operating system")
