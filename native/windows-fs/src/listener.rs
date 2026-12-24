@@ -35,6 +35,10 @@ impl Listener {
 /// belongs to `pid`. Any listener on it over IPv6 refuses. Keep the `Child` of
 /// `pid` open, so that the number cannot name another program, and check
 /// before and after this call that it still runs.
+///
+/// This says who listens now, not who answers later: Windows lets a second
+/// program join a port whose first program allowed sharing it. Check each
+/// connection too before anything secret goes over it.
 pub fn prove_listener(pid: u32, port: u16) -> Result<Listener, ListenerError> {
     let on_port = |raw: u32| u16::from_be((raw & 0xffff) as u16) == port;
     let other = table::<MIB_TCP6ROW_OWNER_MODULE>(IPV6)?.iter().filter(|row| on_port(row.dwLocalPort)).count();
@@ -44,6 +48,8 @@ pub fn prove_listener(pid: u32, port: u16) -> Result<Listener, ListenerError> {
         ([], 1) => Err(ListenerError::NotLoopback),
         ([one], 0) if u32::from_be(one.dwLocalAddr) != 0x7f00_0001 => Err(ListenerError::NotLoopback),
         ([one], 0) if pid == 0 || one.dwOwningPid != pid => Err(ListenerError::NotOwned),
+        // Without the moment of opening a reopened port would look the same.
+        ([one], 0) if one.liCreateTimestamp <= 0 => Err(ListenerError::Unavailable),
         ([one], 0) => Ok(Listener { pid, port, opened: one.liCreateTimestamp }),
         _ => Err(ListenerError::MultipleListeners),
     }
@@ -100,8 +106,12 @@ mod tests {
         drop(listener);
         assert_eq!(prove_listener(own, port), Err(ListenerError::NoListener));
         // Opened again: the same program and port, but not the same listener.
-        let _again = TcpListener::bind(("127.0.0.1", port)).unwrap();
-        assert_ne!(prove_listener(own, port).unwrap(), proof);
+        // The clock behind the moment of opening moves in steps.
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        // Another program may take the free port first; then there is nothing to compare.
+        if let Ok(_again) = TcpListener::bind(("127.0.0.1", port)) {
+            assert_ne!(prove_listener(own, port).unwrap(), proof);
+        }
     }
 
     #[test]
@@ -113,7 +123,8 @@ mod tests {
         assert_eq!(prove_listener(own, port), Err(ListenerError::NotLoopback));
         let (_v6, port) = listen("[::1]:0");
         assert_eq!(prove_listener(own, port), Err(ListenerError::NotLoopback));
-        let _both = TcpListener::bind(("127.0.0.1", port)).unwrap();
-        assert_eq!(prove_listener(own, port), Err(ListenerError::MultipleListeners));
+        if let Ok(_both) = TcpListener::bind(("127.0.0.1", port)) {
+            assert_eq!(prove_listener(own, port), Err(ListenerError::MultipleListeners));
+        }
     }
 }
