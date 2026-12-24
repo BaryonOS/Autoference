@@ -161,12 +161,17 @@ pub fn provision_private_quarantine(
 /// Open or create Autoference's own folder at `path`, whose parent exists.
 /// Only this user, the system and administrators may have any access, and
 /// nothing is inherited from the parent; an existing folder that is more open
-/// is refused, never changed. A link in the folder's own place is refused.
+/// or inherits its access is refused, never changed. A link in the folder's own
+/// place is refused.
 ///
-/// The parent may be writable by others: they cannot make a folder this user
-/// owns, and while the returned handle is open Windows refuses to rename or
-/// delete the folder or anything above it. The returned path is read back from
-/// the handle, so it holds no link either. Use it only while the handle is open.
+/// While the returned handle is open Windows refuses to rename or delete the
+/// folder or anything above it. The returned path is read back from the handle,
+/// so it holds no link either. Use it only while the handle is open.
+///
+/// Others cannot make a folder this user owns, but where they may delete things
+/// in the parent they can move this folder away between two uses and later put
+/// it back, with an older decision in it. So give only a parent that others
+/// cannot change, such as the local application data folder; this is not checked.
 pub fn private_folder(path: &Path) -> Result<(File, PathBuf), InspectError> {
     let name = path.file_name().and_then(|name| name.to_str()).ok_or(InspectError::UnsafeObject)?;
     if !path.is_absolute()
@@ -182,15 +187,12 @@ pub fn private_folder(path: &Path) -> Result<(File, PathBuf), InspectError> {
         .open(path.parent().ok_or(InspectError::UnsafeObject)?)
         .map_err(|_| InspectError::Unavailable)?;
     // A local NTFS folder, before anything is created in it.
-    let (above, _) = observe_object(&parent, ObjectKind::Directory)?;
+    observe_object(&parent, ObjectKind::Directory)?;
     let user = user_sid()?;
     let descriptor = private_creation_descriptor(&user)?;
     let folder = open_relative(&parent, name, RelativeOpen::PrivateDirectory(&descriptor))?
         .ok_or(InspectError::Unavailable)?;
     let (own, relative) = observe_object(&folder, ObjectKind::Directory)?;
-    if !own.same_volume(&above) {
-        return Err(InspectError::UnsafeObject);
-    }
     check_protected_directory(&folder, &user)?;
     Ok((folder, format!(r"\\?\Volume{{{}}}\{relative}", own.volume_guid).into()))
 }
