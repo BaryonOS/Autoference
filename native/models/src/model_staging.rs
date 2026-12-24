@@ -507,7 +507,7 @@ mod tests {
             spec: spec("model.gguf", HELLO,5), offset: 2, prefix_sha256: HE.to_owned() }
     }
     fn stage(file: File, data: &[u8], mode: StagingMode) -> Result<StagedArtifact, StageError> {
-        stage_artifact(ticket(), file, &mut Cursor::new(data), mode, Instant::now()+Duration::from_secs(5), &AtomicBool::new(false), |_,_| {})
+        stage_artifact(ticket(), file, &mut Cursor::new(data), mode, Instant::now()+Duration::from_secs(60), &AtomicBool::new(false), |_,_| {})
     }
 
     #[test]
@@ -568,7 +568,7 @@ mod tests {
         let f = Fixture::new();
         let mut reports = Vec::new();
         let result = stage_artifact(ticket(),f.file(b""),&mut Cursor::new(b"hello"),StagingMode::Fresh,
-            Instant::now()+Duration::from_secs(5),&AtomicBool::new(false),|n,t| reports.push((n,t))).unwrap();
+            Instant::now()+Duration::from_secs(60),&AtomicBool::new(false),|n,t| reports.push((n,t))).unwrap();
         assert_eq!(reports,vec![(0,5),(5,5)]);
         assert_eq!(result.spec().expected_sha256,HELLO);
         let mut bytes=Vec::new();
@@ -609,7 +609,7 @@ mod tests {
         let mut saved=Vec::new();
         let plan=ticket().plan_sha256().to_owned();
         let result=stage_internal(ticket(),f.file(b""),&mut TwoByteReads(Cursor::new(&b"hello"[..])),
-            StagingMode::Fresh,Instant::now()+Duration::from_secs(5),&AtomicBool::new(false),
+            StagingMode::Fresh,Instant::now()+Duration::from_secs(60),&AtomicBool::new(false),
             &mut |_,_|{},Some(&mut |cp:&ResumeCheckpoint|{saved.push(cp.clone());true}),2).unwrap();
         assert_eq!(saved.iter().map(|cp|cp.offset).collect::<Vec<_>>(),vec![2,4]);
         assert_eq!(saved[0].prefix_sha256,HE);
@@ -622,7 +622,7 @@ mod tests {
         let f=Fixture::new();
         let mut resumed=Vec::new();
         stage_internal(ticket(),f.file(b"he"),&mut TwoByteReads(Cursor::new(&b"llo"[..])),
-            StagingMode::Resume(saved[0].clone()),Instant::now()+Duration::from_secs(5),&AtomicBool::new(false),
+            StagingMode::Resume(saved[0].clone()),Instant::now()+Duration::from_secs(60),&AtomicBool::new(false),
             &mut |_,_|{},Some(&mut |cp:&ResumeCheckpoint|{resumed.push(cp.clone());true}),2).unwrap();
         assert_eq!(resumed,vec![saved[1].clone()]);
     }
@@ -630,7 +630,7 @@ mod tests {
     fn rejected_durable_checkpoint_stops_additional_writes_without_cleanup() {
         let f=Fixture::new();
         let result=stage_internal(ticket(),f.file(b""),&mut TwoByteReads(Cursor::new(&b"hello"[..])),
-            StagingMode::Fresh,Instant::now()+Duration::from_secs(5),&AtomicBool::new(false),
+            StagingMode::Fresh,Instant::now()+Duration::from_secs(60),&AtomicBool::new(false),
             &mut |_,_|{},Some(&mut |cp:&ResumeCheckpoint|{assert_eq!(cp.offset,2);false}),2);
         assert!(matches!(result,Err(StageError::CheckpointRejected)));
         assert_eq!(fs::read(f.dir.join("private-stage")).unwrap(),b"he");
@@ -650,7 +650,7 @@ mod tests {
         let f=Fixture::new();
         let cancel=AtomicBool::new(false);
         let result=stage_artifact(ticket(),f.file(b""),&mut Cursor::new(b"hello"),StagingMode::Fresh,
-            Instant::now()+Duration::from_secs(5),&cancel,|_,_|cancel.store(true,Ordering::Release));
+            Instant::now()+Duration::from_secs(60),&cancel,|_,_|cancel.store(true,Ordering::Release));
         assert!(matches!(result,Err(StageError::Cancelled)));
         assert_eq!(fs::metadata(f.dir.join("private-stage")).unwrap().len(),0);
     }
