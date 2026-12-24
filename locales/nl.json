@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Kies één GGUF-bestand in het bestandsvenster van Windows. Na je bevestiging leest en hasht Autoference het lokaal. Geen upload of inferentie.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "GGUF-bestand kiezen",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Modelcontrole bezig. Je kunt annuleren in het systeemvenster.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Modelcontrole bezig. Dit duurt hoogstens 5 minuten.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Kies een GGUF-bestand dat je mag openen, op een station met een letter, zoals C:. Kies het opnieuw als het verplaatst is.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Controleer de GGUF-delen. Kies alle delen van hetzelfde model één keer, in de juiste volgorde.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Dit model is gesplitst in meerdere bestanden. Op Windows kan Autoference alleen een model gebruiken dat uit één bestand bestaat.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

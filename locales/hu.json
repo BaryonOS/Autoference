@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Válasszon ki egyetlen GGUF-fájlt a Windows fájlablakában. Az Autoference megerősítés után helyben beolvassa, és kiszámítja a kivonatát. Nincs feltöltés, nincs inferencia.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "GGUF-fájl kiválasztása",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "A modell ellenőrzése folyamatban. A rendszerablakban megszakíthatja.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "A modell ellenőrzése folyamatban. Legfeljebb 5 percig tart.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Válasszon olyan GGUF-fájlt, amelynek megnyitására jogosult, betűjellel ellátott meghajtón, például a C: meghajtón. Ha a fájlt áthelyezték, válassza ki újra.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Az ellenőrzés túllépte az időkorlátot. Próbálja újra, amikor a tárolóeszköz kevésbé terhelt.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Ellenőrizze a GGUF-részeket. Ugyanannak a modellnek minden részét egyszer válassza ki, sorrendben.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Ez a modell több fájlra van felosztva. Windows rendszeren az Autoference csak egyetlen fájlból álló modellt tud használni.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

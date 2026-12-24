@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Изберете един GGUF файл в прозореца за файлове на Windows. След потвърждение Autoference чете и хешира файла локално. Без качване и без изпълнение на модел.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Избор на GGUF файл",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Извършва се проверка на модела. Можете да я отмените в нативния прозорец.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Извършва се проверка на модела. Тя отнема най-много 5 минути.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Изберете GGUF файл, който имате право да отворите, на устройство с буква, например C:. Ако файлът е преместен, изберете го отново.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Времето за проверка изтече. Опитайте отново, когато хранилището е по-малко натоварено.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Проверете частите на GGUF. Изберете всяка част от един и същ модел по веднъж, по ред.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Този модел е разделен на няколко файла. В Windows Autoference може да използва само модел, който е в един файл.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

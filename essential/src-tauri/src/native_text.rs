@@ -26,8 +26,6 @@ pub(crate) struct Texts {
     pub keep_copy: &'static str,
     pub confirm_learning: &'static str,
     pub confirm_check: &'static str,
-    #[cfg(windows)]
-    pub confirm_check_windows: &'static str,
     pub confirm_checksum: &'static str,
     pub hybrid: &'static str,
     pub saving_copy: &'static str,
@@ -125,8 +123,6 @@ static EN: Texts = Texts {
     keep_copy: "Keep a copy…",
     confirm_learning: "Files selected · {count} ({bytes} bytes total)\nRead and hash these files locally?\nOnly if the model matches the latest completed session will we\ntrain and evaluate the local predictor ({target}).\nThe model will not run. No data will be shared.",
     confirm_check: "Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nIf we can estimate the cache, we'll check available RAM,\nmemory pressure and I/O pressure once.\nThe model will not run or be shared.",
-    #[cfg(windows)]
-    confirm_check_windows: "File selected ({bytes} bytes)\nRead and hash it locally?\nIf we can estimate the cache, we'll check available RAM once.\nThe model will not run or be shared.",
     confirm_checksum: "Each SHA-256 will be compared with the value you entered.",
     hybrid: "GPU / hybrid",
     saving_copy: "Checking and saving copy…",

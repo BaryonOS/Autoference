@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Escolha um único ficheiro GGUF na janela de ficheiros do Windows. Após confirmação, o Autoference lê-o e calcula o respetivo hash localmente. Sem envio nem inferência.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Escolher ficheiro GGUF",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Inspeção do modelo em curso. Pode cancelar na janela do sistema.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Inspeção do modelo em curso. Demora no máximo 5 minutos.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Escolha um ficheiro GGUF que tenha permissão para abrir, numa unidade com letra, como C:. Se o ficheiro tiver sido movido, selecione-o novamente.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "A inspeção excedeu o tempo limite. Tente novamente quando o armazenamento estiver menos ocupado.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Verifique as partes do GGUF. Selecione cada parte do mesmo modelo uma vez, por ordem.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Este modelo está dividido em vários ficheiros. No Windows, o Autoference só consegue usar um modelo que seja um único ficheiro.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

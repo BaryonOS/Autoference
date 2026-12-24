@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "V oknu za datoteke sistema Windows izberite eno datoteko GGUF. Po potrditvi jo Autoference lokalno prebere in izračuna njeno zgoščeno vrednost. Brez prenosa v strežnik in brez sklepanja.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Izberi datoteko GGUF",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Pregled modela poteka. Prekličete ga lahko v sistemskem oknu.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Pregled modela poteka. Traja največ 5 minut.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Izberite datoteko GGUF, ki jo smete odpreti, na pogonu s črko, na primer C:. Če je bila datoteka premaknjena, jo izberite znova.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Čas za pregled je potekel. Poskusite znova, ko bo shramba manj zasedena.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Preverite dele GGUF. Vsak del istega modela izberite enkrat, po vrsti.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Ta model je razdeljen na več datotek. V sistemu Windows lahko Autoference uporablja samo model, ki je v eni sami datoteki.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

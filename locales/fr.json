@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Choisissez un seul fichier GGUF dans la fenêtre de fichiers de Windows. Après confirmation, Autoference le lit et calcule son empreinte localement. Aucun téléversement, aucune inférence.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Choisir un fichier GGUF",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Inspection du modèle en cours. Vous pouvez annuler dans la fenêtre système.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Inspection du modèle en cours. Elle prend 5 minutes au maximum.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Choisissez un fichier GGUF que vous avez le droit d'ouvrir, sur un lecteur désigné par une lettre, par exemple C:. Si le fichier a été déplacé, sélectionnez-le à nouveau.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "L'inspection a dépassé le délai. Réessayez lorsque le stockage sera moins sollicité.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Vérifiez les parties GGUF. Sélectionnez chaque partie du même modèle une seule fois, dans l'ordre.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Ce modèle est fractionné en plusieurs fichiers. Sous Windows, Autoference ne peut utiliser qu'un modèle composé d'un seul fichier.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

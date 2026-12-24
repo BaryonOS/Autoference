@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Vali Windowsi failiaknas üks GGUF-fail. Pärast kinnitust loeb Autoference seda ja arvutab selle räsi kohalikult. Üleslaadimist ega järeldamist ei toimu.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Vali GGUF-fail",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Mudeli kontroll on pooleli. Saad selle omarakenduse aknas tühistada.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Mudeli kontroll on pooleli. See kestab kõige rohkem 5 minutit.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Vali GGUF-fail, mida sul on õigus avada, tähega tähistatud kettal, näiteks C:. Kui fail on teisaldatud, vali see uuesti.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Kontroll aegus. Proovi uuesti, kui salvestusseade on vähem hõivatud.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Kontrolli GGUF-i osi. Vali sama mudeli iga osa üks kord ja õiges järjekorras.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "See mudel on jagatud mitmeks failiks. Windowsis saab Autoference kasutada ainult mudelit, mis on ühes failis.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

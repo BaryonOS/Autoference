@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Odaberite jednu GGUF datoteku u prozoru za datoteke sustava Windows. Nakon potvrde Autoference datoteku lokalno čita i računa njezin sažetak. Nema slanja datoteke ni inferencije.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Odaberi GGUF datoteku",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Provjera modela u tijeku. Možete odustati u nativnom prozoru.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Provjera modela u tijeku. Traje najviše 5 minuta.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Odaberite GGUF datoteku koju smijete otvoriti, na pogonu sa slovom, primjerice C:. Ako je datoteka premještena, odaberite je ponovno.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Vrijeme provjere je isteklo. Pokušajte ponovno kada pohrana bude manje opterećena.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Provjerite GGUF dijelove. Odaberite svaki dio istog modela jedanput, redom.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Ovaj je model podijeljen u više datoteka. U sustavu Windows Autoference može koristiti samo model koji se sastoji od jedne datoteke.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

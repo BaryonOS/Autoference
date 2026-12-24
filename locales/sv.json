@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Välj en enda GGUF-fil i Windows filfönster. När du har bekräftat läser och hashar Autoference den lokalt. Ingen uppladdning eller inferens.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Välj GGUF-fil",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Modellinspektion pågår. Du kan avbryta i systemfönstret.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Modellinspektion pågår. Den tar högst 5 minuter.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Välj en GGUF-fil som du har behörighet att öppna, på en enhet med en bokstav, till exempel C:. Om filen har flyttats väljer du den igen.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Inspektionen tog för lång tid. Försök igen när lagringen är mindre belastad.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Kontrollera GGUF-delarna. Välj varje del av samma modell en gång, i ordning.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Den här modellen är uppdelad i flera filer. I Windows kan Autoference bara använda en modell som består av en enda fil.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

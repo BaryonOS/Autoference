@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Roghnaigh comhad GGUF amháin i bhfuinneog comhad Windows. Tar éis deimhnithe, léann agus haiseálann Autoference go háitiúil é. Gan uaslódáil ná tátal.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Roghnaigh comhad GGUF",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Iniúchadh na samhla ar siúl. Is féidir leat cealú san fhuinneog dhúchasach.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Iniúchadh na samhla ar siúl. Tógann sé 5 nóiméad ar a mhéad.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Roghnaigh comhad GGUF a bhfuil cead agat é a oscailt, ar thiomántán a bhfuil litir air, amhail C:. Má bogadh an comhad, roghnaigh arís é.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Chuaigh an t-iniúchadh thar am. Bain triail eile as nuair nach mbeidh an stóras chomh gnóthach.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Seiceáil na codanna GGUF. Roghnaigh gach cuid den tsamhail chéanna uair amháin, in ord.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Tá an tsamhail seo roinnte ar roinnt comhad. Ar Windows, ní féidir le Autoference ach samhail atá in aon chomhad amháin a úsáid.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

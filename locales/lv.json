@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Windows failu logā izvēlieties vienu GGUF failu. Pēc apstiprināšanas Autoference to lokāli nolasa un aprēķina tā jaucējvērtību. Bez augšupielādes un secināšanas.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Izvēlēties GGUF failu",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Notiek modeļa pārbaude. Varat atcelt sistēmas logā.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Notiek modeļa pārbaude. Tā ilgst ne vairāk kā 5 minūtes.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Izvēlieties GGUF failu, kuru jums ir atļauts atvērt, diskā ar burtu, piemēram, C:. Ja fails ir pārvietots, izvēlieties to vēlreiz.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Pārbaudei iestājās noildze. Mēģiniet vēlreiz, kad krātuve būs mazāk noslogota.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Pārbaudiet GGUF daļas. Izvēlieties katru viena modeļa daļu vienreiz, pēc kārtas.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Šis modelis ir sadalīts vairākos failos. Sistēmā Windows Autoference var izmantot tikai tādu modeli, kas ir viens fails.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

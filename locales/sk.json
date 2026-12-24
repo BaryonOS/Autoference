@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "V okne súborov Windows vyberte jeden súbor GGUF. Autoference ho po potvrdení lokálne prečíta a vypočíta jeho hash. Súbor sa nikam neodosiela a inferencia sa nespúšťa.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Vybrať súbor GGUF",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Prebieha kontrola modelu. Zrušiť ju môžete v natívnom okne.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Prebieha kontrola modelu. Trvá najviac 5 minút.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Vyberte súbor GGUF, ktorý máte povolenie otvoriť, na jednotke s písmenom, napríklad C:. Ak bol súbor presunutý, vyberte ho znova.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Časový limit kontroly vypršal. Skúste to znova, keď bude úložisko menej vyťažené.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Skontrolujte časti GGUF. Každú časť toho istého modelu vyberte raz a po poradí.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Tento model je rozdelený do viacerých súborov. Vo Windows dokáže Autoference použiť iba model tvorený jedným súborom.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

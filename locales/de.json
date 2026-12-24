@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Wähle im Dateifenster von Windows genau eine GGUF-Datei aus. Nach deiner Bestätigung liest Autoference sie lokal und berechnet ihren Hashwert. Kein Upload, keine Inferenz.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "GGUF-Datei auswählen",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Modellprüfung läuft. Du kannst im nativen Fenster abbrechen.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Modellprüfung läuft. Sie dauert höchstens 5 Minuten.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Wähle eine GGUF-Datei, die du öffnen darfst, auf einem Laufwerk mit Buchstaben, zum Beispiel C:. Wenn die Datei verschoben wurde, wähle sie erneut aus.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Die Prüfung hat zu lange gedauert. Versuche es erneut, wenn der Speicher weniger ausgelastet ist.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Prüfe die GGUF-Teile. Wähle jeden Teil desselben Modells einmal und der Reihe nach aus.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Dieses Modell ist auf mehrere Dateien aufgeteilt. Unter Windows kann Autoference nur ein Modell verwenden, das aus einer einzigen Datei besteht.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

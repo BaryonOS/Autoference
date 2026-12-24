@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Agħżel fajl GGUF wieħed fit-tieqa tal-fajls ta' Windows. Wara l-konferma, Autoference jaqrah u jikkalkula l-hash tiegħu lokalment. Ma jittella' xejn u ma ssir l-ebda inferenza.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Agħżel fajl GGUF",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "L-ispezzjoni tal-mudell għaddejja. Tista' tikkanċella fit-tieqa nattiva.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "L-ispezzjoni tal-mudell għaddejja. Din tieħu mhux aktar minn 5 minuti.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Agħżel fajl GGUF li għandek permess tiftaħ, fuq drajv b'ittra, pereżempju C:. Jekk il-fajl ġie mċaqlaq, erġa' agħżlu.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "L-ispezzjoni ħadet wisq ħin. Erġa' pprova meta l-ħażna tkun inqas okkupata.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Iċċekkja l-partijiet tal-GGUF. Agħżel kull parti tal-istess mudell darba, fl-ordni.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Dan il-mudell huwa maqsum f'diversi fajls. Fuq Windows, Autoference jista' juża biss mudell li jkun fajl wieħed.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

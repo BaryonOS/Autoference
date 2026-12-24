@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "„Windows“ failų lange pasirinkite vieną GGUF failą. Gavusi patvirtinimą, „Autoference“ jį vietoje nuskaito ir apskaičiuoja jo maišą. Failas niekur nesiunčiamas, inferencija nevykdoma.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Pasirinkti GGUF failą",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Vyksta modelio patikra. Atšaukti galite sistemos lange.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Vyksta modelio patikra. Ji trunka ne ilgiau kaip 5 minutes.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Pasirinkite GGUF failą, kurį turite teisę atverti, esantį diske su raide, pavyzdžiui, C:. Jei failas perkeltas, pasirinkite jį dar kartą.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Patikrai skirtas laikas baigėsi. Pabandykite dar kartą, kai saugykla bus mažiau užimta.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Patikrinkite GGUF dalis. Kiekvieną to paties modelio dalį pasirinkite po vieną kartą, iš eilės.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Šis modelis padalytas į kelis failus. Sistemoje „Windows“ „Autoference“ gali naudoti tik vieno failo modelį.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Valitse Windowsin tiedostoikkunassa yksi GGUF-tiedosto. Vahvistuksen jälkeen Autoference lukee sen ja laskee sen tiivisteen paikallisesti. Mitään ei lähetetä eikä päättelyä suoriteta.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Valitse GGUF-tiedosto",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Mallin tarkistus on käynnissä. Voit peruuttaa sen natiivisovelluksen ikkunassa.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Mallin tarkistus on käynnissä. Se kestää enintään 5 minuuttia.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Valitse GGUF-tiedosto, jonka avaamiseen sinulla on oikeus, asemalta, jolla on kirjain, esimerkiksi C:. Jos tiedosto on siirretty, valitse se uudelleen.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Tarkistus aikakatkaistiin. Yritä uudelleen, kun tallennustila on vähemmän kuormitettu.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Tarkista GGUF-osat. Valitse saman mallin jokainen osa kerran, järjestyksessä.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Tämä malli on jaettu useaan tiedostoon. Windowsissa Autoference voi käyttää vain mallia, joka on yhtenä tiedostona.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {

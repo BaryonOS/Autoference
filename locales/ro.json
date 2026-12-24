@@ -1573,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Alegeți un singur fișier GGUF în fereastra de fișiere Windows. După confirmare, Autoference îl citește și îi calculează valoarea hash la nivel local. Nu se încarcă nimic în rețea și nu se face inferență.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Alegeți fișierul GGUF",
       "source": "715b0181",
@@ -1581,6 +1586,11 @@
     "gguf_pending": {
       "text": "Inspecția modelului este în curs. Puteți anula în fereastra nativă.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Inspecția modelului este în curs. Durează cel mult 5 minute.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1703,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Alegeți un fișier GGUF pe care aveți permisiunea să îl deschideți, pe o unitate cu literă, de exemplu C:. Dacă fișierul a fost mutat, selectați-l din nou.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Inspecția a depășit timpul alocat. Încercați din nou când stocarea este mai puțin ocupată.",
       "source": "6d418b6e",
@@ -1711,6 +1726,11 @@
     "gguf_split": {
       "text": "Verificați părțile GGUF. Selectați fiecare parte a aceluiași model o singură dată, în ordine.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Acest model este împărțit în mai multe fișiere. Pe Windows, Autoference poate folosi numai un model format dintr-un singur fișier.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {
