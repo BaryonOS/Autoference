@@ -714,6 +714,7 @@ async function readRemembered(forget: boolean): Promise<void> {
 // Another model or copy: the names of last time go, and what was saved for this one comes back.
 async function recallSettings(): Promise<void> {
   chosen = null;
+  paintChosen();  // The previous options must not stay copyable while reading.
   await readRemembered(false);
   dropRemembered();
   paintReference();
