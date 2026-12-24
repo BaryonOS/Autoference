@@ -84,15 +84,11 @@ pub fn run_supervised(
     program: &Path, handover: Handover, inputs: &ReferenceInputs, cancel: &AtomicBool, mut progress: impl FnMut(u32, u32),
 ) -> Result<Value, &'static str> {
     if !program.is_absolute() { return Err("reference_supervisor_failed"); }
-<<<<<<< HEAD
+    // Before the supervisor can answer that it still rests.
+    if cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
     let place = |file: &File| program::path_of(file).ok().and_then(|path| path.to_str().map(str::to_owned)).ok_or("reference_handover");
     let name = program::path_of(&handover.runtime.executable).ok()
         .and_then(|path| path.file_name()?.to_str().map(str::to_owned)).ok_or("reference_handover")?;
-=======
-    // Before the supervisor can answer that it still rests.
-    if cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
-    let place = |path: &Path| path.is_absolute().then(|| path.to_str().map(str::to_owned)).flatten().ok_or("reference_handover");
->>>>>>> claude/win-run
     let mut request = inputs.to_json();
     request["places"] = json!({"model": place(handover.model)?, "runtime": place(&handover.runtime.directory)?,
         "program": name, "state": place(handover.state)?});
