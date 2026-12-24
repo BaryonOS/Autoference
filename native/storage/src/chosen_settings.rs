@@ -5,6 +5,7 @@
 use crate::workload_measurement::{check_schema, initialize_erasable, StoreError};
 use autoference_core::thread_settings::Threads;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use serde_json::{json, Value};
 use std::path::Path;
 
 const APP_ID: i64 = 0x4155_5453; // AUTS
@@ -54,6 +55,15 @@ impl ChosenSettings {
             params![model, runtime, context], |row| Ok(Threads { generation: row.get(0)?, prompt: row.get(1)?, card: row.get(2)? })).optional()?)
     }
 
+    /// Stands in for a comparison when none is held, so a setting saved earlier
+    /// for this model and AI software can still be seen and undone. Says nothing about what is faster.
+    pub fn recalled(&self, model: &str, runtime: &str) -> Result<Option<Value>, StoreError> {
+        let context: Option<u32> = self.conn.query_row("SELECT context FROM chosen WHERE model=?1 AND runtime=?2 ORDER BY place DESC LIMIT 1",
+            params![model, runtime], |row| row.get(0)).optional()?;
+        Ok(context.map(|context| json!({"schema": crate::reference_compare::SCHEMA, "model_sha256": model, "runtime_identity": runtime,
+            "context": context, "settings": [], "better": null, "recalled": true})))
+    }
+
     /// Choosing what is already in use adds nothing to undo.
     pub fn choose(&mut self, model: &str, runtime: &str, context: u32, threads: Threads) -> Result<(), StoreError> {
         if self.current(model, runtime, context)? != Some(threads) {
@@ -74,6 +84,24 @@ impl ChosenSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_saved_setting_is_recalled_for_its_own_model_and_software_until_it_is_undone() {
+        let [model, other, runtime] = ["a", "b", "c"].map(|c| c.repeat(64));
+        let folder = std::env::temp_dir().join(format!("recalled-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let mut store = ChosenSettings::open(&folder.join("chosen.sqlite3")).unwrap();
+        for context in [8_192, 16_384] {
+            store.choose(&model, &runtime, context, Threads { generation: 14, prompt: 14, card: false }).unwrap();
+        }
+        let context = |store: &ChosenSettings, model: &str| store.recalled(model, &runtime).unwrap().map(|value| value["context"].clone());
+        assert_eq!((context(&store, &model), context(&store, &other)), (Some(json!(16_384)), None));
+        store.undo(&model, &runtime, 16_384).unwrap();
+        assert_eq!(context(&store, &model), Some(json!(8_192)));
+        store.undo(&model, &runtime, 8_192).unwrap();
+        assert_eq!(context(&store, &model), None);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
 
     #[test]
     fn undo_returns_to_the_earlier_choice_and_then_to_the_standard() {

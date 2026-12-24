@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Za ta model ste že opravili primerjavo z uporabo te programske opreme za UI.",
+      "source": "ce55efe8",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Shranjeno za ta model: standardna nastavitev.",
       "source": "02d14c62",

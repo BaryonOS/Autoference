@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Šim modelim jau ir veikta salīdzināšana, izmantojot šo MI programmatūru.",
+      "source": "ce55efe8",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Šim modelim saglabāts: standarta iestatījums.",
       "source": "02d14c62",

@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Ezzel a modellel és ezzel az MI-szoftverrel korábban már végzett összehasonlítást.",
+      "source": "ce55efe8",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Ehhez a modellhez mentve: a normál beállítás.",
       "source": "02d14c62",

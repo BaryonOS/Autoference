@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Šiam modeliui jau atliktas palyginimas naudojant šią DI programinę įrangą.",
+      "source": "ce55efe8",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Šiam modeliui įrašyta: standartinė nuostata.",
       "source": "02d14c62",

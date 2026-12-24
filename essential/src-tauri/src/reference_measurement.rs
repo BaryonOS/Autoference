@@ -16,9 +16,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
-// Both are restored after a restart by `remembered`.
+// Both are restored after a restart by `remembered`. The model has its digest once this start checked it.
 #[derive(Default)]
-pub(crate) struct HeldModel(pub(crate) Mutex<Option<File>>);
+struct HeldModel(Mutex<Option<(File, Option<String>)>>);
 #[derive(Default)]
 pub(crate) struct HeldRuntime(Mutex<Option<ImportedRuntime>>);
 /// The copy imported for the pending trust offer; promoted only on a grant.
@@ -55,6 +55,23 @@ pub(crate) fn release_model(app: &tauri::AppHandle) -> Result<(), &'static str> 
     Ok(())
 }
 
+/// The model just checked, with what was saved for it earlier.
+pub(crate) fn hold_model(app: &tauri::AppHandle, model: File, digest: String) {
+    if let Ok(mut slot) = app.state::<HeldModel>().0.lock() { *slot = Some((model, Some(digest))); }
+    recall(app);
+}
+
+/// The held result belongs to the model or copy before; replace it by the
+/// setting saved for what is held now, if there is one.
+fn recall(app: &tauri::AppHandle) {
+    let digest = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.1.clone());
+    let runtime = app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone());
+    let held = app.state::<Compared>();
+    let Ok(mut compared) = held.0.lock() else { return };
+    let digest = digest.or_else(|| Some(compared.as_ref()?["model_sha256"].as_str()?.to_owned()));
+    *compared = digest.zip(runtime).and_then(|(model, runtime)| store(app).ok()?.recalled(&model, &runtime).ok()?);
+}
+
 pub(crate) fn manage(app: &tauri::AppHandle) {
     app.manage(PendingCopy::default());
     app.manage(HeldModel::default());
@@ -74,11 +91,12 @@ pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: Option<&str>) {
         if let (true, Some(copy), Ok(mut held)) = (granted.is_some(), copy, app.state::<HeldRuntime>().0.lock()) {
             *held = Some(copy);
             if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = granted.map(str::to_owned); }
-            // The last result belongs to the copy held before.
-            if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
         }
     }
-    if granted.is_some() { remember(app); }
+    if granted.is_some() {
+        recall(app);
+        remember(app);
+    }
 }
 
 /// A copy that is no longer trusted is no longer chosen either.
@@ -100,7 +118,7 @@ pub(crate) fn remember(app: &tauri::AppHandle) {
 
 fn held(app: &tauri::AppHandle) -> LastChoice {
     LastChoice {
-        model: app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok()),
+        model: app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.0.try_clone().ok()),
         runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
         identity: app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone()),
         comparison: compared(app).ok(),
@@ -130,7 +148,7 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
             empty
         })
     }
-    let model = fill(&app.state::<HeldModel>().0, found.model, forget);
+    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, None)), forget);
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
     if runtime { fill(&app.state::<HeldIdentity>().0, found.identity, true); }
     // A result belongs to its own model and copy, never to one held already.
@@ -157,7 +175,7 @@ fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
 /// One measurement of the standard setting, or with `compare` a comparison of
 /// every setting within the same single limit.
 pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool) -> Result<Value, &'static str> {
-    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok());
+    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.0.try_clone().ok());
     let model = model.ok_or("reference_model_not_selected")?;
     let runtime = app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?));
     let runtime = runtime.ok_or("reference_runtime_not_selected")?;

@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Έχετε ήδη κάνει σύγκριση για αυτό το μοντέλο χρησιμοποιώντας αυτό το λογισμικό ΤΝ.",
+      "source": "ce55efe8",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Αποθηκεύτηκε για αυτό το μοντέλο: η τυπική ρύθμιση.",
       "source": "02d14c62",

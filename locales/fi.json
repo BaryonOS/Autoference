@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Olet aiemmin tehnyt tälle mallille vertailun käyttäen tätä tekoälyohjelmistoa.",
+      "source": "ce55efe8",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Tallennettu tälle mallille: vakioasetus.",
       "source": "02d14c62",

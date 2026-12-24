@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Je hebt eerder een vergelijking voor dit model gedaan met behulp van deze AI-software.",
+      "source": "ce55efe8",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Opgeslagen voor dit model: de standaardinstelling.",
       "source": "02d14c62",

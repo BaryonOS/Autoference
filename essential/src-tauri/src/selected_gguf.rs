@@ -464,8 +464,8 @@ async fn choose(
     if model_required {
         return Ok(details);
     }
-    if let (Some(model), Ok(mut slot)) = (held.and_then(|mut files| files.pop()), holder.state::<super::reference_measurement::HeldModel>().0.lock()) {
-        *slot = Some(model);
+    if let Some(model) = held.and_then(|mut files| files.pop()) {
+        super::reference_measurement::hold_model(&holder, model, observation.identity.model_sha256.clone());
     }
     super::reference_measurement::remember(&holder);
     let shortfall = details;

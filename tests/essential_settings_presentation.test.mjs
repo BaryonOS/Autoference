@@ -79,3 +79,10 @@ test("the main button is readable in every palette", () => {
     });
   }
 });
+
+test("a setting saved earlier is shown without claiming a new result", () => {
+  const recalled = (chosen, card = false) => answer(null, chosen, {chosen_card: card, comparison: {context: 8192, better: null, settings: [], recalled: true}});
+  assert.deepEqual(keys(recalled([14, 14])), ["settings_recalled", "settings_saved"]);
+  assert.deepEqual(keys(recalled(null)), ["settings_recalled", "settings_standard"]);
+  assert.deepEqual(chosenNotes(parseChosen(recalled([14, 28], true))), ["compare_card"]);
+});
