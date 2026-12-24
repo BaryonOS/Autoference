@@ -223,11 +223,12 @@ pub fn runtime_root(local_data: &std::path::Path) -> std::path::PathBuf {
 }
 
 /// Autoference's own folder in the folder a person picked. It is created for
-/// them, so nobody has to prepare one that only they can open. Picking that
-/// own folder again keeps it.
+/// them, so nobody has to prepare one that only they can open. Picking a
+/// folder that already is one keeps it, with its trust decisions.
 pub fn own_folder(picked: &std::path::Path) -> std::path::PathBuf {
     let own = runtime_root(picked);
-    if picked.file_name() == own.file_name() && autoference_core::runtime::trust::probe_private_folder(picked).is_ok() { picked.into() } else { own }
+    let ours = picked.file_name() == own.file_name() || picked.join(STORE_FILE).symlink_metadata().is_ok();
+    if ours && autoference_core::runtime::trust::probe_private_folder(picked).is_ok() { picked.into() } else { own }
 }
 
 /// What helps when a folder above `refused` is open to a group or to everyone:
@@ -462,6 +463,13 @@ mod tests {
         set(&own, 0o755);
         assert_eq!(own_folder(&own), own.join("autoference"));
         set(&own, 0o700);
+        // A folder of any name that already holds the trust decisions stays in use.
+        let used = home.0.join("private");
+        std::fs::create_dir(&used).unwrap();
+        set(&used, 0o700);
+        assert_eq!(own_folder(&used), used.join("autoference"));
+        std::fs::write(used.join(STORE_FILE), "").unwrap();
+        assert_eq!(own_folder(&used), used);
         for open in [0o770, 0o777] {
             set(&home.0, open);
             assert_eq!(folder_advice(&share, &home.0), Some("home_mode"));

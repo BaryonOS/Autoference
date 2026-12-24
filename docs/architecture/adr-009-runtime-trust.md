@@ -102,5 +102,6 @@ Imported runtimes, the trust store and the run journal live in one folder: `auto
 - Restart: imports are not reopened after a restart, so the user imports again. The trust decision persists and is found again by the same identity.
 - No user interface for import; it is a core function with tests only.
 - No ACL check on ancestor directories.
+- Another drive at the same place: a picked folder must be on a known local file system (ext, XFS, Btrfs, tmpfs), so network drives are refused. The stored choice is only a path, though. A prepared drive mounted at that path later, with the same owner number and a 0700 `autoference` folder, would bring its own trust decisions. Tying the choice to the folder itself, for example with a random value kept on both sides, is open.
 - No user interface for recording or revoking trust.
 - No physical run of a real runtime through this gate.

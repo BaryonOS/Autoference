@@ -654,6 +654,9 @@
     "runtime-folder-unreadable": {
       "text": "Autoference cannot read which folder you chose. Choose a folder again."
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference can only use a folder on a disk of this computer itself. Choose another folder."
+    },
     "trust_choose": {
       "text": "Copy and review a runtime"
     },
