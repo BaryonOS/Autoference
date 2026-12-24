@@ -27,7 +27,7 @@ fn io<E>(_: E) -> RuntimeError {
 
 /// Open a regular file to read, never through a link, so that nobody can write
 /// or delete it while it is open.
-pub(super) fn open_fixed(path: &Path) -> Result<File, RuntimeError> {
+pub(crate) fn open_fixed(path: &Path) -> Result<File, RuntimeError> {
     let file = OpenOptions::new().read(true).share_mode(FILE_SHARE_READ)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT).open(path).map_err(io)?;
     let found = file.metadata().map_err(io)?;

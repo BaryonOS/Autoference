@@ -311,6 +311,11 @@ impl RuntimeClosure {
     }
 
     /// The held directory, absent only for single-file test fixtures.
+    #[cfg(windows)]
+    pub(crate) fn names(&self) -> Vec<&str> {
+        self.members.iter().map(|member| member.name.as_str()).collect()
+    }
+
     pub(crate) fn directory(&self) -> Option<&File> {
         self.directory.as_ref()
     }

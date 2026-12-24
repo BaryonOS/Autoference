@@ -135,10 +135,12 @@ impl LoopbackClient {
     fn check_owner(&self, stream: &TcpStream, deadline: Instant, cancel: &AtomicBool) -> Result<(), HttpError> {
         let Some(owner) = self.owner else { return Ok(()) };
         let client = stream.local_addr().map_err(io_error)?.port();
+        // No answer in time, for example because the program ended, is no owner.
+        let until = Instant::now() + self.io_timeout;
         loop {
             match autoference_windows_fs::listener::answering(client, self.endpoint.port()) {
                 Ok(Some(pid)) if pid == owner => return Ok(()),
-                Ok(None) => pause(Duration::from_millis(5), deadline, cancel)?,
+                Ok(None) if Instant::now() < until => pause(Duration::from_millis(5), deadline, cancel)?,
                 _ => return Err(HttpError::NotOwned),
             }
         }

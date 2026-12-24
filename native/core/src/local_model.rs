@@ -146,6 +146,18 @@ impl AuthorizedLocalSelection {
         Ok((read.context, read.memory))
     }
 
+    /// Windows opens a model by its path, so its file must stay the one that is
+    /// read here: opened again so that nobody can write, rename or replace it.
+    #[cfg(windows)]
+    pub(crate) fn hold_in_place(&mut self) -> Result<(), crate::runtime::RuntimeError> {
+        for file in &mut self.files {
+            let path = autoference_windows_fs::program::path_of(file).map_err(|_| autoference_contracts::IdentityError::Io)
+                .map_err(crate::runtime::RuntimeError::Identity)?;
+            *file = crate::runtime::import_windows::open_fixed(&path)?;
+        }
+        Ok(())
+    }
+
     /// Borrows the selection, so a caller can keep the handles open (ADR-008
     /// model channel); the public observations above still consume it.
     pub(crate) fn observe_for_precision(
