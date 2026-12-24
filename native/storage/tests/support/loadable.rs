@@ -1,6 +1,6 @@
 //! A model that llama.cpp itself can load, for the trials with its official download.
 /// A llama model of one layer, 32 wide, with one token for each byte: enough to
-/// load and to answer, never anything sensible.
+/// load and to answer, never anything sensible. One head: a narrower one does not fit `q8_0`.
 pub fn model(context: u32) -> Vec<u8> {
     let tokens: Vec<String> = ["<unk>", "<s>", "</s>"].map(String::from).into_iter().chain((0..256).map(|byte| format!("<0x{byte:02X}>"))).collect();
     let text = |value: &str| [&(value.len() as u64).to_le_bytes()[..], value.as_bytes()].concat();
@@ -12,7 +12,7 @@ pub fn model(context: u32) -> Vec<u8> {
     for (key, value) in [("general.architecture", "llama"), ("tokenizer.ggml.model", "llama")] {
         file.extend([text(key), 8u32.to_le_bytes().to_vec(), text(value)].concat());
     }
-    for (key, value) in numbers.iter().zip([context, 32, 1, 32, 2]) {
+    for (key, value) in numbers.iter().zip([context, 32, 1, 32, 1]) {
         file.extend([text(&format!("llama.{key}")), 4u32.to_le_bytes().to_vec(), value.to_le_bytes().to_vec()].concat());
     }
     file.extend([text("llama.attention.layer_norm_rms_epsilon"), 6u32.to_le_bytes().to_vec(), 1e-5f32.to_le_bytes().to_vec()].concat());
