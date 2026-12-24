@@ -80,7 +80,7 @@ fn model(value: &Value) -> Option<File> {
     (stamp(&file)? == value["stamp"]).then_some(file)
 }
 
-/// `C:\...` and nothing else, so that a start reaches for no other computer.
+/// `C:\...` and nothing else, as a person could choose it. A letter can still stand for a network folder.
 fn on_a_drive(path: &Path) -> bool {
     path.to_str().is_some_and(|path| path.as_bytes().first().is_some_and(u8::is_ascii_alphabetic) && path.as_bytes().get(1..3) == Some(b":\\"))
 }
