@@ -160,11 +160,12 @@ fn choose_runtime_root(app: &tauri::AppHandle, root: &std::path::Path) -> Result
 #[tauri::command]
 fn runtime_folder_status(app: tauri::AppHandle) -> Value {
     let (choice, root) = chosen_runtime_root(&app);
-    let state = root.and_then(|root| autoference_core::runtime::trust::probe_private_folder(&root).map_err(folder_code))
+    let state = root.as_ref().map_err(|code| *code).and_then(|root| autoference_core::runtime::trust::probe_private_folder(root).map_err(folder_code))
         .err().unwrap_or("ready");
     #[cfg(target_os = "linux")]
     let advice = matches!(state, "runtime-ancestor-group-writable" | "runtime-ancestor-world-writable")
-        .then(|| app.path().home_dir().ok()).flatten().and_then(|home| autoference_storage::runtime_trust::folder_advice(&home));
+        .then(|| Some((root.ok()?, app.path().home_dir().ok()?))).flatten()
+        .and_then(|(root, home)| autoference_storage::runtime_trust::folder_advice(&root, &home));
     #[cfg(not(target_os = "linux"))]
     let advice: Option<&str> = None;
     json!({"schema":"essential-runtime-folder-v1", "choice":choice, "state":state, "advice":advice})

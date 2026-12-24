@@ -230,17 +230,20 @@ pub fn own_folder(picked: &std::path::Path) -> std::path::PathBuf {
     if picked.file_name() == own.file_name() && autoference_core::runtime::trust::probe_private_folder(picked).is_ok() { picked.into() } else { own }
 }
 
-/// What helps when a folder above Autoference's folder is open to a group or
-/// to everyone: the person's own home folder when it passes, otherwise
-/// closing that home folder. Only reads; the person decides and acts.
+/// What helps when a folder above `refused` is open to a group or to everyone:
+/// the person's own home folder when it passes, or closing that home folder
+/// when it alone is the cause. Only reads; the person decides and acts.
 #[cfg(target_os = "linux")]
-pub fn folder_advice(home: &std::path::Path) -> Option<&'static str> {
+pub fn folder_advice(refused: &std::path::Path, home: &std::path::Path) -> Option<&'static str> {
     use std::os::unix::fs::MetadataExt;
-    let Err(refused) = autoference_core::runtime::trust::probe_private_folder(&runtime_root(home)) else { return Some("home_folder") };
-    use autoference_core::runtime::trust::ClosureError;
-    let open = matches!(refused, RuntimeError::Closure(ClosureError::AncestorGroupWritable | ClosureError::AncestorWorldWritable));
-    let home = std::fs::metadata(home).ok()?;
-    (open && home.uid() == rustix::process::geteuid().as_raw() && home.mode() & 0o022 != 0).then_some("home_mode")
+    if autoference_core::runtime::trust::probe_private_folder(&runtime_root(home)).is_ok() {
+        return Some("home_folder");
+    }
+    let home = home.canonicalize().ok()?;
+    let refused = refused.ancestors().find_map(|part| part.canonicalize().ok())?;
+    let open = |path: &std::path::Path| std::fs::metadata(path).map_or(true, |stat| stat.mode() & 0o022 != 0);
+    let own = std::fs::metadata(&home).ok()?.uid() == rustix::process::geteuid().as_raw();
+    (own && refused.starts_with(&home) && open(&home) && !home.ancestors().skip(1).any(open)).then_some("home_mode")
 }
 
 /// Largest runtime closure Autoference imports and hashes.
@@ -448,7 +451,7 @@ mod tests {
         std::fs::create_dir(&share).unwrap();
         set(&share, 0o775);
         assert!(trust::probe_private_folder(&runtime_root(&share)).is_err());
-        assert_eq!(folder_advice(&home.0), Some("home_folder"));
+        assert_eq!(folder_advice(&share, &home.0), Some("home_folder"));
         let own = own_folder(&home.0);
         assert_eq!(own, home.0.join("autoference"));
         assert!(!own.exists(), "advice only reads");
@@ -461,15 +464,18 @@ mod tests {
         set(&own, 0o700);
         for open in [0o770, 0o777] {
             set(&home.0, open);
-            assert_eq!(folder_advice(&home.0), Some("home_mode"));
+            assert_eq!(folder_advice(&share, &home.0), Some("home_mode"));
+            assert_eq!(folder_advice(std::path::Path::new("/elsewhere"), &home.0), None, "closing the home folder would not help");
             assert!(trust::private_folder(&own_folder(&home.0)).is_err());
             assert_eq!(mode(&home.0), open, "the home folder is never changed");
         }
         // The open folder is above the home folder: closing the home folder would not help.
         let inner = home.0.join("inner");
         std::fs::create_dir(&inner).unwrap();
-        set(&inner, 0o700);
-        assert_eq!(folder_advice(&inner), None);
+        for mode in [0o700, 0o770] {
+            set(&inner, mode);
+            assert_eq!(folder_advice(&inner, &inner), None);
+        }
     }
 
     #[test]
