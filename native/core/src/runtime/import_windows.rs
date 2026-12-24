@@ -14,6 +14,12 @@ const FILE_SHARE_READ: u32 = 1;
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
 const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 
+/// The folder of the copy and its program, both held.
+pub struct ImportedRuntime {
+    pub directory: File,
+    pub executable: File,
+}
+
 /// As many as the content check takes.
 const MAX_FILES: usize = 128;
 
@@ -27,7 +33,7 @@ fn io<E>(_: E) -> RuntimeError {
 
 /// Open a regular file to read, never through a link, so that nobody can write
 /// or delete it while it is open.
-pub(crate) fn open_fixed(path: &Path) -> Result<File, RuntimeError> {
+pub fn open_fixed(path: &Path) -> Result<File, RuntimeError> {
     let file = OpenOptions::new().read(true).share_mode(FILE_SHARE_READ)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT).open(path).map_err(io)?;
     let found = file.metadata().map_err(io)?;

@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference ei sisalda tehisintellekti tarkvara. Autoference on tehtud llama.cpp väljalaske b13069 jaoks. Ava GitHubis ggml-org/llama.cpp väljalase b13069 ja laadi alla llama-b13069-bin-win-cpu-x64.zip. See fail töötab protsessoriga. Paki see lahti ja vali lahtipakitud kaustas llama-server.exe.",
+      "source": "b89002d9",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Vali kaust…",
       "source": "dbdbacff",
@@ -1091,6 +1096,11 @@
     "reference_intro": {
       "text": "Mõõdab sinu kontrollitud mudelit sinu usaldatud käituskeskkonna koopiaga, piiratud ja ajutises süsteemikeskkonnas. Midagi ei jagata.",
       "source": "a4dc7eb4",
+      "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows ei luba Autoference'il protsessori temperatuuri lugeda. Seetõttu mõõdab Autoference ainult võrgutoitel, korraga kuni 2 minutit, millele järgneb vähemalt sama pikk puhkus, ja kokku kuni 30 minutit. Peata mõõtmine, kui arvuti läheb ebatavaliselt kuumaks.",
+      "source": "4416777d",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Üks mõõtmine kestis üle 2 minuti. Rohkem ei ole lubatud, kuni Autoference ei saa protsessori temperatuuri lugeda. Midagi ei säilitatud. Vali väiksem mudel.",
+      "source": "3cd0e9e1",
+      "status": "ai-verified"
+    },
+    "reference_resting": {
+      "text": "Arvuti puhkab veel eelmisest mõõtmisest. Midagi ei käivitatud. Oota 2 minutit ja proovi uuesti.",
+      "source": "b7af96c6",
+      "status": "ai-verified"
+    },
+    "reference_total_used": {
+      "text": "Mõõtmised jõudsid 30 minuti kogupiirini. Rohkem ei ole lubatud, kuni Autoference ei saa protsessori temperatuuri lugeda. Midagi ei säilitatud. Oota 30 minutit ja proovi uuesti.",
+      "source": "6859d8e2",
+      "status": "ai-verified"
+    },
+    "reference_not_on_mains": {
+      "text": "Siin mõõdab Autoference ainult võrgutoitel, sest ta ei saa protsessori temperatuuri lugeda. Midagi ei säilitatud. Ühenda laadija ja proovi uuesti.",
+      "source": "1a412825",
+      "status": "ai-verified"
+    },
     "reference_sensor_missing": {
       "text": "Autoference ei saanud lugeda kõike, mida on vaja ohutuks mõõtmiseks, näiteks protsessori temperatuuri, seega mõõtmine peatus. Midagi ei säilitatud. Lase arvutil jahtuda ja proovi uuesti. Sageli ei saa neid andmeid virtuaalmasinas lugeda.",
       "source": "d7fe0547",
@@ -1454,8 +1484,8 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Käituskeskkonna fail ei ole 64-bitine Linuxi programm ega teek.",
-      "source": "89bbbe04",
+      "text": "Käituskeskkonna fail ei ole selle süsteemi 64-bitine programm ega teek.",
+      "source": "77141acc",
       "status": "ai-verified"
     },
     "runtime-not-private": {
@@ -1543,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Vali Windowsi failiaknas üks GGUF-fail. Pärast kinnitust loeb Autoference seda ja arvutab selle räsi kohalikult. Üleslaadimist ega järeldamist ei toimu.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Vali GGUF-fail",
       "source": "715b0181",
@@ -1551,6 +1586,11 @@
     "gguf_pending": {
       "text": "Mudeli kontroll on pooleli. Saad selle omarakenduse aknas tühistada.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Mudeli kontroll on pooleli. See kestab kõige rohkem 5 minutit.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1673,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Vali GGUF-fail, mida sul on õigus avada, tähega tähistatud kettal, näiteks C:. Kui fail on teisaldatud, vali see uuesti.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Kontroll aegus. Proovi uuesti, kui salvestusseade on vähem hõivatud.",
       "source": "6d418b6e",
@@ -1681,6 +1726,11 @@
     "gguf_split": {
       "text": "Kontrolli GGUF-i osi. Vali sama mudeli iga osa üks kord ja õiges järjekorras.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "See mudel on jagatud mitmeks failiks. Windowsis saab Autoference kasutada ainult mudelit, mis on ühes failis.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {
@@ -2336,6 +2386,11 @@
     "native_confirm_check": {
       "text": "Valitud failid · {count} (baite kokku: {bytes})\nKas lugeda failid ja arvutada nende räsi kohalikult valitud järjekorras?\nKui vahemälu saab hinnata, kontrollitakse üks kord vaba RAM-i, mälusurvet ja S/V survet.\nMudelit ei käivitata ega jagata.",
       "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_check_windows": {
+      "text": "Valitud fail (baite: {bytes})\nKas lugeda fail ja arvutada selle räsi kohalikult?\nKui vahemälu saab hinnata, kontrollitakse üks kord vaba RAM-i.\nMudelit ei käivitata ega jagata.",
+      "source": "f034aa0a",
       "status": "ai-verified"
     },
     "native_confirm_checksum": {

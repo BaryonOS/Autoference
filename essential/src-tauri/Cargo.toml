@@ -22,6 +22,9 @@ autoference-models = { path = "../../native/models" }
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "=0.19.0"
 
+[target.'cfg(windows)'.dependencies]
+autoference-windows-fs = { path = "../../native/windows-fs" }
+
 [profile.release]
 lto = "thin"
 strip = true

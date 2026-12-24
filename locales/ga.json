@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Níl bogearraí IS in Autoference. Tá sé déanta d'eisiúint b13069 de llama.cpp. Oscail eisiúint b13069 de ggml-org/llama.cpp ar GitHub agus íoslódáil llama-b13069-bin-win-cpu-x64.zip. Oibríonn an comhad seo leis an bpróiseálaí. Díphacáil é agus roghnaigh llama-server.exe san fhillteán díphacáilte.",
+      "source": "b89002d9",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Roghnaigh fillteán…",
       "source": "dbdbacff",
@@ -1091,6 +1096,11 @@
     "reference_intro": {
       "text": "Tomhaistear an tsamhail a sheiceáil tú, leis an gcóip am rite ar chuir tú muinín inti, laistigh de thimpeallacht chórais theoranta shealadach. Ní roinntear aon rud.",
       "source": "a4dc7eb4",
+      "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Ní ligeann Windows do Autoference teocht an phróiseálaí a léamh. Sin é an fáth nach dtomhaiseann Autoference ach ar chumhacht ón bpríomhlíonra, ar feadh 2 nóiméad ar a mhéad in aon turas agus sos atá ar a laghad chomh fada céanna ina dhiaidh, agus ar feadh 30 nóiméad ar a mhéad san iomlán. Stop an tomhas má éiríonn an ríomhaire neamhghnách te.",
+      "source": "4416777d",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Thóg tomhas amháin níos mó ná 2 nóiméad. Ní cheadaítear níos mó fad nach féidir le Autoference teocht an phróiseálaí a léamh. Níor coinníodh aon rud. Roghnaigh samhail níos lú.",
+      "source": "3cd0e9e1",
+      "status": "ai-verified"
+    },
+    "reference_resting": {
+      "text": "Tá an ríomhaire fós ag ligean scíthe tar éis an tomhais roimhe seo. Níor tosaíodh aon rud. Fan 2 nóiméad agus bain triail eile as.",
+      "source": "b7af96c6",
+      "status": "ai-verified"
+    },
+    "reference_total_used": {
+      "text": "Shroich na tomhais an teorainn 30 nóiméad san iomlán. Ní cheadaítear níos mó fad nach féidir le Autoference teocht an phróiseálaí a léamh. Níor coinníodh aon rud. Fan 30 nóiméad agus bain triail eile as.",
+      "source": "6859d8e2",
+      "status": "ai-verified"
+    },
+    "reference_not_on_mains": {
+      "text": "Ní thomhaiseann Autoference anseo ach ar chumhacht ón bpríomhlíonra, toisc nach féidir leis teocht an phróiseálaí a léamh. Níor coinníodh aon rud. Ceangail an luchtaire agus bain triail eile as.",
+      "source": "1a412825",
+      "status": "ai-verified"
+    },
     "reference_sensor_missing": {
       "text": "Níorbh fhéidir le Autoference gach rud atá de dhíth chun tomhas go sábháilte a léamh, amhail teocht an phróiseálaí, agus mar sin stop an tomhas. Níor coinníodh aon rud. Lig don ríomhaire fuarú agus bain triail eile as. I meaisín fíorúil, is minic nach féidir na sonraí seo a léamh.",
       "source": "d7fe0547",
@@ -1454,8 +1484,8 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Tá comhad am rite ann nach ríomhchlár ná leabharlann Linux 64-giotán é.",
-      "source": "89bbbe04",
+      "text": "Tá comhad am rite ann nach ríomhchlár ná leabharlann 64-giotán don chóras seo é.",
+      "source": "77141acc",
       "status": "ai-verified"
     },
     "runtime-not-private": {
@@ -1543,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Roghnaigh comhad GGUF amháin i bhfuinneog comhad Windows. Tar éis deimhnithe, léann agus haiseálann Autoference go háitiúil é. Gan uaslódáil ná tátal.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Roghnaigh comhad GGUF",
       "source": "715b0181",
@@ -1551,6 +1586,11 @@
     "gguf_pending": {
       "text": "Iniúchadh na samhla ar siúl. Is féidir leat cealú san fhuinneog dhúchasach.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Iniúchadh na samhla ar siúl. Tógann sé 5 nóiméad ar a mhéad.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1673,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Roghnaigh comhad GGUF a bhfuil cead agat é a oscailt, ar thiomántán a bhfuil litir air, amhail C:. Má bogadh an comhad, roghnaigh arís é.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Chuaigh an t-iniúchadh thar am. Bain triail eile as nuair nach mbeidh an stóras chomh gnóthach.",
       "source": "6d418b6e",
@@ -1681,6 +1726,11 @@
     "gguf_split": {
       "text": "Seiceáil na codanna GGUF. Roghnaigh gach cuid den tsamhail chéanna uair amháin, in ord.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Tá an tsamhail seo roinnte ar roinnt comhad. Ar Windows, ní féidir le Autoference ach samhail atá in aon chomhad amháin a úsáid.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {
@@ -2336,6 +2386,11 @@
     "native_confirm_check": {
       "text": "Comhaid roghnaithe · {count} (bearta san iomlán: {bytes})\nIad a léamh agus a haiseáil go háitiúil san ord roghnaithe?\nMás féidir an taisce a mheas, seiceálfar an RAM atá ar fáil, an brú cuimhne agus an brú I/A uair amháin.\nNí rithfear ná ní roinnfear an tsamhail.",
       "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_check_windows": {
+      "text": "Comhad roghnaithe (bearta: {bytes})\nÉ a léamh agus a haiseáil go háitiúil?\nMás féidir an taisce a mheas, seiceálfar an RAM atá ar fáil uair amháin.\nNí rithfear ná ní roinnfear an tsamhail.",
+      "source": "f034aa0a",
       "status": "ai-verified"
     },
     "native_confirm_checksum": {

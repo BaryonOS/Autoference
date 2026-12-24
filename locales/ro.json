@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference nu include software de IA. Este făcut pentru versiunea b13069 a llama.cpp. Deschideți versiunea b13069 a proiectului ggml-org/llama.cpp pe GitHub și descărcați llama-b13069-bin-win-cpu-x64.zip. Acest fișier funcționează cu procesorul. Dezarhivați-l și alegeți llama-server.exe în dosarul dezarhivat.",
+      "source": "b89002d9",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Alegeți un dosar…",
       "source": "dbdbacff",
@@ -1091,6 +1096,11 @@
     "reference_intro": {
       "text": "Măsoară modelul pe care l-ați verificat, cu copia de runtime căreia i-ați acordat încredere, într-un domeniu de sistem limitat și temporar. Nimic nu este partajat.",
       "source": "a4dc7eb4",
+      "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows nu permite ca Autoference să citească temperatura procesorului. De aceea, Autoference măsoară numai la alimentarea de la rețea, cel mult 2 minute o dată, urmate de o pauză cel puțin la fel de lungă, și cel mult 30 de minute în total. Opriți măsurătoarea dacă computerul se încălzește neobișnuit de tare.",
+      "source": "4416777d",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "O măsurătoare a durat mai mult de 2 minute. Mai mult nu este permis cât timp Autoference nu poate citi temperatura procesorului. Nu s-a păstrat nimic. Alegeți un model mai mic.",
+      "source": "3cd0e9e1",
+      "status": "ai-verified"
+    },
+    "reference_resting": {
+      "text": "Computerul încă se odihnește după măsurătoarea anterioară. Nu s-a pornit nimic. Așteptați 2 minute și încercați din nou.",
+      "source": "b7af96c6",
+      "status": "ai-verified"
+    },
+    "reference_total_used": {
+      "text": "Măsurătorile au atins limita de 30 de minute în total. Mai mult nu este permis cât timp Autoference nu poate citi temperatura procesorului. Nu s-a păstrat nimic. Așteptați 30 de minute și încercați din nou.",
+      "source": "6859d8e2",
+      "status": "ai-verified"
+    },
+    "reference_not_on_mains": {
+      "text": "Aici Autoference măsoară numai la alimentarea de la rețea, deoarece nu poate citi temperatura procesorului. Nu s-a păstrat nimic. Conectați încărcătorul și încercați din nou.",
+      "source": "1a412825",
+      "status": "ai-verified"
+    },
     "reference_sensor_missing": {
       "text": "Autoference nu a putut citi tot ce este necesar pentru a măsura în siguranță, cum ar fi temperatura procesorului, așa că măsurătoarea s-a oprit. Nu s-a păstrat nimic. Lăsați computerul să se răcească și încercați din nou. Într-o mașină virtuală, aceste date adesea nu pot fi citite.",
       "source": "d7fe0547",
@@ -1454,8 +1484,8 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Un fișier runtime nu este un program sau o bibliotecă Linux pe 64 de biți.",
-      "source": "89bbbe04",
+      "text": "Un fișier runtime nu este un program sau o bibliotecă pe 64 de biți pentru acest sistem.",
+      "source": "77141acc",
       "status": "ai-verified"
     },
     "runtime-not-private": {
@@ -1543,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Alegeți un singur fișier GGUF în fereastra de fișiere Windows. După confirmare, Autoference îl citește și îi calculează valoarea hash la nivel local. Nu se încarcă nimic în rețea și nu se face inferență.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Alegeți fișierul GGUF",
       "source": "715b0181",
@@ -1551,6 +1586,11 @@
     "gguf_pending": {
       "text": "Inspecția modelului este în curs. Puteți anula în fereastra nativă.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Inspecția modelului este în curs. Durează cel mult 5 minute.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1673,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Alegeți un fișier GGUF pe care aveți permisiunea să îl deschideți, pe o unitate cu literă, de exemplu C:. Dacă fișierul a fost mutat, selectați-l din nou.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Inspecția a depășit timpul alocat. Încercați din nou când stocarea este mai puțin ocupată.",
       "source": "6d418b6e",
@@ -1681,6 +1726,11 @@
     "gguf_split": {
       "text": "Verificați părțile GGUF. Selectați fiecare parte a aceluiași model o singură dată, în ordine.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Acest model este împărțit în mai multe fișiere. Pe Windows, Autoference poate folosi numai un model format dintr-un singur fișier.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {
@@ -2336,6 +2386,11 @@
     "native_confirm_check": {
       "text": "Fișiere selectate · {count} (total octeți: {bytes})\nDoriți ca aplicația să citească fișierele și să calculeze local valorile lor hash, în ordinea selectată?\nDacă putem estima cache-ul, vom verifica o singură dată RAM-ul disponibil, presiunea de memorie și presiunea I/O.\nModelul nu va rula și nu va fi partajat.",
       "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_check_windows": {
+      "text": "Fișier selectat (octeți: {bytes})\nDoriți ca aplicația să îl citească și să îi calculeze local valoarea hash?\nDacă putem estima cache-ul, vom verifica o singură dată RAM-ul disponibil.\nModelul nu va rula și nu va fi partajat.",
+      "source": "f034aa0a",
       "status": "ai-verified"
     },
     "native_confirm_checksum": {

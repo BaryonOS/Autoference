@@ -16,7 +16,7 @@ use crate::runtime_trust::{RuntimeTrustStore, MAX_RUNTIME_BYTES, STORE_FILE};
 use autoference_core::{
     hardware::{cpu_reserve, resources::{ByteCapacity, Timed}},
     local_model::AuthorizedLocalSelection,
-    runtime::{loopback::ApiKey, owned_session::CompletionError, trust::{private_folder_at, RuntimeClosure}, ObservedRuntime, RuntimePin},
+    runtime::{import::ImportedRuntime, loopback::ApiKey, owned_session::CompletionError, trust::{private_folder_at, RuntimeClosure}, ObservedRuntime, RuntimePin},
     supervision::{
         launch_windows::{draw_port, hold as hold_runtime, stop_token},
         linux_limits::CpuReferenceSafety,
@@ -40,25 +40,26 @@ pub const LOCK_FILE: &str = "supervisor-v1.lock";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const FILE_SHARE_READ: u32 = 1;
 
-/// What the application hands over, all absolute paths.
+/// What the application holds open. The supervisor gets the paths of these and
+/// opens and checks them itself.
 pub struct Handover<'a> {
-    pub model: &'a Path,
-    /// The folder of the runtime copy and the name of the program in it.
-    pub runtime: &'a Path,
-    pub program: &'a str,
-    /// Autoference's private folder, with the trust store.
-    pub state: &'a Path,
+    pub model: &'a File,
+    pub runtime: &'a ImportedRuntime,
 }
 
 /// Where the supervisor reads the computer. Only the test fixture replaces it.
 pub struct Computer {
+    /// Autoference's private folder with the trust store, the record of the time
+    /// used and the lock. The supervisor asks Windows for it and not the
+    /// application, so no other folder can start with fresh minutes.
+    pub folder: fn() -> Option<PathBuf>,
     pub on_mains: fn() -> Option<bool>,
     pub memory: fn() -> Option<Memory>,
     pub processors: fn() -> Option<Processors>,
 }
 
 impl Computer {
-    pub const THIS: Self = Self { on_mains: readings::on_mains, memory: readings::memory, processors: readings::processors };
+    pub const THIS: Self = Self { folder: || program::local_data().ok().map(|data| crate::runtime_trust::runtime_root(&data)), on_mains: readings::on_mains, memory: readings::memory, processors: readings::processors };
 
     fn ram(&self) -> Option<Timed<ByteCapacity>> {
         let observed_at = Instant::now();
@@ -66,11 +67,16 @@ impl Computer {
         Some(Timed { observed_at, value: ByteCapacity { total_bytes: total, available_bytes: available } })
     }
 
+    /// Whether the cache, and the peak, would leave less than the reserve that
+    /// the policy keeps free, both from one reading.
+    pub fn shortfalls(&self, cache: u64, peak: Option<u64>) -> (Option<bool>, Option<bool>) {
+        let (Some(ram), Ok(policy)) = (self.ram(), CpuReferenceSafety::new(0, Duration::from_secs(2))) else { return (None, None) };
+        let now = Instant::now();
+        (policy.cache_shortfall(&ram, cache, now), peak.and_then(|peak| policy.peak_shortfall(&ram, peak, now)))
+    }
+
     fn reading(&self) -> Reading {
-        // Something must stay above the reserve that the policy keeps free.
-        let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).ok();
-        let short = policy.and_then(|policy| policy.cache_shortfall(&self.ram()?, 1, Instant::now()));
-        Reading { on_mains: (self.on_mains)(), memory_left: short.map(|short| !short) }
+        Reading { on_mains: (self.on_mains)(), memory_left: self.shortfalls(1, None).0.map(|short| !short) }
     }
 }
 
@@ -82,10 +88,12 @@ pub fn run_supervised(
     if !program.is_absolute() { return Err("reference_supervisor_failed"); }
     // Before the supervisor can answer that it still rests.
     if cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
-    let place = |path: &Path| path.is_absolute().then(|| path.to_str().map(str::to_owned)).flatten().ok_or("reference_handover");
+    let place = |file: &File| program::path_of(file).ok().and_then(|path| path.to_str().map(str::to_owned)).ok_or("reference_handover");
+    let name = program::path_of(&handover.runtime.executable).ok()
+        .and_then(|path| path.file_name()?.to_str().map(str::to_owned)).ok_or("reference_handover")?;
     let mut request = inputs.to_json();
-    request["places"] = json!({"model": place(handover.model)?, "runtime": place(handover.runtime)?,
-        "program": handover.program, "state": place(handover.state)?});
+    request["places"] = json!({"model": place(handover.model)?, "runtime": place(&handover.runtime.directory)?,
+        "program": name});
     let windows = program::windows_folder().map_err(|_| "reference_supervisor_failed")?;
     let mut child = Command::new(program).arg(SUPERVISOR_ROLE).env_clear().env("SystemRoot", &windows).current_dir(&windows)
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW)
@@ -108,12 +116,12 @@ pub(super) fn supervise(args: &[OsString], cancel: &Arc<AtomicBool>) -> Result<V
     supervise_on(&Computer::THIS, cancel)
 }
 
-struct Places { model: PathBuf, runtime: PathBuf, program: String, state: PathBuf }
+struct Places { model: PathBuf, runtime: PathBuf, program: String }
 
 fn places(request: &Value) -> Option<Places> {
     let text = |name: &str| request["places"][name].as_str();
     let path = |name: &str| text(name).map(PathBuf::from).filter(|path| path.is_absolute());
-    Some(Places { model: path("model")?, runtime: path("runtime")?, program: text("program")?.to_owned(), state: path("state")? })
+    Some(Places { model: path("model")?, runtime: path("runtime")?, program: text("program")?.to_owned() })
 }
 
 fn supervise_on(computer: &Computer, cancel: &Arc<AtomicBool>) -> Result<Value, &'static str> {
@@ -123,7 +131,7 @@ fn supervise_on(computer: &Computer, cancel: &Arc<AtomicBool>) -> Result<Value, 
     let places = places(&request).ok_or("reference_handover")?;
     if inputs.card { return Err("reference_card_unusable"); }
     watch_stdin(cancel.clone());
-    let (_held, state) = private_folder_at(&places.state).map_err(runtime_code)?;
+    let (_held, state) = private_folder_at(&(computer.folder)().ok_or("reference_journal_unavailable")?).map_err(runtime_code)?;
     let _alone = lock(&state)?;
     // Refused here, a run costs no rest.
     run_limits::allowed(computer.reading())?;
@@ -168,7 +176,14 @@ fn watched(
             halt.store(true, Ordering::Release);
             if let Some(job) = job.get() { let _ = OwnedJob::stop(job); }
         };
-        let watch = threads.spawn(move || run_limits::watch(deadline, cancel, done, Instant::now, read, stop));
+        let watch = threads.spawn(move || {
+            let look = || run_limits::watch(deadline, cancel, done, Instant::now, read, stop);
+            // A watch that fails is a broken limit too.
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(look)).unwrap_or_else(|_| {
+                while !done.load(Ordering::Acquire) { stop(); std::thread::sleep(run_limits::LOOK); }
+                Some("reference_monitor_refused")
+            })
+        });
         let outcome = {
             let _done = Done(done);
             measure(halt, job)
@@ -273,9 +288,9 @@ mod tests {
     const GOOD: Reading = Reading { on_mains: Some(true), memory_left: Some(true) };
 
     /// The measurement here looks at nothing, so only the watch can end the program.
-    fn deaf(read: Reading, limit: Duration, cancel: bool) -> (Result<Value, &'static str>, Duration) {
+    fn deaf(read: impl Fn() -> Reading + Send, limit: Duration, cancel: bool) -> (Result<Value, &'static str>, Duration) {
         let start = Instant::now();
-        let outcome = watched(move || read, start + limit, &AtomicBool::new(cancel), |_, job| {
+        let outcome = watched(read, start + limit, &AtomicBool::new(cancel), |_, job| {
             let limits = JobLimits { job_commit_bytes: 256 << 20, process_commit_bytes: 256 << 20, active_processes: 1, cpu_rate: 9_000 };
             let job = job.get_or_init(|| OwnedJob::create(limits).unwrap());
             let ping = program::windows_folder().unwrap().join(r"System32\ping.exe");
@@ -293,10 +308,17 @@ mod tests {
             (Reading { on_mains: None, ..GOOD }, 60, false, run_limits::NOT_ON_MAINS),
             (Reading { memory_left: Some(false), ..GOOD }, 60, false, "reference_memory_insufficient"),
         ] {
-            let (outcome, took) = deaf(read, Duration::from_secs(limit), cancel);
+            let (outcome, took) = deaf(move || read, Duration::from_secs(limit), cancel);
             assert_eq!(outcome, Err(reason));
             assert!(took < Duration::from_secs(10), "{reason}: {took:?}");
         }
+    }
+
+    #[test]
+    fn a_watch_that_fails_ends_the_program_too() {
+        let (outcome, took) = deaf(|| panic!("no reading"), Duration::from_secs(60), false);
+        assert_eq!(outcome, Err("reference_monitor_refused"));
+        assert!(took < Duration::from_secs(10), "{took:?}");
     }
 
     #[test]

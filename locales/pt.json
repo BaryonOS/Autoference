@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "O Autoference não inclui software de IA. Foi feito para a versão b13069 do llama.cpp. Abra a versão b13069 de ggml-org/llama.cpp no GitHub e transfira llama-b13069-bin-win-cpu-x64.zip. Este ficheiro funciona com o processador. Extraia-o e escolha o llama-server.exe na pasta extraída.",
+      "source": "b89002d9",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Escolher uma pasta…",
       "source": "dbdbacff",
@@ -1091,6 +1096,11 @@
     "reference_intro": {
       "text": "Mede o modelo que verificou com a cópia do runtime em que confiou, dentro de um âmbito de sistema limitado e temporário. Nada é partilhado.",
       "source": "a4dc7eb4",
+      "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "O Windows não permite que o Autoference leia a temperatura do processador. Por isso, o Autoference só mede com alimentação da rede elétrica, no máximo 2 minutos de cada vez com pelo menos o mesmo descanso a seguir, e no máximo 30 minutos no total. Pare a medição se o computador ficar invulgarmente quente.",
+      "source": "4416777d",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Uma medição demorou mais de 2 minutos. Mais do que isso não é permitido enquanto o Autoference não conseguir ler a temperatura do processador. Nada foi mantido. Escolha um modelo mais pequeno.",
+      "source": "3cd0e9e1",
+      "status": "ai-verified"
+    },
+    "reference_resting": {
+      "text": "O computador ainda está a descansar da medição anterior. Nada foi iniciado. Aguarde 2 minutos e tente novamente.",
+      "source": "b7af96c6",
+      "status": "ai-verified"
+    },
+    "reference_total_used": {
+      "text": "As medições atingiram o limite de 30 minutos no total. Mais do que isso não é permitido enquanto o Autoference não conseguir ler a temperatura do processador. Nada foi mantido. Aguarde 30 minutos e tente novamente.",
+      "source": "6859d8e2",
+      "status": "ai-verified"
+    },
+    "reference_not_on_mains": {
+      "text": "Aqui, o Autoference só mede com alimentação da rede elétrica, porque não consegue ler a temperatura do processador. Nada foi mantido. Ligue o carregador e tente novamente.",
+      "source": "1a412825",
+      "status": "ai-verified"
+    },
     "reference_sensor_missing": {
       "text": "O Autoference não conseguiu ler tudo o que é necessário para medir em segurança, como a temperatura do processador, pelo que a medição parou. Nada foi mantido. Deixe o computador arrefecer e tente novamente. Numa máquina virtual, muitas vezes não é possível ler estes dados.",
       "source": "d7fe0547",
@@ -1454,8 +1484,8 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Um ficheiro do runtime não é um programa nem uma biblioteca Linux de 64 bits.",
-      "source": "89bbbe04",
+      "text": "Um ficheiro do runtime não é um programa nem uma biblioteca de 64 bits para este sistema.",
+      "source": "77141acc",
       "status": "ai-verified"
     },
     "runtime-not-private": {
@@ -1543,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Escolha um único ficheiro GGUF na janela de ficheiros do Windows. Após confirmação, o Autoference lê-o e calcula o respetivo hash localmente. Sem envio nem inferência.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Escolher ficheiro GGUF",
       "source": "715b0181",
@@ -1551,6 +1586,11 @@
     "gguf_pending": {
       "text": "Inspeção do modelo em curso. Pode cancelar na janela do sistema.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Inspeção do modelo em curso. Demora no máximo 5 minutos.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1673,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Escolha um ficheiro GGUF que tenha permissão para abrir, numa unidade com letra, como C:. Se o ficheiro tiver sido movido, selecione-o novamente.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "A inspeção excedeu o tempo limite. Tente novamente quando o armazenamento estiver menos ocupado.",
       "source": "6d418b6e",
@@ -1681,6 +1726,11 @@
     "gguf_split": {
       "text": "Verifique as partes do GGUF. Selecione cada parte do mesmo modelo uma vez, por ordem.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Este modelo está dividido em vários ficheiros. No Windows, o Autoference só consegue usar um modelo que seja um único ficheiro.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {
@@ -2336,6 +2386,11 @@
     "native_confirm_check": {
       "text": "Ficheiros selecionados · {count} (total de bytes: {bytes})\nLer os ficheiros e calcular o respetivo hash localmente, pela ordem selecionada?\nSe conseguirmos estimar a cache, verificaremos uma vez a RAM disponível, a pressão de memória e a pressão de E/S.\nO modelo não será executado nem partilhado.",
       "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_check_windows": {
+      "text": "Ficheiro selecionado (bytes: {bytes})\nLê-lo e calcular o respetivo hash localmente?\nSe conseguirmos estimar a cache, verificaremos uma vez a RAM disponível.\nO modelo não será executado nem partilhado.",
+      "source": "f034aa0a",
       "status": "ai-verified"
     },
     "native_confirm_checksum": {

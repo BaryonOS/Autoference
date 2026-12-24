@@ -346,18 +346,21 @@
           <dl id="cache-missing"></dl>
         </details>
         <div id="custom-location" hidden>
-          <h3 data-i18n="location_title">Other local installations</h3>
-          <p data-i18n="location_intro">Count GGUF files in a folder or check a runtime filename and its execute bits. Enter an expected SHA-256 to compare the file locally. Compatibility remains unknown.</p>
-          <div class="toolbar">
-            <button type="button" id="inspect-folder" data-i18n="location_folder">Check model folder</button>
-            <button type="button" id="inspect-runtime" data-i18n="location_runtime">Check runtime file</button>
+          <div id="location-choices">
+            <h3 data-i18n="location_title">Other local installations</h3>
+            <p data-i18n="location_intro">Count GGUF files in a folder or check a runtime filename and its execute bits. Enter an expected SHA-256 to compare the file locally. Compatibility remains unknown.</p>
+            <div class="toolbar">
+              <button type="button" id="inspect-folder" data-i18n="location_folder">Check model folder</button>
+              <button type="button" id="inspect-runtime" data-i18n="location_runtime">Check runtime file</button>
+            </div>
+            <p id="location-state" role="status" aria-live="polite"></p>
           </div>
-          <p id="location-state" role="status" aria-live="polite"></p>
           <h3 data-i18n="trust_title">Runtime trust</h3>
           <p data-i18n="trust_intro">Autoference copies a runtime and the libraries beside it into its private folder. A copy can only start after you trust it here. Nothing runs while copying.</p>
-          <p data-i18n="runtime_source">Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Open release b13069 of ggml-org/llama.cpp on GitHub and download llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. This file works with the processor and with an AMD graphics card. Unpack it and choose llama-server in the unpacked folder.</p>
+          <p id="runtime-source" data-i18n="runtime_source">Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Open release b13069 of ggml-org/llama.cpp on GitHub and download llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. This file works with the processor and with an AMD graphics card. Unpack it and choose llama-server in the unpacked folder.</p>
+          <p id="runtime-source-windows" hidden data-i18n="runtime_source_windows">Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Open release b13069 of ggml-org/llama.cpp on GitHub and download llama-b13069-bin-win-cpu-x64.zip. This file works with the processor. Unpack it and choose llama-server.exe in the unpacked folder.</p>
           <p id="runtime-folder-state" role="status" aria-live="polite"></p>
-          <div class="toolbar">
+          <div class="toolbar" id="runtime-folder-choices">
             <button type="button" id="runtime-folder-choose" data-i18n="runtime_folder_choose">Choose a folder…</button>
             <button type="button" id="runtime-folder-temporary" data-i18n="runtime_folder_temporary">Use temporary storage for this session</button>
           </div>
@@ -399,6 +402,7 @@
             </div>
           </div>
           <p data-i18n="reference_intro">Measures the model you checked with the runtime copy you trusted, inside a limited and temporary system scope. Nothing is shared.</p>
+          <p id="reference-no-temperature" class="notice" hidden data-i18n="reference_no_temperature">Windows does not let Autoference read the temperature of the processor. That is why Autoference measures only on mains power, for at most 2 minutes at a time with at least as much rest after it, and for at most 30 minutes in total. Stop the measurement if the computer becomes unusually hot.</p>
           <div id="remembered" hidden>
             <p><span data-i18n="remembered_label">Still chosen from last time:</span> <span id="remembered-names" dir="auto"></span></p>
             <button type="button" id="remembered-forget" data-i18n="remembered_forget" aria-describedby="remembered-forget-note">Forget these choices</button>
@@ -421,7 +425,8 @@
         </div>
         <div id="gguf" hidden>
           <h3 data-i18n="gguf_title">Local GGUF model</h3>
-          <p data-i18n="gguf_intro">Enter a full path in the native window. For a split model, add each part in order. Autoference reads and hashes the files locally after confirmation. No upload or inference.</p>
+          <p id="gguf-intro" data-i18n="gguf_intro">Enter a full path in the native window. For a split model, add each part in order. Autoference reads and hashes the files locally after confirmation. No upload or inference.</p>
+          <p id="gguf-intro-windows" data-i18n="gguf_intro_windows" hidden>Choose one GGUF file in the Windows file window. After you confirm, Autoference reads and hashes it locally. No upload or inference.</p>
           <button type="button" id="inspect-gguf" data-i18n="gguf_choose">Choose GGUF file</button>
           <p id="gguf-state" role="status" aria-live="polite"></p>
           <dl id="gguf-details"></dl>

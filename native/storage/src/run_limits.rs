@@ -23,7 +23,7 @@ pub const RUN: Duration = Duration::from_secs(2 * 60);
 pub const TOTAL: Duration = Duration::from_secs(30 * 60);
 pub const LEAST_REST: Duration = Duration::from_secs(30);
 pub const RECORD_FILE: &str = "run-limits-v1.json";
-const LOOK: Duration = Duration::from_millis(200);
+pub(crate) const LOOK: Duration = Duration::from_millis(200);
 
 pub const RESTING: &str = "reference_resting";
 pub const TOTAL_USED: &str = "reference_total_used";
@@ -51,14 +51,17 @@ impl Record {
         file.sync_all()
     }
 
+    /// The rest since the run; `None` while a run that was cut off could still take.
+    fn idle(self, now: Duration) -> Option<Duration> {
+        match now.checked_sub(self.ended) {
+            None if now + self.run < self.ended => Some(now), // the computer restarted
+            idle => idle,
+        }
+    }
+
     /// The time already used, when the next run may start now.
     fn next(self, now: Duration) -> Result<Duration, &'static str> {
-        let idle = match now.checked_sub(self.ended) {
-            Some(idle) => idle,
-            // Still inside a run that was cut off, or just as long after a restart.
-            None if now + self.run >= self.ended => return Err(RESTING),
-            None => now,
-        };
+        let idle = self.idle(now).ok_or(RESTING)?;
         if idle < rest_after(self.run) { return Err(RESTING); }
         if idle >= TOTAL { return Ok(Duration::ZERO); }
         if self.total.saturating_add(RUN) > TOTAL { return Err(TOTAL_USED); }
@@ -101,6 +104,15 @@ impl Turn {
         let run = run.min(TOTAL);
         let _ = Record { ended: now, run, total: self.before.saturating_add(run) }.write(&self.path);
     }
+}
+
+/// How long a comparison may take from now, with its rests, before the total
+/// ends it: a run is followed by at least as much rest.
+pub fn comparison_time(folder: &Path, now: Duration) -> Duration {
+    let text = std::fs::read_to_string(folder.join(RECORD_FILE)).unwrap_or_default();
+    let used = Record::parse(&text).filter(|record| record.idle(now).is_none_or(|idle| idle < TOTAL)).map_or(Duration::ZERO, |record| record.total);
+    // The last run must be able to take its full time.
+    2 * TOTAL.saturating_sub(RUN).saturating_sub(used)
 }
 
 /// What must hold during the whole run. `None` is unknown, and unknown stops it.
@@ -148,6 +160,20 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("autoference-limits-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         folder
+    }
+
+    #[test]
+    fn a_comparison_gets_what_is_left_of_the_total_with_its_rests() {
+        let folder = folder("comparison");
+        assert_eq!(comparison_time(&folder, START), 2 * (TOTAL - RUN));
+        let record = Record { ended: START, run: SECOND, total: 10 * 60 * SECOND };
+        record.write(&folder.join(RECORD_FILE)).unwrap();
+        assert_eq!(comparison_time(&folder, START + SECOND), 36 * 60 * SECOND);
+        assert_eq!(comparison_time(&folder, START + TOTAL), 2 * (TOTAL - RUN));
+        assert_eq!(comparison_time(&folder, TOTAL), 2 * (TOTAL - RUN)); // restarted
+        Record { total: TOTAL, ..record }.write(&folder.join(RECORD_FILE)).unwrap();
+        assert_eq!(comparison_time(&folder, START + SECOND), Duration::ZERO);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

@@ -278,6 +278,25 @@ pub fn offer_import(
     Ok((TrustOffer::new(&closure), held))
 }
 
+/// The same on Windows. `runtimes` is created for this user only if missing.
+#[cfg(windows)]
+pub fn offer_import(
+    runtime: &std::path::Path,
+    runtimes: &std::path::Path,
+    deadline: std::time::Instant,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<(TrustOffer, autoference_core::runtime::import::ImportedRuntime), RuntimeError> {
+    use autoference_core::runtime::{import::{import_runtime, open_fixed, ImportedRuntime}, trust::{private_folder_at, ClosureError}};
+    let name = runtime.file_name().and_then(|name| name.to_str()).ok_or(RuntimeError::Closure(ClosureError::InvalidName))?;
+    let source = runtime.parent().ok_or(RuntimeError::Closure(ClosureError::Io))?;
+    let (_held, runtimes) = private_folder_at(runtimes)?;
+    let (directory, folder) = import_runtime(source, name, &runtimes, MAX_RUNTIME_BYTES, cancel)?;
+    let executable = open_fixed(&folder.join(name))?;
+    let held = directory.try_clone().map_err(|_| RuntimeError::Closure(ClosureError::Io))?;
+    let closure = RuntimeClosure::inspect_copy(held, folder, name, MAX_RUNTIME_BYTES, deadline, cancel)?;
+    Ok((TrustOffer::new(&closure), ImportedRuntime { directory, executable }))
+}
+
 impl TrustLookup for RuntimeTrustStore {
     fn decision(&self, identity: &str) -> Result<TrustDecision, RuntimeError> {
         self.decision_of(identity).map_err(|_| RuntimeError::TrustUnavailable)

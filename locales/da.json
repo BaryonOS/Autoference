@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference indeholder ikke AI-software. Det er lavet til udgivelse b13069 af llama.cpp. Åbn udgivelse b13069 af ggml-org/llama.cpp på GitHub, og hent llama-b13069-bin-win-cpu-x64.zip. Denne fil fungerer med processoren. Pak den ud, og vælg llama-server.exe i den udpakkede mappe.",
+      "source": "b89002d9",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Vælg en mappe…",
       "source": "dbdbacff",
@@ -1091,6 +1096,11 @@
     "reference_intro": {
       "text": "Måler den model, du har kontrolleret, med den runtime-kopi, du har valgt at stole på. Målingen kører i et begrænset og midlertidigt systemmiljø. Intet deles.",
       "source": "a4dc7eb4",
+      "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows lader ikke Autoference aflæse processorens temperatur. Derfor måler Autoference kun på netstrøm, højst 2 minutter ad gangen med mindst lige så lang hvile bagefter og højst 30 minutter i alt. Stop målingen, hvis computeren bliver usædvanligt varm.",
+      "source": "4416777d",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "En enkelt måling tog mere end 2 minutter. Mere er ikke tilladt, så længe Autoference ikke kan aflæse processorens temperatur. Intet blev gemt. Vælg en mindre model.",
+      "source": "3cd0e9e1",
+      "status": "ai-verified"
+    },
+    "reference_resting": {
+      "text": "Computeren hviler stadig efter den forrige måling. Intet blev startet. Vent 2 minutter, og prøv igen.",
+      "source": "b7af96c6",
+      "status": "ai-verified"
+    },
+    "reference_total_used": {
+      "text": "Målingerne nåede grænsen på 30 minutter i alt. Mere er ikke tilladt, så længe Autoference ikke kan aflæse processorens temperatur. Intet blev gemt. Vent 30 minutter, og prøv igen.",
+      "source": "6859d8e2",
+      "status": "ai-verified"
+    },
+    "reference_not_on_mains": {
+      "text": "Autoference måler kun på netstrøm her, fordi det ikke kan aflæse processorens temperatur. Intet blev gemt. Tilslut opladeren, og prøv igen.",
+      "source": "1a412825",
+      "status": "ai-verified"
+    },
     "reference_sensor_missing": {
       "text": "Autoference kunne ikke læse alt, hvad der er nødvendigt for at måle sikkert, for eksempel processorens temperatur, så målingen stoppede. Intet blev gemt. Lad computeren køle af, og prøv igen. I en virtuel maskine kan dette ofte ikke læses.",
       "source": "d7fe0547",
@@ -1454,8 +1484,8 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "En runtime-fil er ikke et 64-bit Linux-program eller -bibliotek.",
-      "source": "89bbbe04",
+      "text": "En runtime-fil er ikke et 64-bit program eller bibliotek til dette system.",
+      "source": "77141acc",
       "status": "ai-verified"
     },
     "runtime-not-private": {
@@ -1543,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Vælg én GGUF-fil i Windows' filvindue. Når du har bekræftet, læser og hasher Autoference den lokalt. Ingen upload eller inferens.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Vælg GGUF-fil",
       "source": "715b0181",
@@ -1551,6 +1586,11 @@
     "gguf_pending": {
       "text": "Modelkontrol i gang. Du kan annullere i systemvinduet.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Modelkontrol i gang. Den tager højst 5 minutter.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1673,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Vælg en GGUF-fil, som du har tilladelse til at åbne, på et drev med et bogstav, f.eks. C:. Hvis filen er flyttet, skal du vælge den igen.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Kontrollen tog for lang tid. Prøv igen, når lageret er mindre belastet.",
       "source": "6d418b6e",
@@ -1681,6 +1726,11 @@
     "gguf_split": {
       "text": "Kontrollér GGUF-delene. Vælg hver del af den samme model én gang, i rækkefølge.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Denne model er delt i flere filer. På Windows kan Autoference kun bruge en model, der består af én fil.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {
@@ -2336,6 +2386,11 @@
     "native_confirm_check": {
       "text": "Valgte filer: {count} ({bytes} byte i alt)\nVil du læse og hashe dem lokalt i den valgte rækkefølge?\nHvis cachen kan estimeres, kontrolleres tilgængelig RAM, hukommelsespres og I/O-pres én gang.\nModellen bliver hverken kørt eller delt.",
       "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_check_windows": {
+      "text": "Valgt fil ({bytes} byte)\nVil du læse og hashe den lokalt?\nHvis cachen kan estimeres, kontrolleres tilgængelig RAM én gang.\nModellen bliver hverken kørt eller delt.",
+      "source": "f034aa0a",
       "status": "ai-verified"
     },
     "native_confirm_checksum": {

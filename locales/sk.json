@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference neobsahuje softvér AI. Je určený pre vydanie b13069 programu llama.cpp. Na GitHube otvorte vydanie b13069 projektu ggml-org/llama.cpp a stiahnite si llama-b13069-bin-win-cpu-x64.zip. Tento súbor funguje s procesorom. Rozbaľte ho a v rozbalenom priečinku vyberte llama-server.exe.",
+      "source": "b89002d9",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Vybrať priečinok…",
       "source": "dbdbacff",
@@ -1091,6 +1096,11 @@
     "reference_intro": {
       "text": "Meria model, ktorý ste skontrolovali, pomocou kópie behového prostredia, ktorej ste udelili dôveru, v obmedzenom a dočasnom systémovom prostredí. Nič sa nezdieľa.",
       "source": "a4dc7eb4",
+      "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows neumožňuje aplikácii Autoference čítať teplotu procesora. Autoference preto meria len pri napájaní zo siete, najviac 2 minúty naraz s aspoň rovnako dlhým odpočinkom potom a spolu najviac 30 minút. Ak sa počítač nezvyčajne zahreje, meranie zastavte.",
+      "source": "4416777d",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Jedno meranie trvalo dlhšie ako 2 minúty. Viac nie je povolené, kým Autoference nemôže čítať teplotu procesora. Nič sa neuchovalo. Zvoľte menší model.",
+      "source": "3cd0e9e1",
+      "status": "ai-verified"
+    },
+    "reference_resting": {
+      "text": "Počítač ešte odpočíva po predchádzajúcom meraní. Nič sa nespustilo. Počkajte 2 minúty a skúste to znova.",
+      "source": "b7af96c6",
+      "status": "ai-verified"
+    },
+    "reference_total_used": {
+      "text": "Merania dosiahli celkový limit 30 minút. Viac nie je povolené, kým Autoference nemôže čítať teplotu procesora. Nič sa neuchovalo. Počkajte 30 minút a skúste to znova.",
+      "source": "6859d8e2",
+      "status": "ai-verified"
+    },
+    "reference_not_on_mains": {
+      "text": "Autoference tu meria len pri napájaní zo siete, pretože nemôže čítať teplotu procesora. Nič sa neuchovalo. Pripojte nabíjačku a skúste to znova.",
+      "source": "1a412825",
+      "status": "ai-verified"
+    },
     "reference_sensor_missing": {
       "text": "Autoference nedokázal prečítať všetko, čo je potrebné na bezpečné meranie, napríklad teplotu procesora, preto sa meranie zastavilo. Nič sa neuchovalo. Nechajte počítač vychladnúť a skúste to znova. Vo virtuálnom počítači sa tieto údaje často nedajú prečítať.",
       "source": "d7fe0547",
@@ -1454,8 +1484,8 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Niektorý súbor behového prostredia nie je 64-bitový program ani knižnica pre Linux.",
-      "source": "89bbbe04",
+      "text": "Niektorý súbor behového prostredia nie je 64-bitový program ani knižnica pre tento systém.",
+      "source": "77141acc",
       "status": "ai-verified"
     },
     "runtime-not-private": {
@@ -1543,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "V okne súborov Windows vyberte jeden súbor GGUF. Autoference ho po potvrdení lokálne prečíta a vypočíta jeho hash. Súbor sa nikam neodosiela a inferencia sa nespúšťa.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Vybrať súbor GGUF",
       "source": "715b0181",
@@ -1551,6 +1586,11 @@
     "gguf_pending": {
       "text": "Prebieha kontrola modelu. Zrušiť ju môžete v natívnom okne.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Prebieha kontrola modelu. Trvá najviac 5 minút.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1673,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Vyberte súbor GGUF, ktorý máte povolenie otvoriť, na jednotke s písmenom, napríklad C:. Ak bol súbor presunutý, vyberte ho znova.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Časový limit kontroly vypršal. Skúste to znova, keď bude úložisko menej vyťažené.",
       "source": "6d418b6e",
@@ -1681,6 +1726,11 @@
     "gguf_split": {
       "text": "Skontrolujte časti GGUF. Každú časť toho istého modelu vyberte raz a po poradí.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Tento model je rozdelený do viacerých súborov. Vo Windows dokáže Autoference použiť iba model tvorený jedným súborom.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {
@@ -2336,6 +2386,11 @@
     "native_confirm_check": {
       "text": "Vybrané súbory · {count} (bajty spolu: {bytes})\nPrečítať súbory a vypočítať ich hash lokálne vo vybranom poradí?\nAk dokážeme odhadnúť vyrovnávaciu pamäť, raz skontrolujeme dostupnú pamäť RAM, tlak na pamäť a tlak na I/O.\nModel sa nespustí ani sa nebude zdieľať.",
       "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_check_windows": {
+      "text": "Vybraný súbor (bajty: {bytes})\nPrečítať ho a vypočítať jeho hash lokálne?\nAk dokážeme odhadnúť vyrovnávaciu pamäť, raz skontrolujeme dostupnú pamäť RAM.\nModel sa nespustí ani sa nebude zdieľať.",
+      "source": "f034aa0a",
       "status": "ai-verified"
     },
     "native_confirm_checksum": {

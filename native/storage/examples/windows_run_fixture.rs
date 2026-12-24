@@ -23,6 +23,7 @@ fn main() {
     }
     if supervisor_role(std::env::args_os()).is_some() {
         std::process::exit(run_supervisor_on(&Computer {
+            folder: || Some(std::env::current_exe().ok()?.parent()?.parent()?.join("state")),
             on_mains: || match beside("power").as_str() {
                 "mains" => Some(true),
                 "battery" => Some(false),

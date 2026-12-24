@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "„Autoference“ neturi DI programinės įrangos. „Autoference“ sukurta „llama.cpp“ laidai b13069. Svetainėje „GitHub“ atverkite „ggml-org/llama.cpp“ laidą b13069 ir atsisiųskite llama-b13069-bin-win-cpu-x64.zip. Šis failas veikia su procesoriumi. Išskleiskite jį ir išskleistame aplanke pasirinkite „llama-server.exe“.",
+      "source": "b89002d9",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Pasirinkti aplanką…",
       "source": "dbdbacff",
@@ -1091,6 +1096,11 @@
     "reference_intro": {
       "text": "Jūsų patikrintas modelis matuojamas su vykdyklės kopija, kuria pasitikite, ribotoje ir laikinoje sistemos aplinkoje. Niekuo nesidalijama.",
       "source": "a4dc7eb4",
+      "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "„Windows“ neleidžia „Autoference“ nuskaityti procesoriaus temperatūros. Todėl „Autoference“ matuoja tik maitinant iš elektros tinklo, ne ilgiau kaip 2 minutes iš eilės, po to bent tiek pat ilsintis, ir iš viso ne ilgiau kaip 30 minučių. Sustabdykite matavimą, jei kompiuteris neįprastai įkaista.",
+      "source": "4416777d",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Vienas matavimas truko ilgiau nei 2 minutes. Ilgiau neleidžiama, kol „Autoference“ negali nuskaityti procesoriaus temperatūros. Nieko neišsaugota. Pasirinkite mažesnį modelį.",
+      "source": "3cd0e9e1",
+      "status": "ai-verified"
+    },
+    "reference_resting": {
+      "text": "Kompiuteris dar ilsisi po ankstesnio matavimo. Nieko nepaleista. Palaukite 2 minutes ir bandykite dar kartą.",
+      "source": "b7af96c6",
+      "status": "ai-verified"
+    },
+    "reference_total_used": {
+      "text": "Matavimai pasiekė bendrą 30 minučių ribą. Ilgiau neleidžiama, kol „Autoference“ negali nuskaityti procesoriaus temperatūros. Nieko neišsaugota. Palaukite 30 minučių ir bandykite dar kartą.",
+      "source": "6859d8e2",
+      "status": "ai-verified"
+    },
+    "reference_not_on_mains": {
+      "text": "Čia „Autoference“ matuoja tik maitinant iš elektros tinklo, nes negali nuskaityti procesoriaus temperatūros. Nieko neišsaugota. Prijunkite įkroviklį ir bandykite dar kartą.",
+      "source": "1a412825",
+      "status": "ai-verified"
+    },
     "reference_sensor_missing": {
       "text": "„Autoference“ negalėjo nuskaityti visko, ko reikia saugiam matavimui, pavyzdžiui, procesoriaus temperatūros, todėl matavimas sustojo. Nieko neišsaugota. Leiskite kompiuteriui atvėsti ir bandykite dar kartą. Virtualiojoje mašinoje šių duomenų dažnai nuskaityti neįmanoma.",
       "source": "d7fe0547",
@@ -1454,8 +1484,8 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Vykdyklės failas nėra 64 bitų „Linux“ programa ar biblioteka.",
-      "source": "89bbbe04",
+      "text": "Vykdyklės failas nėra 64 bitų programa ar biblioteka, skirta šiai sistemai.",
+      "source": "77141acc",
       "status": "ai-verified"
     },
     "runtime-not-private": {
@@ -1543,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "„Windows“ failų lange pasirinkite vieną GGUF failą. Gavusi patvirtinimą, „Autoference“ jį vietoje nuskaito ir apskaičiuoja jo maišą. Failas niekur nesiunčiamas, inferencija nevykdoma.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Pasirinkti GGUF failą",
       "source": "715b0181",
@@ -1551,6 +1586,11 @@
     "gguf_pending": {
       "text": "Vyksta modelio patikra. Atšaukti galite sistemos lange.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Vyksta modelio patikra. Ji trunka ne ilgiau kaip 5 minutes.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1673,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Pasirinkite GGUF failą, kurį turite teisę atverti, esantį diske su raide, pavyzdžiui, C:. Jei failas perkeltas, pasirinkite jį dar kartą.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "Patikrai skirtas laikas baigėsi. Pabandykite dar kartą, kai saugykla bus mažiau užimta.",
       "source": "6d418b6e",
@@ -1681,6 +1726,11 @@
     "gguf_split": {
       "text": "Patikrinkite GGUF dalis. Kiekvieną to paties modelio dalį pasirinkite po vieną kartą, iš eilės.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Šis modelis padalytas į kelis failus. Sistemoje „Windows“ „Autoference“ gali naudoti tik vieno failo modelį.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {
@@ -2336,6 +2386,11 @@
     "native_confirm_check": {
       "text": "Pasirinkti failai · {count} (iš viso baitų: {bytes})\nVietoje nuskaityti failus ir apskaičiuoti jų maišą pasirinkta tvarka?\nJei galėsime įvertinti podėlį, vieną kartą patikrinsime pasiekiamą RAM, atminties apkrovą ir I/O apkrovą.\nModelis nebus nei paleistas, nei bendrinamas.",
       "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_check_windows": {
+      "text": "Pasirinktas failas (baitų: {bytes})\nVietoje jį nuskaityti ir apskaičiuoti jo maišą?\nJei galėsime įvertinti podėlį, vieną kartą patikrinsime pasiekiamą RAM.\nModelis nebus nei paleistas, nei bendrinamas.",
+      "source": "f034aa0a",
       "status": "ai-verified"
     },
     "native_confirm_checksum": {

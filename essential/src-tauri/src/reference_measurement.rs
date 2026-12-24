@@ -7,9 +7,13 @@ use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::last_choice::{self, LastChoice};
 use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
-use autoference_core::{hardware::graphics_card::GraphicsCard, supervision::LAUNCHER_CEILING};
+#[cfg(target_os = "linux")]
+use autoference_core::hardware::graphics_card::GraphicsCard;
+use autoference_core::supervision::LAUNCHER_CEILING;
 use autoference_storage::reference_limit::TimeLimit;
 use autoference_storage::research_service::ResearchService;
+#[cfg(windows)]
+use autoference_storage::run_limits;
 use serde_json::{json, Value};
 use std::fs::File;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -116,8 +120,11 @@ pub(crate) fn remember(app: &tauri::AppHandle) {
 }
 
 fn held(app: &tauri::AppHandle) -> LastChoice {
+    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref().and_then(|(file, digest)| Some((file.try_clone().ok()?, digest.clone()))));
+    let (model, digest) = model.map_or((None, None), |(file, digest)| (Some(file), digest));
     LastChoice {
-        model: app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.0.try_clone().ok()),
+        model,
+        digest,
         runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
         identity: app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone()),
         comparison: compared(app).ok(),
@@ -147,8 +154,7 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
             empty
         })
     }
-    let digest = found.comparison.as_ref().and_then(|result| result["model_sha256"].as_str().map(str::to_owned));
-    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, digest)), forget);
+    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, found.digest)), forget);
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
     if runtime { fill(&app.state::<HeldIdentity>().0, found.identity, true); }
     // A result belongs to its own model and copy, never to one held already.
@@ -177,8 +183,8 @@ fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
 /// One measurement of the standard setting, or with `compare` a comparison of
 /// every setting within the same single limit.
 pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool) -> Result<Value, &'static str> {
-    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.0.try_clone().ok());
-    let model = model.ok_or("reference_model_not_selected")?;
+    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref().and_then(|(file, digest)| Some((file.try_clone().ok()?, digest.clone()))));
+    let (model, digest) = model.ok_or("reference_model_not_selected")?;
     let runtime = app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?));
     let runtime = runtime.ok_or("reference_runtime_not_selected")?;
     let inputs = ReferenceInputs::for_limit(TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")?, context)?;
@@ -202,18 +208,26 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
     let result = tauri::async_runtime::spawn_blocking(move || {
         let _research = research;
         let run = worker.state::<ReferenceRun>();
+        #[cfg(target_os = "linux")]
         let state = File::open(&folder).map_err(|_| "unavailable")?;
-        let handover = || Handover { model: &model, runtime: &runtime, state: &state };
+        // Another file may have taken the place of the model that was checked.
+        let same = |value: Value| if digest.as_ref().is_none_or(|digest| value["model_sha256"] == **digest) { Ok(value) } else { Err("reference_changed") };
+        let handover = || Handover { model: &model, runtime: &runtime, #[cfg(target_os = "linux")] state: &state };
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
         if !compare {
             let end = std::time::Instant::now() + inputs.deadline.min(LAUNCHER_CEILING);
-            return run_supervised(&program, handover(), &inputs, &run.cancel, show).map_err(|reason| match reference_compare::named(reason, end) {
+            return run_supervised(&program, handover(), &inputs, &run.cancel, show).and_then(same).map_err(|reason| match reference_compare::named(reason, end) {
                 "reference_deadline" if inputs.deadline > LAUNCHER_CEILING => "reference_run_too_long",
                 named => named,
             });
         }
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-        let result = reference_compare::compare(inputs.deadline, GraphicsCard::find().is_some(),
+        #[cfg(target_os = "linux")]
+        let (limit, card) = (inputs.deadline, GraphicsCard::find().is_some());
+        // The total time without a temperature reading may end before the chosen time.
+        #[cfg(windows)]
+        let (limit, card) = (inputs.deadline.min(run_limits::comparison_time(&folder, autoference_windows_fs::readings::uptime())), false);
+        let result = reference_compare::compare(limit, card,
             |setting, card, deadline| {
                 let end = std::time::Instant::now() + deadline;
                 let left = || end.saturating_duration_since(std::time::Instant::now());
@@ -224,7 +238,10 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                     if deadline.is_zero() { return Err("reference_deadline"); }
                     let mut value = run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context, card }, &run.cancel, |_, _| ())?;
                     value["busy"] = json!(busy);
-                    value["took"] = json!(start.elapsed().as_secs_f64());
+                    let took = start.elapsed();
+                    #[cfg(windows)]
+                    let took = took + run_limits::rest_after(took);
+                    value["took"] = json!(took.as_secs_f64());
                     Ok(value)
                 }, |pause| {
                     if left() <= pause { return false; }
@@ -235,7 +252,10 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                     true
                 })
             },
-            |done, planned| show(count(done), count(planned)))?;
+            |done, planned| show(count(done), count(planned))).and_then(same).map_err(|reason| match reason {
+                "reference_too_slow" | "reference_deadline" if limit < inputs.deadline => "reference_total_used",
+                reason => reason,
+            })?;
         *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result.clone());
         drop(run);
         remember(&worker);

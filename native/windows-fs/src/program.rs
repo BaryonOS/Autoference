@@ -5,11 +5,14 @@ use std::mem::size_of;
 use std::os::windows::{ffi::OsStringExt, io::AsRawHandle};
 use std::path::{Path, PathBuf};
 use std::process::Child;
+use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::{SetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT, WAIT_TIMEOUT};
 use windows_sys::Win32::Storage::FileSystem::{FileIdInfo, GetFileInformationByHandleEx, GetFinalPathNameByHandleW, FILE_ID_INFO};
+use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::System::ProcessStatus::{K32EnumProcessModulesEx, K32GetModuleFileNameExW, LIST_MODULES_ALL};
 use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows_sys::Win32::System::Threading::WaitForSingleObject;
+use windows_sys::Win32::UI::Shell::{FOLDERID_LocalAppData, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
 
 /// Calls `fill` with a buffer and its length; it answers the length it wrote.
 fn text(fill: impl FnOnce(*mut u16, u32) -> u32) -> io::Result<PathBuf> {
@@ -31,6 +34,23 @@ pub fn path_of(file: &impl AsRawHandle) -> io::Result<PathBuf> {
     let plain = path.to_str().and_then(|path| path.strip_prefix(r"\\?\"))
         .filter(|path| path.as_bytes().get(1..3) == Some(&b":\\"[..]));
     plain.map(PathBuf::from).ok_or_else(|| io::ErrorKind::InvalidData.into())
+}
+
+/// The folder for this person's data that stays on this computer. Windows says
+/// so, not the environment of the program.
+pub fn local_data() -> io::Result<PathBuf> {
+    let mut path: *mut u16 = null_mut();
+    // SAFETY: a known folder of the current user and a live place for the result.
+    let result = unsafe { SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_DEFAULT as u32, null_mut(), &mut path) };
+    let found = (result >= 0 && !path.is_null()).then(|| {
+        // SAFETY: on success a text that ends with a zero.
+        let length = (0..).take_while(|&at| unsafe { *path.add(at) } != 0).count();
+        // SAFETY: as many characters as were just counted.
+        PathBuf::from(OsString::from_wide(unsafe { std::slice::from_raw_parts(path, length) }))
+    });
+    // SAFETY: Windows allocated it, and asks to free it also after a failure; null is allowed.
+    unsafe { CoTaskMemFree(path.cast()) };
+    found.ok_or_else(|| io::ErrorKind::NotFound.into())
 }
 
 /// Whether both handles are of one file, whatever its path is now.
@@ -112,6 +132,13 @@ mod tests {
     use super::*;
     use std::fs;
     use std::process::{Command, Stdio};
+
+    #[test]
+    fn the_local_data_folder_is_a_folder_of_this_person() {
+        let folder = local_data().unwrap();
+        assert!(folder.is_absolute() && folder.is_dir(), "{folder:?}");
+        assert_eq!(folder, PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()));
+    }
 
     #[test]
     fn an_open_file_gives_its_plain_path() {

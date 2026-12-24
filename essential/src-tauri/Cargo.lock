@@ -115,6 +115,7 @@ dependencies = [
  "autoference-core",
  "autoference-models",
  "autoference-storage",
+ "autoference-windows-fs",
  "gtk",
  "serde_json",
  "tauri",

@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference ne contient pas de logiciel d'IA. Autoference est fait pour la version b13069 de llama.cpp. Ouvrez la version b13069 de ggml-org/llama.cpp sur GitHub et téléchargez llama-b13069-bin-win-cpu-x64.zip. Ce fichier fonctionne avec le processeur. Décompressez-le et choisissez llama-server.exe dans le dossier décompressé.",
+      "source": "b89002d9",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Choisir un dossier…",
       "source": "dbdbacff",
@@ -1091,6 +1096,11 @@
     "reference_intro": {
       "text": "Mesure le modèle que vous avez vérifié avec la copie du runtime à laquelle vous avez accordé votre confiance, dans un environnement système limité et temporaire. Rien n'est partagé.",
       "source": "a4dc7eb4",
+      "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows ne permet pas à Autoference de lire la température du processeur. C'est pourquoi Autoference ne mesure que sur secteur, pendant 2 minutes au plus à la fois, suivies d'un repos au moins aussi long, et pendant 30 minutes au plus au total. Arrêtez la mesure si l'ordinateur devient anormalement chaud.",
+      "source": "4416777d",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Une mesure a duré plus de 2 minutes. Il n'est pas permis de dépasser cette durée tant qu'Autoference ne peut pas lire la température du processeur. Rien n'a été conservé. Choisissez un modèle plus petit.",
+      "source": "3cd0e9e1",
+      "status": "ai-verified"
+    },
+    "reference_resting": {
+      "text": "L'ordinateur se repose encore de la mesure précédente. Rien n'a été lancé. Attendez 2 minutes et réessayez.",
+      "source": "b7af96c6",
+      "status": "ai-verified"
+    },
+    "reference_total_used": {
+      "text": "Les mesures ont atteint la limite de 30 minutes au total. Il n'est pas permis de la dépasser tant qu'Autoference ne peut pas lire la température du processeur. Rien n'a été conservé. Attendez 30 minutes et réessayez.",
+      "source": "6859d8e2",
+      "status": "ai-verified"
+    },
+    "reference_not_on_mains": {
+      "text": "Ici, Autoference ne mesure que sur secteur, car il ne peut pas lire la température du processeur. Rien n'a été conservé. Branchez le chargeur et réessayez.",
+      "source": "1a412825",
+      "status": "ai-verified"
+    },
     "reference_sensor_missing": {
       "text": "Autoference n'a pas pu lire tout ce qui est nécessaire pour mesurer en toute sécurité, comme la température du processeur ; la mesure s'est donc arrêtée. Rien n'a été conservé. Laissez l'ordinateur refroidir et réessayez. Dans une machine virtuelle, il est souvent impossible de lire ces informations.",
       "source": "d7fe0547",
@@ -1454,8 +1484,8 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Un fichier du runtime n'est pas un programme ou une bibliothèque Linux 64 bits.",
-      "source": "89bbbe04",
+      "text": "Un fichier du runtime n'est pas un programme ou une bibliothèque 64 bits pour ce système.",
+      "source": "77141acc",
       "status": "ai-verified"
     },
     "runtime-not-private": {
@@ -1543,6 +1573,11 @@
       "source": "f99c13b6",
       "status": "ai-verified"
     },
+    "gguf_intro_windows": {
+      "text": "Choisissez un seul fichier GGUF dans la fenêtre de fichiers de Windows. Après confirmation, Autoference le lit et calcule son empreinte localement. Aucun téléversement, aucune inférence.",
+      "source": "694cd43c",
+      "status": "ai-verified"
+    },
     "gguf_choose": {
       "text": "Choisir un fichier GGUF",
       "source": "715b0181",
@@ -1551,6 +1586,11 @@
     "gguf_pending": {
       "text": "Inspection du modèle en cours. Vous pouvez annuler dans la fenêtre système.",
       "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_pending_windows": {
+      "text": "Inspection du modèle en cours. Elle prend 5 minutes au maximum.",
+      "source": "69a2ddc3",
       "status": "ai-verified"
     },
     "gguf_checked": {
@@ -1673,6 +1713,11 @@
       "source": "28946557",
       "status": "ai-verified"
     },
+    "gguf_location_windows": {
+      "text": "Choisissez un fichier GGUF que vous avez le droit d'ouvrir, sur un lecteur désigné par une lettre, par exemple C:. Si le fichier a été déplacé, sélectionnez-le à nouveau.",
+      "source": "2188fa98",
+      "status": "ai-verified"
+    },
     "gguf_timeout": {
       "text": "L'inspection a dépassé le délai. Réessayez lorsque le stockage sera moins sollicité.",
       "source": "6d418b6e",
@@ -1681,6 +1726,11 @@
     "gguf_split": {
       "text": "Vérifiez les parties GGUF. Sélectionnez chaque partie du même modèle une seule fois, dans l'ordre.",
       "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_split_windows": {
+      "text": "Ce modèle est fractionné en plusieurs fichiers. Sous Windows, Autoference ne peut utiliser qu'un modèle composé d'un seul fichier.",
+      "source": "504e7fe8",
       "status": "ai-verified"
     },
     "gguf_invalid": {
@@ -2336,6 +2386,11 @@
     "native_confirm_check": {
       "text": "Fichiers sélectionnés · {count} (total en octets : {bytes})\nLire les fichiers et calculer leur empreinte localement dans l'ordre choisi ?\nSi le cache peut être estimé, la RAM disponible, la pression mémoire et la pression E/S seront vérifiées une fois.\nLe modèle ne sera ni exécuté ni partagé.",
       "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_check_windows": {
+      "text": "Fichier sélectionné (taille en octets : {bytes})\nLe lire et calculer son empreinte localement ?\nSi le cache peut être estimé, la RAM disponible sera vérifiée une fois.\nLe modèle ne sera ni exécuté ni partagé.",
+      "source": "f034aa0a",
       "status": "ai-verified"
     },
     "native_confirm_checksum": {

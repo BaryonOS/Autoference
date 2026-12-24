@@ -1,7 +1,7 @@
 //! Starting the checked runtime copy on Windows (ADR-008): inside an owned job,
 //! held before its first instruction, with a closed environment.
 use super::StopToken;
-use crate::runtime::{loopback::ApiKey, LaunchArgs};
+use crate::runtime::{loopback::{can_open, ApiKey}, LaunchArgs};
 use autoference_windows_fs::job::{HeldChild, OwnedJob};
 use std::io;
 use std::path::Path;
@@ -29,10 +29,16 @@ pub fn stop_token() -> io::Result<StopToken> {
     StopToken::from_bytes(random()?).map_err(|_| io::ErrorKind::InvalidData.into())
 }
 
-/// A uniform candidate from the same 2^14 ports as on Linux, not a reservation;
-/// ownership is proven after the runtime listens on it.
+/// A random one of the same 2^14 ports as on Linux. Windows gives ports of this
+/// range to other programs and keeps parts of it for itself, so only one that
+/// can be opened now is taken. Not a reservation; ownership is proven after the
+/// runtime listens on it.
 pub fn draw_port() -> io::Result<u16> {
-    Ok(49152 + (u16::from_le_bytes(random()?) & 0x3fff))
+    for _ in 0..64 {
+        let port = 49152 + (u16::from_le_bytes(random()?) & 0x3fff);
+        if can_open(port) { return Ok(port); }
+    }
+    Err(io::ErrorKind::AddrNotAvailable.into())
 }
 
 /// Hold `program` in `job` with `args` from `LaunchHold::launch_args`; it runs

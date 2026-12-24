@@ -5,13 +5,11 @@
 //! Remembering gives no authority: a changed model is not restored, and the
 //! supervisor inspects the runtime copy and asks the trust store at every run.
 use autoference_core::runtime::import::ImportedRuntime;
-use rustix::fs::{openat2, Mode, OFlags, ResolveFlags};
 use serde_json::{json, Value};
 use std::fs::File;
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use system::{below, create, location, open, open_folder, open_model, stamp};
 
 const FILE: &str = "last-choice-v1.json";
 const SCHEMA: &str = "essential-last-choice-v1";
@@ -20,51 +18,37 @@ const MAX_BYTES: u64 = 64 << 10;
 #[derive(Default)]
 pub struct LastChoice {
     pub model: Option<File>,
+    /// The SHA-256 that `model` had when it was checked; every run compares it.
+    pub digest: Option<String>,
     pub runtime: Option<ImportedRuntime>,
     /// Under which `runtime` was trusted; the trust store decides, this only names it.
     pub identity: Option<String>,
     pub comparison: Option<Value>,
 }
 
-/// Where a held file or folder is now. The kernel marks a removed one, which
-/// then fails to open on restore.
-fn location(file: &File) -> Option<String> {
-    std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())).ok()?.to_str().map(str::to_owned)
-}
-
 /// The last part of the path, for display.
 pub fn name(file: &File) -> Option<String> {
-    Path::new(&location(file)?).file_name()?.to_str().map(str::to_owned)
-}
-
-fn stamp(file: &File) -> Option<Value> {
-    let meta = file.metadata().ok().filter(|meta| meta.is_file() || meta.is_dir())?;
-    // The change time also moves when the modification time was set back.
-    Some(json!([meta.ino(), meta.len(), meta.mtime(), meta.mtime_nsec(), meta.ctime(), meta.ctime_nsec()]))
-}
-
-fn below(folder: &File, name: &str) -> PathBuf {
-    PathBuf::from(format!("/proc/self/fd/{}", folder.as_raw_fd())).join(name)
+    location(file)?.file_name()?.to_str().map(str::to_owned)
 }
 
 /// Replace what is remembered in `folder`, the open private folder.
 pub fn save(folder: &File, choice: &LastChoice) -> std::io::Result<()> {
-    let model = choice.model.as_ref().and_then(|file| Some(json!({"path": location(file)?, "stamp": stamp(file)?})));
+    let model = choice.model.as_ref().and_then(|file| Some(json!({"path": location(file)?.to_str()?, "stamp": stamp(file)?, "sha256": choice.digest})));
     let runtime = choice.runtime.as_ref().and_then(|copy| Some(json!(
         [name(&copy.directory)?, name(&copy.executable)?, stamp(&copy.directory)?, stamp(&copy.executable)?])));
     let value = json!({"schema": SCHEMA, "model": model, "runtime": runtime, "identity": choice.identity, "comparison": choice.comparison});
-    let staged = below(folder, &format!("{FILE}.new"));
+    let staged = below(folder, &format!("{FILE}.new"))?;
     let _ = std::fs::remove_file(&staged);
-    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&staged)?;
+    let mut file = create(&staged)?;
     file.write_all(value.to_string().as_bytes())?;
     file.sync_all()?;
-    std::fs::rename(&staged, below(folder, FILE))
+    std::fs::rename(&staged, below(folder, FILE)?)
 }
 
 /// What is remembered and still there; anything missing or changed is left out.
 pub fn load(folder: &File) -> LastChoice {
     let mut text = String::new();
-    let read = open(folder, FILE, OFlags::empty()).and_then(|file| file.take(MAX_BYTES).read_to_string(&mut text).ok());
+    let read = open(folder, FILE).and_then(|file| file.take(MAX_BYTES).read_to_string(&mut text).ok());
     let Some(value) = read.and_then(|_| serde_json::from_str::<Value>(&text).ok()).filter(|v| v["schema"] == SCHEMA) else {
         return LastChoice::default();
     };
@@ -72,6 +56,9 @@ pub fn load(folder: &File) -> LastChoice {
     LastChoice {
         // A result without its model and copy would be shown for another one.
         comparison: value.get("comparison").filter(|v| v.is_object() && model.is_some() && runtime.is_some()).cloned(),
+        // Before 2026-12-24 only the result named it.
+        digest: value["model"]["sha256"].as_str().or(value["comparison"]["model_sha256"].as_str())
+            .filter(|_| model.is_some()).map(str::to_owned),
         identity: value["identity"].as_str().filter(|_| runtime.is_some()).map(str::to_owned),
         model,
         runtime,
@@ -79,7 +66,7 @@ pub fn load(folder: &File) -> LastChoice {
 }
 
 pub fn clear(folder: &File) -> std::io::Result<()> {
-    match std::fs::remove_file(below(folder, FILE)) {
+    match std::fs::remove_file(below(folder, FILE)?) {
         Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
         _ => Ok(()),
     }
@@ -87,32 +74,106 @@ pub fn clear(folder: &File) -> std::io::Result<()> {
 
 fn model(value: &Value) -> Option<File> {
     let path = Path::new(value["path"].as_str()?);
-    // Without NONBLOCK a named pipe put in its place would hang the start.
-    let file = std::fs::OpenOptions::new().read(true)
-        .custom_flags((OFlags::NONBLOCK | OFlags::NOCTTY).bits() as i32).open(path.is_absolute().then_some(path)?).ok()?;
+    let file = open_model(path.is_absolute().then_some(path)?)?;
     (stamp(&file)? == value["stamp"]).then_some(file)
 }
 
 fn runtime(folder: &File, value: &Value) -> Option<ImportedRuntime> {
     let [directory, executable] = [value[0].as_str()?, value[1].as_str()?];
-    if [directory, executable].iter().any(|name| name.contains('/') || [".", ".."].contains(name)) {
+    if [directory, executable].iter().any(|name| name.contains(['/', '\\', ':']) || [".", ".."].contains(name)) {
         return None;
     }
-    let directory = open(folder, &format!("runtimes/{directory}"), OFlags::DIRECTORY)?;
-    let executable = open(&directory, executable, OFlags::empty())?;
+    let directory = open_folder(folder, directory)?;
+    let executable = open(&directory, executable)?;
     // A replaced program or a file added beside it makes it another copy than the one compared.
     (executable.metadata().ok()?.is_file() && stamp(&directory)? == value[2] && stamp(&executable)? == value[3])
         .then_some(ImportedRuntime { directory, executable })
 }
 
-fn open(folder: &File, name: &str, flags: OFlags) -> Option<File> {
-    openat2(folder, name, OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::NONBLOCK | flags, Mode::empty(),
-        ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS).ok().map(File::from)
+#[cfg(target_os = "linux")]
+mod system {
+    use rustix::fs::{openat2, Mode, OFlags, ResolveFlags};
+    use serde_json::{json, Value};
+    use std::fs::{File, OpenOptions};
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    use std::path::{Path, PathBuf};
+
+    /// Where a held file or folder is now. The kernel marks a removed one, which
+    /// then fails to open on restore.
+    pub fn location(file: &File) -> Option<PathBuf> {
+        std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())).ok()
+    }
+
+    pub fn stamp(file: &File) -> Option<Value> {
+        let meta = file.metadata().ok().filter(|meta| meta.is_file() || meta.is_dir())?;
+        // The change time also moves when the modification time was set back.
+        Some(json!([meta.ino(), meta.len(), meta.mtime(), meta.mtime_nsec(), meta.ctime(), meta.ctime_nsec()]))
+    }
+
+    pub fn below(folder: &File, name: &str) -> std::io::Result<PathBuf> {
+        Ok(PathBuf::from(format!("/proc/self/fd/{}", folder.as_raw_fd())).join(name))
+    }
+
+    pub fn create(path: &Path) -> std::io::Result<File> {
+        OpenOptions::new().write(true).create_new(true).mode(0o600).open(path)
+    }
+
+    pub fn open_model(path: &Path) -> Option<File> {
+        // Without NONBLOCK a named pipe put in its place would hang the start.
+        OpenOptions::new().read(true).custom_flags((OFlags::NONBLOCK | OFlags::NOCTTY).bits() as i32).open(path).ok()
+    }
+
+    pub fn open(folder: &File, name: &str) -> Option<File> { beneath(folder, name, OFlags::empty()) }
+
+    pub fn open_folder(folder: &File, name: &str) -> Option<File> { beneath(folder, &format!("runtimes/{name}"), OFlags::DIRECTORY) }
+
+    fn beneath(folder: &File, name: &str, flags: OFlags) -> Option<File> {
+        openat2(folder, name, OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::NONBLOCK | flags, Mode::empty(),
+            ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS).ok().map(File::from)
+    }
+}
+
+/// The private folder is held without sharing deletion, so its path stays right.
+#[cfg(windows)]
+mod system {
+    use autoference_core::runtime::{import::open_fixed, trust::private_folder};
+    use autoference_windows_fs::program::path_of;
+    use serde_json::{json, Value};
+    use std::fs::File;
+    use std::os::windows::fs::MetadataExt;
+    use std::path::{Path, PathBuf};
+
+    pub fn location(file: &File) -> Option<PathBuf> { path_of(file).ok() }
+
+    /// A changed file whose times were all set back passes here. The
+    /// remembered digest then refuses the result of the next run.
+    pub fn stamp(file: &File) -> Option<Value> {
+        let meta = file.metadata().ok().filter(|meta| meta.is_file() || meta.is_dir())?;
+        Some(json!([meta.file_size(), meta.creation_time(), meta.last_write_time()]))
+    }
+
+    pub fn below(folder: &File, name: &str) -> std::io::Result<PathBuf> { Ok(path_of(folder)?.join(name)) }
+
+    /// The access list comes from the folder.
+    pub fn create(path: &Path) -> std::io::Result<File> { File::create_new(path) }
+
+    pub fn open_model(path: &Path) -> Option<File> { File::open(path).ok() }
+
+    pub fn open(folder: &File, name: &str) -> Option<File> { open_fixed(&below(folder, name).ok()?).ok() }
+
+    pub fn open_folder(folder: &File, name: &str) -> Option<File> {
+        let path = below(folder, "runtimes").ok()?.join(name);
+        // Asking for it would make a missing one.
+        path.is_dir().then(|| private_folder(&path).ok()).flatten()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoference_core::runtime::trust::private_folder;
+    use std::path::PathBuf;
 
     struct Folder(PathBuf);
     impl Drop for Folder {
@@ -120,16 +181,22 @@ mod tests {
     }
     fn folder(label: &str) -> (Folder, File) {
         let path = std::env::temp_dir().join(format!("last-choice-{label}-{}", std::process::id()));
+        #[cfg(windows)]
+        for part in ["", "runtimes", "runtimes/runtime-1"] { private_folder(&path.join(part)).unwrap(); }
+        #[cfg(unix)]
         std::fs::create_dir_all(path.join("runtimes/runtime-1")).unwrap();
         std::fs::write(path.join("runtimes/runtime-1/llama-server"), "x").unwrap();
         std::fs::write(path.join("model.gguf"), "weights").unwrap();
-        let open = File::open(&path).unwrap();
+        let open = hold(&path);
         (Folder(path), open)
     }
+    fn hold(folder: &Path) -> File {
+        if cfg!(windows) { private_folder(folder).unwrap() } else { File::open(folder).unwrap() }
+    }
     fn chosen(root: &Path) -> LastChoice {
-        let directory = File::open(root.join("runtimes/runtime-1")).unwrap();
+        let directory = hold(&root.join("runtimes/runtime-1"));
         let executable = File::open(root.join("runtimes/runtime-1/llama-server")).unwrap();
-        LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()),
+        LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()), digest: Some("checked".into()),
             runtime: Some(ImportedRuntime { directory, executable }), identity: Some("trusted".into()), comparison: Some(json!({"better": null})) }
     }
 
@@ -139,7 +206,9 @@ mod tests {
         assert!(load(&open).model.is_none());
         save(&open, &chosen(&root.0)).unwrap();
         save(&open, &chosen(&root.0)).unwrap();
-        assert_eq!(std::fs::metadata(root.0.join(FILE)).unwrap().mode() & 0o777, 0o600);
+        assert_eq!(load(&open).digest.as_deref(), Some("checked"));
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::MetadataExt::mode(&std::fs::metadata(root.0.join(FILE)).unwrap()) & 0o777, 0o600);
         let found = load(&open);
         assert_eq!(found.model.as_ref().and_then(name).as_deref(), Some("model.gguf"));
         assert_eq!(found.runtime.and_then(|copy| name(&copy.executable)).as_deref(), Some("llama-server"));
@@ -168,15 +237,15 @@ mod tests {
     fn a_changed_model_a_missing_copy_or_another_place_is_not_restored() {
         let (root, open) = folder("changed");
         save(&open, &chosen(&root.0)).unwrap();
-        // The same length and modification time, but not the same file.
+        // The same modification time, and on Linux the same length, but not the same file.
         let model = root.0.join("model.gguf");
         let modified = std::fs::metadata(&model).unwrap().modified().unwrap();
-        std::fs::write(&model, "WEIGHTS").unwrap();
+        std::fs::write(&model, if cfg!(windows) { "longer weights" } else { "WEIGHTS" }).unwrap();
         File::options().write(true).open(&model).unwrap().set_modified(modified).unwrap();
         std::fs::remove_file(root.0.join("runtimes/runtime-1/llama-server")).unwrap();
         let found = load(&open);
         assert!(found.model.is_none() && found.runtime.is_none() && found.identity.is_none() && found.comparison.is_none());
-        for runtime in [json!(["..", "model.gguf"]), json!(["runtime-1/..", "x"]), json!(["runtime-1", "../../model.gguf"]), json!(7)] {
+        for runtime in [json!(["..", "model.gguf"]), json!(["runtime-1/..", "x"]), json!(["runtime-1", "../../model.gguf"]), json!(["runtime-1", "..\\..\\model.gguf"]), json!(["C:", "x"]), json!(7)] {
             std::fs::write(root.0.join(FILE), json!({"schema": SCHEMA, "runtime": runtime}).to_string()).unwrap();
             assert!(load(&open).runtime.is_none(), "{runtime}");
         }

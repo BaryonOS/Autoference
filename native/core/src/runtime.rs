@@ -14,6 +14,8 @@ pub mod trust;
 pub mod import;
 #[cfg(windows)]
 pub mod import_windows;
+#[cfg(windows)]
+pub use import_windows as import;
 #[cfg(any(windows, test))]
 mod pe;
 
