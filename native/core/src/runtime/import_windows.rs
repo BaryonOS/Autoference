@@ -44,6 +44,15 @@ pub fn open_fixed(path: &Path) -> Result<File, RuntimeError> {
     Ok(file)
 }
 
+/// `open_fixed` for a file that is already open: `path` must still be that file.
+pub(crate) fn open_fixed_again(held: &File, path: &Path) -> Result<File, RuntimeError> {
+    let file = open_fixed(path)?;
+    if !autoference_windows_fs::program::same_file(held, &file).map_err(io)? {
+        return Err(RuntimeError::Identity(IdentityError::Changed));
+    }
+    Ok(file)
+}
+
 /// Copy the program `name` of the folder `source` and, transitively, every
 /// library it names that lies beside it into a new folder below `destination`,
 /// a held private folder. A library that is not there is left to Windows. A
@@ -222,5 +231,17 @@ mod tests {
         let copy = folder.import(1 << 20).unwrap();
         fs::create_dir(copy.1.join("inner")).unwrap();
         assert_eq!(inspect(copy).err(), Some(refuse(ClosureError::Io)));
+    }
+
+    #[test]
+    fn another_file_in_the_place_of_the_chosen_one_is_refused() {
+        let folder = Folder::new("again");
+        folder.put("model.gguf", b"chosen");
+        let path = folder.0.join("source").join("model.gguf");
+        let held = File::open(&path).unwrap();
+        assert!(open_fixed_again(&held, &path).is_ok());
+        fs::rename(&path, path.with_extension("old")).unwrap();
+        folder.put("model.gguf", b"chosen");
+        assert_eq!(open_fixed_again(&held, &path).unwrap_err(), RuntimeError::Identity(IdentityError::Changed));
     }
 }

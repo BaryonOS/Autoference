@@ -6,7 +6,7 @@ use std::os::windows::{ffi::OsStringExt, io::AsRawHandle};
 use std::path::{Path, PathBuf};
 use std::process::Child;
 use windows_sys::Win32::Foundation::{SetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT, WAIT_TIMEOUT};
-use windows_sys::Win32::Storage::FileSystem::GetFinalPathNameByHandleW;
+use windows_sys::Win32::Storage::FileSystem::{FileIdInfo, GetFileInformationByHandleEx, GetFinalPathNameByHandleW, FILE_ID_INFO};
 use windows_sys::Win32::System::ProcessStatus::{K32EnumProcessModulesEx, K32GetModuleFileNameExW, LIST_MODULES_ALL};
 use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows_sys::Win32::System::Threading::WaitForSingleObject;
@@ -31,6 +31,19 @@ pub fn path_of(file: &impl AsRawHandle) -> io::Result<PathBuf> {
     let plain = path.to_str().and_then(|path| path.strip_prefix(r"\\?\"))
         .filter(|path| path.as_bytes().get(1..3) == Some(&b":\\"[..]));
     plain.map(PathBuf::from).ok_or_else(|| io::ErrorKind::InvalidData.into())
+}
+
+/// Whether both handles are of one file, whatever its path is now.
+pub fn same_file(one: &impl AsRawHandle, other: &impl AsRawHandle) -> io::Result<bool> {
+    let id = |handle: HANDLE| {
+        let mut id = FILE_ID_INFO::default();
+        // SAFETY: a live handle and a structure of the given size.
+        if unsafe { GetFileInformationByHandleEx(handle, FileIdInfo, (&raw mut id).cast(), size_of::<FILE_ID_INFO>() as u32) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok((id.VolumeSerialNumber, id.FileId.Identifier))
+    };
+    Ok(id(one.as_raw_handle())? == id(other.as_raw_handle())?)
 }
 
 /// Whether the program still runs. Does not take its exit code.

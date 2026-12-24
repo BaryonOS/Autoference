@@ -132,8 +132,11 @@ impl LoopbackClient {
     }
 
     #[cfg(windows)]
-    fn check_owner(&self, stream: &TcpStream, deadline: Instant, cancel: &AtomicBool) -> Result<(), HttpError> {
-        let Some(owner) = self.owner else { return Ok(()) };
+    fn check_owner(&self, stream: &TcpStream, with_key: bool, deadline: Instant, cancel: &AtomicBool) -> Result<(), HttpError> {
+        let Some(owner) = self.owner else {
+            // The key goes to nobody as long as the one that may have it is not named.
+            return if with_key { Err(HttpError::NotOwned) } else { Ok(()) };
+        };
         let client = stream.local_addr().map_err(io_error)?.port();
         // No answer in time, for example because the program ended, is no owner.
         let until = Instant::now() + self.io_timeout;
@@ -202,7 +205,7 @@ impl LoopbackClient {
         let mut stream = TcpStream::connect_timeout(&SocketAddr::V4(self.endpoint), timeout)
             .map_err(io_error)?;
         #[cfg(windows)]
-        self.check_owner(&stream, deadline, cancel)?;
+        self.check_owner(&stream, key.is_some(), deadline, cancel)?;
         let mut out = head.into_bytes();
         out.extend_from_slice(body.unwrap_or_default());
         let mut sent = 0;
@@ -618,9 +621,14 @@ mod owner_tests {
         let deadline = Instant::now() + Duration::from_secs(10);
         let send = |client: LoopbackClient| client.send(Request::Health, None, deadline, &AtomicBool::new(false)).map(|_| ());
         assert_eq!(send(client.answered_by(std::process::id() + 4)), Err(HttpError::NotOwned));
-        let mut seen = Vec::new();
-        listener.accept().unwrap().0.read_to_end(&mut seen).unwrap();
-        assert!(seen.is_empty());
+        let key = ApiKey::generate().unwrap();
+        let unnamed = client.send(Request::Props, Some(&key), deadline, &AtomicBool::new(false)).map(|_| ());
+        assert_eq!(unnamed, Err(HttpError::NotOwned));
+        for _ in 0..2 {
+            let mut seen = Vec::new();
+            listener.accept().unwrap().0.read_to_end(&mut seen).unwrap();
+            assert!(seen.is_empty());
+        }
         // The same listener, now with the right owner, does get the request.
         let answer = std::thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
