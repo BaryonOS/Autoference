@@ -1151,6 +1151,30 @@ int main(int argc, char **argv) {
             Err(RuntimeError::Closure(ClosureError::UnmappedLibrary)));
     }
 
+    /// The layout of the official downloads: backends beside the program that
+    /// nothing links to.
+    #[test]
+    fn loadable_backends_are_imported_only_when_none_is_linked() {
+        let source = upstream_build();
+        let at = |name: &str| source.0.join(name);
+        for name in ["libggml-cpu-x64.so", "libggml-cpu-zen4.so", "libggml-vulkan.so", "libggml-rpc.so"] {
+            std::fs::copy(at("libbase.so.1.2.0"), at(name)).unwrap();
+        }
+        let imported = |source: &Dir| {
+            let destination = destination();
+            let folder = import(source, &destination).unwrap().directory;
+            let names = rustix::fs::Dir::read_from(&folder).unwrap().map(|entry| entry.unwrap().file_name().to_str().unwrap().to_owned());
+            let mut names: Vec<_> = names.filter(|name| name.starts_with("libggml")).collect();
+            names.sort();
+            names
+        };
+        assert_eq!(imported(&source), ["libggml-cpu-x64.so", "libggml-cpu-zen4.so", "libggml-vulkan.so"]);
+        cc(&["-shared".as_ref(), "-Wl,-soname,libggml-cpu.so.1".as_ref(), "-o".as_ref(), at("libggml-cpu.so.1").as_os_str(), at("base.c").as_os_str()]);
+        cc(&["-o".as_ref(), at("server").as_os_str(), at("main.c").as_os_str(), format!("-L{0}", source.0.display()).as_ref(), "-lmark".as_ref(),
+            "-Wl,--no-as-needed".as_ref(), "-l:libggml-cpu.so.1".as_ref(), format!("-Wl,-rpath,{}", source.0.display()).as_ref()]);
+        assert_eq!(imported(&source), ["libggml-cpu.so.1"]);
+    }
+
     #[test]
     fn a_link_leaving_the_source_refuses_the_import_and_leaves_nothing() {
         let source = upstream_build();

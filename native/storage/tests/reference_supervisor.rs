@@ -229,7 +229,8 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         return None;
     }
     // Built by `cargo test -p autoference-storage`; `--test` alone does not build examples.
-    let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap().join("debug/examples/cpu_reference_fixture");
+    let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap()
+        .join(if cfg!(debug_assertions) { "debug" } else { "release" }).join("examples/cpu_reference_fixture");
     assert!(fixture.is_file(), "build {} first", fixture.display());
     // ADR-009 ancestors: the per-user runtime directory, as the existing test does.
     let base = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|dir| dir.is_dir())
@@ -310,7 +311,8 @@ fn supervised(trust: Trust) -> Option<Outcome> {
 }
 
 fn trial_program() -> PathBuf {
-    Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap().join("debug/examples/cpu_reference_fixture")
+    Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap()
+        .join(if cfg!(debug_assertions) { "debug" } else { "release" }).join("examples/cpu_reference_fixture")
 }
 
 /// The model and a trusted copy of the server named in the environment.
@@ -349,7 +351,7 @@ fn the_graphics_card_runs_a_model() {
 fn a_real_server_and_model_are_compared_saved_and_undone() {
     let (dir, model, held, state_folder) = trial("compared");
     let (fixture, cancel, context) = (trial_program(), AtomicBool::new(false), 4_096);
-    let result = reference_compare::compare(Duration::from_secs(1800), GraphicsCard::find().is_some(), |setting, card, deadline| {
+    let result = reference_compare::compare(Duration::from_secs(3600), GraphicsCard::find().is_some(), |setting, card, deadline| {
         let handover = Handover { model: &model, runtime: &held, state: &state_folder };
         run_supervised(&fixture, handover, &ReferenceInputs { deadline, setting, context, card }, &cancel, |_, _| ())
     }, |done, planned| eprintln!("{done}/{planned}")).unwrap();

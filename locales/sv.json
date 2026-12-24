@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Autoference innehåller ingen AI-programvara. Det är gjort för utgåva b13069 av llama.cpp. Ladda ner filen för Ubuntu x64 från utgåvesidan för ggml-org/llama.cpp på GitHub. Filen med Vulkan i namnet kan också använda ett AMD-grafikkort. Packa upp den och välj llama-server i den mappen.",
+      "source": "0e691b1f",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Välj en mapp…",
       "source": "dbdbacff",

@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Autoference ne contient pas de logiciel d'IA. Autoference est fait pour la version b13069 de llama.cpp. Téléchargez le fichier pour Ubuntu x64 depuis la page des versions de ggml-org/llama.cpp sur GitHub. Le fichier dont le nom contient Vulkan peut aussi utiliser une carte graphique AMD. Décompressez-le et choisissez llama-server dans ce dossier.",
+      "source": "0e691b1f",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Choisir un dossier…",
       "source": "dbdbacff",

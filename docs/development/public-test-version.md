@@ -67,7 +67,7 @@ and the package installer of the system does not check it.
 ## What users must know
 
 - It is a test version. Settings may be lost with a later version, and there are no automatic updates.
-- Autoference brings no AI software or model. You need a `llama-server` program (tested with llama.cpp revision `aace1f594`) and a model file that you already have.
+- Autoference brings no AI software or model. You need a `llama-server` program of llama.cpp release `b13069` (revision `aace1f594`) and a model file that you already have. Take the download for Ubuntu x64, with Vulkan for an AMD graphics card, or build that revision yourself. A build with the options of the download was tested; the downloaded file itself not yet.
 - Autoference starts that program only when you ask for a measurement, after you chose and trusted it.
 - You need at least three processor cores, a processor temperature that can be read, and a normal desktop session with systemd. It usually does not work in a virtual machine.
 - It compares a few settings of the processor and, if possible, one AMD graphics card. It can also find that the standard setting is already the best.

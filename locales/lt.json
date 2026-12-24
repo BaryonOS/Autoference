@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "„Autoference“ neturi DI programinės įrangos. „Autoference“ sukurta „llama.cpp“ laidai b13069. Atsisiųskite „Ubuntu x64“ skirtą failą iš „ggml-org/llama.cpp“ laidų puslapio svetainėje „GitHub“. Failas, kurio pavadinime yra „Vulkan“, gali naudoti ir AMD vaizdo plokštę. Išskleiskite jį ir tame aplanke pasirinkite „llama-server“.",
+      "source": "0e691b1f",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Pasirinkti aplanką…",
       "source": "dbdbacff",

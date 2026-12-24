@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Το Autoference δεν περιλαμβάνει λογισμικό ΤΝ. Είναι φτιαγμένο για την έκδοση b13069 του llama.cpp. Κατεβάστε το αρχείο για Ubuntu x64 από τη σελίδα εκδόσεων του ggml-org/llama.cpp στο GitHub. Το αρχείο με το Vulkan στο όνομά του μπορεί να χρησιμοποιήσει και κάρτα γραφικών AMD. Αποσυμπιέστε το και επιλέξτε το llama-server σε αυτόν τον φάκελο.",
+      "source": "0e691b1f",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Επιλογή φακέλου…",
       "source": "dbdbacff",

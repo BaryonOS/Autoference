@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Autoference ei sisällä tekoälyohjelmistoa. Se on tehty llama.cpp:n julkaisulle b13069. Lataa Ubuntu x64 -tiedosto projektin ggml-org/llama.cpp julkaisusivulta GitHubissa. Tiedosto, jonka nimessä on Vulkan, voi käyttää myös AMD-näytönohjainta. Pura se ja valitse kansiosta llama-server.",
+      "source": "0e691b1f",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Valitse kansio…",
       "source": "dbdbacff",

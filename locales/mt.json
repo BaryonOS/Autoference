@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Autoference ma jinkludix softwer tal-IA. Autoference huwa magħmul għall-ħarġa b13069 ta' llama.cpp. Niżżel il-fajl għal Ubuntu x64 mill-paġna tal-ħarġiet ta' ggml-org/llama.cpp fuq GitHub. Il-fajl b'Vulkan f'ismu jista' juża wkoll karta grafika AMD. Estrattah u agħżel llama-server f'dak il-folder.",
+      "source": "0e691b1f",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Agħżel folder…",
       "source": "dbdbacff",

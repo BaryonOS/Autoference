@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Níl bogearraí IS in Autoference. Tá sé déanta d'eisiúint b13069 de llama.cpp. Íoslódáil an comhad le haghaidh Ubuntu x64 ó leathanach eisiúintí ggml-org/llama.cpp ar GitHub. Is féidir leis an gcomhad a bhfuil Vulkan ina ainm cárta grafaicí AMD a úsáid freisin. Díphacáil é agus roghnaigh llama-server san fhillteán sin.",
+      "source": "0e691b1f",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Roghnaigh fillteán…",
       "source": "dbdbacff",

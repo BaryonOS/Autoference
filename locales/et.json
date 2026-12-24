@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Autoference ei sisalda tehisintellekti tarkvara. Autoference on tehtud llama.cpp väljalaske b13069 jaoks. Laadi Ubuntu x64 fail alla ggml-org/llama.cpp väljalasete lehelt GitHubis. Fail, mille nimes on Vulkan, saab kasutada ka AMD graafikakaarti. Paki see lahti ja vali selles kaustas llama-server.",
+      "source": "0e691b1f",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Vali kaust…",
       "source": "dbdbacff",

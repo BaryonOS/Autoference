@@ -933,6 +933,11 @@
       "source": "dbb71ce2",
       "status": "ai-verified"
     },
+    "runtime_source": {
+      "text": "Autoference neobsahuje software AI. Je určen pro vydání b13069 programu llama.cpp. Stáhněte si soubor pro Ubuntu x64 ze stránky vydání projektu ggml-org/llama.cpp na GitHubu. Soubor s označením Vulkan v názvu dokáže použít i grafickou kartu AMD. Rozbalte jej a v této složce vyberte llama-server.",
+      "source": "0e691b1f",
+      "status": "ai-verified"
+    },
     "runtime_folder_choose": {
       "text": "Vybrat složku…",
       "source": "dbdbacff",
