@@ -97,6 +97,11 @@ fn table<Row: Copy>(family: u32, class: TCP_TABLE_CLASS) -> Result<Vec<Row>, Lis
         return Ok((0..count).map(|i| unsafe { bytes.add(start + i * size_of::<Row>()).cast::<Row>().read_unaligned() }).collect());
     }
     Err(ListenerError::Unavailable)
+}
+
+#[cfg(test)]
+mod zz {
+    use super::*;
 
     #[test]
     fn zz_clock() {
