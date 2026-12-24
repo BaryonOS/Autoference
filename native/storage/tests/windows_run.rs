@@ -5,7 +5,8 @@
 mod support;
 use autoference_core::runtime::{import_windows::import_runtime, trust::{private_folder_at, RuntimeClosure}, REFERENCE_CONTEXT};
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
-use autoference_storage::run_limits::{wall_clock, RECORD_FILE, RUN};
+use autoference_storage::reference_compare::cooled;
+use autoference_storage::run_limits::{wall_clock, LEAST_REST, RECORD_FILE, RUN};
 use autoference_storage::runtime_trust::{Answer, RuntimeTrustStore, TrustOffer, MAX_RUNTIME_BYTES, STORE_FILE};
 use serde_json::{json, Value};
 use std::fs;
@@ -96,7 +97,7 @@ impl Drop for Trial {
 }
 
 #[test]
-fn a_trusted_copy_is_measured_once_and_the_next_run_waits_for_its_rest() {
+fn a_trusted_copy_is_measured_and_the_next_run_waits_for_its_rest() {
     let trial = Trial::new("whole", true);
     let (result, progress) = trial.run();
     let value = result.unwrap();
@@ -106,6 +107,11 @@ fn a_trusted_copy_is_measured_once_and_the_next_run_waits_for_its_rest() {
     let shown = value.to_string().to_lowercase();
     assert!(!shown.contains(r":\\") && !shown.contains("temp"), "a path reached the result");
     assert_eq!(trial.run().0, Err("reference_resting"));
+    // A comparison waits for that rest and then goes on.
+    let start = Instant::now();
+    let again = cooled(|| trial.run().0, |pause| { std::thread::sleep(pause); true });
+    assert_eq!(again.unwrap()["model_sha256"], value["model_sha256"]);
+    assert!(start.elapsed() >= LEAST_REST - Duration::from_secs(5), "{:?}", start.elapsed());
     trial.assert_ended();
 }
 
@@ -114,7 +120,7 @@ fn two_minutes_end_the_run_however_long_was_asked() {
     let trial = Trial::new("time", true);
     trial.hang();
     let start = Instant::now();
-    assert_eq!(trial.run().0, Err("reference_deadline"));
+    assert_eq!(trial.run().0, Err("reference_two_minutes"));
     let took = start.elapsed();
     assert!(took >= RUN - Duration::from_secs(1) && took < RUN + Duration::from_secs(5), "{took:?}");
     trial.assert_ended();

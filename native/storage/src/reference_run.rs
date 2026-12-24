@@ -59,7 +59,7 @@ pub const REASONS: &[&str] = &[
     "runtime-executable-not-member", "runtime-invalid-name", "runtime-changed", "runtime-unmapped-library",
     "reference_deadline", "reference_changed", "reference_context_too_large",
     "reference_computer_busy", "reference_too_warm", "reference_sensor_missing", "reference_card_unusable",
-    "reference_resting", "reference_total_used", "reference_not_on_mains",
+    "reference_resting", "reference_total_used", "reference_not_on_mains", "reference_two_minutes",
     "runtime-link-escapes", "runtime-not-elf", "runtime-not-private", "runtime-unsupported", "runtime-io",
 ];
 

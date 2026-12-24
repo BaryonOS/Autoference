@@ -22,6 +22,10 @@ const LOOK: Duration = Duration::from_millis(200);
 pub const RESTING: &str = "reference_resting";
 pub const TOTAL_USED: &str = "reference_total_used";
 pub const NOT_ON_MAINS: &str = "reference_not_on_mains";
+pub const RUN_ENDED: &str = "reference_two_minutes";
+
+/// The rest that must follow a run.
+pub fn rest_after(run: Duration) -> Duration { run.max(LEAST_REST) }
 
 /// Durations; `ended` counts from 1970.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -44,7 +48,7 @@ impl Record {
     /// The time already used, when the next run may start now.
     fn next(self, now: Duration) -> Result<Duration, &'static str> {
         let Some(idle) = now.checked_sub(self.ended) else { return Err(RESTING) };
-        if idle < self.run.max(LEAST_REST) { return Err(RESTING); }
+        if idle < rest_after(self.run) { return Err(RESTING); }
         if idle >= TOTAL { return Ok(Duration::ZERO); }
         if self.total.saturating_add(RUN) > TOTAL { return Err(TOTAL_USED); }
         Ok(self.total)

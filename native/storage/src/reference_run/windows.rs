@@ -128,7 +128,11 @@ fn supervise_on(computer: &Computer, cancel: &Arc<AtomicBool>) -> Result<Value, 
     let deadline = started + inputs.deadline.min(run_limits::RUN);
     let outcome = watched(computer, &places, &state, &inputs, deadline, cancel);
     turn.end(run_limits::wall_clock());
-    outcome
+    match outcome {
+        // The person chose more time, so that is not what ran out.
+        Err("reference_deadline") if inputs.deadline > run_limits::RUN => Err(run_limits::RUN_ENDED),
+        outcome => outcome,
+    }
 }
 
 fn lock(state: &Path) -> Result<File, &'static str> {
@@ -246,7 +250,8 @@ fn measure(
 /// processors as the measurement may use. Which processors those are is left
 /// to Windows, so this keeps less apart than a cpuset.
 fn job_limits(required_host_bytes: u64, usable: usize, processors: &Processors) -> Option<JobLimits> {
-    let bytes = memory_ceiling(required_host_bytes)?;
+    // Windows keeps whole pages, and what it keeps is compared with this.
+    let bytes = memory_ceiling(required_host_bytes)?.checked_next_multiple_of(4096)?;
     let all = processors.cores.iter().map(|core| core.count_ones()).sum::<u32>();
     let cpu_rate = u32::try_from(usable).ok()?.checked_mul(10_000)?.checked_div(all)?;
     Some(JobLimits { job_commit_bytes: bytes, process_commit_bytes: bytes, active_processes: 1, cpu_rate })
