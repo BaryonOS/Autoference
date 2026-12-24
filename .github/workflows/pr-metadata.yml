@@ -1,0 +1,31 @@
+name: Pull request metadata
+
+# Names a missing label or milestone. It reads only the event, starts no other test and is not
+# required for a merge. Dependabot sets its own from dependabot.yml.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled, milestoned, demilestoned]
+
+permissions:
+  contents: read
+
+jobs:
+  label-and-milestone:
+    name: label-and-milestone
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    steps:
+      - name: Name what is missing
+        env:
+          LABELS: ${{ github.event.pull_request.labels[0] != null }}
+          MILESTONE: ${{ github.event.pull_request.milestone != null }}
+        run: |
+          missing=()
+          [ "$LABELS" = true ] || missing+=("a label")
+          [ "$MILESTONE" = true ] || missing+=("a milestone")
+          for what in "${missing[@]}"; do
+            echo "::error::This pull request has no ${what#a }. Its owner sets it: gh pr edit <number> --add-label <label> --milestone <title>"
+          done
+          [ "${#missing[@]}" -eq 0 ]
