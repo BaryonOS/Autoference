@@ -204,8 +204,8 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Rechenplattformen und KI-Bibliotheken",
-      "source": "cc0e1260",
+      "text": "Technische Details: Rechenplattformen und KI-Bibliotheken",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
@@ -304,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference prüft absolute Ordner in PATH und bekannte Speicherorte von Bibliotheken. Relative Pfade und leere Einträge werden übersprungen; laufende Dienste werden nicht kontaktiert.",
-      "source": "c88fb289",
+      "text": "Autoference sucht in den Ordnern, in denen dein System Programme findet, und an bekannten Orten für Bibliotheken. Die Suche nach diesen Programmen und Bibliotheken kontaktiert kein laufendes Programm.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -364,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Lokale KI in drei Schritten einrichten",
-      "source": "faab09fe",
+      "text": "In drei Schritten bereit für lokale KI",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -404,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Geräteinformationen teilweise verfügbar; dies ist keine Sicherheitsprüfung.",
-      "source": "28486136",
+      "text": "Einige Geräteinformationen sind verfügbar. Dies ist keine Sicherheitsprüfung.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -449,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Sieh dir die verfügbaren Informationen an. Unbekannte Werte bedeuten nicht, dass die Hardware fehlt. Wenn du fortfährst, wird dadurch keine Rechenlast genehmigt.",
-      "source": "914c4cf6",
+      "text": "Sieh dir an, was gefunden wurde. „Unbekannt“ bedeutet nicht, dass ein Bauteil fehlt. Wenn du zur nächsten Seite gehst, wird nichts gestartet.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -484,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Native Prüfung abgeschlossen.",
-      "source": "c4ca5f5c",
+      "text": "Geräteprüfung abgeschlossen.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -534,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Eingeschränkte Desktop-PATH-Prüfung",
-      "source": "f8936f71",
+      "text": "Nur die Ordner in der Programm-Suchliste deines Systems wurden geprüft",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -558,14 +558,19 @@
       "source": "6b61f80c",
       "status": "ai-verified"
     },
+    "found_title": {
+      "text": "Programme und Bibliotheken auf diesem Computer",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
     "nothing_found": {
       "text": "An den Orten, die die App geprüft hat, wurden keine lokalen KI-Programme, KI-Bibliotheken oder KI-Modelle gefunden.",
       "source": "730def84",
       "status": "ai-verified"
     },
     "not_found_rest": {
-      "text": "Nicht gefunden oder nicht geprüft:",
-      "source": "537e0f28",
+      "text": "Nicht gefunden oder nicht geprüft (viele Computer haben nicht alles davon):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -789,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Die Hardwareerkennung ist keine Sicherheitsprüfung. Der verfügbare Arbeitsspeicher ist eine Momentaufnahme, kein genehmigtes Budget. Ein fehlender GPU-Speicherwert kann gemeinsam genutzten Speicher oder nicht verfügbare Informationen bedeuten.",
-      "source": "8aa664da",
+      "text": "Dies ist keine Sicherheitsprüfung. Der verfügbare Arbeitsspeicher wurde zum Zeitpunkt der Prüfung ausgelesen. Das ist keine Zusage, dass ein Modell hineinpasst. Wenn hier der Grafikspeicher fehlt, wird er möglicherweise mit dem Arbeitsspeicher geteilt oder nicht gemeldet.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Natives Desktop-Teilinventar",
-      "source": "a44c542a",
+      "text": "Das konnte die App über diesen Computer auslesen.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -1829,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Laufende lokale Dienste und Modelle",
-      "source": "31ce4ecd",
+      "text": "Läuft lokale KI auf diesem Computer?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Prüfe die dokumentierten Standard-Loopback-Endpunkte. Es werden nur Metadatenanfragen gesendet; es werden keine Modelle gestartet oder geladen.",
-      "source": "507ebb6b",
+      "text": "Autoference fragt lokale KI-Programme unter ihren üblichen Adressen auf diesem Computer, welche Modelle sie haben. Es startet oder lädt kein Modell. Autoference sendet diese Frage nur an diesen Computer, aber ein Programm, das sie empfängt, kann sie weitergeben.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1844,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Standard-Loopback-Endpunkte geprüft",
-      "source": "56b6e03c",
+      "text": "Die üblichen Adressen auf diesem Computer wurden geprüft.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {

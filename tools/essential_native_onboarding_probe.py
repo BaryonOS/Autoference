@@ -807,7 +807,7 @@ def main():
             visible_text("This app checks read and write permissions")
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
-            visible_text("This search contacts no running program")
+            visible_text("Looking for these programs and libraries contacts no running program")
             technical = "Technical details: compute platforms"
             tab_to(next(part for part in content(visible_text(technical)) if technical in part))
             key("Return")
@@ -817,7 +817,7 @@ def main():
             file_status("ONNX Runtime", "File found")
             file_status("Qualcomm QNN HTP", "File found")
             # The number after the label depends on what the test computer has.
-            rest = "Not found or not checked, which is normal:"
+            rest = "Not found or not checked (many computers do not have all of these):"
             tab_to(next(part for part in content(visible_text(rest)) if rest in part))
             key("Return")
             file_status("Apple Metal", "Not inspected on this operating system")
@@ -834,7 +834,7 @@ def main():
             wait_for("Nederlands selected", lambda: focused("Nederlands", {"table cell"}))
             key("Return")
             visible_text("Apptaal op dit apparaat opgeslagen.")
-            visible_text("Relatieve paden en lege vermeldingen worden overgeslagen")
+            visible_text("maakt geen verbinding met actieve programma's")
             file_status("ROCm / HIP (AMD) · HIP-runtimebibliotheek", "Bestand gevonden")
             file_status("Google TPU / XLA (libtpu)", "Bestand gevonden")
             file_status("Qualcomm QNN HTP", "Bestand gevonden")

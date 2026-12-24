@@ -204,8 +204,8 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Pjattaformi tal-komputazzjoni u libreriji tal-AI",
-      "source": "cc0e1260",
+      "text": "Dettalji tekniċi: pjattaformi tal-komputazzjoni u libreriji tal-AI",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
@@ -304,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference jiċċekkja l-folders assoluti fil-PATH u l-postijiet magħrufa tal-libreriji. Jaqbeż il-paths relattivi u l-entrati vojta u ma jikkuntattjax servizzi li qed jaħdmu.",
-      "source": "c88fb289",
+      "text": "Autoference ifittex fil-folders fejn is-sistema tiegħek issib il-programmi u f'postijiet magħrufa għal-libreriji. It-tiftix għal dawn il-programmi u l-libreriji ma jikkuntattja l-ebda programm li qed jaħdem.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -364,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Issettja l-AI lokali fi tliet passi",
-      "source": "faab09fe",
+      "text": "Ipprepara ruħek għall-AI lokali fi tliet passi",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -404,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Informazzjoni parzjali tal-apparat disponibbli; mhux kontroll ta' sigurtà.",
-      "source": "28486136",
+      "text": "Hemm xi informazzjoni dwar l-apparat disponibbli. Dan mhux kontroll ta' sigurtà.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -449,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Irrevedi l-informazzjoni disponibbli. Valuri mhux magħrufa ma jfissrux li l-ħardwer huwa nieqes. Li tkompli ma japprova l-ebda tagħbija ta' xogħol.",
-      "source": "914c4cf6",
+      "text": "Ħares lejn dak li nstab. “Mhux magħruf” ma jfissirx li xi parti hija nieqsa. Jekk tgħaddi għall-paġna li jmiss, ma jinbeda xejn.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -484,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "L-ispezzjoni nattiva tlestiet.",
-      "source": "c4ca5f5c",
+      "text": "Il-kontroll tal-apparat tlesta.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -534,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Skan limitat tal-PATH tad-desktop",
-      "source": "f8936f71",
+      "text": "Ġew iċċekkjati biss il-folders fil-lista tat-tiftix tal-programmi tas-sistema tiegħek",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -558,14 +558,19 @@
       "source": "6b61f80c",
       "status": "ai-verified"
     },
+    "found_title": {
+      "text": "Programmi u libreriji fuq dan il-kompjuter",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
     "nothing_found": {
       "text": "Ma nstabu l-ebda programmi, libreriji jew mudelli lokali tal-AI fil-postijiet li ċċekkjat l-app.",
       "source": "730def84",
       "status": "ai-verified"
     },
     "not_found_rest": {
-      "text": "Ma nstabx jew ma ġiex iċċekkjat:",
-      "source": "537e0f28",
+      "text": "Ma nstabx jew ma ġiex iċċekkjat (ħafna kompjuters m'għandhomx dawn kollha):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -789,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "L-iskoperta tal-ħardwer mhijiex kontroll ta' sigurtà. Il-memorja disponibbli hija stampa tal-mument, mhux baġit awtorizzat. Memorja tal-GPU nieqsa tista' tfisser memorja kondiviża jew informazzjoni mhux disponibbli.",
-      "source": "8aa664da",
+      "text": "Dan mhux kontroll ta' sigurtà. Il-memorja disponibbli nqrat fil-ħin tal-kontroll, u dan ma jiggarantix li mudell se joqgħod. Jekk il-memorja tal-grafika hija nieqsa hawn, tista' tkun kondiviża mal-memorja prinċipali jew mhux irrappurtata.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Inventarju nattiv parzjali tad-desktop",
-      "source": "a44c542a",
+      "text": "Dan huwa dak li l-app setgħet taqra dwar dan il-kompjuter.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -1829,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Servizzi u mudelli lokali li qed jaħdmu",
-      "source": "31ce4ecd",
+      "text": "Hemm AI lokali qed taħdem fuq dan il-kompjuter?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Iċċekkja l-endpoints predefiniti dokumentati tal-loopback. Jintbagħtu biss talbiet għall-metadata; ma jinbeda jew jitgħabba l-ebda mudell.",
-      "source": "507ebb6b",
+      "text": "Autoference jistaqsi lill-programmi lokali tal-AI, fl-indirizzi tas-soltu tagħhom fuq dan il-kompjuter, liema mudelli għandhom. Ma jibda u ma jgħabbi l-ebda mudell. Autoference jibgħat din il-mistoqsija lil dan il-kompjuter biss, iżda programm li jirċeviha jista' jgħaddiha.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1844,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Endpoints predefiniti tal-loopback spezzjonati",
-      "source": "56b6e03c",
+      "text": "Ġew iċċekkjati l-indirizzi tas-soltu fuq dan il-kompjuter.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {

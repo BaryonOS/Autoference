@@ -305,7 +305,7 @@
       <section id="runtimes" data-panel hidden aria-labelledby="runtimes-title">
         <h2 id="runtimes-title" tabindex="-1" data-i18n="runtimes">Local AI</h2>
         <h3 data-i18n="services_title">Is local AI running on this computer?</h3>
-        <p data-i18n="services_intro">Autoference asks local AI programs at their usual addresses on this computer which models they have. It does not start or load a model, and the question does not leave this computer.</p>
+        <p data-i18n="services_intro">Autoference asks local AI programs at their usual addresses on this computer which models they have. It does not start or load a model. Autoference sends this question only to this computer, but a program that receives it can pass it on.</p>
         <p id="custom-service-intro" hidden data-i18n="custom_service_intro">For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.</p>
         <div class="toolbar">
           <button id="inspect-models" type="button" data-i18n="inspect_models">Check local services</button>
@@ -319,6 +319,7 @@
           <p class="notice" data-i18n="no_verified_recommendation">No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified.</p>
         </div>
         <div id="model-service-list"></div>
+        <h3 data-i18n="found_title">Programs and libraries on this computer</h3>
         <p id="nothing-found" hidden data-i18n="nothing_found">No local AI programs, libraries or models were found in the places that the app checked.</p>
         <dl id="runtime-list" hidden></dl>
         <details class="gpu-card" id="rocm-found" hidden>
@@ -333,7 +334,7 @@
           <dl id="cache-list"></dl>
           <p data-i18n="cache_caution">Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.</p>
         </div>
-        <p data-i18n="runtime_scope">Autoference looks in the folders where your system finds programs and in known places for libraries. This search contacts no running program.</p>
+        <p data-i18n="runtime_scope">Autoference looks in the folders where your system finds programs and in known places for libraries. Looking for these programs and libraries contacts no running program.</p>
         <p id="runtime-state" role="status" data-i18n="unknown">Unknown</p>
         <p id="rocm-state" role="status" aria-live="polite">—</p>
         <details id="not-found" hidden>

@@ -204,8 +204,8 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Skaičiavimo platformos ir DI bibliotekos",
-      "source": "cc0e1260",
+      "text": "Techninė informacija: skaičiavimo platformos ir DI bibliotekos",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
@@ -304,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "„Autoference“ tikrina absoliučius aplankus, nurodytus PATH, ir žinomas bibliotekų vietas. Programa praleidžia santykinius kelius bei tuščius įrašus ir nesikreipia į veikiančias tarnybas.",
-      "source": "c88fb289",
+      "text": "„Autoference“ ieško aplankuose, kuriuose jūsų sistema randa programas, ir žinomose bibliotekų vietose. Šių programų ir bibliotekų paieška nesikreipia į jokią veikiančią programą.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -364,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Paruoškite vietinį DI trimis žingsniais",
-      "source": "faab09fe",
+      "text": "Pasiruoškite vietiniam DI trimis žingsniais",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -404,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Pasiekiama dalinė įrenginio informacija; tai nėra saugos patikra.",
-      "source": "28486136",
+      "text": "Pasiekiama dalis įrenginio informacijos. Tai nėra saugos patikra.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -449,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Peržiūrėkite turimą informaciją. Nežinomos reikšmės nereiškia, kad aparatinės įrangos nėra. Tęsimas nesuteikia leidimo jokiam darbo krūviui.",
-      "source": "914c4cf6",
+      "text": "Peržiūrėkite, kas rasta. „Nežinoma“ nereiškia, kad kurios nors dalies nėra. Perėjus į kitą puslapį niekas nepaleidžiama.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -484,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Savoji patikra baigta.",
-      "source": "c4ca5f5c",
+      "text": "Įrenginio patikra baigta.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -534,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Ribotas kompiuterio PATH nuskaitymas",
-      "source": "f8936f71",
+      "text": "Patikrinti tik aplankai, esantys jūsų sistemos programų paieškos sąraše",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -558,14 +558,19 @@
       "source": "6b61f80c",
       "status": "ai-verified"
     },
+    "found_title": {
+      "text": "Programos ir bibliotekos šiame kompiuteryje",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
     "nothing_found": {
       "text": "Vietose, kurias programa patikrino, nerasta vietinių DI programų, bibliotekų ar modelių.",
       "source": "730def84",
       "status": "ai-verified"
     },
     "not_found_rest": {
-      "text": "Nerasta arba nepatikrinta:",
-      "source": "537e0f28",
+      "text": "Nerasta arba nepatikrinta (daugelyje kompiuterių yra ne visa tai):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -789,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Aparatinės įrangos aptikimas nėra saugos patikra. Pasiekiama atmintis yra momentinė nuotrauka, o ne leistas biudžetas. Nenurodyta GPU atmintis gali reikšti bendrinamą atmintį arba nepasiekiamą informaciją.",
-      "source": "8aa664da",
+      "text": "Tai nėra saugos patikra. Pasiekiama atmintis nuskaityta patikros metu ir tai negarantuoja, kad modelis tilps. Jei čia nenurodyta grafikos atmintis, ji gali būti bendra su pagrindine atmintimi arba apie ją nepranešta.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Dalinė savoji kompiuterio inventorizacija",
-      "source": "a44c542a",
+      "text": "Štai ką programa galėjo nuskaityti apie šį kompiuterį.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -1829,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Veikiančios vietinės tarnybos ir modeliai",
-      "source": "31ce4ecd",
+      "text": "Ar šiame kompiuteryje veikia vietinis DI?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Patikrinkite dokumentuotus numatytuosius kilpinės sąsajos (loopback) galinius punktus. Siunčiamos tik metaduomenų užklausos; jokie modeliai nepaleidžiami ir neįkeliami.",
-      "source": "507ebb6b",
+      "text": "„Autoference“ klausia vietinių DI programų jų įprastais adresais šiame kompiuteryje, kokius modelius jos turi. Ji nepaleidžia ir neįkelia jokio modelio. „Autoference“ siunčia šį klausimą tik šiam kompiuteriui, bet jį gavusi programa gali jį perduoti toliau.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1844,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Numatytieji kilpinės sąsajos galiniai punktai patikrinti",
-      "source": "56b6e03c",
+      "text": "Įprasti adresai šiame kompiuteryje patikrinti.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {

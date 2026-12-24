@@ -204,8 +204,8 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Výpočtové platformy a knižnice AI",
-      "source": "cc0e1260",
+      "text": "Technické podrobnosti: výpočtové platformy a knižnice AI",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
@@ -304,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference kontroluje absolútne priečinky v PATH a známe umiestnenia knižníc. Relatívne cesty a prázdne položky preskakuje a nekontaktuje spustené služby.",
-      "source": "c88fb289",
+      "text": "Autoference hľadá v priečinkoch, v ktorých váš systém nachádza programy, a na známych miestach pre knižnice. Hľadanie týchto programov a knižníc nekontaktuje žiadny spustený program.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -364,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Nastavte lokálnu AI v troch krokoch",
-      "source": "faab09fe",
+      "text": "Pripravte sa na lokálnu AI v troch krokoch",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -404,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "K dispozícii sú čiastočné informácie o zariadení; nejde o bezpečnostnú kontrolu.",
-      "source": "28486136",
+      "text": "Niektoré informácie o zariadení sú k dispozícii. Nejde o bezpečnostnú kontrolu.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -449,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Prezrite si dostupné informácie. Neznáme hodnoty neznamenajú, že hardvér chýba. Pokračovaním sa neschvaľuje žiadna výpočtová úloha.",
-      "source": "914c4cf6",
+      "text": "Prezrite si, čo sa našlo. „Neznáme“ neznamená, že niektorá súčasť chýba. Prechodom na ďalšiu stránku sa nič nespustí.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -484,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Natívna kontrola dokončená.",
-      "source": "c4ca5f5c",
+      "text": "Kontrola zariadenia dokončená.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -534,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Obmedzené desktopové prehľadávanie PATH",
-      "source": "f8936f71",
+      "text": "Boli skontrolované iba priečinky v zozname, podľa ktorého váš systém hľadá programy",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -558,14 +558,19 @@
       "source": "6b61f80c",
       "status": "ai-verified"
     },
+    "found_title": {
+      "text": "Programy a knižnice v tomto počítači",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
     "nothing_found": {
       "text": "Na miestach, ktoré aplikácia skontrolovala, sa nenašli žiadne lokálne programy, knižnice ani modely AI.",
       "source": "730def84",
       "status": "ai-verified"
     },
     "not_found_rest": {
-      "text": "Nenájdené alebo neskontrolované:",
-      "source": "537e0f28",
+      "text": "Nenájdené alebo neskontrolované (mnohé počítače nemajú všetky tieto položky):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -789,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Zisťovanie hardvéru nie je bezpečnostná kontrola. Dostupná pamäť je snímka stavu, nie autorizovaný rozpočet. Chýbajúci údaj o pamäti GPU môže znamenať zdieľanú pamäť alebo nedostupné informácie.",
-      "source": "8aa664da",
+      "text": "Nejde o bezpečnostnú kontrolu. Dostupná pamäť bola zistená v čase kontroly a nie je to záruka, že sa model do pamäte zmestí. Ak tu chýba grafická pamäť, môže byť zdieľaná s hlavnou pamäťou alebo nemusí byť hlásená.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Čiastočný natívny desktopový súpis",
-      "source": "a44c542a",
+      "text": "Toto dokázala aplikácia zistiť o tomto počítači.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -1829,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Spustené lokálne služby a modely",
-      "source": "31ce4ecd",
+      "text": "Beží na tomto počítači lokálna AI?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Skontrolujte zdokumentované predvolené koncové body spätnej slučky. Odosielajú sa len požiadavky na metaúdaje; žiadne modely sa nespúšťajú ani nenačítavajú.",
-      "source": "507ebb6b",
+      "text": "Autoference sa pýta lokálnych programov AI na ich obvyklých adresách v tomto počítači, aké majú modely. Žiadny model nespúšťa ani nenačítava. Autoference posiela túto otázku iba tomuto počítaču, ale program, ktorý ju dostane, ju môže odovzdať ďalej.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1844,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Predvolené koncové body spätnej slučky skontrolované",
-      "source": "56b6e03c",
+      "text": "Obvyklé adresy v tomto počítači boli skontrolované.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {

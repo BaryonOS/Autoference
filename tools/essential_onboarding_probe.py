@@ -242,7 +242,7 @@ def probe(page, url, output):
     expect(page.locator("html")).to_have_attribute("lang", "nl")
     expect(page.locator("#language-state")).to_have_text("Apptaal op dit apparaat opgeslagen.")
     expect(page.get_by_role("status", name="Apptaal op dit apparaat opgeslagen.", exact=True)).to_be_visible()
-    expect(page.locator("#runtimes")).to_contain_text("Relatieve paden en lege vermeldingen worden overgeslagen")
+    expect(page.locator("#runtimes")).to_contain_text("maakt geen verbinding met actieve programma's")
     expect(page.locator("#rocm-missing dt").first).to_have_text("ROCm / HIP (AMD) · HIP-runtimebibliotheek")
     page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("Opgeslagen voorkeuren geladen.")
@@ -1012,7 +1012,7 @@ def probe_partial_refresh(page, url, output):
             linux_groups:{packages:0, numa_nodes:2.5, unified_l3:32769}};
         window.__fixture.interfaces.rows[0].snapshot.current_link = [64000, 16]""")
     page.locator("#refresh").press("Enter")
-    expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
+    expect(page.locator("#bridge")).to_have_text("Apparaatcontrole afgerond.")
     expect(cards).to_have_count(0)
     expect(page.locator("#accelerator-state")).to_have_text("Onbekend")
     expect(page.locator("#node-kfd")).to_have_text("Onbekend")
@@ -1031,7 +1031,7 @@ def probe_partial_refresh(page, url, output):
     expect(page.locator("#cpu-features")).to_have_text("NEON, SVE2")
     page.evaluate("window.__fixture.admission = 'admitted'")
     page.locator("#refresh").press("Enter")
-    expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
+    expect(page.locator("#bridge")).to_have_text("Apparaatcontrole afgerond.")
     expect(page.locator("#cpu-features")).to_have_text("Onbekend")
 
     page.evaluate("window.__fixture.calls = []; window.__fixture.invalidStatus = true")

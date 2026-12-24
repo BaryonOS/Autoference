@@ -204,8 +204,8 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Platforme de calcul și biblioteci AI",
-      "source": "cc0e1260",
+      "text": "Detalii tehnice: platforme de calcul și biblioteci AI",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
@@ -304,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference verifică dosarele absolute din PATH și locațiile cunoscute ale bibliotecilor. Omite căile relative și intrările goale și nu contactează serviciile care rulează.",
-      "source": "c88fb289",
+      "text": "Autoference caută în dosarele în care sistemul dvs. găsește programe și în locuri cunoscute pentru biblioteci. Căutarea acestor programe și biblioteci nu contactează niciun program care rulează.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -364,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Configurați AI locală în trei pași",
-      "source": "faab09fe",
+      "text": "Pregătiți-vă pentru AI locală în trei pași",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -404,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Sunt disponibile informații parțiale despre dispozitiv; nu este o verificare de siguranță.",
-      "source": "28486136",
+      "text": "Sunt disponibile unele informații despre dispozitiv. Aceasta nu este o verificare de siguranță.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -449,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Examinați informațiile disponibile. Valorile necunoscute nu înseamnă că hardware-ul lipsește. Continuarea nu aprobă nicio sarcină de lucru.",
-      "source": "914c4cf6",
+      "text": "Parcurgeți ce s-a găsit. „Necunoscut” nu înseamnă că lipsește o componentă. Trecerea la pagina următoare nu pornește nimic.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -484,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Inspecția nativă s-a încheiat.",
-      "source": "c4ca5f5c",
+      "text": "Verificarea dispozitivului s-a încheiat.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -534,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Scanare limitată a PATH pe desktop",
-      "source": "f8936f71",
+      "text": "Au fost verificate numai dosarele din lista de căutare a programelor a sistemului dumneavoastră",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -558,14 +558,19 @@
       "source": "6b61f80c",
       "status": "ai-verified"
     },
+    "found_title": {
+      "text": "Programe și biblioteci pe acest computer",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
     "nothing_found": {
       "text": "Nu au fost găsite programe, biblioteci sau modele AI locale în locurile pe care le-a verificat aplicația.",
       "source": "730def84",
       "status": "ai-verified"
     },
     "not_found_rest": {
-      "text": "Negăsite sau neverificate:",
-      "source": "537e0f28",
+      "text": "Negăsite sau neverificate (multe computere nu le au pe toate acestea):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -789,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Detectarea hardware-ului nu este o verificare de siguranță. Memoria disponibilă este un instantaneu, nu un buget autorizat. Lipsa unei valori pentru memoria GPU poate însemna memorie partajată sau informații indisponibile.",
-      "source": "8aa664da",
+      "text": "Aceasta nu este o verificare de siguranță. Memoria disponibilă a fost citită în momentul verificării, iar acest lucru nu garantează că un model va încăpea. Dacă memoria grafică lipsește aici, este posibil să fie partajată cu memoria principală sau să nu fie raportată.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Inventar nativ parțial pe desktop",
-      "source": "a44c542a",
+      "text": "Iată ce a putut citi aplicația despre acest computer.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -1829,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Servicii și modele locale care rulează",
-      "source": "31ce4ecd",
+      "text": "Rulează AI locală pe acest computer?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Verificați punctele finale loopback implicite documentate. Se trimit numai cereri de metadate; niciun model nu este pornit sau încărcat.",
-      "source": "507ebb6b",
+      "text": "Autoference întreabă programele AI locale, la adresele lor obișnuite de pe acest computer, ce modele au. Nu pornește și nu încarcă niciun model. Autoference trimite această întrebare numai acestui computer, dar un program care o primește o poate transmite mai departe.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1844,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Puncte finale loopback implicite inspectate",
-      "source": "56b6e03c",
+      "text": "Au fost verificate adresele obișnuite de pe acest computer.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {

@@ -204,8 +204,8 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Arvutusplatvormid ja tehisaruteegid",
-      "source": "cc0e1260",
+      "text": "Tehnilised üksikasjad: arvutusplatvormid ja tehisaruteegid",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
@@ -304,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference kontrollib PATH-i absoluutseid kaustu ja teadaolevaid teekide asukohti. See jätab vahele suhtelised teed ja tühjad kirjed ega võta ühendust töötavate teenustega.",
-      "source": "c88fb289",
+      "text": "Autoference otsib kaustadest, kust sinu süsteem programme leiab, ja teadaolevatest teekide asukohtadest. Nende programmide ja teekide otsimine ei võta ühendust ühegi töötava programmiga.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -364,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Seadista kohalik tehisaru kolme sammuga",
-      "source": "faab09fe",
+      "text": "Valmistu kohaliku tehisaru kasutamiseks kolme sammuga",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -404,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Seadme teave on osaliselt saadaval; see ei ole ohutuskontroll.",
-      "source": "28486136",
+      "text": "Osa seadme teabest on saadaval. See ei ole ohutuskontroll.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -449,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Vaata saadaolev teave üle. Teadmata väärtused ei tähenda, et riistvara puudub. Jätkamine ei kiida heaks ühtegi töökoormust.",
-      "source": "914c4cf6",
+      "text": "Vaata leitu üle. „Teadmata“ ei tähenda, et mõni osa puudub. Järgmisele lehele liikumine ei käivita midagi.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -484,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Omarakenduse kontroll lõpetatud.",
-      "source": "c4ca5f5c",
+      "text": "Seadme kontroll lõpetatud.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -534,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Piiratud töölaua PATH-i skannimine",
-      "source": "f8936f71",
+      "text": "Kontrolliti ainult sinu süsteemi programmiotsingu loendis olevaid kaustu",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -558,14 +558,19 @@
       "source": "6b61f80c",
       "status": "ai-verified"
     },
+    "found_title": {
+      "text": "Programmid ja teegid selles arvutis",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
     "nothing_found": {
       "text": "Kohtadest, mida rakendus kontrollis, ei leitud kohalikke tehisaruprogramme, -teeke ega -mudeleid.",
       "source": "730def84",
       "status": "ai-verified"
     },
     "not_found_rest": {
-      "text": "Ei leitud või ei kontrollitud:",
-      "source": "537e0f28",
+      "text": "Ei leitud või ei kontrollitud (paljudes arvutites pole seda kõike):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -789,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Riistvara tuvastamine ei ole ohutuskontroll. Saadaolev mälu on hetkeseis, mitte lubatud eelarve. Puuduv GPU-mälu võib tähendada jagatud mälu või seda, et teave pole saadaval.",
-      "source": "8aa664da",
+      "text": "See ei ole ohutuskontroll. Saadaolev mälu loeti kontrolli hetkel ja see ei taga, et mudel mällu mahub. Kui graafikamälu siin puudub, võib see olla põhimäluga jagatud või jäänud teatamata.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Osaline omarakenduse inventuur töölaual",
-      "source": "a44c542a",
+      "text": "Seda suutis rakendus selle arvuti kohta lugeda.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -1829,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Töötavad kohalikud teenused ja mudelid",
-      "source": "31ce4ecd",
+      "text": "Kas selles arvutis töötab kohalik tehisaru?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Kontrolli dokumenteeritud vaikimisi tagasisilmuse lõpp-punkte. Saadetakse ainult metaandmete päringuid; ühtegi mudelit ei käivitata ega laadita.",
-      "source": "507ebb6b",
+      "text": "Autoference küsib kohalikelt tehisaruprogrammidelt nende tavalistel aadressidel selles arvutis, millised mudelid neil on. See ei käivita ega laadi ühtegi mudelit. Autoference saadab selle küsimuse ainult sellele arvutile, kuid programm, mis selle saab, võib selle edasi saata.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1844,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Vaikimisi tagasisilmuse lõpp-punktid kontrollitud",
-      "source": "56b6e03c",
+      "text": "Selle arvuti tavalised aadressid on kontrollitud.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {

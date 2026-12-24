@@ -199,7 +199,7 @@
       "text": "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet."
     },
     "runtime_scope": {
-      "text": "Autoference looks in the folders where your system finds programs and in known places for libraries. This search contacts no running program."
+      "text": "Autoference looks in the folders where your system finds programs and in known places for libraries. Looking for these programs and libraries contacts no running program."
     },
     "runtime_caution": {
       "text": "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
@@ -356,7 +356,7 @@
       "context": "Status: best-known configurations are stored"
     },
     "desktop_path_only": {
-      "text": "The usual places for programs were checked."
+      "text": "Only the folders in your system's program search list were checked"
     },
     "truncated": {
       "text": "Scan limited to the first 64 PATH entries",
@@ -373,11 +373,15 @@
       "text": "Not detected in this scan",
       "context": "Status of a program file"
     },
+    "found_title": {
+      "text": "Programs and libraries on this computer",
+      "context": "Heading above what was found on the Local AI page"
+    },
     "nothing_found": {
       "text": "No local AI programs, libraries or models were found in the places that the app checked."
     },
     "not_found_rest": {
-      "text": "Not found or not checked, which is normal:",
+      "text": "Not found or not checked (many computers do not have all of these):",
       "context": "Followed by a number; opens the list of programs, libraries and model folders"
     },
     "device": {
@@ -1247,7 +1251,7 @@
       "text": "Is local AI running on this computer?"
     },
     "services_intro": {
-      "text": "Autoference asks local AI programs at their usual addresses on this computer which models they have. It does not start or load a model, and the question does not leave this computer.",
+      "text": "Autoference asks local AI programs at their usual addresses on this computer which models they have. It does not start or load a model. Autoference sends this question only to this computer, but a program that receives it can pass it on.",
       "critical": true
     },
     "inspect_models": {

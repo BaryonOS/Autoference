@@ -204,8 +204,8 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Ardáin ríomhaireachta agus leabharlanna IS",
-      "source": "cc0e1260",
+      "text": "Sonraí teicniúla: ardáin ríomhaireachta agus leabharlanna IS",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
@@ -304,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Seiceálann Autoference fillteáin absalóideacha in PATH agus suíomhanna aitheanta leabharlann. Fágann sé conairí coibhneasta agus iontrálacha folmha ar lár agus ní dhéanann sé teagmháil le seirbhísí atá ar siúl.",
-      "source": "c88fb289",
+      "text": "Féachann Autoference sna fillteáin ina n-aimsíonn do chóras cláir agus in áiteanna aitheanta do leabharlanna. Ní dhéanann cuardach na gclár agus na leabharlann seo teagmháil le haon chlár atá ar siúl.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -364,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Socraigh IS áitiúil i dtrí chéim",
-      "source": "faab09fe",
+      "text": "Ullmhaigh do IS áitiúil i dtrí chéim",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -404,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Faisnéis pháirteach faoin ngléas ar fáil; ní seiceáil sábháilteachta é seo.",
-      "source": "28486136",
+      "text": "Tá roinnt faisnéise faoin ngléas ar fáil. Ní seiceáil sábháilteachta é seo.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -449,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Athbhreithnigh an fhaisnéis atá ar fáil. Ní chiallaíonn luachanna anaithnide nach bhfuil na crua-earraí ann. Ní fhaomhann leanúint ar aghaidh ualach oibre ar bith.",
-      "source": "914c4cf6",
+      "text": "Féach tríd an méid a aimsíodh. Ní chiallaíonn “Anaithnid” go bhfuil páirt ar iarraidh. Ní thosaíonn dul ar aghaidh chuig an gcéad leathanach eile aon rud.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -484,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Críochnaíodh an t-iniúchadh dúchasach.",
-      "source": "c4ca5f5c",
+      "text": "Seiceáil an ghléis críochnaithe.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -534,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Scanadh teoranta ar PATH na deisce",
-      "source": "f8936f71",
+      "text": "Níor seiceáladh ach na fillteáin i liosta cuardaigh clár do chórais",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -558,14 +558,19 @@
       "source": "6b61f80c",
       "status": "ai-verified"
     },
+    "found_title": {
+      "text": "Cláir agus leabharlanna ar an ríomhaire seo",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
     "nothing_found": {
       "text": "Níor aimsíodh aon ríomhchláir, leabharlanna ná samhlacha IS áitiúla sna háiteanna a sheiceáil an aip.",
       "source": "730def84",
       "status": "ai-verified"
     },
     "not_found_rest": {
-      "text": "Gan aimsiú nó gan seiceáil:",
-      "source": "537e0f28",
+      "text": "Gan aimsiú nó gan seiceáil (níl siad seo go léir ag go leor ríomhairí):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -789,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Ní seiceáil sábháilteachta é aimsiú crua-earraí. Is léargas reatha í an chuimhne atá ar fáil, ní buiséad údaraithe. Má tá cuimhne GPU ar iarraidh, d'fhéadfadh sé gur cuimhne chomhroinnte atá i gceist nó nach bhfuil an fhaisnéis ar fáil.",
-      "source": "8aa664da",
+      "text": "Ní seiceáil sábháilteachta é seo. Léadh an chuimhne atá ar fáil ag am na seiceála, agus ní gealltanas é seo go mbeidh spás ann do shamhail. Má tá cuimhne ghrafaice ar iarraidh anseo, d'fhéadfadh sé go bhfuil sí comhroinnte leis an bpríomhchuimhne nó nár tuairiscíodh í.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Fardal páirteach dúchasach na deisce",
-      "source": "a44c542a",
+      "text": "Seo an méid a d'fhéad an aip a léamh faoin ríomhaire seo.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -1829,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Seirbhísí agus samhlacha áitiúla atá ar siúl",
-      "source": "31ce4ecd",
+      "text": "An bhfuil IS áitiúil ar siúl ar an ríomhaire seo?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Seiceáil na críochphointí lúb siar réamhshocraithe atá doiciméadaithe. Ní sheoltar ach iarratais ar mheiteashonraí; ní thosaítear ná ní lódáiltear samhail ar bith.",
-      "source": "507ebb6b",
+      "text": "Fiafraíonn Autoference de chláir IS áitiúla, ag a ngnáthsheoltaí ar an ríomhaire seo, cé na samhlacha atá acu. Ní thosaíonn ná ní lódálann sé samhail. Ní sheolann Autoference an cheist seo ach chuig an ríomhaire seo, ach is féidir le clár a fhaigheann í í a chur ar aghaidh.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1844,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Iniúchadh na críochphointí lúb siar réamhshocraithe",
-      "source": "56b6e03c",
+      "text": "Seiceáladh na gnáthsheoltaí ar an ríomhaire seo.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {

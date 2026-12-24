@@ -204,8 +204,8 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Platforme za računanje i biblioteke za AI",
-      "source": "cc0e1260",
+      "text": "Tehnički detalji: platforme za računanje i biblioteke za AI",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
@@ -304,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference provjerava apsolutne mape u varijabli PATH i poznate lokacije biblioteka. Preskače relativne putove i prazne unose te se ne povezuje s pokrenutim servisima.",
-      "source": "c88fb289",
+      "text": "Autoference traži u mapama u kojima vaš sustav pronalazi programe i na poznatim mjestima za biblioteke. Traženje ovih programa i biblioteka ne kontaktira nijedan pokrenuti program.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -364,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Postavite lokalni AI u tri koraka",
-      "source": "faab09fe",
+      "text": "Pripremite se za lokalni AI u tri koraka",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -404,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Dostupni su djelomični podaci o uređaju; ovo nije sigurnosna provjera.",
-      "source": "28486136",
+      "text": "Dostupni su neki podaci o uređaju. Ovo nije sigurnosna provjera.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -449,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Pregledajte dostupne podatke. Nepoznate vrijednosti ne znače da hardvera nema. Nastavkom se ne odobrava nikakvo radno opterećenje.",
-      "source": "914c4cf6",
+      "text": "Pregledajte što je pronađeno. „Nepoznato” ne znači da neki dio nedostaje. Prelaskom na sljedeću stranicu ništa se ne pokreće.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -484,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Nativna provjera je dovršena.",
-      "source": "c4ca5f5c",
+      "text": "Provjera uređaja je dovršena.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -534,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Ograničeno skeniranje varijable PATH na računalu",
-      "source": "f8936f71",
+      "text": "Provjerene su samo mape na popisu na kojem vaš sustav traži programe",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -558,14 +558,19 @@
       "source": "6b61f80c",
       "status": "ai-verified"
     },
+    "found_title": {
+      "text": "Programi i biblioteke na ovom računalu",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
     "nothing_found": {
       "text": "Na mjestima koja je aplikacija provjerila nisu pronađeni lokalni AI programi, biblioteke ni modeli.",
       "source": "730def84",
       "status": "ai-verified"
     },
     "not_found_rest": {
-      "text": "Nije pronađeno ili nije provjereno:",
-      "source": "537e0f28",
+      "text": "Nije pronađeno ili nije provjereno (mnoga računala nemaju sve ovo):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -789,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Otkrivanje hardvera nije sigurnosna provjera. Dostupna memorija snimka je stanja, a ne dopušteni budžet. Ako podatak o memoriji GPU-a nedostaje, to može značiti dijeljenu memoriju ili nedostupne podatke.",
-      "source": "8aa664da",
+      "text": "Ovo nije sigurnosna provjera. Dostupna memorija očitana je u trenutku provjere i to ne jamči da će model stati u memoriju. Ako ovdje nedostaje grafička memorija, možda se dijeli s glavnom memorijom ili nije prijavljena.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Djelomičan nativni inventar računala",
-      "source": "a44c542a",
+      "text": "Ovo je aplikacija uspjela očitati o ovom računalu.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -1829,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Pokrenuti lokalni servisi i modeli",
-      "source": "31ce4ecd",
+      "text": "Radi li lokalni AI na ovom računalu?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Provjerite dokumentirane zadane krajnje točke povratne petlje. Šalju se samo zahtjevi za metapodatke; modeli se ne pokreću i ne učitavaju.",
-      "source": "507ebb6b",
+      "text": "Autoference pita lokalne AI programe na njihovim uobičajenim adresama na ovom računalu koje modele imaju. Ne pokreće i ne učitava nijedan model. Autoference šalje ovo pitanje samo ovom računalu, ali program koji ga primi može ga proslijediti.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1844,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Zadane krajnje točke povratne petlje provjerene",
-      "source": "56b6e03c",
+      "text": "Provjerene su uobičajene adrese na ovom računalu.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {

@@ -204,8 +204,8 @@
       "status": "ai-verified"
     },
     "rocm_title": {
-      "text": "Beräkningsplattformar och AI-bibliotek",
-      "source": "cc0e1260",
+      "text": "Tekniska detaljer: beräkningsplattformar och AI-bibliotek",
+      "source": "57a6f35f",
       "status": "ai-verified"
     },
     "rocm_intro": {
@@ -304,8 +304,8 @@
       "status": "ai-verified"
     },
     "runtime_scope": {
-      "text": "Autoference kontrollerar absoluta mappar i PATH och kända biblioteksplatser. Relativa sökvägar och tomma poster hoppas över, och tjänster som körs kontaktas inte.",
-      "source": "c88fb289",
+      "text": "Autoference letar i de mappar där ditt system hittar program och på kända platser för bibliotek. Sökningen efter dessa program och bibliotek kontaktar inget program som körs.",
+      "source": "ddcbf013",
       "status": "ai-verified"
     },
     "runtime_caution": {
@@ -364,8 +364,8 @@
       "status": "ai-verified"
     },
     "guide_title": {
-      "text": "Konfigurera lokal AI i tre steg",
-      "source": "faab09fe",
+      "text": "Gör dig redo för lokal AI i tre steg",
+      "source": "1ab000a3",
       "status": "ai-verified"
     },
     "guide_intro": {
@@ -404,8 +404,8 @@
       "status": "ai-verified"
     },
     "guide_device_partial": {
-      "text": "Partiell enhetsinformation tillgänglig; ingen säkerhetskontroll.",
-      "source": "28486136",
+      "text": "Viss enhetsinformation är tillgänglig. Det här är ingen säkerhetskontroll.",
+      "source": "a704c32e",
       "status": "ai-verified"
     },
     "guide_reviewed": {
@@ -449,8 +449,8 @@
       "status": "ai-verified"
     },
     "guide_device_review": {
-      "text": "Granska den tillgängliga informationen. Okända värden betyder inte att maskinvaran saknas. Genom att fortsätta godkänner du ingen arbetsbelastning.",
-      "source": "914c4cf6",
+      "text": "Titta igenom vad som hittades. ”Okänt” betyder inte att en del saknas. Inget startas när du går vidare till nästa sida.",
+      "source": "99795efb",
       "status": "ai-verified"
     },
     "needs_loading": {
@@ -484,8 +484,8 @@
       "status": "ai-verified"
     },
     "connected": {
-      "text": "Den nativa inspektionen är slutförd.",
-      "source": "c4ca5f5c",
+      "text": "Enhetskontrollen är klar.",
+      "source": "725a84ee",
       "status": "ai-verified"
     },
     "failed": {
@@ -534,8 +534,8 @@
       "status": "ai-verified"
     },
     "desktop_path_only": {
-      "text": "Begränsad PATH-genomsökning för skrivbord",
-      "source": "f8936f71",
+      "text": "Endast mapparna i ditt systems söklista för program har kontrollerats",
+      "source": "9d0dfe58",
       "status": "ai-verified"
     },
     "truncated": {
@@ -558,14 +558,19 @@
       "source": "6b61f80c",
       "status": "ai-verified"
     },
+    "found_title": {
+      "text": "Program och bibliotek på den här datorn",
+      "source": "9e0bc604",
+      "status": "ai-verified"
+    },
     "nothing_found": {
       "text": "Inga lokala AI-program, AI-bibliotek eller AI-modeller hittades på de platser som appen kontrollerade.",
       "source": "730def84",
       "status": "ai-verified"
     },
     "not_found_rest": {
-      "text": "Hittades inte eller kontrollerades inte:",
-      "source": "537e0f28",
+      "text": "Hittades inte eller kontrollerades inte (många datorer har inte allt detta):",
+      "source": "83eaa96c",
       "status": "ai-verified"
     },
     "device": {
@@ -789,13 +794,13 @@
       "status": "ai-verified"
     },
     "hardware_caution": {
-      "text": "Identifiering av maskinvara är ingen säkerhetskontroll. Tillgängligt minne är en ögonblicksbild, inte en godkänd budget. Om GPU-minne saknas kan det betyda delat minne eller att informationen inte är tillgänglig.",
-      "source": "8aa664da",
+      "text": "Det här är ingen säkerhetskontroll. Det tillgängliga minnet lästes av vid kontrollen, och det är ingen garanti för att en modell får plats. Om grafikminne saknas här kan det vara delat med huvudminnet eller inte ha rapporterats.",
+      "source": "cbec1da2",
       "status": "ai-verified"
     },
     "desktop_native_partial": {
-      "text": "Partiell nativ skrivbordsinventering",
-      "source": "a44c542a",
+      "text": "Det här kunde appen läsa av om den här datorn.",
+      "source": "3f4e0424",
       "status": "ai-verified"
     },
     "partial": {
@@ -1829,13 +1834,13 @@
       "status": "ai-verified"
     },
     "services_title": {
-      "text": "Lokala tjänster och modeller som körs",
-      "source": "31ce4ecd",
+      "text": "Körs lokal AI på den här datorn?",
+      "source": "ebc34af5",
       "status": "ai-verified"
     },
     "services_intro": {
-      "text": "Kontrollera de dokumenterade standardslutpunkterna för loopback. Endast metadataförfrågningar skickas; inga modeller startas eller läses in.",
-      "source": "507ebb6b",
+      "text": "Autoference frågar lokala AI-program på deras vanliga adresser på den här datorn vilka modeller de har. Det varken startar eller läser in någon modell. Autoference skickar den här frågan endast till den här datorn, men ett program som tar emot den kan skicka den vidare.",
+      "source": "0d8e5fe5",
       "status": "ai-verified"
     },
     "inspect_models": {
@@ -1844,8 +1849,8 @@
       "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
-      "text": "Standardslutpunkter för loopback inspekterade",
-      "source": "56b6e03c",
+      "text": "De vanliga adresserna på den här datorn har kontrollerats.",
+      "source": "20bf06ae",
       "status": "ai-verified"
     },
     "custom_service_intro": {
