@@ -111,6 +111,7 @@ impl Drop for Trial {
 fn a_trusted_copy_is_measured_and_the_next_run_waits_for_its_rest() {
     let trial = Trial::new("whole", true);
     let (result, progress) = trial.run();
+    println!("WHY {:?}", fs::read_to_string(trial.root.join("app").join("why.txt")));
     let value = result.unwrap();
     assert_eq!((&value["placement"], &value["isolation_weaker"]), (&json!("rate"), &json!(true)));
     assert_eq!(value["measurement"]["protocol"]["repetitions"], 2);
@@ -215,6 +216,7 @@ fn the_official_server_is_measured() {
     let server = PathBuf::from(std::env::var_os("AUTOFERENCE_OFFICIAL_SERVER").expect("set AUTOFERENCE_OFFICIAL_SERVER"));
     let trial = Trial::of("official", true, Some(&server), &loadable::model(REFERENCE_CONTEXT));
     let (result, progress) = trial.run();
+    println!("WHY {:?}", fs::read_to_string(trial.root.join("app").join("why.txt")));
     println!("{progress:?} {result:?}");
     assert_eq!(result.unwrap()["placement"], json!("rate"));
 }
