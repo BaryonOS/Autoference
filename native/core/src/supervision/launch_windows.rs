@@ -1,5 +1,6 @@
 //! Starting the checked runtime copy on Windows (ADR-008): inside an owned job,
 //! held before its first instruction, with a closed environment.
+use super::StopToken;
 use crate::runtime::{loopback::ApiKey, LaunchArgs};
 use autoference_windows_fs::job::{HeldChild, OwnedJob};
 use std::io;
