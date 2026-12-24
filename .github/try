@@ -1,4 +1,4 @@
 ref=343fccfadbed3d164711ebfe56b98f1759e7a9a9
-test=-p autoference-storage --test windows_run --test windows_trust_folder
+test=-p autoference-storage --examples --test windows_run --test windows_trust_folder
 app=0
 official=1
