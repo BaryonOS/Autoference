@@ -723,6 +723,7 @@ async function runReference(compare: boolean): Promise<void> {
   referenceBusy = true;
   paintReference([{key: "pending"}]);
   element("reference-cancel").focus();
+  const started = Date.now();
   const timer = window.setInterval(async () => {
     try {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress");
@@ -749,8 +750,17 @@ async function runReference(compare: boolean): Promise<void> {
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
   } catch (reason) {
+    const elapsed = Date.now() - started;
+    const parts: Part[] = [{key: referenceReason(reason)}];
+    if (reason === "reference_too_slow") {
+      const progress = await bridge.invoke<unknown>("reference_measurement_progress").catch(() => null);
+      const runs = objectRecord(progress) ? Number(progress.planned) / Number(progress.completed) : NaN;
+      // Half as much again: the time is a limit, and the runs so far may be the fast ones.
+      if (Number.isFinite(runs)) parts.push({key: "reference_time_needed"},
+        `${new Intl.NumberFormat(language).format(Math.ceil(elapsed * runs * 1.5 / 60_000))} ${t("reference_minutes_unit")}`);
+    }
     referenceBusy = false;
-    paintReference([{key: referenceReason(reason)}]);
+    paintReference(parts);
   } finally {
     window.clearInterval(timer);
     referenceBusy = false;

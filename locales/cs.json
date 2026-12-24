@@ -1258,6 +1258,16 @@
       "source": "7508afbe",
       "status": "ai-verified"
     },
+    "reference_too_slow": {
+      "text": "Tento model je na tomto počítači pro zvolenou dobu příliš pomalý, proto se porovnání zastavilo předčasně. Nic nebylo uchováno. Zvolte delší dobu nebo menší model.",
+      "source": "85b27a87",
+      "status": "ai-verified"
+    },
+    "reference_time_needed": {
+      "text": "Kolik času zvolit (odhad):",
+      "source": "9cfebecf",
+      "status": "ai-verified"
+    },
     "reference_changed": {
       "text": "Změnil se model, software AI nebo dostupné procesory. Porovnejte znovu.",
       "source": "1b6c7ce6",

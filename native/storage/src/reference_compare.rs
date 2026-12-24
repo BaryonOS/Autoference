@@ -3,7 +3,9 @@
 //! comparison. A run stopped because other programs needed the memory or the
 //! disk is repeated a few times, and the result says how often. Any other
 //! refusal ends the comparison without a verdict, except on the graphics
-//! card: a card that cannot be used is left out, and the result says so.
+//! card: a card that cannot be used is left out, and the result says so. A
+//! comparison that cannot finish in time stops as soon as its runs show that.
+use autoference_core::supervision::launch::LAUNCHER_CEILING;
 use autoference_core::thread_settings::{self, Threads, Times, Verdict};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
@@ -66,16 +68,18 @@ pub fn compare(
         if left.is_zero() {
             return Err("reference_deadline");
         }
-        match measure(setting, on_card, left) {
+        let start = Instant::now();
+        match measure(setting, on_card, left.min(LAUNCHER_CEILING)) {
             Err(reason) if named(reason, end) != reason => return Err("reference_deadline"),
+            Err(reason) if named(reason, start + LAUNCHER_CEILING) != reason => return Err("reference_too_slow"),
             Err("reference_computer_busy") if repeated < REPEATS => {
                 repeated += 1;
                 std::thread::sleep(PAUSE.min(end.saturating_duration_since(Instant::now())));
             }
-            result => return result,
+            result => return Ok((result?, start.elapsed())),
         }
     };
-    let first = run(0, false)?;
+    let (first, mut fastest) = run(0, false)?;
     let settings = first["settings"].as_u64().and_then(|n| usize::try_from(n).ok())
         .filter(|n| (1..=8).contains(n)).ok_or(FAILED)?;
     let rows = settings + usize::from(card);
@@ -99,7 +103,11 @@ pub fn compare(
                         progress(done, settings * thread_settings::ROUNDS + done_on_card);
                         continue;
                     }
-                    result => result?,
+                    result => {
+                        let (value, took) = result?;
+                        if !on_card { fastest = fastest.min(took); }
+                        value
+                    }
                 }
             };
             let count = |i: usize| value["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
@@ -115,6 +123,14 @@ pub fn compare(
             done_on_card += usize::from(on_card);
             let left = if refused.is_some() { done_on_card } else { thread_settings::ROUNDS };
             progress(done, settings * thread_settings::ROUNDS + left);
+            // The least time the runs on the processor still need. A setting not
+            // measured yet may be faster, and the first run also reads the model from disk.
+            let measured = done - done_on_card;
+            let pace = if measured < settings { fastest / 2 } else { fastest };
+            let runs = u32::try_from(settings * thread_settings::ROUNDS - measured).map_err(|_| FAILED)?;
+            if pace * runs > end.saturating_duration_since(Instant::now()) {
+                return Err("reference_too_slow");
+            }
         }
     }
     if refused.is_some() {
@@ -228,6 +244,25 @@ mod tests {
             assert_eq!(late, Err(shown));
         }
         assert_eq!(compare(Duration::ZERO, false, |_, _, _| panic!("no run without time"), |_, _| ()), Err("reference_deadline"));
+    }
+
+    #[test]
+    fn a_comparison_that_cannot_finish_stops_early_and_one_run_stays_within_its_ceiling() {
+        // Slow from the start, and slow only once every setting was measured.
+        for (limit, took, stops_after) in [(800, 200, 1), (1_400, 200, 3)] {
+            let mut runs = 0;
+            let result = compare(Duration::from_millis(limit), false, |setting, _, _| {
+                runs += 1;
+                std::thread::sleep(Duration::from_millis(took));
+                Ok(measured(setting, 10.0))
+            }, |_, _| ());
+            assert_eq!((result, runs), (Err("reference_too_slow"), stops_after));
+        }
+        let day = compare(Duration::from_secs(86_400), false, |setting, _, left| {
+            assert_eq!(left, LAUNCHER_CEILING);
+            Ok(measured(setting, 10.0))
+        }, |_, _| ());
+        assert!(day.is_ok());
     }
 
     #[test]

@@ -1258,6 +1258,16 @@
       "source": "7508afbe",
       "status": "ai-verified"
     },
+    "reference_too_slow": {
+      "text": "Denne model er for langsom til den valgte tid på denne computer, så sammenligningen stoppede før tid. Intet blev gemt. Vælg en længere tid eller en mindre model.",
+      "source": "85b27a87",
+      "status": "ai-verified"
+    },
+    "reference_time_needed": {
+      "text": "Tid, du bør vælge (skøn):",
+      "source": "9cfebecf",
+      "status": "ai-verified"
+    },
     "reference_changed": {
       "text": "Modellen, AI-softwaren eller de tilgængelige processorer er ændret. Sammenlign igen.",
       "source": "1b6c7ce6",

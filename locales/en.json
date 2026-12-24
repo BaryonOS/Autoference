@@ -838,6 +838,12 @@
     "reference_deadline": {
       "text": "Time ran out before the comparison was complete. Nothing was kept. Choose a longer time and compare again."
     },
+    "reference_too_slow": {
+      "text": "This model is too slow for the chosen time on this computer, so the comparison stopped early. Nothing was kept. Choose a longer time or a smaller model."
+    },
+    "reference_time_needed": {
+      "text": "Time to choose, as an estimate:"
+    },
     "reference_changed": {
       "text": "The model, the AI software or the available processors changed. Compare again."
     },

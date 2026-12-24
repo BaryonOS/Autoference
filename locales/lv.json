@@ -1258,6 +1258,16 @@
       "source": "7508afbe",
       "status": "ai-verified"
     },
+    "reference_too_slow": {
+      "text": "Šis modelis šajā datorā ir pārāk lēns izvēlētajam laikam, tāpēc salīdzināšana tika apturēta priekšlaikus. Nekas netika paturēts. Izvēlieties ilgāku laiku vai mazāku modeli.",
+      "source": "85b27a87",
+      "status": "ai-verified"
+    },
+    "reference_time_needed": {
+      "text": "Ieteicamais laiks (aptuveni):",
+      "source": "9cfebecf",
+      "status": "ai-verified"
+    },
     "reference_changed": {
       "text": "Ir mainījies modelis, MI programmatūra vai pieejamie procesori. Salīdziniet vēlreiz.",
       "source": "1b6c7ce6",

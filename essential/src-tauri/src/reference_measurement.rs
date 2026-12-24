@@ -7,7 +7,7 @@ use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::last_choice::{self, LastChoice};
 use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
-use autoference_core::{hardware::graphics_card::GraphicsCard, thread_settings::Threads};
+use autoference_core::{hardware::graphics_card::GraphicsCard, supervision::launch::LAUNCHER_CEILING, thread_settings::Threads};
 use autoference_storage::reference_limit::TimeLimit;
 use autoference_storage::research_service::ResearchService;
 use serde_json::{json, Value};
@@ -186,7 +186,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let handover = || Handover { model: &model, runtime: &runtime, state: &state };
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
         if !compare {
-            let end = std::time::Instant::now() + inputs.deadline;
+            let end = std::time::Instant::now() + inputs.deadline.min(LAUNCHER_CEILING);
             return run_supervised(&program, handover(), &inputs, &run.cancel, show).map_err(|reason| reference_compare::named(reason, end));
         }
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);

@@ -287,7 +287,9 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     let (model, directory, executable, state) = (open(model)?, open(directory)?, open(executable)?, open(state)?);
     // The parent may have died between the check and the opens.
     handover(args, parent_id())?;
-    let inputs = read_request()?;
+    let mut inputs = read_request()?;
+    // One run never gets more than the guard allows, however long the whole limit is.
+    inputs.deadline = inputs.deadline.min(LAUNCHER_CEILING);
     watch_stdin(cancel.clone());
     let cancel: &AtomicBool = cancel;
     let deadline = Instant::now() + inputs.deadline;
