@@ -615,7 +615,7 @@
       "text": "Autoference copies a runtime and the libraries beside it into its private folder. A copy can only start after you trust it here. Nothing runs while copying.",
       "critical": true
     },
-    "runtime_source": {"text": "Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Download the file for Ubuntu x64 from the releases page of ggml-org/llama.cpp on GitHub. The file with Vulkan in its name can also use an AMD graphics card. Unpack it and choose llama-server in that folder.", "context": "Ubuntu x64, Vulkan and llama-server are names in file names"},
+    "runtime_source": {"text": "Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Open release b13069 of ggml-org/llama.cpp on GitHub and download llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. This file works with the processor and with an AMD graphics card. Unpack it and choose llama-server in the unpacked folder.", "context": "The file name, the project name and llama-server stay as they are"},
     "runtime_folder_choose": {
       "text": "Choose a folder…"
     },

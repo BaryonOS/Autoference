@@ -934,8 +934,8 @@
       "status": "ai-verified"
     },
     "runtime_source": {
-      "text": "Az Autoference nem tartalmaz MI-szoftvert. A llama.cpp b13069-es kiadásához készült. Töltse le az Ubuntu x64-hez készült fájlt a ggml-org/llama.cpp kiadási oldaláról a GitHubon. Az a fájl, amelynek a nevében szerepel a Vulkan, AMD grafikus kártyát is tud használni. Csomagolja ki, és válassza ki abban a mappában a llama-server programot.",
-      "source": "0e691b1f",
+      "text": "Az Autoference nem tartalmaz MI-szoftvert. A llama.cpp b13069-es kiadásához készült. Nyissa meg a GitHubon a ggml-org/llama.cpp b13069-es kiadását, és töltse le ezt a fájlt: llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Ez a fájl a processzorral és AMD grafikus kártyával is működik. Csomagolja ki, és a kicsomagolt mappában válassza ki a llama-server programot.",
+      "source": "b6f06c59",
       "status": "ai-verified"
     },
     "runtime_folder_choose": {

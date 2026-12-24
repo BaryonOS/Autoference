@@ -934,8 +934,8 @@
       "status": "ai-verified"
     },
     "runtime_source": {
-      "text": "Autoference no incluye software de IA. Está hecho para la versión b13069 de llama.cpp. Descarga el archivo para Ubuntu x64 desde la página de versiones de ggml-org/llama.cpp en GitHub. El archivo con Vulkan en el nombre también puede usar una tarjeta gráfica AMD. Descomprímelo y elige llama-server en esa carpeta.",
-      "source": "0e691b1f",
+      "text": "Autoference no incluye software de IA. Está hecho para la versión b13069 de llama.cpp. Abre la versión b13069 de ggml-org/llama.cpp en GitHub y descarga llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Este archivo funciona con el procesador y con una tarjeta gráfica AMD. Descomprímelo y elige llama-server en la carpeta descomprimida.",
+      "source": "b6f06c59",
       "status": "ai-verified"
     },
     "runtime_folder_choose": {

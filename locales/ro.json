@@ -934,8 +934,8 @@
       "status": "ai-verified"
     },
     "runtime_source": {
-      "text": "Autoference nu include software de IA. Este făcut pentru versiunea b13069 a llama.cpp. Descărcați fișierul pentru Ubuntu x64 de pe pagina de versiuni a proiectului ggml-org/llama.cpp pe GitHub. Fișierul cu Vulkan în nume poate folosi și o placă grafică AMD. Dezarhivați-l și alegeți llama-server în acel dosar.",
-      "source": "0e691b1f",
+      "text": "Autoference nu include software de IA. Este făcut pentru versiunea b13069 a llama.cpp. Deschideți versiunea b13069 a proiectului ggml-org/llama.cpp pe GitHub și descărcați llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Acest fișier funcționează cu procesorul și cu o placă grafică AMD. Dezarhivați-l și alegeți llama-server în dosarul dezarhivat.",
+      "source": "b6f06c59",
       "status": "ai-verified"
     },
     "runtime_folder_choose": {

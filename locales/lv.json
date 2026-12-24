@@ -934,8 +934,8 @@
       "status": "ai-verified"
     },
     "runtime_source": {
-      "text": "Autoference neietver MI programmatūru. Autoference ir veidota llama.cpp laidienam b13069. Lejupielādējiet Ubuntu x64 failu no ggml-org/llama.cpp laidienu lapas vietnē GitHub. Fails, kura nosaukumā ir Vulkan, var izmantot arī AMD grafikas karti. Atarhivējiet to un šajā mapē izvēlieties llama-server.",
-      "source": "0e691b1f",
+      "text": "Autoference neietver MI programmatūru. Autoference ir veidota llama.cpp laidienam b13069. Vietnē GitHub atveriet ggml-org/llama.cpp laidienu b13069 un lejupielādējiet llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Šis fails darbojas ar procesoru un ar AMD grafikas karti. Atarhivējiet to un atarhivētajā mapē izvēlieties llama-server.",
+      "source": "b6f06c59",
       "status": "ai-verified"
     },
     "runtime_folder_choose": {

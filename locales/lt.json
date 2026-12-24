@@ -934,8 +934,8 @@
       "status": "ai-verified"
     },
     "runtime_source": {
-      "text": "„Autoference“ neturi DI programinės įrangos. „Autoference“ sukurta „llama.cpp“ laidai b13069. Atsisiųskite „Ubuntu x64“ skirtą failą iš „ggml-org/llama.cpp“ laidų puslapio svetainėje „GitHub“. Failas, kurio pavadinime yra „Vulkan“, gali naudoti ir AMD vaizdo plokštę. Išskleiskite jį ir tame aplanke pasirinkite „llama-server“.",
-      "source": "0e691b1f",
+      "text": "„Autoference“ neturi DI programinės įrangos. „Autoference“ sukurta „llama.cpp“ laidai b13069. Svetainėje „GitHub“ atverkite „ggml-org/llama.cpp“ laidą b13069 ir atsisiųskite llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. Šis failas veikia su procesoriumi ir su AMD vaizdo plokšte. Išskleiskite jį ir išskleistame aplanke pasirinkite „llama-server“.",
+      "source": "b6f06c59",
       "status": "ai-verified"
     },
     "runtime_folder_choose": {

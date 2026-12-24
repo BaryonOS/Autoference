@@ -934,8 +934,8 @@
       "status": "ai-verified"
     },
     "runtime_source": {
-      "text": "Autoference enthält keine KI-Software. Es ist für die Version b13069 von llama.cpp gemacht. Lade die Datei für Ubuntu x64 von der Release-Seite von ggml-org/llama.cpp auf GitHub herunter. Die Datei mit Vulkan im Namen kann auch eine AMD-Grafikkarte verwenden. Entpacke sie und wähle in diesem Ordner llama-server aus.",
-      "source": "0e691b1f",
+      "text": "Autoference enthält keine KI-Software. Es ist für die Version b13069 von llama.cpp gemacht. Öffne auf GitHub das Release b13069 von ggml-org/llama.cpp und lade llama-b13069-bin-ubuntu-vulkan-x64.tar.gz herunter. Diese Datei funktioniert mit dem Prozessor und mit einer AMD-Grafikkarte. Entpacke sie und wähle im entpackten Ordner llama-server aus.",
+      "source": "b6f06c59",
       "status": "ai-verified"
     },
     "runtime_folder_choose": {

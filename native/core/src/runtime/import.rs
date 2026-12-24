@@ -85,7 +85,8 @@ fn copy_closure(
     let mut backends = Some(loadable_backends(source)?);
     while let Some(wanted) = queue.pop_front().or_else(|| {
         // Only once the linked libraries are known.
-        queue.extend(backends.take().filter(|_| !written.iter().any(|name| name.starts_with("libggml-cpu")))?);
+        let linked = |library: &str| written.iter().any(|name| name.starts_with(library));
+        queue.extend(backends.take().filter(|_| linked("libggml.so") && !linked("libggml-cpu"))?);
         queue.pop_front()
     }) {
         if written.contains(&wanted) {

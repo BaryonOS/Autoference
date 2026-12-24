@@ -934,8 +934,8 @@
       "status": "ai-verified"
     },
     "runtime_source": {
-      "text": "Autoference ei sisalda tehisintellekti tarkvara. Autoference on tehtud llama.cpp väljalaske b13069 jaoks. Laadi Ubuntu x64 fail alla ggml-org/llama.cpp väljalasete lehelt GitHubis. Fail, mille nimes on Vulkan, saab kasutada ka AMD graafikakaarti. Paki see lahti ja vali selles kaustas llama-server.",
-      "source": "0e691b1f",
+      "text": "Autoference ei sisalda tehisintellekti tarkvara. Autoference on tehtud llama.cpp väljalaske b13069 jaoks. Ava GitHubis ggml-org/llama.cpp väljalase b13069 ja laadi alla llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. See fail töötab protsessoriga ja AMD graafikakaardiga. Paki see lahti ja vali lahtipakitud kaustas llama-server.",
+      "source": "b6f06c59",
       "status": "ai-verified"
     },
     "runtime_folder_choose": {
