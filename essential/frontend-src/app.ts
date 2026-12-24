@@ -474,14 +474,14 @@ let trustedCopy: string | null = null;
 let trustBusy = false;
 const hex64 = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 // The folder's path never reaches the WebView: only which choice applies and whether it passes.
-let runtimeFolder: {choice: string; state: string} | null = null;
+let runtimeFolder: {choice: string; state: string; advice?: string} | null = null;
 const runtimeFolderChoices: Record<string, string> = {
   default: "runtime_folder_default", chosen: "runtime_folder_chosen", temporary: "runtime_folder_temporary_used",
 };
-function readRuntimeFolder(value: unknown): {choice: string; state: string} {
+function readRuntimeFolder(value: unknown): {choice: string; state: string; advice?: string} {
   if (!objectRecord(value) || value.schema !== "essential-runtime-folder-v1" || typeof value.choice !== "string" ||
       !(value.choice in runtimeFolderChoices) || typeof value.state !== "string") throw "unavailable";
-  return {choice: value.choice, state: value.state};
+  return {choice: value.choice, state: value.state, advice: typeof value.advice === "string" ? value.advice : undefined};
 }
 function paintRuntimeFolder(): void {
   const busy = trustBusy || referenceBusy || status?.os !== "linux";
@@ -490,7 +490,8 @@ function paintRuntimeFolder(): void {
   // An empty choice marks a failed status read, not a folder that was refused.
   showParts(element("runtime-folder-state"), (!runtimeFolder ? [] : runtimeFolder.choice === "" ? ["runtime_folder_unavailable"] :
     runtimeFolder.state === "ready" ? [runtimeFolderChoices[runtimeFolder.choice]] :
-    ["runtime_folder_refused", runtimeFolder.state in messages.en ? runtimeFolder.state : "unavailable"]).map(key => ({key})));
+    ["runtime_folder_refused", runtimeFolder.state in messages.en ? runtimeFolder.state : "unavailable",
+      ...(runtimeFolder.advice ? [`runtime_folder_advice_${runtimeFolder.advice}`] : [])]).map(key => ({key})));
 }
 async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_temporary_runtime_folder"): Promise<void> {
   const bridge = window.__TAURI__?.core;

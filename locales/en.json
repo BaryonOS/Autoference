@@ -615,7 +615,10 @@
       "text": "Autoference copies a runtime and the libraries beside it into its private folder. A copy can only start after you trust it here. Nothing runs while copying.",
       "critical": true
     },
-    "runtime_source": {"text": "Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Open release b13069 of ggml-org/llama.cpp on GitHub and download llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. This file works with the processor and with an AMD graphics card. Unpack it and choose llama-server in the unpacked folder.", "context": "The file name, the project name and llama-server stay as they are"},
+    "runtime_source": {
+      "text": "Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Open release b13069 of ggml-org/llama.cpp on GitHub and download llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. This file works with the processor and with an AMD graphics card. Unpack it and choose llama-server in the unpacked folder.",
+      "context": "The file name, the project name and llama-server stay as they are"
+    },
     "runtime_folder_choose": {
       "text": "Choose a folder…"
     },
@@ -635,6 +638,12 @@
     "runtime_folder_refused": {
       "text": "This folder cannot be used:",
       "context": "Precedes a reason"
+    },
+    "runtime_folder_advice_home_folder": {
+      "text": "Select “Choose a folder…” and choose your personal folder. Autoference makes its own folder there, and only you can open it."
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "The cause is your personal folder itself. Autoference does not change it. You can make sure that only you can change it: enter “chmod go-w ~” in a terminal and open Autoference again. You can also use temporary storage for this session."
     },
     "runtime_folder_unavailable": {
       "text": "The runtime folder could not be checked."
@@ -955,11 +964,11 @@
       "text": "Autoference cannot check its folder on this system yet, so it does not import or run a runtime here."
     },
     "runtime-ancestor-group-writable": {
-      "text": "A parent directory of Autoference's folder is group-writable.",
+      "text": "A user group is allowed to change a folder above Autoference's folder, so its contents could be replaced.",
       "critical": true
     },
     "runtime-ancestor-world-writable": {
-      "text": "A parent directory of Autoference's folder is world-writable.",
+      "text": "Every account on this computer is allowed to change a folder above Autoference's folder, so its contents could be replaced.",
       "critical": true
     },
     "runtime-ancestor-owner": {
@@ -1505,7 +1514,7 @@
       "text": "Choose Autoference's runtime folder"
     },
     "native_runtime_folder_prompt": {
-      "text": "Full local folder _path\nOnly you may be able to open it and every folder above it. Autoference creates a missing folder but never changes an existing one.",
+      "text": "Full local folder _path\nAutoference makes its own folder in the folder you choose, and only you can open it. Nobody else may be allowed to change the folder you choose or a folder above it. If you are not sure, choose your personal folder.",
       "critical": true
     },
     "native_next_step": {
