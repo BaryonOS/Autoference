@@ -517,7 +517,12 @@ pub mod runtime_journal;
 /// ADR-009 runtime trust decisions; no path or execution authority.
 pub mod reference_limit;
 pub mod runtime_trust;
-#[cfg(target_os = "linux")]
+/// The limits of a run without a processor temperature: Windows only.
+#[cfg(any(windows, test))]
+pub mod run_limits;
+#[cfg(any(target_os = "linux", windows))]
+mod reference_serve;
+#[cfg(any(target_os = "linux", windows))]
 pub mod reference_run;
 pub mod reference_compare;
 pub mod chosen_settings;
