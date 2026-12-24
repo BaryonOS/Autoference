@@ -956,7 +956,7 @@
     "runtime_source_windows": {
       "text": "Autoference bevat geen AI-software. Het is gemaakt voor versie b13069 van llama.cpp. Open versie b13069 van ggml-org/llama.cpp op GitHub en download llama-b13069-bin-win-cpu-x64.zip. Dit bestand werkt met de processor. Pak het uit en kies llama-server.exe in de uitgepakte map.",
       "source": "b89002d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Map kiezen…",
@@ -1101,7 +1101,7 @@
     "reference_no_temperature": {
       "text": "Windows laat Autoference de temperatuur van de processor niet lezen. Daarom meet Autoference alleen op netstroom, hoogstens 2 minuten achter elkaar met daarna minstens evenveel rust, en in totaal hoogstens 30 minuten. Stop de meting als de computer ongewoon heet wordt.",
       "source": "4416777d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Maximale tijd",
@@ -1336,22 +1336,22 @@
     "reference_two_minutes": {
       "text": "Eén meting duurde langer dan 2 minuten. Meer is niet toegestaan zolang Autoference de temperatuur van de processor niet kan lezen. Er is niets bewaard. Kies een kleiner model.",
       "source": "3cd0e9e1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_resting": {
       "text": "De computer rust nog uit van de vorige meting. Er is niets gestart. Wacht 2 minuten en probeer het opnieuw.",
       "source": "b7af96c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_total_used": {
       "text": "De metingen hebben de grens van in totaal 30 minuten bereikt. Meer is niet toegestaan zolang Autoference de temperatuur van de processor niet kan lezen. Er is niets bewaard. Wacht 30 minuten en probeer het opnieuw.",
       "source": "6859d8e2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_not_on_mains": {
       "text": "Autoference meet hier alleen op netstroom, omdat het de temperatuur van de processor niet kan lezen. Er is niets bewaard. Sluit de oplader aan en probeer het opnieuw.",
       "source": "1a412825",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_sensor_missing": {
       "text": "Autoference kon niet alles lezen wat nodig is om veilig te meten, zoals de temperatuur van de processor. Daarom is de meting gestopt. Er is niets bewaard. Laat de computer afkoelen en probeer het opnieuw. In een virtuele machine is dit vaak niet te lezen.",
@@ -1486,7 +1486,7 @@
     "runtime-not-elf": {
       "text": "Een runtimebestand is geen 64-bits programma of bibliotheek voor dit systeem.",
       "source": "77141acc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "De map van Autoference kan door andere gebruikers worden geopend. Autoference wijzigt dat niet; geef alleen jezelf toegang.",

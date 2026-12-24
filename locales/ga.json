@@ -956,7 +956,7 @@
     "runtime_source_windows": {
       "text": "Níl bogearraí IS in Autoference. Tá sé déanta d'eisiúint b13069 de llama.cpp. Oscail eisiúint b13069 de ggml-org/llama.cpp ar GitHub agus íoslódáil llama-b13069-bin-win-cpu-x64.zip. Oibríonn an comhad seo leis an bpróiseálaí. Díphacáil é agus roghnaigh llama-server.exe san fhillteán díphacáilte.",
       "source": "b89002d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Roghnaigh fillteán…",
@@ -1101,7 +1101,7 @@
     "reference_no_temperature": {
       "text": "Ní ligeann Windows do Autoference teocht an phróiseálaí a léamh. Sin é an fáth nach dtomhaiseann Autoference ach ar chumhacht ón bpríomhlíonra, ar feadh 2 nóiméad ar a mhéad in aon turas agus sos atá ar a laghad chomh fada céanna ina dhiaidh, agus ar feadh 30 nóiméad ar a mhéad san iomlán. Stop an tomhas má éiríonn an ríomhaire neamhghnách te.",
       "source": "4416777d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Am uasta",
@@ -1336,22 +1336,22 @@
     "reference_two_minutes": {
       "text": "Thóg tomhas amháin níos mó ná 2 nóiméad. Ní cheadaítear níos mó fad nach féidir le Autoference teocht an phróiseálaí a léamh. Níor coinníodh aon rud. Roghnaigh samhail níos lú.",
       "source": "3cd0e9e1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_resting": {
       "text": "Tá an ríomhaire fós ag ligean scíthe tar éis an tomhais roimhe seo. Níor tosaíodh aon rud. Fan 2 nóiméad agus bain triail eile as.",
       "source": "b7af96c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_total_used": {
       "text": "Shroich na tomhais an teorainn 30 nóiméad san iomlán. Ní cheadaítear níos mó fad nach féidir le Autoference teocht an phróiseálaí a léamh. Níor coinníodh aon rud. Fan 30 nóiméad agus bain triail eile as.",
       "source": "6859d8e2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_not_on_mains": {
       "text": "Ní thomhaiseann Autoference anseo ach ar chumhacht ón bpríomhlíonra, toisc nach féidir leis teocht an phróiseálaí a léamh. Níor coinníodh aon rud. Ceangail an luchtaire agus bain triail eile as.",
       "source": "1a412825",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_sensor_missing": {
       "text": "Níorbh fhéidir le Autoference gach rud atá de dhíth chun tomhas go sábháilte a léamh, amhail teocht an phróiseálaí, agus mar sin stop an tomhas. Níor coinníodh aon rud. Lig don ríomhaire fuarú agus bain triail eile as. I meaisín fíorúil, is minic nach féidir na sonraí seo a léamh.",
@@ -1486,7 +1486,7 @@
     "runtime-not-elf": {
       "text": "Tá comhad am rite ann nach ríomhchlár ná leabharlann 64-giotán don chóras seo é.",
       "source": "77141acc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Is féidir le húsáideoirí eile fillteán Autoference a oscailt. Ní athraíonn Autoference é sin; ná ceadaigh d'aon duine ach duit féin é a oscailt.",

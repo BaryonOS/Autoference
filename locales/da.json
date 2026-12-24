@@ -956,7 +956,7 @@
     "runtime_source_windows": {
       "text": "Autoference indeholder ikke AI-software. Det er lavet til udgivelse b13069 af llama.cpp. Åbn udgivelse b13069 af ggml-org/llama.cpp på GitHub, og hent llama-b13069-bin-win-cpu-x64.zip. Denne fil fungerer med processoren. Pak den ud, og vælg llama-server.exe i den udpakkede mappe.",
       "source": "b89002d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Vælg en mappe…",
@@ -1101,7 +1101,7 @@
     "reference_no_temperature": {
       "text": "Windows lader ikke Autoference aflæse processorens temperatur. Derfor måler Autoference kun på netstrøm, højst 2 minutter ad gangen med mindst lige så lang hvile bagefter og højst 30 minutter i alt. Stop målingen, hvis computeren bliver usædvanligt varm.",
       "source": "4416777d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Maksimal tid",
@@ -1336,22 +1336,22 @@
     "reference_two_minutes": {
       "text": "En enkelt måling tog mere end 2 minutter. Mere er ikke tilladt, så længe Autoference ikke kan aflæse processorens temperatur. Intet blev gemt. Vælg en mindre model.",
       "source": "3cd0e9e1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_resting": {
       "text": "Computeren hviler stadig efter den forrige måling. Intet blev startet. Vent 2 minutter, og prøv igen.",
       "source": "b7af96c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_total_used": {
       "text": "Målingerne nåede grænsen på 30 minutter i alt. Mere er ikke tilladt, så længe Autoference ikke kan aflæse processorens temperatur. Intet blev gemt. Vent 30 minutter, og prøv igen.",
       "source": "6859d8e2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_not_on_mains": {
       "text": "Autoference måler kun på netstrøm her, fordi det ikke kan aflæse processorens temperatur. Intet blev gemt. Tilslut opladeren, og prøv igen.",
       "source": "1a412825",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_sensor_missing": {
       "text": "Autoference kunne ikke læse alt, hvad der er nødvendigt for at måle sikkert, for eksempel processorens temperatur, så målingen stoppede. Intet blev gemt. Lad computeren køle af, og prøv igen. I en virtuel maskine kan dette ofte ikke læses.",
@@ -1486,7 +1486,7 @@
     "runtime-not-elf": {
       "text": "En runtime-fil er ikke et 64-bit program eller bibliotek til dette system.",
       "source": "77141acc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Autoferences mappe kan åbnes af andre brugere. Autoference ændrer ikke på det; sørg selv for, at kun du kan åbne den.",

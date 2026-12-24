@@ -956,7 +956,7 @@
     "runtime_source_windows": {
       "text": "Autoference enthält keine KI-Software. Es ist für die Version b13069 von llama.cpp gemacht. Öffne auf GitHub die Version b13069 von ggml-org/llama.cpp und lade llama-b13069-bin-win-cpu-x64.zip herunter. Diese Datei funktioniert mit dem Prozessor. Entpacke sie und wähle im entpackten Ordner llama-server.exe aus.",
       "source": "b89002d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Ordner auswählen …",
@@ -1101,7 +1101,7 @@
     "reference_no_temperature": {
       "text": "Windows lässt Autoference die Temperatur des Prozessors nicht auslesen. Deshalb misst Autoference nur bei Netzbetrieb, höchstens 2 Minuten am Stück mit mindestens ebenso langer Ruhe danach und insgesamt höchstens 30 Minuten. Stoppe die Messung, wenn der Computer ungewöhnlich heiß wird.",
       "source": "4416777d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Höchstdauer",
@@ -1336,22 +1336,22 @@
     "reference_two_minutes": {
       "text": "Eine Messung hat länger als 2 Minuten gedauert. Mehr ist nicht erlaubt, solange Autoference die Temperatur des Prozessors nicht auslesen kann. Es wurde nichts behalten. Wähle ein kleineres Modell.",
       "source": "3cd0e9e1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_resting": {
       "text": "Der Computer ruht noch nach der vorigen Messung. Es wurde nichts gestartet. Warte 2 Minuten und versuche es erneut.",
       "source": "b7af96c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_total_used": {
       "text": "Die Messungen haben die Grenze von insgesamt 30 Minuten erreicht. Mehr ist nicht erlaubt, solange Autoference die Temperatur des Prozessors nicht auslesen kann. Es wurde nichts behalten. Warte 30 Minuten und versuche es erneut.",
       "source": "6859d8e2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_not_on_mains": {
       "text": "Autoference misst hier nur bei Netzbetrieb, weil es die Temperatur des Prozessors nicht auslesen kann. Es wurde nichts behalten. Schließe das Ladegerät an und versuche es erneut.",
       "source": "1a412825",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_sensor_missing": {
       "text": "Autoference konnte nicht alles lesen, was für eine sichere Messung nötig ist, zum Beispiel die Temperatur des Prozessors. Deshalb wurde die Messung gestoppt. Es wurde nichts behalten. Lass den Computer abkühlen und versuche es erneut. In einer virtuellen Maschine lässt sich das oft nicht lesen.",
@@ -1486,7 +1486,7 @@
     "runtime-not-elf": {
       "text": "Eine Runtime-Datei ist weder ein 64-Bit-Programm noch eine 64-Bit-Bibliothek für dieses System.",
       "source": "77141acc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Der Autoference-Ordner kann von anderen Benutzern geöffnet werden. Autoference ändert ihn nicht; erlaube nur dir selbst, ihn zu öffnen.",

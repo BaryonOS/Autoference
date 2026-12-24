@@ -956,7 +956,7 @@
     "runtime_source_windows": {
       "text": "Autoference neietver MI programmatūru. Autoference ir veidota llama.cpp laidienam b13069. Vietnē GitHub atveriet ggml-org/llama.cpp laidienu b13069 un lejupielādējiet llama-b13069-bin-win-cpu-x64.zip. Šis fails darbojas ar procesoru. Atarhivējiet to un atarhivētajā mapē izvēlieties llama-server.exe.",
       "source": "b89002d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Izvēlēties mapi…",
@@ -1101,7 +1101,7 @@
     "reference_no_temperature": {
       "text": "Windows neļauj Autoference nolasīt procesora temperatūru. Tāpēc Autoference mēra tikai ar tīkla barošanu, ne ilgāk kā 2 minūtes vienā reizē ar vismaz tikpat ilgu atpūtu pēc tam un kopā ne ilgāk kā 30 minūtes. Apturiet mērījumu, ja dators kļūst neparasti karsts.",
       "source": "4416777d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Maksimālais laiks",
@@ -1336,22 +1336,22 @@
     "reference_two_minutes": {
       "text": "Viens mērījums ilga vairāk nekā 2 minūtes. Ilgāk nav atļauts, kamēr Autoference nevar nolasīt procesora temperatūru. Nekas netika paturēts. Izvēlieties mazāku modeli.",
       "source": "3cd0e9e1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_resting": {
       "text": "Dators vēl atpūšas pēc iepriekšējā mērījuma. Nekas netika palaists. Uzgaidiet 2 minūtes un mēģiniet vēlreiz.",
       "source": "b7af96c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_total_used": {
       "text": "Mērījumi sasniedza kopējo 30 minūšu ierobežojumu. Ilgāk nav atļauts, kamēr Autoference nevar nolasīt procesora temperatūru. Nekas netika paturēts. Uzgaidiet 30 minūtes un mēģiniet vēlreiz.",
       "source": "6859d8e2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_not_on_mains": {
       "text": "Šeit Autoference mēra tikai ar tīkla barošanu, jo nevar nolasīt procesora temperatūru. Nekas netika paturēts. Pievienojiet lādētāju un mēģiniet vēlreiz.",
       "source": "1a412825",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_sensor_missing": {
       "text": "Autoference nevarēja nolasīt visu, kas vajadzīgs drošai mērīšanai, piemēram, procesora temperatūru, tāpēc mērījums apstājās. Nekas netika paturēts. Ļaujiet datoram atdzist un mēģiniet vēlreiz. Virtuālā mašīnā šos datus bieži nevar nolasīt.",
@@ -1486,7 +1486,7 @@
     "runtime-not-elf": {
       "text": "Kāds izpildvides fails nav šai sistēmai paredzēta 64 bitu programma vai bibliotēka.",
       "source": "77141acc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Autoference mapi var atvērt citi lietotāji. Autoference to nemaina; atļaujiet to atvērt tikai sev.",

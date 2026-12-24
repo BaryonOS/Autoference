@@ -956,7 +956,7 @@
     "runtime_source_windows": {
       "text": "Autoference ei sisällä tekoälyohjelmistoa. Se on tehty llama.cpp:n julkaisulle b13069. Avaa GitHubissa projektin ggml-org/llama.cpp julkaisu b13069 ja lataa llama-b13069-bin-win-cpu-x64.zip. Tämä tiedosto toimii suorittimella. Pura se ja valitse puretusta kansiosta llama-server.exe.",
       "source": "b89002d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Valitse kansio…",
@@ -1101,7 +1101,7 @@
     "reference_no_temperature": {
       "text": "Windows ei anna Autoferencen lukea suorittimen lämpötilaa. Siksi Autoference mittaa vain verkkovirralla, enintään 2 minuuttia kerrallaan niin, että jokaista mittausta seuraa vähintään yhtä pitkä lepo, ja yhteensä enintään 30 minuuttia. Pysäytä mittaus, jos tietokone kuumenee epätavallisen paljon.",
       "source": "4416777d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Enimmäisaika",
@@ -1336,22 +1336,22 @@
     "reference_two_minutes": {
       "text": "Yksi mittaus kesti yli 2 minuuttia. Pidempi mittaus ei ole sallittu, kun Autoference ei voi lukea suorittimen lämpötilaa. Mitään ei säilytetty. Valitse pienempi malli.",
       "source": "3cd0e9e1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_resting": {
       "text": "Tietokone lepää vielä edellisen mittauksen jälkeen. Mitään ei käynnistetty. Odota 2 minuuttia ja yritä uudelleen.",
       "source": "b7af96c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_total_used": {
       "text": "Mittaukset saavuttivat yhteensä 30 minuutin rajan. Enempää ei sallita, kun Autoference ei voi lukea suorittimen lämpötilaa. Mitään ei säilytetty. Odota 30 minuuttia ja yritä uudelleen.",
       "source": "6859d8e2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_not_on_mains": {
       "text": "Autoference mittaa täällä vain verkkovirralla, koska se ei voi lukea suorittimen lämpötilaa. Mitään ei säilytetty. Kytke laturi ja yritä uudelleen.",
       "source": "1a412825",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_sensor_missing": {
       "text": "Autoference ei pystynyt lukemaan kaikkea, mitä turvalliseen mittaamiseen tarvitaan, kuten suorittimen lämpötilaa, joten mittaus pysähtyi. Mitään ei säilytetty. Anna tietokoneen jäähtyä ja yritä uudelleen. Usein näitä tietoja ei voi lukea virtuaalikoneessa.",
@@ -1486,7 +1486,7 @@
     "runtime-not-elf": {
       "text": "Jokin ajoympäristön tiedosto ei ole tämän järjestelmän 64-bittinen ohjelma tai kirjasto.",
       "source": "77141acc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Muut käyttäjät voivat avata Autoferencen kansion. Autoference ei muuta sitä; salli sen avaaminen vain itsellesi.",

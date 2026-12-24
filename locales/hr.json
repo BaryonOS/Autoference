@@ -956,7 +956,7 @@
     "runtime_source_windows": {
       "text": "Autoference ne sadrži softver za umjetnu inteligenciju. Namijenjen je izdanju b13069 programa llama.cpp. Na GitHubu otvorite izdanje b13069 projekta ggml-org/llama.cpp i preuzmite llama-b13069-bin-win-cpu-x64.zip. Ta datoteka radi s procesorom. Raspakirajte je i u raspakiranoj mapi odaberite llama-server.exe.",
       "source": "b89002d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Odaberi mapu…",
@@ -1101,7 +1101,7 @@
     "reference_no_temperature": {
       "text": "Windows ne dopušta Autoferenceu očitavanje temperature procesora. Zato Autoference mjeri samo uz napajanje iz električne mreže, najviše 2 minute odjednom uz barem jednako dug odmor nakon toga i ukupno najviše 30 minuta. Zaustavite mjerenje ako se računalo neuobičajeno zagrije.",
       "source": "4416777d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Maksimalno vrijeme",
@@ -1336,22 +1336,22 @@
     "reference_two_minutes": {
       "text": "Jedno je mjerenje trajalo dulje od 2 minute. Više nije dopušteno dok Autoference ne može očitati temperaturu procesora. Ništa nije sačuvano. Odaberite manji model.",
       "source": "3cd0e9e1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_resting": {
       "text": "Računalo se još odmara od prethodnog mjerenja. Ništa nije pokrenuto. Pričekajte 2 minute i pokušajte ponovno.",
       "source": "b7af96c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_total_used": {
       "text": "Mjerenja su dosegnula ograničenje od ukupno 30 minuta. Više nije dopušteno dok Autoference ne može očitati temperaturu procesora. Ništa nije sačuvano. Pričekajte 30 minuta i pokušajte ponovno.",
       "source": "6859d8e2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_not_on_mains": {
       "text": "Autoference ovdje mjeri samo uz napajanje iz električne mreže jer ne može očitati temperaturu procesora. Ništa nije sačuvano. Priključite punjač i pokušajte ponovno.",
       "source": "1a412825",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_sensor_missing": {
       "text": "Autoference nije mogao pročitati sve što je potrebno za sigurno mjerenje, primjerice temperaturu procesora, pa se mjerenje zaustavilo. Ništa nije sačuvano. Pustite da se računalo ohladi i pokušajte ponovno. U virtualnom računalu ti se podaci često ne mogu pročitati.",
@@ -1486,7 +1486,7 @@
     "runtime-not-elf": {
       "text": "Jedna datoteka izvršnog okruženja nije 64-bitni program ili biblioteka za ovaj sustav.",
       "source": "77141acc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Mapu aplikacije Autoference mogu otvoriti drugi korisnici. Autoference je ne mijenja; dopustite otvaranje samo sebi.",

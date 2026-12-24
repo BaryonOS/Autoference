@@ -956,7 +956,7 @@
     "runtime_source_windows": {
       "text": "Autoference neobsahuje softvér AI. Je určený pre vydanie b13069 programu llama.cpp. Na GitHube otvorte vydanie b13069 projektu ggml-org/llama.cpp a stiahnite si llama-b13069-bin-win-cpu-x64.zip. Tento súbor funguje s procesorom. Rozbaľte ho a v rozbalenom priečinku vyberte llama-server.exe.",
       "source": "b89002d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Vybrať priečinok…",
@@ -1101,7 +1101,7 @@
     "reference_no_temperature": {
       "text": "Windows neumožňuje aplikácii Autoference čítať teplotu procesora. Autoference preto meria len pri napájaní zo siete, najviac 2 minúty naraz s aspoň rovnako dlhým odpočinkom potom a spolu najviac 30 minút. Ak sa počítač nezvyčajne zahreje, meranie zastavte.",
       "source": "4416777d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Maximálny čas",
@@ -1336,22 +1336,22 @@
     "reference_two_minutes": {
       "text": "Jedno meranie trvalo dlhšie ako 2 minúty. Viac nie je povolené, kým Autoference nemôže čítať teplotu procesora. Nič sa neuchovalo. Zvoľte menší model.",
       "source": "3cd0e9e1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_resting": {
       "text": "Počítač ešte odpočíva po predchádzajúcom meraní. Nič sa nespustilo. Počkajte 2 minúty a skúste to znova.",
       "source": "b7af96c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_total_used": {
       "text": "Merania dosiahli celkový limit 30 minút. Viac nie je povolené, kým Autoference nemôže čítať teplotu procesora. Nič sa neuchovalo. Počkajte 30 minút a skúste to znova.",
       "source": "6859d8e2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_not_on_mains": {
       "text": "Autoference tu meria len pri napájaní zo siete, pretože nemôže čítať teplotu procesora. Nič sa neuchovalo. Pripojte nabíjačku a skúste to znova.",
       "source": "1a412825",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_sensor_missing": {
       "text": "Autoference nedokázal prečítať všetko, čo je potrebné na bezpečné meranie, napríklad teplotu procesora, preto sa meranie zastavilo. Nič sa neuchovalo. Nechajte počítač vychladnúť a skúste to znova. Vo virtuálnom počítači sa tieto údaje často nedajú prečítať.",
@@ -1486,7 +1486,7 @@
     "runtime-not-elf": {
       "text": "Niektorý súbor behového prostredia nie je 64-bitový program ani knižnica pre tento systém.",
       "source": "77141acc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Priečinok Autoference môžu otvoriť iní používatelia. Autoference to nemení; povoľte jeho otvorenie iba sebe.",
