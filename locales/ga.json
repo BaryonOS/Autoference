@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Thóg tomhas amháin níos mó ná uair an chloig, agus ní cheadaítear níos mó. Níor coinníodh aon rud. Roghnaigh samhail níos lú.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Am le roghnú (meastachán):",
       "source": "9cfebecf",

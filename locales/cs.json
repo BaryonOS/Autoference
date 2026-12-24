@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Jedno měření trvalo déle než hodinu a déle to není povoleno. Nic nebylo uchováno. Zvolte menší model.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Kolik času zvolit (odhad):",
       "source": "9cfebecf",

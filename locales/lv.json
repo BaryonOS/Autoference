@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Viens mērījums ilga vairāk nekā stundu, un ilgāk nav atļauts. Nekas netika paturēts. Izvēlieties mazāku modeli.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Ieteicamais laiks (aptuveni):",
       "source": "9cfebecf",

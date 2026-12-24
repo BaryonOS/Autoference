@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Vienas matavimas truko ilgiau nei valandą, o ilgiau neleidžiama. Nieko neišsaugota. Pasirinkite mažesnį modelį.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Rekomenduojamas laikas (apytiksliai):",
       "source": "9cfebecf",

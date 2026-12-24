@@ -187,7 +187,10 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
         if !compare {
             let end = std::time::Instant::now() + inputs.deadline.min(LAUNCHER_CEILING);
-            return run_supervised(&program, handover(), &inputs, &run.cancel, show).map_err(|reason| reference_compare::named(reason, end));
+            return run_supervised(&program, handover(), &inputs, &run.cancel, show).map_err(|reason| match reference_compare::named(reason, end) {
+                "reference_deadline" if inputs.deadline > LAUNCHER_CEILING => "reference_run_too_long",
+                named => named,
+            });
         }
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         let result = reference_compare::compare(inputs.deadline, GraphicsCard::find().is_some(),

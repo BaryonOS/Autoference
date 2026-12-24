@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Kejl wieħed dam aktar minn siegħa, u aktar minn hekk mhux permess. Ma nżamm xejn. Agħżel mudell iżgħar.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Ħin li għandek tagħżel (stima):",
       "source": "9cfebecf",

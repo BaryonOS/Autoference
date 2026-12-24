@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Egy mérés egy óránál tovább tartott, és ennél több nem megengedett. Semmi sem lett megőrizve. Válasszon kisebb modellt.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Választandó idő (becslés):",
       "source": "9cfebecf",

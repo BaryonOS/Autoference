@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "En mätning tog längre än en timme, och mer är inte tillåtet. Ingenting behölls. Välj en mindre modell.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Tid att välja (uppskattning):",
       "source": "9cfebecf",

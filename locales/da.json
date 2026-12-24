@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "En enkelt måling tog mere end en time, og mere er ikke tilladt. Intet blev gemt. Vælg en mindre model.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Tid, du bør vælge (skøn):",
       "source": "9cfebecf",

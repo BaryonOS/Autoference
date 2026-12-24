@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Una medición duró más de una hora, y no se permite más. No se ha conservado nada. Elige un modelo más pequeño.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Tiempo que conviene elegir (estimación):",
       "source": "9cfebecf",

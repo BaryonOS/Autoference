@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Jeden pomiar trwał dłużej niż godzinę, a więcej nie jest dozwolone. Niczego nie zachowano. Wybierz mniejszy model.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Czas do wybrania (szacunkowo):",
       "source": "9cfebecf",

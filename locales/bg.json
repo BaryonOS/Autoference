@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Едно измерване отне повече от час, а повече не е позволено. Нищо не беше запазено. Изберете по-малък модел.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Време, което да изберете (приблизително):",
       "source": "9cfebecf",

@@ -71,7 +71,7 @@ pub fn compare(
         let start = Instant::now();
         match measure(setting, on_card, left.min(LAUNCHER_CEILING)) {
             Err(reason) if named(reason, end) != reason => return Err("reference_deadline"),
-            Err(reason) if named(reason, start + LAUNCHER_CEILING) != reason => return Err("reference_too_slow"),
+            Err(reason) if !on_card && named(reason, start + LAUNCHER_CEILING) != reason => return Err("reference_run_too_long"),
             Err("reference_computer_busy") if repeated < REPEATS => {
                 repeated += 1;
                 std::thread::sleep(PAUSE.min(end.saturating_duration_since(Instant::now())));
@@ -79,7 +79,8 @@ pub fn compare(
             result => return Ok((result?, start.elapsed())),
         }
     };
-    let (first, mut fastest) = run(0, false)?;
+    let (first, _) = run(0, false)?;
+    let mut fastest = Duration::MAX;
     let settings = first["settings"].as_u64().and_then(|n| usize::try_from(n).ok())
         .filter(|n| (1..=8).contains(n)).ok_or(FAILED)?;
     let rows = settings + usize::from(card);
@@ -123,12 +124,12 @@ pub fn compare(
             done_on_card += usize::from(on_card);
             let left = if refused.is_some() { done_on_card } else { thread_settings::ROUNDS };
             progress(done, settings * thread_settings::ROUNDS + left);
-            // The least time the runs on the processor still need. A setting not
-            // measured yet may be faster, and the first run also reads the model from disk.
+            // The least time the runs on the processor still need. The first run tells
+            // nothing, as it also reads the model from disk, and a setting not measured yet may be faster.
             let measured = done - done_on_card;
             let pace = if measured < settings { fastest / 2 } else { fastest };
             let runs = u32::try_from(settings * thread_settings::ROUNDS - measured).map_err(|_| FAILED)?;
-            if pace * runs > end.saturating_duration_since(Instant::now()) {
+            if measured > 1 && pace * runs > end.saturating_duration_since(Instant::now()) {
                 return Err("reference_too_slow");
             }
         }
@@ -249,7 +250,7 @@ mod tests {
     #[test]
     fn a_comparison_that_cannot_finish_stops_early_and_one_run_stays_within_its_ceiling() {
         // Slow from the start, and slow only once every setting was measured.
-        for (limit, took, stops_after) in [(800, 200, 1), (1_400, 200, 3)] {
+        for (limit, took, stops_after) in [(1_000, 200, 2), (1_700, 200, 3)] {
             let mut runs = 0;
             let result = compare(Duration::from_millis(limit), false, |setting, _, _| {
                 runs += 1;

@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Yksi mittaus kesti yli tunnin, eikä pidempi ole sallittu. Mitään ei säilytetty. Valitse pienempi malli.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Valittava aika (arvio):",
       "source": "9cfebecf",

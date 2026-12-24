@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "O măsurare a durat mai mult de o oră, iar mai mult nu este permis. Nu s-a păstrat nimic. Alegeți un model mai mic.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Timpul pe care să îl alegeți (estimare):",
       "source": "9cfebecf",

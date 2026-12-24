@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Üks mõõtmine kestis üle tunni ja rohkem ei ole lubatud. Midagi ei säilitatud. Vali väiksem mudel.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Valitav aeg (hinnanguliselt):",
       "source": "9cfebecf",

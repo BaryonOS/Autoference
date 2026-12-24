@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Eine Messung hat länger als eine Stunde gedauert, und mehr ist nicht erlaubt. Es wurde nichts behalten. Wähle ein kleineres Modell.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Zu wählende Zeit (Schätzung):",
       "source": "9cfebecf",

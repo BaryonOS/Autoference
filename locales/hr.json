@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Jedno je mjerenje trajalo dulje od sat vremena, a više nije dopušteno. Ništa nije sačuvano. Odaberite manji model.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Vrijeme koje treba odabrati (procjena):",
       "source": "9cfebecf",

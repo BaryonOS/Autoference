@@ -1263,6 +1263,11 @@
       "source": "85b27a87",
       "status": "ai-verified"
     },
+    "reference_run_too_long": {
+      "text": "Μία μέτρηση διήρκεσε περισσότερο από μία ώρα και δεν επιτρέπεται περισσότερο. Δεν διατηρήθηκε τίποτα. Επιλέξτε μικρότερο μοντέλο.",
+      "source": "6a7eda4d",
+      "status": "ai-verified"
+    },
     "reference_time_needed": {
       "text": "Χρόνος που πρέπει να επιλέξετε (εκτίμηση):",
       "source": "9cfebecf",
