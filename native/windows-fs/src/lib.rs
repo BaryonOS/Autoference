@@ -4,13 +4,13 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 #[cfg(any(windows,test))]
 mod policy;
-#[cfg(any(windows, test))]
+#[cfg(any(all(windows, target_pointer_width = "64"), test))]
 mod processors;
 #[cfg(windows)]
 pub mod listener;
 #[cfg(windows)]
 pub mod program;
-#[cfg(windows)]
+#[cfg(all(windows, target_pointer_width = "64"))]
 pub mod readings;
 #[cfg(windows)]
 pub mod job;

@@ -38,6 +38,8 @@ pub enum HttpError {
     Malformed,
     /// Any 3xx; redirects are never followed.
     Redirect(u16),
+    /// Another program than the runtime answered the connection (Windows).
+    NotOwned,
 }
 
 /// The per-run runtime key: 32 bytes of OS randomness supplied by the
@@ -97,6 +99,9 @@ impl fmt::Debug for Request<'_> {
 pub struct LoopbackClient {
     endpoint: SocketAddrV4,
     io_timeout: Duration,
+    /// The only program that may answer; see `answered_by`.
+    #[cfg(windows)]
+    owner: Option<u32>,
 }
 
 #[derive(Debug)]
@@ -115,7 +120,28 @@ impl LoopbackClient {
         if io_timeout.is_zero() {
             return Err(HttpError::InvalidTimeout);
         }
-        Ok(Self { endpoint, io_timeout })
+        Ok(Self { endpoint, io_timeout, #[cfg(windows)] owner: None })
+    }
+
+    /// From now on send nothing over a connection that another program than
+    /// `pid` answers: on Windows a second program can join a listening port.
+    #[cfg(windows)]
+    pub fn answered_by(mut self, pid: u32) -> Self {
+        self.owner = Some(pid);
+        self
+    }
+
+    #[cfg(windows)]
+    fn check_owner(&self, stream: &TcpStream, deadline: Instant, cancel: &AtomicBool) -> Result<(), HttpError> {
+        let Some(owner) = self.owner else { return Ok(()) };
+        let client = stream.local_addr().map_err(io_error)?.port();
+        loop {
+            match autoference_windows_fs::listener::answering(client, self.endpoint.port()) {
+                Ok(Some(pid)) if pid == owner => return Ok(()),
+                Ok(None) => pause(Duration::from_millis(5), deadline, cancel)?,
+                _ => return Err(HttpError::NotOwned),
+            }
+        }
     }
 
     pub fn endpoint(&self) -> SocketAddrV4 {
@@ -173,6 +199,8 @@ impl LoopbackClient {
         let timeout = slice(self.io_timeout, deadline)?;
         let mut stream = TcpStream::connect_timeout(&SocketAddr::V4(self.endpoint), timeout)
             .map_err(io_error)?;
+        #[cfg(windows)]
+        self.check_owner(&stream, deadline, cancel)?;
         let mut out = head.into_bytes();
         out.extend_from_slice(body.unwrap_or_default());
         let mut sent = 0;
@@ -574,4 +602,31 @@ pub fn await_ready<E>(
     }
     step()?;
     owned().map_err(ReadyError::Owned)
+}
+
+#[cfg(all(test, windows))]
+mod owner_tests {
+    use super::*;
+
+    #[test]
+    fn nothing_is_sent_when_another_program_answers() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let SocketAddr::V4(endpoint) = listener.local_addr().unwrap() else { panic!() };
+        let client = LoopbackClient::new(endpoint, Duration::from_millis(100)).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let send = |client: LoopbackClient| client.send(Request::Health, None, deadline, &AtomicBool::new(false)).map(|_| ());
+        assert_eq!(send(client.answered_by(std::process::id() + 4)), Err(HttpError::NotOwned));
+        let mut seen = Vec::new();
+        listener.accept().unwrap().0.read_to_end(&mut seen).unwrap();
+        assert!(seen.is_empty());
+        // The same listener, now with the right owner, does get the request.
+        let answer = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut byte = [0];
+            stream.read_exact(&mut byte).unwrap();
+            byte
+        });
+        assert!(send(client.answered_by(std::process::id())).is_err());
+        assert_eq!(&answer.join().unwrap(), b"G");
+    }
 }

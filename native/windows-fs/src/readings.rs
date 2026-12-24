@@ -51,7 +51,6 @@ pub fn on_mains() -> Option<bool> {
 pub struct Processors { pub allowed: u64, pub cores: Vec<u64>, pub caches: Vec<u64> }
 
 /// Missing on a computer with more than one processor group (over 64).
-#[cfg(target_pointer_width = "64")]
 pub fn processors() -> Option<Processors> {
     let (mut allowed, mut system) = (0usize, 0usize);
     // SAFETY: the pseudo handle of this program and two live values to write to.
