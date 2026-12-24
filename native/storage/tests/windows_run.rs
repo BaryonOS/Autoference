@@ -3,13 +3,14 @@
 #![cfg(windows)]
 #![forbid(unsafe_code)]
 mod support;
-use autoference_core::runtime::{import_windows::import_runtime, trust::{private_folder_at, RuntimeClosure}, REFERENCE_CONTEXT};
+use autoference_core::runtime::{import::{open_fixed, ImportedRuntime}, trust::{private_folder, private_folder_at}, REFERENCE_CONTEXT};
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
 use autoference_storage::reference_compare::cooled;
 use autoference_storage::run_limits::{wall_clock, LEAST_REST, RECORD_FILE, RUN};
-use autoference_storage::runtime_trust::{Answer, RuntimeTrustStore, TrustOffer, MAX_RUNTIME_BYTES, STORE_FILE};
+use autoference_storage::runtime_trust::{offer_import, Answer, RuntimeTrustStore, STORE_FILE};
+use autoference_windows_fs::program::path_of;
 use serde_json::{json, Value};
-use std::fs;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -29,14 +30,14 @@ impl Trial {
         fs::copy(&built, root.join("app").join(PROGRAM)).unwrap();
         fs::write(root.join("model").join("model.gguf"), support::model()).unwrap();
         let (cancel, deadline) = (AtomicBool::new(false), Instant::now() + Duration::from_secs(120));
-        let (held, runtime) = import_runtime(&root.join("app"), PROGRAM, &root, MAX_RUNTIME_BYTES, &cancel).unwrap();
-        let closure = RuntimeClosure::inspect_copy(held, runtime.clone(), PROGRAM, MAX_RUNTIME_BYTES, deadline, &cancel).unwrap();
         let (_, state) = private_folder_at(&root.join("state")).unwrap();
+        let (offer, copy) = offer_import(&root.join("app").join(PROGRAM), &state.join("runtimes"), deadline, &cancel).unwrap();
+        let runtime = path_of(&copy.directory).unwrap();
         if trusted {
             // Allowed here: a fixture, never a real runtime.
-            let offer = TrustOffer::new(&closure);
+            let identity = offer.identity().to_owned();
             RuntimeTrustStore::open_at(&state.join(STORE_FILE)).unwrap()
-                .grant(Some(offer), Answer { identity: closure.identity(), confirmed: true }).unwrap();
+                .grant(Some(offer), Answer { identity: &identity, confirmed: true }).unwrap();
         }
         let trial = Self { root, runtime, cancel };
         trial.app("power", "mains");
@@ -50,9 +51,14 @@ impl Trial {
     fn run(&self) -> (Result<Value, &'static str>, Vec<(u32, u32)>) {
         let mut progress = Vec::new();
         let inputs = ReferenceInputs { deadline: Duration::from_secs(60 * 60), setting: 0, context: REFERENCE_CONTEXT, card: false };
-        let result = run_supervised(&self.root.join("app").join(PROGRAM), Handover {
-            model: &self.root.join("model").join("model.gguf"), runtime: &self.runtime, program: PROGRAM, state: &self.root.join("state"),
-        }, &inputs, &self.cancel, |done, planned| progress.push((done, planned)));
+        // As the application holds them, and only during the run.
+        let model = File::open(self.root.join("model").join("model.gguf")).unwrap();
+        let runtime = ImportedRuntime {
+            directory: private_folder(&self.runtime).unwrap(), executable: open_fixed(&self.runtime.join(PROGRAM)).unwrap(),
+        };
+        let state = private_folder(&self.root.join("state")).unwrap();
+        let result = run_supervised(&self.root.join("app").join(PROGRAM), Handover { model: &model, runtime: &runtime, state: &state },
+            &inputs, &self.cancel, |done, planned| progress.push((done, planned)));
         (result, progress)
     }
 

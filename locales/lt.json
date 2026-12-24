@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "„Autoference“ neturi DI programinės įrangos. „Autoference“ sukurta „llama.cpp“ laidai b13069. Svetainėje „GitHub“ atverkite „ggml-org/llama.cpp“ laidą b13069 ir atsisiųskite llama-b13069-bin-win-cpu-x64.zip. Šis failas veikia su procesoriumi. Išskleiskite jį ir išskleistame aplanke pasirinkite „llama-server.exe“.",
+      "source": "b89002d9",
+      "status": "machine-translated"
+    },
     "runtime_folder_choose": {
       "text": "Pasirinkti aplanką…",
       "source": "dbdbacff",
@@ -1092,6 +1097,11 @@
       "text": "Jūsų patikrintas modelis matuojamas su vykdyklės kopija, kuria pasitikite, ribotoje ir laikinoje sistemos aplinkoje. Niekuo nesidalijama.",
       "source": "a4dc7eb4",
       "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "„Windows“ neleidžia „Autoference“ nuskaityti procesoriaus temperatūros. Todėl „Autoference“ matuoja tik maitinant iš elektros tinklo, ne ilgiau kaip 2 minutes iš eilės, po to bent tiek pat ilsintis, ir iš viso ne ilgiau kaip 30 minučių. Sustabdykite matavimą, jei kompiuteris neįprastai įkaista.",
+      "source": "4416777d",
+      "status": "machine-translated"
     },
     "reference_limit": {
       "text": "Maksimalus laikas",
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Vienas matavimas truko ilgiau nei 2 minutes. Ilgiau neleidžiama, kol „Autoference“ negali nuskaityti procesoriaus temperatūros. Nieko neišsaugota. Pasirinkite mažesnį modelį.",
+      "source": "3cd0e9e1",
+      "status": "machine-translated"
+    },
+    "reference_resting": {
+      "text": "Kompiuteris dar ilsisi po ankstesnio matavimo. Niekas nepaleista. Palaukite 2 minutes ir bandykite dar kartą.",
+      "source": "b7af96c6",
+      "status": "machine-translated"
+    },
+    "reference_total_used": {
+      "text": "Matavimai pasiekė bendrą 30 minučių ribą. Ilgiau neleidžiama, kol „Autoference“ negali nuskaityti procesoriaus temperatūros. Nieko neišsaugota. Palaukite 30 minučių ir bandykite dar kartą.",
+      "source": "6859d8e2",
+      "status": "machine-translated"
+    },
+    "reference_not_on_mains": {
+      "text": "Čia „Autoference“ matuoja tik maitinant iš elektros tinklo, nes negali nuskaityti procesoriaus temperatūros. Nieko neišsaugota. Prijunkite įkroviklį ir bandykite dar kartą.",
+      "source": "1a412825",
+      "status": "machine-translated"
+    },
     "reference_sensor_missing": {
       "text": "„Autoference“ negalėjo nuskaityti visko, ko reikia saugiam matavimui, pavyzdžiui, procesoriaus temperatūros, todėl matavimas sustojo. Nieko neišsaugota. Leiskite kompiuteriui atvėsti ir bandykite dar kartą. Virtualiojoje mašinoje šių duomenų dažnai nuskaityti neįmanoma.",
       "source": "d7fe0547",
@@ -1454,9 +1484,9 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Vykdyklės failas nėra 64 bitų „Linux“ programa ar biblioteka.",
-      "source": "89bbbe04",
-      "status": "ai-verified"
+      "text": "Vykdyklės failas nėra 64 bitų programa ar biblioteka, skirta šiai sistemai.",
+      "source": "77141acc",
+      "status": "machine-translated"
     },
     "runtime-not-private": {
       "text": "„Autoference“ aplanką gali atverti kiti naudotojai. „Autoference“ to nekeičia; leiskite jį atverti tik sau.",

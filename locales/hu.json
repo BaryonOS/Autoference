@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Az Autoference nem tartalmaz MI-szoftvert. A llama.cpp b13069-es kiadásához készült. Nyissa meg a GitHubon a ggml-org/llama.cpp b13069-es kiadását, és töltse le ezt a fájlt: llama-b13069-bin-win-cpu-x64.zip. Ez a fájl a processzorral működik. Csomagolja ki, és a kicsomagolt mappában válassza ki a llama-server.exe programot.",
+      "source": "b89002d9",
+      "status": "machine-translated"
+    },
     "runtime_folder_choose": {
       "text": "Mappa kiválasztása…",
       "source": "dbdbacff",
@@ -1092,6 +1097,11 @@
       "text": "Az Ön által ellenőrzött modellt méri azzal a futtatókörnyezet-másolattal, amelyben megbízott, korlátozott és ideiglenes rendszerhatókörben. Semmi sem kerül megosztásra.",
       "source": "a4dc7eb4",
       "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "A Windows nem engedi, hogy az Autoference leolvassa a processzor hőmérsékletét. Ezért az Autoference csak hálózati áramellátás mellett mér, egyszerre legfeljebb 2 percig, utána legalább ugyanannyi pihenővel, és összesen legfeljebb 30 percig. Állítsa le a mérést, ha a számítógép szokatlanul felforrósodik.",
+      "source": "4416777d",
+      "status": "machine-translated"
     },
     "reference_limit": {
       "text": "Maximális idő",
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Egy mérés 2 percnél tovább tartott. Ennél több nem megengedett, amíg az Autoference nem tudja leolvasni a processzor hőmérsékletét. Semmi sem lett megőrizve. Válasszon kisebb modellt.",
+      "source": "3cd0e9e1",
+      "status": "machine-translated"
+    },
+    "reference_resting": {
+      "text": "A számítógép még pihen az előző mérés után. Semmi sem indult el. Várjon 2 percet, és próbálja újra.",
+      "source": "b7af96c6",
+      "status": "machine-translated"
+    },
+    "reference_total_used": {
+      "text": "A mérések elérték az összesen 30 perces korlátot. Ennél több nem megengedett, amíg az Autoference nem tudja leolvasni a processzor hőmérsékletét. Semmi sem lett megőrizve. Várjon 30 percet, és próbálja újra.",
+      "source": "6859d8e2",
+      "status": "machine-translated"
+    },
+    "reference_not_on_mains": {
+      "text": "Az Autoference itt csak hálózati áramellátás mellett mér, mert nem tudja leolvasni a processzor hőmérsékletét. Semmi sem lett megőrizve. Csatlakoztassa a töltőt, és próbálja újra.",
+      "source": "1a412825",
+      "status": "machine-translated"
+    },
     "reference_sensor_missing": {
       "text": "Az Autoference nem tudott mindent kiolvasni, ami a biztonságos méréshez szükséges, például a processzor hőmérsékletét, ezért a mérés leállt. Semmi sem lett megőrizve. Hagyja lehűlni a számítógépet, és próbálja újra. Virtuális gépen ezek az adatok gyakran nem olvashatók ki.",
       "source": "d7fe0547",
@@ -1454,9 +1484,9 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "A futtatókörnyezet egyik fájlja nem 64 bites Linux-program vagy -programkönyvtár.",
-      "source": "89bbbe04",
-      "status": "ai-verified"
+      "text": "A futtatókörnyezet egyik fájlja nem 64 bites program vagy programkönyvtár ehhez a rendszerhez.",
+      "source": "77141acc",
+      "status": "machine-translated"
     },
     "runtime-not-private": {
       "text": "Az Autoference mappáját más felhasználók is megnyithatják. Az Autoference ezen nem változtat; csak saját magának engedélyezze a megnyitását.",

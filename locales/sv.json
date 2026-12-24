@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference innehåller ingen AI-programvara. Det är gjort för utgåva b13069 av llama.cpp. Öppna utgåva b13069 av ggml-org/llama.cpp på GitHub och ladda ner llama-b13069-bin-win-cpu-x64.zip. Filen fungerar med processorn. Packa upp den och välj llama-server.exe i den uppackade mappen.",
+      "source": "b89002d9",
+      "status": "machine-translated"
+    },
     "runtime_folder_choose": {
       "text": "Välj en mapp…",
       "source": "dbdbacff",
@@ -1092,6 +1097,11 @@
       "text": "Mäter modellen som du har kontrollerat, med körmiljökopian du litar på, i en begränsad och tillfällig systemmiljö. Ingenting delas.",
       "source": "a4dc7eb4",
       "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows låter inte Autoference läsa av processorns temperatur. Därför mäter Autoference bara på nätström, högst 2 minuter i taget med minst lika lång vila efteråt och högst 30 minuter totalt. Stoppa mätningen om datorn blir ovanligt varm.",
+      "source": "4416777d",
+      "status": "machine-translated"
     },
     "reference_limit": {
       "text": "Maxtid",
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "En mätning tog längre än 2 minuter. Mer är inte tillåtet så länge Autoference inte kan läsa av processorns temperatur. Ingenting behölls. Välj en mindre modell.",
+      "source": "3cd0e9e1",
+      "status": "machine-translated"
+    },
+    "reference_resting": {
+      "text": "Datorn vilar fortfarande efter den förra mätningen. Ingenting startades. Vänta 2 minuter och försök igen.",
+      "source": "b7af96c6",
+      "status": "machine-translated"
+    },
+    "reference_total_used": {
+      "text": "Mätningarna nådde gränsen på 30 minuter totalt. Mer är inte tillåtet så länge Autoference inte kan läsa av processorns temperatur. Ingenting behölls. Vänta 30 minuter och försök igen.",
+      "source": "6859d8e2",
+      "status": "machine-translated"
+    },
+    "reference_not_on_mains": {
+      "text": "Här mäter Autoference bara på nätström, eftersom det inte kan läsa av processorns temperatur. Ingenting behölls. Anslut laddaren och försök igen.",
+      "source": "1a412825",
+      "status": "machine-translated"
+    },
     "reference_sensor_missing": {
       "text": "Autoference kunde inte läsa allt som behövs för att mäta säkert, till exempel processorns temperatur, så mätningen stoppades. Ingenting behölls. Låt datorn svalna och försök igen. I en virtuell maskin går detta ofta inte att läsa.",
       "source": "d7fe0547",
@@ -1454,9 +1484,9 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "En körmiljöfil är inte ett 64-bitars Linux-program eller Linux-bibliotek.",
-      "source": "89bbbe04",
-      "status": "ai-verified"
+      "text": "En körmiljöfil är inte ett 64-bitars program eller bibliotek för det här systemet.",
+      "source": "77141acc",
+      "status": "machine-translated"
     },
     "runtime-not-private": {
       "text": "Mappen för Autoference kan öppnas av andra användare. Autoference ändrar den inte; ge bara dig själv rätt att öppna den.",

@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference ma jinkludix softwer tal-IA. Autoference huwa magħmul għall-ħarġa b13069 ta' llama.cpp. Iftaħ il-ħarġa b13069 ta' ggml-org/llama.cpp fuq GitHub u niżżel llama-b13069-bin-win-cpu-x64.zip. Dan il-fajl jaħdem mal-proċessur. Estrattah u agħżel llama-server.exe fil-folder estratt.",
+      "source": "b89002d9",
+      "status": "machine-translated"
+    },
     "runtime_folder_choose": {
       "text": "Agħżel folder…",
       "source": "dbdbacff",
@@ -1092,6 +1097,11 @@
       "text": "Ikejjel il-mudell li ċċekkjajt bil-kopja tar-runtime li fdajt, ġewwa ambjent tas-sistema limitat u temporanju. Xejn ma jiġi kondiviż.",
       "source": "a4dc7eb4",
       "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows ma jħallix lil Autoference jaqra t-temperatura tal-proċessur. Għalhekk Autoference ikejjel biss meta l-kompjuter ikun imqabbad mal-elettriku, għal mhux aktar minn 2 minuti kull darba b'mill-inqas daqshekk ieħor mistrieħ wara, u għal mhux aktar minn 30 minuta b'kollox. Waqqaf il-kejl jekk il-kompjuter jisħon b'mod mhux tas-soltu.",
+      "source": "4416777d",
+      "status": "machine-translated"
     },
     "reference_limit": {
       "text": "Ħin massimu",
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Kejl wieħed dam aktar minn 2 minuti. Aktar minn hekk mhux permess sakemm Autoference ma jistax jaqra t-temperatura tal-proċessur. Ma nżamm xejn. Agħżel mudell iżgħar.",
+      "source": "3cd0e9e1",
+      "status": "machine-translated"
+    },
+    "reference_resting": {
+      "text": "Il-kompjuter għadu jistrieħ mill-kejl ta' qabel. Ma nbeda xejn. Stenna 2 minuti u erġa' pprova.",
+      "source": "b7af96c6",
+      "status": "machine-translated"
+    },
+    "reference_total_used": {
+      "text": "Il-kejl laħaq il-limitu ta' 30 minuta b'kollox. Aktar minn hekk mhux permess sakemm Autoference ma jistax jaqra t-temperatura tal-proċessur. Ma nżamm xejn. Stenna 30 minuta u erġa' pprova.",
+      "source": "6859d8e2",
+      "status": "machine-translated"
+    },
+    "reference_not_on_mains": {
+      "text": "Hawnhekk Autoference ikejjel biss meta l-kompjuter ikun imqabbad mal-elettriku, għax ma jistax jaqra t-temperatura tal-proċessur. Ma nżamm xejn. Qabbad iċ-ċarġer u erġa' pprova.",
+      "source": "1a412825",
+      "status": "machine-translated"
+    },
     "reference_sensor_missing": {
       "text": "Autoference ma setax jaqra dak kollu li hemm bżonn biex isir kejl b'mod sikur, bħat-temperatura tal-proċessur, għalhekk il-kejl waqaf. Ma nżamm xejn. Ħalli l-kompjuter jibred u erġa' pprova. F'magna virtwali din l-informazzjoni spiss ma tkunx tista' tinqara.",
       "source": "d7fe0547",
@@ -1454,9 +1484,9 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Fajl tar-runtime mhuwiex programm jew librerija Linux ta' 64 bit.",
-      "source": "89bbbe04",
-      "status": "ai-verified"
+      "text": "Fajl tar-runtime mhuwiex programm jew librerija ta' 64 bit għal din is-sistema.",
+      "source": "77141acc",
+      "status": "machine-translated"
     },
     "runtime-not-private": {
       "text": "Il-folder ta' Autoference jista' jinfetaħ minn utenti oħra. Autoference ma jibdilx dan; agħti l-permess li tiftħu lilek innifsek biss.",

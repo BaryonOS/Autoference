@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference ne vsebuje programske opreme za UI. Narejen je za izdajo b13069 programa llama.cpp. V storitvi GitHub odprite izdajo b13069 projekta ggml-org/llama.cpp in prenesite llama-b13069-bin-win-cpu-x64.zip. Ta datoteka deluje s procesorjem. Razširite jo in v razširjeni mapi izberite llama-server.exe.",
+      "source": "b89002d9",
+      "status": "machine-translated"
+    },
     "runtime_folder_choose": {
       "text": "Izberi mapo …",
       "source": "dbdbacff",
@@ -1092,6 +1097,11 @@
       "text": "S tem se izmeri model, ki ste ga preverili, s kopijo izvajalnega okolja, ki ste ji zaupali, v omejenem in začasnem sistemskem okolju. Nič se ne deli z nikomer.",
       "source": "a4dc7eb4",
       "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows programu Autoference ne dovoli brati temperature procesorja. Zato Autoference meri samo pri napajanju iz omrežja, največ 2 minuti naenkrat z vsaj enako dolgim počitkom zatem in skupaj največ 30 minut. Ustavite meritev, če se računalnik nenavadno segreje.",
+      "source": "4416777d",
+      "status": "machine-translated"
     },
     "reference_limit": {
       "text": "Najdaljši čas",
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Ena meritev je trajala dlje kot 2 minuti. Več ni dovoljeno, dokler Autoference ne more brati temperature procesorja. Nič ni bilo ohranjeno. Izberite manjši model.",
+      "source": "3cd0e9e1",
+      "status": "machine-translated"
+    },
+    "reference_resting": {
+      "text": "Računalnik še počiva po prejšnji meritvi. Nič ni bilo zagnano. Počakajte 2 minuti in poskusite znova.",
+      "source": "b7af96c6",
+      "status": "machine-translated"
+    },
+    "reference_total_used": {
+      "text": "Meritve so dosegle omejitev skupno 30 minut. Več ni dovoljeno, dokler Autoference ne more brati temperature procesorja. Nič ni bilo ohranjeno. Počakajte 30 minut in poskusite znova.",
+      "source": "6859d8e2",
+      "status": "machine-translated"
+    },
+    "reference_not_on_mains": {
+      "text": "Autoference tukaj meri samo pri napajanju iz omrežja, ker ne more brati temperature procesorja. Nič ni bilo ohranjeno. Priključite polnilnik in poskusite znova.",
+      "source": "1a412825",
+      "status": "machine-translated"
+    },
     "reference_sensor_missing": {
       "text": "Autoference ni mogel prebrati vsega, kar je potrebno za varno merjenje, na primer temperature procesorja, zato se je meritev ustavila. Nič ni bilo ohranjeno. Počakajte, da se računalnik ohladi, in poskusite znova. V navideznem računalniku teh podatkov pogosto ni mogoče prebrati.",
       "source": "d7fe0547",
@@ -1454,9 +1484,9 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Ena od datotek izvajalnega okolja ni 64-bitni program ali knjižnica za Linux.",
-      "source": "89bbbe04",
-      "status": "ai-verified"
+      "text": "Ena od datotek izvajalnega okolja ni 64-bitni program ali knjižnica za ta sistem.",
+      "source": "77141acc",
+      "status": "machine-translated"
     },
     "runtime-not-private": {
       "text": "Mapo aplikacije Autoference lahko odprejo drugi uporabniki. Autoference tega ne spreminja; poskrbite, da jo lahko odprete samo vi.",

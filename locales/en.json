@@ -635,6 +635,10 @@
       "text": "Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Open release b13069 of ggml-org/llama.cpp on GitHub and download llama-b13069-bin-ubuntu-vulkan-x64.tar.gz. This file works with the processor and with an AMD graphics card. Unpack it and choose llama-server in the unpacked folder.",
       "context": "The file name, the project name and llama-server stay as they are"
     },
+    "runtime_source_windows": {
+      "text": "Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Open release b13069 of ggml-org/llama.cpp on GitHub and download llama-b13069-bin-win-cpu-x64.zip. This file works with the processor. Unpack it and choose llama-server.exe in the unpacked folder.",
+      "context": "The file name, the project name and llama-server.exe stay as they are"
+    },
     "runtime_folder_choose": {
       "text": "Choose a folder…"
     },
@@ -734,6 +738,10 @@
     },
     "reference_intro": {
       "text": "Measures the model you checked with the runtime copy you trusted, inside a limited and temporary system scope. Nothing is shared.",
+      "critical": true
+    },
+    "reference_no_temperature": {
+      "text": "Windows does not let Autoference read the temperature of the processor. That is why Autoference measures only on mains power, for at most 2 minutes at a time with at least as much rest after it, and for at most 30 minutes in total. Stop the measurement if the computer becomes unusually hot.",
       "critical": true
     },
     "reference_limit": {
@@ -887,6 +895,18 @@
     "reference_too_warm": {
       "text": "The processor became too warm, so the measurement stopped. Nothing was kept. Close programs that keep the processor busy, let the computer cool down and try again."
     },
+    "reference_two_minutes": {
+      "text": "One measurement took longer than 2 minutes. More is not allowed while Autoference cannot read the temperature of the processor. Nothing was kept. Choose a smaller model."
+    },
+    "reference_resting": {
+      "text": "The computer is still resting from the previous measurement. Nothing was started. Wait 2 minutes and try again."
+    },
+    "reference_total_used": {
+      "text": "The measurements reached the limit of 30 minutes in total. More is not allowed while Autoference cannot read the temperature of the processor. Nothing was kept. Wait 30 minutes and try again."
+    },
+    "reference_not_on_mains": {
+      "text": "Autoference measures only on mains power here, because it cannot read the temperature of the processor. Nothing was kept. Connect the charger and try again."
+    },
     "reference_sensor_missing": {
       "text": "Autoference could not read everything it needs to measure safely, such as the temperature of the processor, so the measurement stopped. Nothing was kept. Let the computer cool down and try again. In a virtual machine this often cannot be read."
     },
@@ -973,7 +993,7 @@
       "critical": true
     },
     "runtime-not-elf": {
-      "text": "A runtime file is not a 64-bit Linux program or library."
+      "text": "A runtime file is not a 64-bit program or library for this system."
     },
     "runtime-not-private": {
       "text": "Autoference's folder can be opened by other users. Autoference does not change it; allow only yourself to open it.",

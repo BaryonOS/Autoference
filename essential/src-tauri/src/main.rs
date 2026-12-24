@@ -10,20 +10,22 @@ fn main() {
         std::process::exit(launch(args));
     }
     // The reference supervisor, started by this application through
-    // `systemd-run --user --scope`; it opens the handed-over descriptors itself.
+    // `systemd-run --user --scope` on Linux; it opens and checks what it is handed itself.
     if let Some(args) = supervisor_role(std::env::args_os()) {
         std::process::exit(supervise(args));
     }
     autoference_essential_lib::run();
 }
 
-#[cfg(target_os = "linux")]
+/// On Windows the supervisor keeps its own streams from what it starts.
+#[cfg(any(target_os = "linux", windows))]
 fn supervise(args: Vec<std::ffi::OsString>) -> i32 {
+    #[cfg(target_os = "linux")]
     close_inherited_descriptors();
     autoference_storage::reference_run::run_supervisor(args, autoference_core::INFERENCE_ENABLED)
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn supervise(_: Vec<std::ffi::OsString>) -> i32 {
     1
 }

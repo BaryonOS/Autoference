@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference neobsahuje software AI. Je určen pro vydání b13069 programu llama.cpp. Na GitHubu otevřete vydání b13069 projektu ggml-org/llama.cpp a stáhněte si llama-b13069-bin-win-cpu-x64.zip. Tento soubor funguje s procesorem. Rozbalte jej a v rozbalené složce vyberte llama-server.exe.",
+      "source": "b89002d9",
+      "status": "machine-translated"
+    },
     "runtime_folder_choose": {
       "text": "Vybrat složku…",
       "source": "dbdbacff",
@@ -1092,6 +1097,11 @@
       "text": "Změří model, který jste zkontrolovali, pomocí kopie běhového prostředí, jíž jste udělili důvěru, v omezeném a dočasném systémovém prostředí. Nic se nesdílí.",
       "source": "a4dc7eb4",
       "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows neumožňuje aplikaci Autoference číst teplotu procesoru. Autoference proto měří jen při napájení ze sítě, nejvýše 2 minuty najednou s alespoň stejně dlouhým odpočinkem poté a celkem nejvýše 30 minut. Pokud se počítač neobvykle zahřeje, měření zastavte.",
+      "source": "4416777d",
+      "status": "machine-translated"
     },
     "reference_limit": {
       "text": "Maximální doba",
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Jedno měření trvalo déle než 2 minuty. Déle to není povoleno, dokud Autoference nemůže číst teplotu procesoru. Nic nebylo uchováno. Zvolte menší model.",
+      "source": "3cd0e9e1",
+      "status": "machine-translated"
+    },
+    "reference_resting": {
+      "text": "Počítač ještě odpočívá po předchozím měření. Nic nebylo spuštěno. Počkejte 2 minuty a zkuste to znovu.",
+      "source": "b7af96c6",
+      "status": "machine-translated"
+    },
+    "reference_total_used": {
+      "text": "Měření dosáhla celkového limitu 30 minut. Více není povoleno, dokud Autoference nemůže číst teplotu procesoru. Nic nebylo uchováno. Počkejte 30 minut a zkuste to znovu.",
+      "source": "6859d8e2",
+      "status": "machine-translated"
+    },
+    "reference_not_on_mains": {
+      "text": "Autoference zde měří jen při napájení ze sítě, protože nemůže číst teplotu procesoru. Nic nebylo uchováno. Připojte nabíječku a zkuste to znovu.",
+      "source": "1a412825",
+      "status": "machine-translated"
+    },
     "reference_sensor_missing": {
       "text": "Autoference nedokázal přečíst vše, co je potřeba k bezpečnému měření, například teplotu procesoru, takže se měření zastavilo. Nic nebylo uchováno. Nechte počítač vychladnout a zkuste to znovu. Ve virtuálním počítači tyto údaje často přečíst nelze.",
       "source": "d7fe0547",
@@ -1454,9 +1484,9 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Některý soubor běhového prostředí není 64bitový linuxový program ani knihovna.",
-      "source": "89bbbe04",
-      "status": "ai-verified"
+      "text": "Některý soubor běhového prostředí není 64bitový program ani knihovna pro tento systém.",
+      "source": "77141acc",
+      "status": "machine-translated"
     },
     "runtime-not-private": {
       "text": "Složku Autoference mohou otevřít jiní uživatelé. Autoference ji nemění; povolte její otevření pouze sobě.",

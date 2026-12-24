@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference nu include software de IA. Este făcut pentru versiunea b13069 a llama.cpp. Deschideți versiunea b13069 a proiectului ggml-org/llama.cpp pe GitHub și descărcați llama-b13069-bin-win-cpu-x64.zip. Acest fișier funcționează cu procesorul. Dezarhivați-l și alegeți llama-server.exe în dosarul dezarhivat.",
+      "source": "b89002d9",
+      "status": "machine-translated"
+    },
     "runtime_folder_choose": {
       "text": "Alegeți un dosar…",
       "source": "dbdbacff",
@@ -1092,6 +1097,11 @@
       "text": "Măsoară modelul pe care l-ați verificat, cu copia de runtime căreia i-ați acordat încredere, într-un domeniu de sistem limitat și temporar. Nimic nu este partajat.",
       "source": "a4dc7eb4",
       "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows nu permite ca Autoference să citească temperatura procesorului. De aceea, Autoference măsoară numai la alimentarea de la rețea, cel mult 2 minute o dată, urmate de o pauză cel puțin la fel de lungă, și cel mult 30 de minute în total. Opriți măsurătoarea dacă computerul se încălzește neobișnuit de tare.",
+      "source": "4416777d",
+      "status": "machine-translated"
     },
     "reference_limit": {
       "text": "Timp maxim",
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "O măsurare a durat mai mult de 2 minute. Mai mult nu este permis cât timp Autoference nu poate citi temperatura procesorului. Nu s-a păstrat nimic. Alegeți un model mai mic.",
+      "source": "3cd0e9e1",
+      "status": "machine-translated"
+    },
+    "reference_resting": {
+      "text": "Computerul încă se odihnește după măsurătoarea anterioară. Nu s-a pornit nimic. Așteptați 2 minute și încercați din nou.",
+      "source": "b7af96c6",
+      "status": "machine-translated"
+    },
+    "reference_total_used": {
+      "text": "Măsurătorile au atins limita de 30 de minute în total. Mai mult nu este permis cât timp Autoference nu poate citi temperatura procesorului. Nu s-a păstrat nimic. Așteptați 30 de minute și încercați din nou.",
+      "source": "6859d8e2",
+      "status": "machine-translated"
+    },
+    "reference_not_on_mains": {
+      "text": "Aici Autoference măsoară numai la alimentarea de la rețea, deoarece nu poate citi temperatura procesorului. Nu s-a păstrat nimic. Conectați încărcătorul și încercați din nou.",
+      "source": "1a412825",
+      "status": "machine-translated"
+    },
     "reference_sensor_missing": {
       "text": "Autoference nu a putut citi tot ce este necesar pentru a măsura în siguranță, cum ar fi temperatura procesorului, așa că măsurătoarea s-a oprit. Nu s-a păstrat nimic. Lăsați computerul să se răcească și încercați din nou. Într-o mașină virtuală, aceste date adesea nu pot fi citite.",
       "source": "d7fe0547",
@@ -1454,9 +1484,9 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Un fișier runtime nu este un program sau o bibliotecă Linux pe 64 de biți.",
-      "source": "89bbbe04",
-      "status": "ai-verified"
+      "text": "Un fișier runtime nu este un program sau o bibliotecă pe 64 de biți pentru acest sistem.",
+      "source": "77141acc",
+      "status": "machine-translated"
     },
     "runtime-not-private": {
       "text": "Dosarul Autoference poate fi deschis de alți utilizatori. Autoference nu îl modifică; permiteți deschiderea lui numai pentru dvs.",

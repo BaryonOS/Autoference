@@ -491,6 +491,8 @@ let trustedCopy: string | null = null;
 let trustBusy = false;
 const hex64 = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 // The folder's path never reaches the WebView: only which choice applies and whether it passes.
+// Where this application can choose, trust and measure. Only Linux also has the choices of folders and files beside it.
+const measures = (): boolean => status?.os === "linux" || status?.os === "windows";
 let runtimeFolder: {choice: string; state: string; advice?: string} | null = null;
 const runtimeFolderChoices: Record<string, string> = {
   default: "runtime_folder_default", chosen: "runtime_folder_chosen", temporary: "runtime_folder_temporary_used",
@@ -534,13 +536,13 @@ let trustState = "";
 function paintTrust(state = trustState): void {
   trustState = state;
   paintRuntimeFolder();
-  (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || status?.os !== "linux";
+  (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || !measures();
   element("trust-revoke").hidden = trustedCopy === null;
   showParts(element("trust-state"), state ? [{key: state}] : []);
 }
 async function prepareTrust(): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || status?.os !== "linux" || trustBusy) return;
+  if (!bridge || !measures() || trustBusy) return;
   trustBusy = true;
   paintTrust("pending");
   try {
@@ -644,7 +646,7 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
   for (const id of ["reference-run", "compare-run"]) {
-    (element(id) as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux" || !enabled;
+    (element(id) as HTMLButtonElement).disabled = referenceBusy || !measures() || !enabled;
   }
   if (parts) referenceParts = parts;
   else if (!referenceBusy && !enabled && connection !== "pending") {
@@ -710,7 +712,7 @@ function dropRemembered(): void {
 }
 async function readRemembered(forget: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || status?.os !== "linux" || referenceBusy) return;
+  if (!bridge || !measures() || referenceBusy) return;
   const turn = ++rememberedTurn;
   try {
     const value = await bridge.invoke<unknown>("remembered_choice", {forget});
@@ -738,7 +740,7 @@ async function recallSettings(): Promise<void> {
 }
 async function runReference(compare: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || status?.os !== "linux" || referenceBusy) return;
+  if (!bridge || !measures() || referenceBusy) return;
   const limit = (element("reference-limit") as HTMLSelectElement).value;
   const minutesInput = element("reference-minutes") as HTMLInputElement;
   if (limit === "manual" && !minutesInput.reportValidity()) return;
@@ -805,7 +807,10 @@ let locationBusy = false;
 let locationTimer: number | undefined;
 let locationResult: {state: string; value?: string | number; notes?: string[]} | null = null;
 function paintLocation(): void {
-  element("custom-location").hidden = status?.os !== "linux";
+  element("custom-location").hidden = !measures();
+  // Windows has one folder, no choice of parts, its own package and no temperature.
+  for (const id of ["location-choices", "runtime-folder-choices", "runtime-source"]) element(id).hidden = status?.os === "windows";
+  for (const id of ["runtime-source-windows", "reference-no-temperature"]) element(id).hidden = status?.os !== "windows";
   paintTrust();
   paintReference();
   for (const id of ["inspect-folder", "inspect-runtime"]) {
@@ -876,7 +881,7 @@ type RamResult = "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown" | "gguf
 type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressure_unknown";
 let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
-  element("gguf").hidden = status?.os !== "linux";
+  element("gguf").hidden = !measures();
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending" || referenceBusy;
   showParts(element("gguf-state"), [ggufDetails.length ? (ggufMatched ? "gguf_matched" : "gguf_checked") : "", ggufState,
     ggufDetails.some(([label]) => label === "gguf_kv") ? "gguf_kv_limit" : "",
@@ -900,7 +905,7 @@ function ggufFailure(reason: unknown): string {
 
 async function inspectGguf(): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || status?.os !== "linux" || connection === "pending" || ggufState === "gguf_pending" || referenceBusy) return;
+  if (!bridge || !measures() || connection === "pending" || ggufState === "gguf_pending" || referenceBusy) return;
   const revision = inventoryRevision;
   ggufDetails = [];
   ggufState = "gguf_pending";

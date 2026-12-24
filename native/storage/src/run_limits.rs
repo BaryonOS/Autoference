@@ -95,6 +95,15 @@ impl Turn {
     }
 }
 
+/// How long a comparison may take from now, with its rests, before the total
+/// ends it: a run is followed by at least as much rest.
+pub fn comparison_time(folder: &Path, now: Duration) -> Duration {
+    let text = std::fs::read_to_string(folder.join(RECORD_FILE)).unwrap_or_default();
+    let used = Record::parse(&text).filter(|record| now.saturating_sub(record.ended) < TOTAL).map_or(Duration::ZERO, |record| record.total);
+    // The last run must be able to take its full time.
+    2 * TOTAL.saturating_sub(RUN).saturating_sub(used)
+}
+
 /// What must hold during the whole run. `None` is unknown, and unknown stops it.
 #[derive(Clone, Copy, Debug)]
 pub struct Reading { pub on_mains: Option<bool>, pub memory_left: Option<bool> }
@@ -140,6 +149,19 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("autoference-limits-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         folder
+    }
+
+    #[test]
+    fn a_comparison_gets_what_is_left_of_the_total_with_its_rests() {
+        let folder = folder("comparison");
+        assert_eq!(comparison_time(&folder, START), 2 * (TOTAL - RUN));
+        let record = Record { ended: START, run: SECOND, total: 10 * 60 * SECOND };
+        record.write(&folder.join(RECORD_FILE)).unwrap();
+        assert_eq!(comparison_time(&folder, START + SECOND), 36 * 60 * SECOND);
+        assert_eq!(comparison_time(&folder, START + TOTAL), 2 * (TOTAL - RUN));
+        Record { total: TOTAL, ..record }.write(&folder.join(RECORD_FILE)).unwrap();
+        assert_eq!(comparison_time(&folder, START + SECOND), Duration::ZERO);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

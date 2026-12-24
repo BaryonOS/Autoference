@@ -23,9 +23,11 @@ mod accelerator_inventory;
 mod cpu_inventory;
 #[cfg(target_os = "linux")]
 mod selected_gguf;
-#[cfg(target_os = "linux")]
+#[cfg(windows)]
+mod selected_windows;
+#[cfg(any(target_os = "linux", windows))]
 mod native_text;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 mod reference_measurement;
 #[cfg(target_os = "linux")]
 mod selected_service;
@@ -41,11 +43,34 @@ async fn inspect_selected_service(window: tauri::WebviewWindow, language: String
     }
 }
 
+/// What the interface shows of a checked model; no path and no file name.
+#[cfg(any(target_os = "linux", windows))]
+fn gguf_report(observation: &autoference_core::local_model::LocalModelObservation,
+    estimate: Option<&autoference_core::local_model::CpuMemoryEstimate>, shortfall: &Value, bytes: u64, count: usize, supplied: bool) -> Value {
+    use autoference_core::runtime::{declares_context, DEFAULT_CONTEXT};
+    json!({
+        "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,
+        "checksums_matched":supplied,
+        "tensors":observation.tensor_count, "context":observation.context_length_reported,
+        "reference_minimum":DEFAULT_CONTEXT,
+        "reference_q8_kv_bytes":estimate.map(|m| m.cache_bytes),
+        "reference_cpu_peak_bytes":estimate.and_then(|m| m.host_bytes),
+        "cpu_cache_shortfall":shortfall.get("cache"),
+        "cpu_peak_shortfall":shortfall.get("peak"),
+        "cpu_pressure_exceeded":shortfall.get("pressure"),
+        "declares_minimum":declares_context(observation.context_length_reported, DEFAULT_CONTEXT),
+        "version":observation.layouts[0].version, "execution_enabled":false,
+        "compatibility_verified":false
+    })
+}
+
 #[tauri::command]
 async fn inspect_selected_gguf(window: tauri::WebviewWindow, language: String) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
     { selected_gguf::inspect(window, &language, selected_gguf::Purpose::Gguf).await }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    { selected_windows::inspect_model(window, &language).await }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = (window, language);
         Err("unsupported")
@@ -73,7 +98,7 @@ async fn inspect_selected_location(window: tauri::WebviewWindow, language: Strin
 /// not its path: granted only in that folder's store. The folder stays open
 /// until the answer, so its inode number cannot be reused by a recreated one.
 #[derive(Default)]
-pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<((u64, u64), std::fs::File, autoference_storage::runtime_trust::TrustOffer)>>);
+pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<(FolderId, std::fs::File, autoference_storage::runtime_trust::TrustOffer)>>);
 
 /// Autoference's runtime folder (imported runtimes, trust store, run journal),
 /// held to the ADR-009 walk before any use: created 0700 if missing, refused
@@ -134,7 +159,7 @@ fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static s
 /// A copy or offer from the previous folder must not mix with another folder's trust store.
 fn forget_held_runtime(app: &tauri::AppHandle) {
     if let Ok(mut offer) = app.state::<PendingTrust>().0.lock() { *offer = None; }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     reference_measurement::forget(app);
 }
 
@@ -203,7 +228,7 @@ async fn choose_runtime_folder(window: tauri::WebviewWindow, language: String) -
 /// The trust store, reached through the checked folder's held descriptor, so a
 /// link retargeted after the check cannot redirect it. Keep the `File` open
 /// while the path is used. Also returns the held folder's identity.
-fn trust_path(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf, (u64, u64)), &'static str> {
+fn trust_path(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf, FolderId), &'static str> {
     let (folder, root) = runtime_folder(app)?;
     #[cfg(target_os = "linux")]
     {
@@ -212,11 +237,30 @@ fn trust_path(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathB
         drop(root);
         Ok((folder, held.join(autoference_storage::runtime_trust::STORE_FILE), id))
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        // The folder is held without sharing deletion, so its own path stays right.
+        drop(root);
+        let id = folder_id(&folder)?;
+        let store = id.join(autoference_storage::runtime_trust::STORE_FILE);
+        Ok((folder, store, id))
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         drop((folder, root));
         Err("runtime-unsupported")
     }
+}
+
+#[cfg(not(windows))]
+type FolderId = (u64, u64);
+/// While the folder is held, nothing else can take its place there.
+#[cfg(windows)]
+type FolderId = std::path::PathBuf;
+
+#[cfg(windows)]
+fn folder_id(folder: &std::fs::File) -> Result<FolderId, &'static str> {
+    autoference_windows_fs::program::path_of(folder).map_err(|_| "unavailable")
 }
 
 /// The held folder's (st_dev, st_ino), read from the descriptor, never the path.
@@ -238,7 +282,9 @@ fn trust_offer_json(offer: &autoference_storage::runtime_trust::TrustOffer) -> V
 async fn prepare_runtime_trust(window: tauri::WebviewWindow, language: String) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
     { selected_gguf::inspect(window, &language, selected_gguf::Purpose::TrustRuntime).await }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    { selected_windows::offer_runtime(window, &language).await }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = (window, language);
         Err("unsupported")
@@ -269,7 +315,7 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
         Err(code) => Err(code),
     };
     // Only a granted copy is held for a reference measurement.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     reference_measurement::settle_copy(&app, granted.as_ref().ok().and_then(|granted| granted["identity"].as_str()));
     granted
 }
@@ -292,9 +338,9 @@ fn reference_time_limits() -> Value {
 /// Refused while this build has inference switched off.
 #[tauri::command]
 async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool) -> Result<Value, &'static str> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     { reference_measurement::run(app, limit, minutes, context, compare).await }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = (app, limit, minutes, context, compare);
         Err("unsupported")
@@ -305,13 +351,13 @@ async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes
 /// before it. Takes no number: the application holds the comparison itself.
 #[tauri::command]
 async fn choose_settings(app: tauri::AppHandle, undo: bool) -> Result<Value, &'static str> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     {
         tauri::async_runtime::spawn_blocking(move || {
             if undo { reference_measurement::undo(&app) } else { reference_measurement::use_better(&app) }
         }).await.map_err(|_| "settings_unreadable")?
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = (app, undo);
         Err("unsupported")
@@ -321,9 +367,9 @@ async fn choose_settings(app: tauri::AppHandle, undo: bool) -> Result<Value, &'s
 /// What is still chosen from the last start; `forget` clears it.
 #[tauri::command]
 async fn remembered_choice(app: tauri::AppHandle, forget: bool) -> Result<Value, &'static str> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     { tauri::async_runtime::spawn_blocking(move || reference_measurement::remembered(&app, forget)).await.map_err(|_| "unavailable")? }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = (app, forget);
         Err("unsupported")
@@ -332,9 +378,9 @@ async fn remembered_choice(app: tauri::AppHandle, forget: bool) -> Result<Value,
 
 #[tauri::command]
 fn reference_measurement_progress(app: tauri::AppHandle) -> Value {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     { reference_measurement::progress(&app) }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = app;
         json!({"schema":"essential-reference-progress-v1", "running":false, "completed":0, "planned":0})
@@ -343,9 +389,9 @@ fn reference_measurement_progress(app: tauri::AppHandle) -> Value {
 
 #[tauri::command]
 fn cancel_reference_measurement(app: tauri::AppHandle) -> Value {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     { reference_measurement::cancel(&app) }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = app;
         json!({"schema":"essential-reference-progress-v1", "running":false, "cancel_requested":false})
@@ -361,7 +407,7 @@ async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result
         let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.revoke(&identity).map_err(|_| "trust_unknown")?;
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", windows))]
         reference_measurement::revoked(&app, &identity);
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"revoked"}))
     }).await.map_err(|_| "unavailable")?
@@ -846,7 +892,7 @@ pub fn run() {
                 app.manage(Arc::new(ResearchService::new(config.join("research-choices-v1.sqlite3"),
                     data.join("research-records-v1.sqlite3"))));
             }
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", windows))]
             reference_measurement::manage(app.handle());
             Ok(())
         })

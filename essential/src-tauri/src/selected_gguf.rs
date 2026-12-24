@@ -2,7 +2,7 @@
 use autoference_core::discovery::custom::{AuthorizedModelRoot, AuthorizedRuntimeFile, SelectionError};
 use autoference_core::historical_learning::Execution;
 use autoference_core::local_model::{selection_linux::SelectedGguf, ObservationError, MAX_SHARDS};
-use autoference_core::runtime::{declares_context, DEFAULT_CONTEXT};
+use autoference_core::runtime::DEFAULT_CONTEXT;
 use crate::native_text::{texts, Texts};
 use gtk::{prelude::*, Dialog, DialogFlags, ResponseType};
 use serde_json::{json, Value};
@@ -469,20 +469,7 @@ async fn choose(
     }
     super::reference_measurement::remember(&holder);
     let shortfall = details;
-    Ok(json!({
-        "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,
-        "checksums_matched":supplied,
-        "tensors":observation.tensor_count, "context":observation.context_length_reported,
-        "reference_minimum":DEFAULT_CONTEXT,
-        "reference_q8_kv_bytes":estimate.as_ref().map(|m| m.cache_bytes),
-        "reference_cpu_peak_bytes":estimate.and_then(|m| m.host_bytes),
-        "cpu_cache_shortfall":shortfall.get("cache"),
-        "cpu_peak_shortfall":shortfall.get("peak"),
-        "cpu_pressure_exceeded":shortfall.get("pressure"),
-        "declares_minimum":declares_context(observation.context_length_reported, DEFAULT_CONTEXT),
-        "version":observation.layouts[0].version, "execution_enabled":false,
-        "compatibility_verified":false
-    }))
+    Ok(super::gguf_report(&observation, estimate.as_ref(), &shortfall, bytes, count, supplied))
 }
 
 fn memory_shortfalls(cache: u64, peak: Option<u64>, deadline: Instant, cancel: Arc<AtomicBool>) -> Value {

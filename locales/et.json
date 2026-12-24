@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference ei sisalda tehisintellekti tarkvara. Autoference on tehtud llama.cpp väljalaske b13069 jaoks. Ava GitHubis ggml-org/llama.cpp väljalase b13069 ja laadi alla llama-b13069-bin-win-cpu-x64.zip. See fail töötab protsessoriga. Paki see lahti ja vali lahtipakitud kaustas llama-server.exe.",
+      "source": "b89002d9",
+      "status": "machine-translated"
+    },
     "runtime_folder_choose": {
       "text": "Vali kaust…",
       "source": "dbdbacff",
@@ -1092,6 +1097,11 @@
       "text": "Mõõdab sinu kontrollitud mudelit sinu usaldatud käituskeskkonna koopiaga, piiratud ja ajutises süsteemikeskkonnas. Midagi ei jagata.",
       "source": "a4dc7eb4",
       "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows ei luba Autoference'il protsessori temperatuuri lugeda. Seetõttu mõõdab Autoference ainult võrgutoitel, korraga kuni 2 minutit, millele järgneb vähemalt sama pikk puhkus, ja kokku kuni 30 minutit. Peata mõõtmine, kui arvuti läheb ebatavaliselt kuumaks.",
+      "source": "4416777d",
+      "status": "machine-translated"
     },
     "reference_limit": {
       "text": "Maksimaalne aeg",
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Üks mõõtmine kestis üle 2 minuti. Rohkem ei ole lubatud, kuni Autoference ei saa protsessori temperatuuri lugeda. Midagi ei säilitatud. Vali väiksem mudel.",
+      "source": "3cd0e9e1",
+      "status": "machine-translated"
+    },
+    "reference_resting": {
+      "text": "Arvuti puhkab veel eelmisest mõõtmisest. Midagi ei käivitatud. Oota 2 minutit ja proovi uuesti.",
+      "source": "b7af96c6",
+      "status": "machine-translated"
+    },
+    "reference_total_used": {
+      "text": "Mõõtmised jõudsid 30 minuti kogupiirini. Rohkem ei ole lubatud, kuni Autoference ei saa protsessori temperatuuri lugeda. Midagi ei säilitatud. Oota 30 minutit ja proovi uuesti.",
+      "source": "6859d8e2",
+      "status": "machine-translated"
+    },
+    "reference_not_on_mains": {
+      "text": "Siin mõõdab Autoference ainult võrgutoitel, sest ta ei saa protsessori temperatuuri lugeda. Midagi ei säilitatud. Ühenda laadija ja proovi uuesti.",
+      "source": "1a412825",
+      "status": "machine-translated"
+    },
     "reference_sensor_missing": {
       "text": "Autoference ei saanud lugeda kõike, mida on vaja ohutuks mõõtmiseks, näiteks protsessori temperatuuri, seega mõõtmine peatus. Midagi ei säilitatud. Lase arvutil jahtuda ja proovi uuesti. Sageli ei saa neid andmeid virtuaalmasinas lugeda.",
       "source": "d7fe0547",
@@ -1454,9 +1484,9 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Käituskeskkonna fail ei ole 64-bitine Linuxi programm ega teek.",
-      "source": "89bbbe04",
-      "status": "ai-verified"
+      "text": "Käituskeskkonna fail ei ole selle süsteemi 64-bitine programm ega teek.",
+      "source": "77141acc",
+      "status": "machine-translated"
     },
     "runtime-not-private": {
       "text": "Autoference'i kausta saavad avada teised kasutajad. Autoference seda ei muuda; luba kausta avada ainult iseendal.",

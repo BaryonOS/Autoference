@@ -7,6 +7,8 @@ mod policy;
 #[cfg(any(all(windows, target_pointer_width = "64"), test))]
 mod processors;
 #[cfg(windows)]
+pub mod dialog;
+#[cfg(windows)]
 pub mod listener;
 #[cfg(windows)]
 pub mod program;

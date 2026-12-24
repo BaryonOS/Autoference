@@ -143,19 +143,33 @@ pub fn probe_private_folder(path: &std::path::Path) -> Result<(), RuntimeError> 
     linux::probe_private(path).map(drop)
 }
 
-/// No storage adapter outside Linux yet, so the folder is refused.
-#[cfg(not(target_os = "linux"))]
+/// No storage adapter on this system yet, so the folder is refused.
+#[cfg(not(any(target_os = "linux", windows)))]
 pub fn private_folder(_: &std::path::Path) -> Result<File, RuntimeError> {
     Err(RuntimeError::Closure(ClosureError::Unsupported))
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 pub fn probe_private_folder(_: &std::path::Path) -> Result<(), RuntimeError> {
     Err(RuntimeError::Closure(ClosureError::Unsupported))
 }
 
-/// Autoference's own folder on Windows, held open, and the path read back from
-/// it. The app does not use it yet; `private_folder` above still refuses.
+#[cfg(windows)]
+pub fn private_folder(path: &std::path::Path) -> Result<File, RuntimeError> {
+    private_folder_at(path).map(|(held, _)| held)
+}
+
+/// For a status report: creates nothing, and a missing folder passes.
+#[cfg(windows)]
+pub fn probe_private_folder(path: &std::path::Path) -> Result<(), RuntimeError> {
+    match path.symlink_metadata() {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        _ => private_folder_at(path).map(drop),
+    }
+}
+
+/// Autoference's own folder on Windows, held open so that nobody can move or
+/// delete it, and the path read back from it.
 #[cfg(windows)]
 pub fn private_folder_at(path: &std::path::Path) -> Result<(File, std::path::PathBuf), RuntimeError> {
     use autoference_windows_fs::InspectError;

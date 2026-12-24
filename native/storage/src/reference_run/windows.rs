@@ -15,7 +15,7 @@ use crate::runtime_trust::{RuntimeTrustStore, MAX_RUNTIME_BYTES, STORE_FILE};
 use autoference_core::{
     hardware::{cpu_reserve, resources::{ByteCapacity, Timed}},
     local_model::AuthorizedLocalSelection,
-    runtime::{loopback::ApiKey, owned_session::CompletionError, trust::{private_folder_at, RuntimeClosure}, ObservedRuntime, RuntimePin},
+    runtime::{import::ImportedRuntime, loopback::ApiKey, owned_session::CompletionError, trust::{private_folder_at, RuntimeClosure}, ObservedRuntime, RuntimePin},
     supervision::{
         launch_windows::{draw_port, hold as hold_runtime, stop_token},
         linux_limits::CpuReferenceSafety,
@@ -39,14 +39,13 @@ pub const LOCK_FILE: &str = "supervisor-v1.lock";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const FILE_SHARE_READ: u32 = 1;
 
-/// What the application hands over, all absolute paths.
+/// What the application holds open. The supervisor gets the paths of these and
+/// opens and checks them itself.
 pub struct Handover<'a> {
-    pub model: &'a Path,
-    /// The folder of the runtime copy and the name of the program in it.
-    pub runtime: &'a Path,
-    pub program: &'a str,
+    pub model: &'a File,
+    pub runtime: &'a ImportedRuntime,
     /// Autoference's private folder, with the trust store.
-    pub state: &'a Path,
+    pub state: &'a File,
 }
 
 /// Where the supervisor reads the computer. Only the test fixture replaces it.
@@ -65,11 +64,16 @@ impl Computer {
         Some(Timed { observed_at, value: ByteCapacity { total_bytes: total, available_bytes: available } })
     }
 
+    /// Whether the cache, and the peak, would leave less than the reserve that
+    /// the policy keeps free, both from one reading.
+    pub fn shortfalls(&self, cache: u64, peak: Option<u64>) -> (Option<bool>, Option<bool>) {
+        let (Some(ram), Ok(policy)) = (self.ram(), CpuReferenceSafety::new(0, Duration::from_secs(2))) else { return (None, None) };
+        let now = Instant::now();
+        (policy.cache_shortfall(&ram, cache, now), peak.and_then(|peak| policy.peak_shortfall(&ram, peak, now)))
+    }
+
     fn reading(&self) -> Reading {
-        // Something must stay above the reserve that the policy keeps free.
-        let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).ok();
-        let short = policy.and_then(|policy| policy.cache_shortfall(&self.ram()?, 1, Instant::now()));
-        Reading { on_mains: (self.on_mains)(), memory_left: short.map(|short| !short) }
+        Reading { on_mains: (self.on_mains)(), memory_left: self.shortfalls(1, None).0.map(|short| !short) }
     }
 }
 
@@ -79,10 +83,12 @@ pub fn run_supervised(
     program: &Path, handover: Handover, inputs: &ReferenceInputs, cancel: &AtomicBool, mut progress: impl FnMut(u32, u32),
 ) -> Result<Value, &'static str> {
     if !program.is_absolute() { return Err("reference_supervisor_failed"); }
-    let place = |path: &Path| path.is_absolute().then(|| path.to_str().map(str::to_owned)).flatten().ok_or("reference_handover");
+    let place = |file: &File| program::path_of(file).ok().and_then(|path| path.to_str().map(str::to_owned)).ok_or("reference_handover");
+    let name = program::path_of(&handover.runtime.executable).ok()
+        .and_then(|path| path.file_name()?.to_str().map(str::to_owned)).ok_or("reference_handover")?;
     let mut request = inputs.to_json();
-    request["places"] = json!({"model": place(handover.model)?, "runtime": place(handover.runtime)?,
-        "program": handover.program, "state": place(handover.state)?});
+    request["places"] = json!({"model": place(handover.model)?, "runtime": place(&handover.runtime.directory)?,
+        "program": name, "state": place(handover.state)?});
     let windows = program::windows_folder().map_err(|_| "reference_supervisor_failed")?;
     let mut child = Command::new(program).arg(SUPERVISOR_ROLE).env_clear().env("SystemRoot", &windows).current_dir(&windows)
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW)

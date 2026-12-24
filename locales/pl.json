@@ -953,6 +953,11 @@
       "source": "b6f06c59",
       "status": "ai-verified"
     },
+    "runtime_source_windows": {
+      "text": "Autoference nie zawiera oprogramowania AI. Jest przeznaczony dla wydania b13069 programu llama.cpp. Otwórz w serwisie GitHub wydanie b13069 projektu ggml-org/llama.cpp i pobierz llama-b13069-bin-win-cpu-x64.zip. Ten plik działa z procesorem. Rozpakuj go i wybierz llama-server.exe w rozpakowanym folderze.",
+      "source": "b89002d9",
+      "status": "machine-translated"
+    },
     "runtime_folder_choose": {
       "text": "Wybierz folder…",
       "source": "dbdbacff",
@@ -1092,6 +1097,11 @@
       "text": "Mierzy sprawdzony przez Ciebie model za pomocą kopii środowiska uruchomieniowego, której ufasz, w ograniczonym i tymczasowym zakresie systemowym. Nic nie jest udostępniane.",
       "source": "a4dc7eb4",
       "status": "ai-verified"
+    },
+    "reference_no_temperature": {
+      "text": "Windows nie pozwala programowi Autoference odczytywać temperatury procesora. Dlatego Autoference mierzy tylko przy zasilaniu z sieci, najwyżej 2 minuty bez przerwy, po czym następuje co najmniej tak samo długi odpoczynek, i łącznie najwyżej 30 minut. Zatrzymaj pomiar, jeśli komputer nadmiernie się nagrzeje.",
+      "source": "4416777d",
+      "status": "machine-translated"
     },
     "reference_limit": {
       "text": "Maksymalny czas",
@@ -1323,6 +1333,26 @@
       "source": "55b353e4",
       "status": "ai-verified"
     },
+    "reference_two_minutes": {
+      "text": "Jeden pomiar trwał dłużej niż 2 minuty. Więcej nie jest dozwolone, dopóki Autoference nie może odczytać temperatury procesora. Niczego nie zachowano. Wybierz mniejszy model.",
+      "source": "3cd0e9e1",
+      "status": "machine-translated"
+    },
+    "reference_resting": {
+      "text": "Komputer jeszcze odpoczywa po poprzednim pomiarze. Niczego nie uruchomiono. Odczekaj 2 minuty i spróbuj ponownie.",
+      "source": "b7af96c6",
+      "status": "machine-translated"
+    },
+    "reference_total_used": {
+      "text": "Pomiary osiągnęły łączny limit 30 minut. Więcej nie jest dozwolone, dopóki Autoference nie może odczytać temperatury procesora. Niczego nie zachowano. Odczekaj 30 minut i spróbuj ponownie.",
+      "source": "6859d8e2",
+      "status": "machine-translated"
+    },
+    "reference_not_on_mains": {
+      "text": "Tutaj Autoference mierzy tylko przy zasilaniu z sieci, ponieważ nie może odczytać temperatury procesora. Niczego nie zachowano. Podłącz ładowarkę i spróbuj ponownie.",
+      "source": "1a412825",
+      "status": "machine-translated"
+    },
     "reference_sensor_missing": {
       "text": "Autoference nie zdołał odczytać wszystkiego, co jest potrzebne do bezpiecznego pomiaru, na przykład temperatury procesora, więc pomiar został zatrzymany. Niczego nie zachowano. Poczekaj, aż komputer ostygnie, i spróbuj ponownie. W maszynie wirtualnej tych danych często nie da się odczytać.",
       "source": "d7fe0547",
@@ -1454,9 +1484,9 @@
       "status": "ai-verified"
     },
     "runtime-not-elf": {
-      "text": "Jeden z plików środowiska uruchomieniowego nie jest 64-bitowym programem ani biblioteką dla Linuksa.",
-      "source": "89bbbe04",
-      "status": "ai-verified"
+      "text": "Jeden z plików środowiska uruchomieniowego nie jest 64-bitowym programem ani biblioteką dla tego systemu.",
+      "source": "77141acc",
+      "status": "machine-translated"
     },
     "runtime-not-private": {
       "text": "Folder Autoference mogą otwierać inni użytkownicy. Autoference tego nie zmienia; zezwól na jego otwieranie tylko sobie.",
