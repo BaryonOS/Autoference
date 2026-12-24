@@ -7,7 +7,7 @@ use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATU
 use windows_sys::Win32::System::SystemInformation::{
     GetLogicalProcessorInformationEx, GetTickCount64, GlobalMemoryStatusEx, MEMORYSTATUSEX, RelationAll,
 };
-use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessAffinityMask, GetSystemTimes};
+use windows_sys::Win32::System::Threading::{GetActiveProcessorGroupCount, GetCurrentProcess, GetProcessAffinityMask, GetSystemTimes};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Memory {
@@ -29,6 +29,9 @@ pub fn memory() -> Option<Memory> {
 pub struct ProcessorTimes { pub all: u64, pub free: u64 }
 
 pub fn processor_times() -> Option<ProcessorTimes> {
+    // With more groups (over 64 processors) Windows counts only one of them.
+    // SAFETY: no arguments and no failure that matters: zero is not one.
+    if unsafe { GetActiveProcessorGroupCount() } != 1 { return None; }
     let [mut idle, mut kernel, mut user] = [FILETIME::default(); 3];
     // SAFETY: three live structures to write to.
     if unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) } == 0 { return None; }
