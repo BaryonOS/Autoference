@@ -14,7 +14,7 @@
 
 <h2>What does the desktop application compare?</h2>
 <p><strong>Status: experimental.</strong> The development version for Linux has not been released. It runs the same generated task several times with different numbers of processor threads, in three rounds. If possible, it also tries one AMD graphics card. Another setting counts as better only when it saves at least 5% of the time in every round and is never more than 5% slower with repeated text. Otherwise the standard setting stays.</p>
-<p>The maximum time covers the whole comparison and can be set up to 24 hours; a single run gets at most one hour. When the comparison cannot finish in the time that is left, it stops early. It then gives a rough estimate of the time to choose, if that much can be set. No real comparison of more than an hour has been tried yet.</p>
+<p>The maximum time covers the whole comparison and can be set up to 24 hours; a single run gets at most one hour. When the comparison cannot finish in the time that is left, it stops early. It then gives a rough estimate of the time to choose, if that much can be set. No real comparison of more than an hour has been tried yet. If the processor is too warm for a run, the comparison waits 30 seconds and tries that run again, at most twice. These pauses count towards the maximum time.</p>
 <p>A faster setting can be saved for that model, that AI software and that context size. It can also be undone later; the model may first have to be checked again. Autoference changes no other program: the user copies the options. If other programs were using the processor just before a run, the result says so, because it can differ on a quiet computer.</p>
 
 <h2>What keeps a run within bounds?</h2>
