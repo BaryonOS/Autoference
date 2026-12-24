@@ -7,7 +7,7 @@
     "tauri": "tauri"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "@tauri-apps/cli": "2.13.1"
   }
 }
