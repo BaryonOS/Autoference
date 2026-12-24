@@ -4,6 +4,10 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 #[cfg(any(windows,test))]
 mod policy;
+#[cfg(any(windows, test))]
+mod processors;
+#[cfg(windows)]
+pub mod readings;
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
