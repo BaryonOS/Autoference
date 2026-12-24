@@ -1,2 +1,2 @@
-ref=86d2c2fd5bfecb5277700100208e40674b057b2f
-test=-p autoference-core --lib runtime:: -- --nocapture
+ref=9e1f03ca19db86c8ff05df90749ab781da2e94e3
+test=--workspace --locked
