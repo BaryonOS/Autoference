@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Toto je testovací verze. Model na tomto počítači spustí, jen když zahájíte měření. Nemůže odesílat výzkumná data.",
-      "source": "e9100c14",
+      "text": "Toto je testovací verze. Nemůže odesílat výzkumná data.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Model na tomto počítači spustí, jen když zahájíte měření.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "Běhová prostředí AI a překladové vrstvy",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Knihovny a frameworky pro NPU",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Každý výsledek popisuje lokální soubor nebo záznam frameworku Apple. Moduly GGML se kontrolují zvlášť. Soubor CUDA může pocházet i z překladové vrstvy.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Nástroje ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Na tomto počítači nebyla nalezena žádná výzkumná databáze Autoference, takže zde není co zobrazit. Pokud jste výzkumné nástroje nepoužívali, je to normální. Pokud jste databázi právě přidali, zvolte „Zkontrolovat zařízení“.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Index profilů není inicializován",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Při tomto prohledávání nezjištěno",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Na místech, která aplikace zkontrolovala, nebyly nalezeny žádné lokální programy, knihovny ani modely AI.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Nenalezeno nebo nezkontrolováno:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Aplikace zatím uchovává volby, které uložíte, a některé z nich porovná s vašimi modely, když zkontrolujete lokální služby. Model zatím doporučit nemůže.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Uložením předvoleb se nenainstaluje model, neschválí výzkum ani nespustí inference. Doporučení modelů nejsou v tomto sestavení k dispozici.",
-      "source": "28dc5676",
+      "text": "Uložením předvoleb se nenainstaluje model, neschválí výzkum ani nespustí inference.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Hledání rychlejšího nastavení zatím funguje jen v systému Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Zastavit",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Testování potřebuje naměřené hodnoty, které chrání zařízení, a tato aplikace je umí získat jen v systému Linux. Vše ostatní funguje jako obvykle.",
-      "source": "1ef04376",
+      "text": "Testování potřebuje naměřené hodnoty, které chrání zařízení, a tato aplikace je zatím umí získat jen v systému Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Na tomto počítači si můžete prohlédnout své zařízení, uložit předvolby a vyhledat lokální AI, která zde již je. Tato aplikace nic neinstaluje, nemění vaše ostatní programy ani nastavení systému a neodesílá z tohoto počítače žádná data.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Toto sestavení uchová vaši volbu v tomto zařízení a nikomu ji neoznámí.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Zapojení zatím na tomto počítači nic dalšího nedělá, protože zde nelze spouštět testy.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

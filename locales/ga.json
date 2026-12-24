@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Is leagan tástála é seo. Ní ritheann sé samhail ar an ríomhaire seo ach amháin nuair a thosaíonn tú tomhas. Ní féidir leis sonraí taighde a sheoladh.",
-      "source": "e9100c14",
+      "text": "Is leagan tástála é seo. Ní féidir leis sonraí taighde a sheoladh.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Ní ritheann sé samhail ar an ríomhaire seo ach amháin nuair a thosaíonn tú tomhas.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "Córais am rite IS agus sraitheanna aistriúcháin",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Leabharlanna agus creataí NPU",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Déanann gach toradh cur síos ar chomhad áitiúil nó ar thaifead creata Apple. Seiceáiltear modúil GGML ar leithligh. Féadann comhad CUDA teacht ó shraith aistriúcháin freisin.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Uirlisí ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Níor aimsíodh aon bhunachar sonraí taighde Autoference ar an ríomhaire seo, mar sin níl aon rud le taispeáint anseo. Is gnách é seo mura bhfuil na huirlisí taighde úsáidte agat. Má tá bunachar sonraí díreach curtha leis agat, roghnaigh “Seiceáil an gléas”.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Níor túsaíodh innéacs na bpróifílí",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Níor braitheadh sa scanadh seo",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Níor aimsíodh aon ríomhchláir, leabharlanna ná samhlacha IS áitiúla sna háiteanna a sheiceáil an aip.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Gan aimsiú nó gan seiceáil:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Faoi láthair coinníonn an aip na roghanna a shábhálann tú agus cuireann sí cuid acu i gcomparáid le do shamhlacha nuair a sheiceálann tú seirbhísí áitiúla. Ní féidir léi samhail a mholadh fós.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Nuair a shábháiltear sainroghanna, ní shuiteáiltear samhail, ní údaraítear taighde agus ní thosaítear tátal. Níl moltaí samhlacha ar fáil sa leagan seo.",
-      "source": "28dc5676",
+      "text": "Nuair a shábháiltear sainroghanna, ní shuiteáiltear samhail, ní údaraítear taighde agus ní thosaítear tátal.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Ní oibríonn aimsiú socrú níos tapa ach ar Linux faoi láthair",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Stop",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Teastaíonn léamha a chosnaíonn an gléas don tástáil, agus ní féidir leis an aip seo iad a thógáil ach ar Linux. Oibríonn gach rud eile mar is gnách.",
-      "source": "1ef04376",
+      "text": "Teastaíonn léamha a chosnaíonn an gléas don tástáil, agus ní féidir leis an aip seo iad a thógáil ach ar Linux faoi láthair.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Ar an ríomhaire seo is féidir leat do ghléas a fheiceáil, do shainroghanna a shábháil agus IS áitiúil atá anseo cheana a chuardach. Ní shuiteálann an aip seo aon rud, ní athraíonn sí do ríomhchláir eile ná socruithe an chórais, agus ní sheolann sí aon sonraí ón ríomhaire seo.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Coinníonn an leagan seo do rogha ar an ngléas seo agus ní insíonn sé do dhuine ar bith fúithi.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Ní dhéanann dul isteach sa taighde aon rud eile ar an ríomhaire seo faoi láthair, mar ní féidir tástálacha a rith anseo.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

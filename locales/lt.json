@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Tai bandomoji versija. Modelį šiame kompiuteryje ji paleidžia tik tada, kai pradedate matavimą. Tyrimų duomenų ji siųsti negali.",
-      "source": "e9100c14",
+      "text": "Tai bandomoji versija. Tyrimų duomenų ji siųsti negali.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Modelį šiame kompiuteryje ji paleidžia tik tada, kai pradedate matavimą.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "DI vykdyklės ir vertimo sluoksniai",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU bibliotekos ir karkasai",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Kiekvienas rezultatas apibūdina vietinį failą arba „Apple“ karkaso įrašą. GGML moduliai tikrinami atskirai. CUDA failas gali būti ir iš vertimo sluoksnio.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm įrankiai",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Šiame kompiuteryje nerasta „Autoference“ tyrimų duomenų bazės, todėl čia nėra ko rodyti. Tai normalu, jei nenaudojote tyrimų įrankių. Jei ką tik pridėjote duomenų bazę, pasirinkite „Patikrinti įrenginį“.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Profilių indeksas neinicijuotas",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Šio nuskaitymo metu neaptikta",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Vietose, kurias programa patikrino, nerasta vietinių DI programų, bibliotekų ar modelių.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Nerasta arba nepatikrinta:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Kol kas programa saugo jūsų įrašytus pasirinkimus ir kai kuriuos iš jų palygina su jūsų modeliais, kai tikrinate vietines tarnybas. Rekomenduoti modelio ji dar negali.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Pageidavimų įrašymas neįdiegia modelio, nesuteikia leidimo tyrimams ir nepaleidžia inferencijos. Modelių rekomendacijos šioje versijoje nepasiekiamos.",
-      "source": "28dc5676",
+      "text": "Pageidavimų įrašymas neįdiegia modelio, nesuteikia leidimo tyrimams ir nepaleidžia inferencijos.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Rasti greitesnę nuostatą kol kas galima tik sistemoje „Linux“",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Sustabdyti",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Bandymams reikia rodmenų, kurie saugo įrenginį, o ši programa juos gali nuskaityti tik sistemoje „Linux“. Visa kita veikia kaip įprasta.",
-      "source": "1ef04376",
+      "text": "Bandymams reikia rodmenų, kurie saugo įrenginį, o ši programa juos kol kas gali nuskaityti tik sistemoje „Linux“.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Šiame kompiuteryje galite peržiūrėti savo įrenginį, įrašyti pageidavimus ir ieškoti vietinio DI, kuris čia jau yra. Ši programa nieko neįdiegia, nekeičia kitų jūsų programų ar sistemos nuostatų ir nesiunčia duomenų iš šio kompiuterio.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Ši versija saugo jūsų pasirinkimą šiame įrenginyje ir niekam apie jį nepraneša.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Įstojimas šiame kompiuteryje kol kas nieko daugiau nedaro, nes čia negalima vykdyti bandymų.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

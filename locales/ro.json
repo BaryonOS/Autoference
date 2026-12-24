@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Aceasta este o versiune de test. Rulează un model pe acest computer numai când porniți o măsurătoare. Nu poate trimite date de cercetare.",
-      "source": "e9100c14",
+      "text": "Aceasta este o versiune de test. Nu poate trimite date de cercetare.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Rulează un model pe acest computer numai când porniți o măsurătoare.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "Runtime-uri AI și straturi de traducere",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Biblioteci și frameworkuri NPU",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Fiecare rezultat descrie un fișier local sau o înregistrare de framework Apple. Modulele GGML sunt verificate separat. Un fișier CUDA poate proveni și dintr-un strat de traducere.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Instrumente ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Pe acest computer nu a fost găsită nicio bază de date de cercetare Autoference, așa că nu este nimic de afișat aici. Este normal dacă nu ați folosit instrumentele de cercetare. Dacă tocmai ați adăugat una, alegeți „Verificați dispozitivul”.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Indexul profilurilor nu este inițializat",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Nedetectat în această scanare",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Nu au fost găsite programe, biblioteci sau modele AI locale în locurile pe care le-a verificat aplicația.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Negăsite sau neverificate:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Deocamdată, aplicația păstrează opțiunile pe care le salvați și compară unele dintre ele cu modelele dvs. când verificați serviciile locale. Încă nu poate recomanda un model.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Salvarea preferințelor nu instalează niciun model, nu autorizează cercetarea și nu pornește inferența. Recomandările de modele nu sunt disponibile în această versiune.",
-      "source": "28dc5676",
+      "text": "Salvarea preferințelor nu instalează niciun model, nu autorizează cercetarea și nu pornește inferența.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Găsirea unei setări mai rapide funcționează deocamdată numai pe Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Opriți",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Testele au nevoie de citiri care protejează dispozitivul, iar această aplicație le poate face numai pe Linux. Restul funcționează ca de obicei.",
-      "source": "1ef04376",
+      "text": "Testele au nevoie de citiri care protejează dispozitivul, iar această aplicație le poate face deocamdată numai pe Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Pe acest computer puteți să vedeți dispozitivul dvs., să salvați preferințele și să căutați AI locală care se află deja aici. Această aplicație nu instalează nimic, nu modifică celelalte programe ale dvs. sau setările de sistem și nu trimite date de pe acest computer.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Această versiune vă păstrează alegerea pe acest dispozitiv și nu o comunică nimănui.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Deocamdată, înscrierea nu face nimic în plus pe acest computer, deoarece testele nu pot rula aici.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

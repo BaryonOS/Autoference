@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Din hija verżjoni tat-test. Tħaddem mudell fuq dan il-kompjuter biss meta tibda kejl. Ma tistax tibgħat data tar-riċerka.",
-      "source": "e9100c14",
+      "text": "Din hija verżjoni tat-test. Ma tistax tibgħat data tar-riċerka.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Tħaddem mudell fuq dan il-kompjuter biss meta tibda kejl.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "Runtimes tal-AI u saffi ta' traduzzjoni",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Libreriji u frameworks tal-NPU",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Kull riżultat jiddeskrivi fajl lokali jew rekord ta' framework ta' Apple. Il-moduli GGML jiġu ċċekkjati separatament. Fajl CUDA jista' jiġi wkoll minn saff ta' traduzzjoni.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Għodod ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Ma nstabet l-ebda database tar-riċerka ta' Autoference fuq dan il-kompjuter, għalhekk m'hemm xejn x'jintwera hawn. Dan huwa normali jekk ma użajtx l-għodod tar-riċerka. Jekk għadek kif żidt waħda, agħżel “Iċċekkja l-apparat”.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "L-indiċi tal-profili mhux inizjalizzat",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Mhux identifikat f'dan l-iskan",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Ma nstabu l-ebda programmi, libreriji jew mudelli lokali tal-AI fil-postijiet li ċċekkjat l-app.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Ma nstabx jew ma ġiex iċċekkjat:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Għalissa l-app iżżomm l-għażliet li tissejvja u tqabbel uħud minnhom mal-mudelli tiegħek meta tiċċekkja s-servizzi lokali. Għadha ma tistax tirrakkomanda mudell.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "L-issejvjar tal-preferenzi ma jinstallax mudell, ma jawtorizzax riċerka u ma jibdix inferenza. Ir-rakkomandazzjonijiet tal-mudelli mhumiex disponibbli f'din il-verżjoni.",
-      "source": "28dc5676",
+      "text": "L-issejvjar tal-preferenzi ma jinstallax mudell, ma jawtorizzax riċerka u ma jibdix inferenza.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Is-sejba ta' ssettjar aktar mgħaġġel għalissa taħdem biss fuq Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Waqqaf",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "L-ittestjar jeħtieġ qarjiet li jipproteġu l-apparat, u din l-app tista' teħodhom biss fuq Linux. Il-bqija kollha taħdem bħas-soltu.",
-      "source": "1ef04376",
+      "text": "L-ittestjar jeħtieġ qarjiet li jipproteġu l-apparat, u għalissa din l-app tista' teħodhom biss fuq Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Fuq dan il-kompjuter tista' tara l-apparat tiegħek, tissejvja l-preferenzi tiegħek u tfittex AI lokali li diġà tinsab hawn. Din l-app ma tinstalla xejn, ma tibdilx il-programmi l-oħra tiegħek jew is-settings tas-sistema, u ma tibgħat l-ebda data minn dan il-kompjuter.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Din il-verżjoni żżomm l-għażla tiegħek fuq dan l-apparat u ma tgħid lil ħadd.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Għalissa, li tingħaqad ma jagħmel xejn aktar fuq dan il-kompjuter, għax it-testijiet ma jistgħux jitħaddmu hawn.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

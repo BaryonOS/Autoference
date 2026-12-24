@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ez egy tesztverzió. Csak akkor futtat modellt ezen a számítógépen, amikor Ön mérést indít. Nem tud kutatási adatokat küldeni.",
-      "source": "e9100c14",
+      "text": "Ez egy tesztverzió. Nem tud kutatási adatokat küldeni.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Csak akkor futtat modellt ezen a számítógépen, amikor Ön mérést indít.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "MI-futtatókörnyezetek és fordítórétegek",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU-programkönyvtárak és keretrendszerek",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Minden eredmény egy helyi fájlt vagy egy Apple-keretrendszer bejegyzését írja le. A GGML-modulok ellenőrzése külön történik. Egy CUDA-fájl fordítórétegből is származhat.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm-segédprogramok",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Ezen a számítógépen nem található Autoference kutatási adatbázis, ezért itt nincs mit megjeleníteni. Ez normális, ha nem használta a kutatási eszközöket. Ha most adott hozzá egyet, válassza az „Eszköz ellenőrzése” gombot.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "A profilindex nincs inicializálva",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Ez a vizsgálat nem észlelte",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Az alkalmazás által ellenőrzött helyeken nem található helyi MI-program, MI-programkönyvtár vagy MI-modell.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Nem található vagy nincs ellenőrizve:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Az alkalmazás egyelőre megőrzi az Ön által mentett választásokat, és néhányat közülük összevet a modelljeivel, amikor ellenőrzi a helyi szolgáltatásokat. Modellt még nem tud ajánlani.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "A preferenciák mentése nem telepít modellt, nem engedélyez kutatást, és nem indít inferenciát. Modellajánlások ebben a verzióban nem érhetők el.",
-      "source": "28dc5676",
+      "text": "A preferenciák mentése nem telepít modellt, nem engedélyez kutatást, és nem indít inferenciát.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "A gyorsabb beállítás keresése egyelőre csak Linuxon működik",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Leállítás",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "A teszteléshez az eszközt védő mérési adatok kellenek, és ez az alkalmazás csak Linuxon tudja ezeket beolvasni. Minden más a megszokott módon működik.",
-      "source": "1ef04376",
+      "text": "A teszteléshez az eszközt védő mérési adatok kellenek, és ez az alkalmazás egyelőre csak Linuxon tudja ezeket beolvasni.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Ezen a számítógépen megtekintheti az eszközét, mentheti a preferenciáit, és megkeresheti a már itt lévő helyi MI-t. Ez az alkalmazás semmit sem telepít, nem módosítja a többi programját vagy a rendszerbeállításokat, és nem küld adatokat erről a számítógépről.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Ez a verzió ezen az eszközön tárolja a választását, és senkivel sem közli.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "A csatlakozás egyelőre semmi mást nem tesz ezen a számítógépen, mert itt nem futtathatók tesztek.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

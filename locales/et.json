@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "See on testversioon. See käitab selles arvutis mudelit ainult siis, kui alustad mõõtmist. See ei saa uurimisandmeid saata.",
-      "source": "e9100c14",
+      "text": "See on testversioon. See ei saa uurimisandmeid saata.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "See käitab selles arvutis mudelit ainult siis, kui alustad mõõtmist.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "Tehisaru käituskeskkonnad ja tõlkekihid",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU teegid ja raamistikud",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Iga tulemus kirjeldab kohalikku faili või Apple'i raamistiku kirjet. GGML-mooduleid kontrollitakse eraldi. CUDA-fail võib pärineda ka tõlkekihist.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm-i tööriistad",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Sellest arvutist ei leitud Autoference'i uurimisandmebaasi, seega pole siin midagi näidata. See on tavaline, kui sa pole uurimistööriistu kasutanud. Kui lisasid andmebaasi äsja, vali „Kontrolli seadet“.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Profiiliindeks on initsialiseerimata",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Selle skannimise käigus ei tuvastatud",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Kohtadest, mida rakendus kontrollis, ei leitud kohalikke tehisaruprogramme, -teeke ega -mudeleid.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Ei leitud või ei kontrollitud:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Praegu hoiab rakendus alles valikud, mille salvestad, ja võrdleb mõnda neist sinu mudelitega, kui kontrollid kohalikke teenuseid. Mudelit see veel soovitada ei saa.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Eelistuste salvestamine ei installi mudelit, ei anna luba uurimistööks ega käivita järeldamist. Mudelisoovitused ei ole selles versioonis saadaval.",
-      "source": "28dc5676",
+      "text": "Eelistuste salvestamine ei installi mudelit, ei anna luba uurimistööks ega käivita järeldamist.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Kiirema sätte leidmine töötab praegu ainult Linuxis",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Peata",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Testimiseks on vaja seadet kaitsvaid näite ja see rakendus saab neid lugeda ainult Linuxis. Kõik muu töötab nagu tavaliselt.",
-      "source": "1ef04376",
+      "text": "Testimiseks on vaja seadet kaitsvaid näite ja see rakendus saab neid praegu lugeda ainult Linuxis.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Selles arvutis saad vaadata oma seadet, salvestada oma eelistused ja otsida kohalikku tehisaru, mis on siin juba olemas. See rakendus ei installi midagi, ei muuda sinu teisi programme ega süsteemisätteid ega saada sellest arvutist andmeid.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "See versioon hoiab sinu valikut selles seadmes ega teata sellest kellelegi.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Liitumine ei tee selles arvutis praegu midagi enamat, sest siin ei saa teste käitada.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

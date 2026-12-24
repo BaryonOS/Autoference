@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Questa è una versione di prova. Esegue un modello su questo computer solo quando avvii una misurazione. Non può inviare dati di ricerca.",
-      "source": "e9100c14",
+      "text": "Questa è una versione di prova. Non può inviare dati di ricerca.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Esegue un modello su questo computer solo quando avvii una misurazione.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "Runtime IA e livelli di traduzione",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Librerie e framework NPU",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Ogni risultato descrive un file locale o un record di framework Apple. I moduli GGML sono controllati separatamente. Un file CUDA può provenire anche da un livello di traduzione.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Strumenti ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Su questo computer non è stato trovato alcun database di ricerca di Autoference, quindi qui non c'è nulla da mostrare. È normale se non hai usato gli strumenti di ricerca. Se ne hai appena aggiunto uno, scegli «Controlla dispositivo».",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Indice dei profili non inizializzato",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Non rilevato in questa scansione",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Non sono stati trovati programmi, librerie o modelli IA locali nei punti controllati dall'app.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Non trovati o non controllati:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Per ora l'app conserva le scelte che salvi e ne confronta alcune con i tuoi modelli quando controlli i servizi locali. Non può ancora consigliare un modello.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Salvare le preferenze non installa un modello, non autorizza la ricerca e non avvia l'inferenza. I consigli sui modelli non sono disponibili in questa versione.",
-      "source": "28dc5676",
+      "text": "Salvare le preferenze non installa un modello, non autorizza la ricerca e non avvia l'inferenza.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Trovare un'impostazione più veloce per ora funziona solo su Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Ferma",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "I test hanno bisogno di letture che proteggono il dispositivo, e questa app può effettuarle solo su Linux. Tutto il resto funziona come al solito.",
-      "source": "1ef04376",
+      "text": "I test hanno bisogno di letture che proteggono il dispositivo, e per ora questa app può effettuarle solo su Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Su questo computer puoi vedere il tuo dispositivo, salvare le tue preferenze e cercare l'IA locale già presente qui. Questa app non installa nulla, non modifica gli altri tuoi programmi o le impostazioni di sistema e non invia dati da questo computer.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Questa versione conserva la tua scelta su questo dispositivo e non la comunica a nessuno.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Per ora aderire non fa nient'altro su questo computer, perché qui non è possibile eseguire test.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

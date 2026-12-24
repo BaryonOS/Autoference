@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Šī ir testa versija. Tā šajā datorā palaiž modeli tikai tad, kad jūs sākat mērījumu. Tā nevar nosūtīt pētniecības datus.",
-      "source": "e9100c14",
+      "text": "Šī ir testa versija. Tā nevar nosūtīt pētniecības datus.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Tā šajā datorā palaiž modeli tikai tad, kad jūs sākat mērījumu.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "MI izpildvides un tulkošanas slāņi",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU bibliotēkas un ietvari",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Katrs rezultāts apraksta lokālu failu vai Apple ietvara ierakstu. GGML moduļi tiek pārbaudīti atsevišķi. CUDA fails var būt arī no tulkošanas slāņa.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm rīki",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Šajā datorā netika atrasta Autoference pētniecības datubāze, tāpēc šeit nav ko rādīt. Tas ir normāli, ja neesat izmantojis pētniecības rīkus. Ja tikko pievienojāt datubāzi, izvēlieties „Pārbaudīt ierīci”.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Profilu indekss nav inicializēts",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Šajā skenēšanā nav konstatēts",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Vietās, ko lietotne pārbaudīja, netika atrastas lokālas MI programmas, bibliotēkas vai modeļi.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Nav atrasts vai nav pārbaudīts:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Pagaidām lietotne glabā jūsu saglabātās izvēles un dažas no tām salīdzina ar jūsu modeļiem, kad pārbaudāt lokālos pakalpojumus. Tā vēl nevar ieteikt modeli.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Preferenču saglabāšana neinstalē modeli, nedod atļauju pētniecībai un nesāk secināšanu. Modeļu ieteikumi šajā būvējumā nav pieejami.",
-      "source": "28dc5676",
+      "text": "Preferenču saglabāšana neinstalē modeli, nedod atļauju pētniecībai un nesāk secināšanu.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Ātrāka iestatījuma atrašana pagaidām darbojas tikai Linux sistēmā",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Apturēt",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Testiem ir vajadzīgi rādījumi, kas aizsargā ierīci, un šī lietotne tos var nolasīt tikai Linux sistēmā. Viss pārējais darbojas kā parasti.",
-      "source": "1ef04376",
+      "text": "Testiem ir vajadzīgi rādījumi, kas aizsargā ierīci, un šī lietotne tos pagaidām var nolasīt tikai Linux sistēmā.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Šajā datorā varat apskatīt savu ierīci, saglabāt savas preferences un meklēt lokālo MI, kas šeit jau ir. Šī lietotne neko neinstalē, nemaina citas jūsu programmas vai sistēmas iestatījumus un nesūta datus no šī datora.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Šis būvējums glabā jūsu izvēli šajā ierīcē un nevienam par to neziņo.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Pievienošanās šajā datorā pagaidām neko vairāk nedara, jo šeit nevar palaist testus.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

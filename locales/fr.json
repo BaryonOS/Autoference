@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ceci est une version de test. Elle n'exécute un modèle sur cet ordinateur que lorsque vous démarrez une mesure. Elle ne peut pas envoyer de données de recherche.",
-      "source": "e9100c14",
+      "text": "Ceci est une version de test. Elle ne peut pas envoyer de données de recherche.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Elle n'exécute un modèle sur cet ordinateur que lorsque vous démarrez une mesure.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "Runtimes d'IA et couches de traduction",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Bibliothèques et frameworks NPU",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Chaque résultat décrit un fichier local ou un enregistrement de framework Apple. Les modules GGML sont vérifiés séparément. Un fichier CUDA peut aussi provenir d'une couche de traduction.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "Outils ROCm",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Aucune base de données de recherche Autoference n'a été trouvée sur cet ordinateur, il n'y a donc rien à afficher ici. C'est normal si vous n'avez pas utilisé les outils de recherche. Si vous venez d'en ajouter une, choisissez « Vérifier l'appareil ».",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Index des profils non initialisé",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Non détecté lors de cette analyse",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Aucun programme, aucune bibliothèque ni aucun modèle d'IA local n'a été trouvé aux emplacements que l'app a vérifiés.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Non trouvé ou non vérifié :",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Pour l'instant, l'app conserve les choix que vous enregistrez et en compare certains avec vos modèles lorsque vous vérifiez les services locaux. Elle ne peut pas encore recommander de modèle.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Enregistrer les préférences n'installe aucun modèle, n'autorise aucune recherche et ne démarre aucune inférence. Les recommandations de modèles ne sont pas disponibles dans cette version.",
-      "source": "28dc5676",
+      "text": "Enregistrer les préférences n'installe aucun modèle, n'autorise aucune recherche et ne démarre aucune inférence.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Trouver un réglage plus rapide ne fonctionne pour l'instant que sous Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Arrêter",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Les tests ont besoin de relevés qui protègent l'appareil, et cette app ne peut les effectuer que sous Linux. Tout le reste fonctionne comme d'habitude.",
-      "source": "1ef04376",
+      "text": "Les tests ont besoin de relevés qui protègent l'appareil, et cette app ne peut pour l'instant les effectuer que sous Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Sur cet ordinateur, vous pouvez consulter votre appareil, enregistrer vos préférences et rechercher une IA locale déjà présente ici. Cette app n'installe rien, ne modifie ni vos autres programmes ni les réglages du système, et n'envoie aucune donnée depuis cet ordinateur.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Cette version conserve votre choix sur cet appareil et n'en informe personne.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Pour l'instant, rejoindre la recherche ne fait rien de plus sur cet ordinateur, car les tests ne peuvent pas s'exécuter ici.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

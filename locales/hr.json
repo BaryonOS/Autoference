@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ovo je probna verzija. Pokreće model na ovom računalu samo kada pokrenete mjerenje. Ne može slati istraživačke podatke.",
-      "source": "e9100c14",
+      "text": "Ovo je probna verzija. Ne može slati istraživačke podatke.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Pokreće model na ovom računalu samo kada pokrenete mjerenje.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "Izvršna okruženja za AI i slojevi za prevođenje",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "Biblioteke i okviri za NPU",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Svaki rezultat opisuje lokalnu datoteku ili zapis o Appleovu okviru. GGML moduli provjeravaju se zasebno. CUDA datoteka može potjecati i iz sloja za prevođenje.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm alati",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Na ovom računalu nije pronađena istraživačka baza podataka Autoference, pa se ovdje nema što prikazati. To je normalno ako niste koristili istraživačke alate. Ako ste je upravo dodali, odaberite „Provjeri uređaj”.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Indeks profila nije inicijaliziran",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Nije otkriveno u ovom skeniranju",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Na mjestima koja je aplikacija provjerila nisu pronađeni lokalni AI programi, biblioteke ni modeli.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Nije pronađeno ili nije provjereno:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Aplikacija zasad čuva odabire koje spremite i neke od njih uspoređuje s vašim modelima kada provjerite lokalne servise. Još ne može preporučiti model.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Spremanjem preferencija ne instalira se model, ne dopušta se istraživanje i ne pokreće se inferencija. Preporuke modela nisu dostupne u ovoj verziji.",
-      "source": "28dc5676",
+      "text": "Spremanjem preferencija ne instalira se model, ne dopušta se istraživanje i ne pokreće se inferencija.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Pronalaženje brže postavke zasad radi samo na sustavu Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Zaustavi",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Za testiranje su potrebna očitanja koja štite uređaj, a ova ih aplikacija može dobiti samo na sustavu Linux. Sve ostalo radi kao i obično.",
-      "source": "1ef04376",
+      "text": "Za testiranje su potrebna očitanja koja štite uređaj, a ova ih aplikacija zasad može dobiti samo na sustavu Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "Na ovom računalu možete pregledati svoj uređaj, spremiti svoje preferencije i potražiti lokalni AI koji je već ovdje. Ova aplikacija ništa ne instalira, ne mijenja vaše druge programe ni postavke sustava i ne šalje podatke s ovog računala.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Ova verzija čuva vaš odabir na ovom uređaju i nikome ga ne javlja.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Pridruživanje zasad ne čini ništa više na ovom računalu jer se testovi ovdje ne mogu izvoditi.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {

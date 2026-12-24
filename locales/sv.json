@@ -44,8 +44,13 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Det här är en testversion. Den kör en modell på den här datorn bara när du startar en mätning. Den kan inte skicka forskningsdata.",
-      "source": "e9100c14",
+      "text": "Det här är en testversion. Den kan inte skicka forskningsdata.",
+      "source": "3468e501",
+      "status": "ai-verified"
+    },
+    "boundary_model": {
+      "text": "Den kör en modell på den här datorn bara när du startar en mätning.",
+      "source": "a035ac99",
       "status": "ai-verified"
     },
     "platform": {
@@ -203,24 +208,9 @@
       "source": "cc0e1260",
       "status": "ai-verified"
     },
-    "libraries": {
-      "text": "AI-körmiljöer och översättningslager",
-      "source": "6fd75696",
-      "status": "ai-verified"
-    },
-    "npu_files": {
-      "text": "NPU-bibliotek och ramverk",
-      "source": "0b523f3a",
-      "status": "ai-verified"
-    },
     "rocm_intro": {
       "text": "Varje resultat beskriver en lokal fil eller en post för ett Apple-ramverk. GGML-moduler kontrolleras separat. En CUDA-fil kan också komma från ett översättningslager.",
       "source": "56f52ff7",
-      "status": "ai-verified"
-    },
-    "rocm_tools": {
-      "text": "ROCm-verktyg",
-      "source": "2ca59787",
       "status": "ai-verified"
     },
     "rocm_hip_runtime": {
@@ -513,6 +503,11 @@
       "source": "7c826dd2",
       "status": "ai-verified"
     },
+    "knowledge_missing": {
+      "text": "Ingen Autoference-forskningsdatabas hittades på den här datorn, så det finns inget att visa här. Det är normalt om du inte har använt forskningsverktygen. Om du just har lagt till en väljer du ”Kontrollera enheten”.",
+      "source": "df5a5b9f",
+      "status": "ai-verified"
+    },
     "not_initialized": {
       "text": "Profilindexet är inte initierat",
       "source": "f4205dbf",
@@ -561,6 +556,16 @@
     "not_found": {
       "text": "Upptäcktes inte i den här genomsökningen",
       "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "nothing_found": {
+      "text": "Inga lokala AI-program, AI-bibliotek eller AI-modeller hittades på de platser som appen kontrollerade.",
+      "source": "730def84",
+      "status": "ai-verified"
+    },
+    "not_found_rest": {
+      "text": "Hittades inte eller kontrollerades inte:",
+      "source": "537e0f28",
       "status": "ai-verified"
     },
     "device": {
@@ -813,9 +818,14 @@
       "source": "51244b1a",
       "status": "ai-verified"
     },
+    "needs_now": {
+      "text": "Tills vidare behåller appen de val du sparar och jämför några av dem med dina modeller när du kontrollerar lokala tjänster. Den kan inte rekommendera en modell ännu.",
+      "source": "43ef8883",
+      "status": "ai-verified"
+    },
     "needs_caution": {
-      "text": "Att spara preferenser installerar ingen modell, ger inget tillstånd till forskning och startar ingen inferens. Modellrekommendationer är inte tillgängliga i den här versionen.",
-      "source": "28dc5676",
+      "text": "Att spara preferenser installerar ingen modell, ger inget tillstånd till forskning och startar ingen inferens.",
+      "source": "3cf7302b",
       "status": "ai-verified"
     },
     "choose": {
@@ -2558,6 +2568,11 @@
       "source": "e9b5f776",
       "status": "ai-verified"
     },
+    "research_linux_only": {
+      "text": "Att hitta en snabbare inställning fungerar tills vidare bara på Linux",
+      "source": "860a8552",
+      "status": "ai-verified"
+    },
     "research_stop": {
       "text": "Stoppa",
       "source": "cae7d57b",
@@ -2619,8 +2634,13 @@
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
-      "text": "Testning kräver avläsningar som skyddar enheten, och den här appen kan bara göra dem på Linux. Allt annat fungerar som vanligt.",
-      "source": "1ef04376",
+      "text": "Testning kräver avläsningar som skyddar enheten, och den här appen kan tills vidare bara göra dem på Linux.",
+      "source": "e3a79cf2",
+      "status": "ai-verified"
+    },
+    "research_linux_only_lead": {
+      "text": "På den här datorn kan du se din enhet, spara dina preferenser och leta efter lokal AI som redan finns här. Den här appen installerar ingenting, ändrar inte dina andra program eller systeminställningar och skickar inga data från den här datorn.",
+      "source": "0dafe710",
       "status": "ai-verified"
     },
     "research_unread_lead": {
@@ -3116,6 +3136,11 @@
     "research_join_note": {
       "text": "Den här versionen sparar ditt val på den här enheten och berättar det inte för någon.",
       "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_join_idle": {
+      "text": "Att gå med gör tills vidare inget mer på den här datorn, eftersom tester inte kan köras här.",
+      "source": "1012d25c",
       "status": "ai-verified"
     },
     "research_leave_note": {
