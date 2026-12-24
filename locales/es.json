@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Pulsa «Elegir una carpeta…» y elige tu carpeta personal. Autoference crea allí su propia carpeta y solo tú puedes abrirla.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "La causa es tu propia carpeta personal. Autoference no la modifica. Puedes hacer que solo tú puedas modificarla: escribe «chmod go-w ~» en un terminal y vuelve a abrir Autoference. También puedes usar almacenamiento temporal para esta sesión.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "No se ha podido comprobar la carpeta de runtimes.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference no puede leer qué carpeta has elegido. Elige una carpeta de nuevo.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference solo puede usar una carpeta que esté en un disco de este mismo ordenador. Elige otra carpeta.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "El grupo propietario de una carpeta superior a la de Autoference puede escribir en ella.",
-      "source": "37caa40e",
+      "text": "Un grupo de usuarios tiene permiso para modificar una carpeta superior a la de Autoference, por lo que su contenido podría ser reemplazado.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Cualquier usuario puede escribir en una carpeta superior a la de Autoference.",
-      "source": "2e051572",
+      "text": "Todas las cuentas de este ordenador tienen permiso para modificar una carpeta superior a la de Autoference, por lo que su contenido podría ser reemplazado.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "_Ruta local completa de la carpeta\nSolo tú debes poder abrir esta carpeta y todas las que están por encima. Autoference crea la carpeta si falta, pero nunca modifica una existente.",
-      "source": "11834fa1",
+      "text": "_Ruta local completa de la carpeta\nAutoference crea su propia carpeta dentro de la que elijas y solo tú puedes abrirla. Nadie más debe tener permiso para modificar la carpeta que elijas ni ninguna carpeta superior. Si tienes dudas, elige tu carpeta personal.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

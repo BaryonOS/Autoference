@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Klik op “Map kiezen…” en kies je persoonlijke map. Autoference maakt daar een eigen map die alleen jij kunt openen.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "De oorzaak is je persoonlijke map zelf. Autoference wijzigt die niet. Je kunt ervoor zorgen dat alleen jij de map kunt wijzigen: typ “chmod go-w ~” in een terminal en open Autoference opnieuw. Je kunt ook tijdelijke opslag gebruiken voor deze sessie.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "De runtimemap kon niet worden gecontroleerd.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference kan niet lezen welke map je koos. Kies opnieuw een map.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference kan alleen een map op een schijf van deze computer zelf gebruiken. Kies een andere map.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Een bovenliggende map van de map van Autoference is schrijfbaar voor de groep.",
-      "source": "37caa40e",
+      "text": "Een gebruikersgroep mag een map boven de map van Autoference wijzigen. Daardoor kan de inhoud ervan worden vervangen.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Een bovenliggende map van de map van Autoference is schrijfbaar voor iedereen.",
-      "source": "2e051572",
+      "text": "Elk account op deze computer mag een map boven de map van Autoference wijzigen. Daardoor kan de inhoud ervan worden vervangen.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Volledig lokaal _pad naar de map\nAlleen jij mag deze map en elke map erboven kunnen openen. Autoference maakt een ontbrekende map aan, maar wijzigt nooit een bestaande map.",
-      "source": "11834fa1",
+      "text": "Volledig lokaal _pad naar de map\nAutoference maakt een eigen map in de map die je kiest en alleen jij kunt die openen. Niemand anders mag het recht hebben om de gekozen map of een map erboven te wijzigen. Twijfel je? Kies dan je persoonlijke map.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Seleziona «Scegli una cartella…» e scegli la tua cartella Home. Autoference vi crea una propria cartella che solo tu puoi aprire.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "La causa è la tua cartella Home stessa. Autoference non la modifica. Puoi fare in modo che solo tu possa modificarla: inserisci «chmod go-w ~» in un terminale e apri di nuovo Autoference. Puoi anche usare l'archiviazione temporanea per questa sessione.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Non è stato possibile controllare la cartella dei runtime.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference non riesce a leggere quale cartella hai scelto. Scegli di nuovo una cartella.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference può usare solo una cartella su un disco di questo stesso computer. Scegli un'altra cartella.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Una directory superiore della cartella di Autoference è scrivibile dal gruppo.",
-      "source": "37caa40e",
+      "text": "Un gruppo di utenti è autorizzato a modificare una cartella superiore a quella di Autoference, quindi il suo contenuto potrebbe essere sostituito.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Una directory superiore della cartella di Autoference è scrivibile da tutti.",
-      "source": "2e051572",
+      "text": "Tutti gli account di questo computer sono autorizzati a modificare una cartella superiore a quella di Autoference, quindi il suo contenuto potrebbe essere sostituito.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "_Percorso locale completo della cartella\nSolo tu devi poter aprire questa cartella e ogni cartella superiore. Autoference crea una cartella mancante, ma non ne modifica mai una esistente.",
-      "source": "11834fa1",
+      "text": "_Percorso locale completo della cartella\nAutoference crea una propria cartella in quella che scegli e solo tu puoi aprirla. Nessun altro deve avere il permesso di modificare la cartella che scegli o una cartella superiore. In caso di dubbio, scegli la tua cartella Home.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

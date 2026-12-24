@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Vælg ”Vælg en mappe…”, og vælg din hjemmemappe. Autoference opretter sin egen mappe der, og kun du kan åbne den.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Årsagen er selve din hjemmemappe. Autoference ændrer den ikke. Du kan sørge for, at kun du kan ændre den: Skriv ”chmod go-w ~” i en terminal, og åbn Autoference igen. Du kan også bruge midlertidigt lager til denne session.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Runtime-mappen kunne ikke kontrolleres.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference kan ikke læse, hvilken mappe du valgte. Vælg en mappe igen.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference kan kun bruge en mappe på en disk i selve denne computer. Vælg en anden mappe.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "En overordnet mappe til Autoferences mappe er skrivbar for gruppen.",
-      "source": "37caa40e",
+      "text": "En brugergruppe har tilladelse til at ændre en mappe over Autoferences mappe, så indholdet kan blive udskiftet.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "En overordnet mappe til Autoferences mappe er skrivbar for alle.",
-      "source": "2e051572",
+      "text": "Alle konti på denne computer har tilladelse til at ændre en mappe over Autoferences mappe, så indholdet kan blive udskiftet.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "_Fuld lokal sti til mappen\nKun du må kunne åbne den og alle mapper over den. Autoference opretter en manglende mappe, men ændrer aldrig en eksisterende.",
-      "source": "11834fa1",
+      "text": "_Fuld lokal sti til mappen\nAutoference opretter sin egen mappe i den mappe, du vælger, og kun du kan åbne den. Ingen andre må have tilladelse til at ændre den mappe, du vælger, eller en mappe over den. Hvis du er i tvivl, så vælg din hjemmemappe.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

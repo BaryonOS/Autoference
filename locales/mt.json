@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Agħfas “Agħżel folder…” u agħżel il-folder personali tiegħek. Autoference joħloq il-folder tiegħu stess hemmhekk, u int biss tista' tiftħu.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Il-kawża hija l-folder personali tiegħek innifsu. Autoference ma jibdlux. Tista' tiżgura li int biss tkun tista' tibdlu: daħħal “chmod go-w ~” f'terminal u erġa' iftaħ Autoference. Tista' wkoll tuża ħażna temporanja għal din is-sessjoni.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Il-folder tar-runtime ma setax jiġi ċċekkjat.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference ma jistax jaqra liema folder għażilt. Erġa' agħżel folder.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference jista' juża biss folder fuq diska ta' dan il-kompjuter innifsu. Agħżel folder ieħor.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Direttorju superjuri tal-folder ta' Autoference jista' jinkiteb mill-grupp.",
-      "source": "37caa40e",
+      "text": "Grupp ta' utenti għandu permess jibdel folder 'il fuq mill-folder ta' Autoference, u għalhekk il-kontenut tiegħu jista' jiġi sostitwit.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Direttorju superjuri tal-folder ta' Autoference jista' jinkiteb minn kulħadd.",
-      "source": "2e051572",
+      "text": "Kull kont fuq dan il-kompjuter għandu permess jibdel folder 'il fuq mill-folder ta' Autoference, u għalhekk il-kontenut tiegħu jista' jiġi sostitwit.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "_Path lokali sħiħ tal-folder\nInt biss għandek tkun tista' tiftaħ dan il-folder u kull folder ta' fuqu. Autoference joħloq folder nieqes iżda qatt ma jibdel wieħed eżistenti.",
-      "source": "11834fa1",
+      "text": "_Path lokali sħiħ tal-folder\nAutoference joħloq il-folder tiegħu stess fil-folder li tagħżel, u int biss tista' tiftħu. Ħadd ieħor ma għandu jkollu permess jibdel il-folder li tagħżel jew xi folder 'il fuq minnu. Jekk ikollok dubju, agħżel il-folder personali tiegħek.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

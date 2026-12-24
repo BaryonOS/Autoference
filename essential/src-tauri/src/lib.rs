@@ -138,11 +138,16 @@ fn forget_held_runtime(app: &tauri::AppHandle) {
     reference_measurement::forget(app);
 }
 
-/// Store the user's permanent folder once it passes the walk.
+/// Store Autoference's own folder in the folder the user picked, once it passes the walk.
 #[cfg(target_os = "linux")]
 fn choose_runtime_root(app: &tauri::AppHandle, root: &std::path::Path) -> Result<Value, &'static str> {
+    // A server can report any owner and mode, so nothing there proves that only this user can open it.
+    let local = |folder: &std::fs::File| autoference_core::local_model::selection_linux::checked_filesystem(folder)
+        .then_some(()).ok_or("runtime-folder-not-local");
+    local(&std::fs::File::open(root).map_err(|_| "location")?)?;  // Before anything is created.
+    let root = &autoference_storage::runtime_trust::own_folder(root);
     let text = root.to_str().filter(|_| root.is_absolute()).ok_or("location")?;
-    private_folder_code(root)?;
+    local(&private_folder_code(root)?)?;
     let config = app.path().app_config_dir().map_err(|_| "unavailable")?;
     std::fs::create_dir_all(&config).map_err(|_| "unavailable")?;
     let staged = config.join(format!("{RUNTIME_FOLDER_FILE}.new"));
@@ -159,9 +164,15 @@ fn choose_runtime_root(app: &tauri::AppHandle, root: &std::path::Path) -> Result
 #[tauri::command]
 fn runtime_folder_status(app: tauri::AppHandle) -> Value {
     let (choice, root) = chosen_runtime_root(&app);
-    let state = root.and_then(|root| autoference_core::runtime::trust::probe_private_folder(&root).map_err(folder_code))
+    let state = root.as_ref().map_err(|code| *code).and_then(|root| autoference_core::runtime::trust::probe_private_folder(root).map_err(folder_code))
         .err().unwrap_or("ready");
-    json!({"schema":"essential-runtime-folder-v1", "choice":choice, "state":state})
+    #[cfg(target_os = "linux")]
+    let advice = matches!(state, "runtime-ancestor-group-writable" | "runtime-ancestor-world-writable")
+        .then(|| Some((root.ok()?, app.path().home_dir().ok()?))).flatten()
+        .and_then(|(root, home)| autoference_storage::runtime_trust::folder_advice(&root, &home));
+    #[cfg(not(target_os = "linux"))]
+    let advice: Option<&str> = None;
+    json!({"schema":"essential-runtime-folder-v1", "choice":choice, "state":state, "advice":advice})
 }
 
 /// The explicit, session-only temporary storage. Imports and trust decisions

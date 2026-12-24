@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Pritisnite „Odaberi mapu…” i odaberite svoju osobnu mapu. Autoference ondje stvara vlastitu mapu koju možete otvoriti samo vi.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Uzrok je sama vaša osobna mapa. Autoference je ne mijenja. Možete se pobrinuti da je samo vi možete mijenjati: upišite „chmod go-w ~” u terminal i ponovno otvorite Autoference. Za ovu sesiju možete upotrijebiti i privremenu pohranu.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Mapu izvršnog okruženja nije bilo moguće provjeriti.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference ne može pročitati koju ste mapu odabrali. Ponovno odaberite mapu.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference može koristiti samo mapu na disku samog ovog računala. Odaberite drugu mapu.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Grupa može pisati u jednu od nadređenih mapa mape aplikacije Autoference.",
-      "source": "37caa40e",
+      "text": "Grupa korisnika smije mijenjati mapu iznad mape aplikacije Autoference, pa bi njezin sadržaj mogao biti zamijenjen.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Svi mogu pisati u jednu od nadređenih mapa mape aplikacije Autoference.",
-      "source": "2e051572",
+      "text": "Svaki račun na ovom računalu smije mijenjati mapu iznad mape aplikacije Autoference, pa bi njezin sadržaj mogao biti zamijenjen.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Puni lokalni _put do mape\nTu mapu i svaku mapu iznad nje smijete moći otvoriti samo vi. Autoference stvara mapu koja nedostaje, ali nikada ne mijenja postojeću.",
-      "source": "11834fa1",
+      "text": "Puni lokalni _put do mape\nAutoference stvara vlastitu mapu u mapi koju odaberete i samo je vi možete otvoriti. Nitko drugi ne smije imati dopuštenje za mijenjanje mape koju odaberete ni bilo koje mape iznad nje. Ako niste sigurni, odaberite svoju osobnu mapu.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

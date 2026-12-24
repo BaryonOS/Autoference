@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Zvolte „Vybrat složku…“ a vyberte svou domovskou složku. Autoference si v ní vytvoří vlastní složku, kterou můžete otevřít jen vy.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Příčinou je samotná vaše domovská složka. Autoference ji nemění. Můžete zajistit, abyste ji mohli měnit jen vy: zadejte v terminálu „chmod go-w ~“ a znovu otevřete Autoference. Pro tuto relaci můžete také použít dočasné úložiště.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Složku běhových prostředí se nepodařilo zkontrolovat.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference nedokáže přečíst, kterou složku jste vybrali. Vyberte složku znovu.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference může použít pouze složku na disku přímo v tomto počítači. Vyberte jinou složku.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Do některé nadřazené složky složky Autoference může zapisovat skupina.",
-      "source": "37caa40e",
+      "text": "Skupina uživatelů má oprávnění měnit některou složku nad složkou Autoference, takže její obsah by mohl být nahrazen.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Do některé nadřazené složky složky Autoference může zapisovat kdokoli.",
-      "source": "2e051572",
+      "text": "Každý účet na tomto počítači má oprávnění měnit některou složku nad složkou Autoference, takže její obsah by mohl být nahrazen.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Úplná lokální _cesta ke složce\nOtevřít tuto složku a všechny složky nad ní smíte jen vy. Chybějící složku Autoference vytvoří, ale existující nikdy nezmění.",
-      "source": "11834fa1",
+      "text": "Úplná lokální _cesta ke složce\nAutoference si ve složce, kterou vyberete, vytvoří vlastní složku, a tu můžete otevřít jen vy. Nikdo jiný nesmí mít oprávnění měnit vybranou složku ani žádnou složku nad ní. Pokud si nejste jisti, vyberte svou domovskou složku.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

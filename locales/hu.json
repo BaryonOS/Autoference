@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Kattintson a „Mappa kiválasztása…” gombra, és válassza ki a személyes mappáját. Az Autoference ott létrehoz magának egy külön mappát, amelyet csak Ön nyithat meg.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Az ok maga az Ön személyes mappája. Az Autoference ezt nem módosítja. Gondoskodhat arról, hogy csak Ön módosíthassa: írja be egy terminálba a „chmod go-w ~” parancsot, majd nyissa meg újra az Autoference alkalmazást. Ehhez a munkamenethez ideiglenes tárhelyet is használhat.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "A futtatókörnyezetek mappáját nem sikerült ellenőrizni.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Az Autoference nem tudja kiolvasni, melyik mappát választotta. Válasszon újra mappát.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Az Autoference csak olyan mappát tud használni, amely ennek a számítógépnek a saját lemezén van. Válasszon másik mappát.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Az Autoference mappájának egyik szülőmappája a csoport számára írható.",
-      "source": "37caa40e",
+      "text": "Egy felhasználói csoport jogosult módosítani egy mappát az Autoference mappája felett, ezért annak tartalmát kicserélhetik.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Az Autoference mappájának egyik szülőmappája bárki számára írható.",
-      "source": "2e051572",
+      "text": "Ezen a számítógépen minden fiók jogosult módosítani egy mappát az Autoference mappája felett, ezért annak tartalmát kicserélhetik.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "A mappa teljes helyi _elérési útja\nCsak Önnek lehet hozzáférése ehhez a mappához és minden felette lévő mappához. Az Autoference a hiányzó mappát létrehozza, de meglévőt soha nem módosít.",
-      "source": "11834fa1",
+      "text": "A mappa teljes helyi _elérési útja\nAz Autoference a kiválasztott mappában létrehoz magának egy külön mappát, amelyet csak Ön nyithat meg. Senki másnak nem lehet joga módosítani a kiválasztott mappát vagy bármely felette lévő mappát. Ha bizonytalan, válassza a személyes mappáját.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

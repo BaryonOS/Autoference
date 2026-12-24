@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Välj ”Välj en mapp…” och välj sedan din hemmapp. Autoference skapar en egen mapp där, och bara du kan öppna den.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Orsaken är själva hemmappen. Autoference ändrar den inte. Du kan se till att bara du kan ändra den: skriv ”chmod go-w ~” i en terminal och öppna Autoference igen. Du kan också använda tillfällig lagring för den här sessionen.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Körmiljömappen kunde inte kontrolleras.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference kan inte läsa vilken mapp du valde. Välj en mapp igen.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference kan bara använda en mapp på en disk i själva den här datorn. Välj en annan mapp.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "En överordnad mapp till mappen för Autoference är skrivbar för gruppen.",
-      "source": "37caa40e",
+      "text": "En användargrupp har behörighet att ändra en mapp ovanför mappen för Autoference, så dess innehåll kan bytas ut.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "En överordnad mapp till mappen för Autoference är skrivbar för alla.",
-      "source": "2e051572",
+      "text": "Alla konton på den här datorn har behörighet att ändra en mapp ovanför mappen för Autoference, så dess innehåll kan bytas ut.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Fullständig lokal sök_väg till mappen\nBara du får kunna öppna den och alla mappar ovanför den. Autoference skapar en mapp som saknas men ändrar aldrig en befintlig.",
-      "source": "11834fa1",
+      "text": "Fullständig lokal sök_väg till mappen\nAutoference skapar en egen mapp i mappen du väljer, och bara du kan öppna den. Ingen annan får ha behörighet att ändra mappen du väljer eller en mapp ovanför den. Om du är osäker väljer du din hemmapp.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

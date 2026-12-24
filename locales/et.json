@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Vajuta „Vali kaust…“ ja vali oma kodukaust. Autoference loob sinna oma kausta ja ainult sina saad seda avada.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Põhjus on sinu kodukaustas endas. Autoference seda ei muuda. Saad ise hoolitseda selle eest, et ainult sina saaksid seda muuta: sisesta terminalis „chmod go-w ~“ ja ava Autoference uuesti. Võid selles seansis kasutada ka ajutist salvestusruumi.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Käituskeskkondade kausta ei saanud kontrollida.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference ei saa lugeda, millise kausta sa valisid. Vali kaust uuesti.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference saab kasutada ainult selle arvuti enda kettal olevat kausta. Vali mõni teine kaust.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Üks Autoference'i kausta ülemkaustadest on rühmale kirjutatav.",
-      "source": "37caa40e",
+      "text": "Ühel kasutajarühmal on luba muuta Autoference'i kaustast ülalpool olevat kausta, seega võidakse selle sisu asendada.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Üks Autoference'i kausta ülemkaustadest on kõigile kirjutatav.",
-      "source": "2e051572",
+      "text": "Kõigil selle arvuti kontodel on luba muuta Autoference'i kaustast ülalpool olevat kausta, seega võidakse selle sisu asendada.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Kausta täielik kohalik _tee\nSeda kausta ja kõiki sellest ülalpool olevaid kaustu tohib saada avada ainult sina. Autoference loob puuduva kausta, kuid ei muuda kunagi olemasolevat.",
-      "source": "11834fa1",
+      "text": "Kausta täielik kohalik _tee\nAutoference loob sinu valitud kausta sisse oma kausta ja ainult sina saad seda avada. Kellelgi teisel ei tohi olla luba muuta sinu valitud kausta ega ühtegi sellest ülalpool olevat kausta. Kui sa pole kindel, vali oma kodukaust.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Sélectionnez « Choisir un dossier… » et choisissez votre dossier personnel. Autoference y crée son propre dossier, que vous seul pouvez ouvrir.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "La cause est votre dossier personnel lui-même. Autoference ne le modifie pas. Vous pouvez faire en sorte d'être la seule personne à pouvoir le modifier : saisissez « chmod go-w ~ » dans un terminal, puis ouvrez à nouveau Autoference. Vous pouvez aussi utiliser un stockage temporaire pour cette session.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Le dossier des runtimes n'a pas pu être vérifié.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference ne peut pas lire quel dossier vous avez choisi. Choisissez à nouveau un dossier.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference ne peut utiliser qu'un dossier situé sur un disque de cet ordinateur lui-même. Choisissez un autre dossier.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Un dossier parent du dossier d'Autoference est accessible en écriture par le groupe.",
-      "source": "37caa40e",
+      "text": "Un groupe d'utilisateurs est autorisé à modifier un dossier situé au-dessus du dossier d'Autoference ; son contenu pourrait donc être remplacé.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Un dossier parent du dossier d'Autoference est accessible en écriture par tout le monde.",
-      "source": "2e051572",
+      "text": "Tous les comptes de cet ordinateur sont autorisés à modifier un dossier situé au-dessus du dossier d'Autoference ; son contenu pourrait donc être remplacé.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "_Chemin local complet du dossier\nVous seul devez pouvoir ouvrir ce dossier et tous ceux qui le contiennent. Autoference crée un dossier manquant, mais ne modifie jamais un dossier existant.",
-      "source": "11834fa1",
+      "text": "_Chemin local complet du dossier\nAutoference crée son propre dossier dans celui que vous choisissez, et vous seul pouvez l'ouvrir. Personne d'autre ne doit être autorisé à modifier le dossier que vous choisissez ni un dossier situé au-dessus. En cas de doute, choisissez votre dossier personnel.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

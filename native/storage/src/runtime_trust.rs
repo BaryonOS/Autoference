@@ -222,6 +222,33 @@ pub fn runtime_root(local_data: &std::path::Path) -> std::path::PathBuf {
     local_data.join(if cfg!(target_os = "linux") { "autoference" } else { "Autoference" })
 }
 
+/// Autoference's own folder in the folder a person picked. It is created for
+/// them, so nobody has to prepare one that only they can open. Picking a
+/// folder that already is one keeps it, with its trust decisions.
+pub fn own_folder(picked: &std::path::Path) -> std::path::PathBuf {
+    let own = runtime_root(picked);
+    // Also when it no longer passes: the walk then refuses it by name, and no revocation is left behind unseen.
+    let used = picked.join(STORE_FILE).symlink_metadata().is_ok();
+    let named = || picked.file_name() == own.file_name() && autoference_core::runtime::trust::probe_private_folder(picked).is_ok();
+    if used || named() { picked.into() } else { own }
+}
+
+/// What helps when a folder above `refused` is open to a group or to everyone:
+/// the person's own home folder when it passes, or closing that home folder
+/// when it alone is the cause. Only reads; the person decides and acts.
+#[cfg(target_os = "linux")]
+pub fn folder_advice(refused: &std::path::Path, home: &std::path::Path) -> Option<&'static str> {
+    use std::os::unix::fs::MetadataExt;
+    if autoference_core::runtime::trust::probe_private_folder(&runtime_root(home)).is_ok() {
+        return Some("home_folder");
+    }
+    let home = home.canonicalize().ok()?;
+    let refused = refused.ancestors().find_map(|part| part.canonicalize().ok())?;
+    let open = |path: &std::path::Path| std::fs::metadata(path).map_or(true, |stat| stat.mode() & 0o022 != 0);
+    let own = std::fs::metadata(&home).ok()?.uid() == rustix::process::geteuid().as_raw();
+    (own && refused.starts_with(&home) && open(&home) && !home.ancestors().skip(1).any(open)).then_some("home_mode")
+}
+
 /// Largest runtime closure Autoference imports and hashes.
 pub const MAX_RUNTIME_BYTES: u64 = 2 << 30;
 
@@ -412,6 +439,56 @@ mod tests {
         let root = runtime_root(std::path::Path::new("/data"));
         let name = if cfg!(target_os = "linux") { "autoference" } else { "Autoference" };
         assert_eq!(root, std::path::Path::new("/data").join(name));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_picked_folder_gets_a_private_folder_and_an_open_home_gets_advice() {
+        use autoference_core::runtime::trust;
+        use std::os::unix::fs::PermissionsExt;
+        let set = |path: &std::path::Path, mode| std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+        let mode = |path: &std::path::Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        let home = private_dir("home", 0o755);
+        // `mkdir -p` under umask 002 leaves this: the standard folder is refused, the home folder is not.
+        let share = home.0.join("share");
+        std::fs::create_dir(&share).unwrap();
+        set(&share, 0o775);
+        assert!(trust::probe_private_folder(&runtime_root(&share)).is_err());
+        assert_eq!(folder_advice(&share, &home.0), Some("home_folder"));
+        let own = own_folder(&home.0);
+        assert_eq!(own, home.0.join("autoference"));
+        assert!(!own.exists(), "advice only reads");
+        trust::private_folder(&own).unwrap();
+        assert_eq!((mode(&own), mode(&home.0)), (0o700, 0o755));
+        assert_eq!(own_folder(&own), own);
+        // Someone's own folder of that name is not taken over.
+        set(&own, 0o755);
+        assert_eq!(own_folder(&own), own.join("autoference"));
+        set(&own, 0o700);
+        // A folder of any name that already holds the trust decisions stays in use.
+        let used = home.0.join("private");
+        std::fs::create_dir(&used).unwrap();
+        set(&used, 0o700);
+        assert_eq!(own_folder(&used), used.join("autoference"));
+        std::fs::write(used.join(STORE_FILE), "").unwrap();
+        for mode in [0o700, 0o755] {
+            set(&used, mode);
+            assert_eq!(own_folder(&used), used);
+        }
+        for open in [0o770, 0o777] {
+            set(&home.0, open);
+            assert_eq!(folder_advice(&share, &home.0), Some("home_mode"));
+            assert_eq!(folder_advice(std::path::Path::new("/elsewhere"), &home.0), None, "closing the home folder would not help");
+            assert!(trust::private_folder(&own_folder(&home.0)).is_err());
+            assert_eq!(mode(&home.0), open, "the home folder is never changed");
+        }
+        // The open folder is above the home folder: closing the home folder would not help.
+        let inner = home.0.join("inner");
+        std::fs::create_dir(&inner).unwrap();
+        for mode in [0o700, 0o770] {
+            set(&inner, mode);
+            assert_eq!(folder_advice(&inner, &inner), None);
+        }
     }
 
     #[test]

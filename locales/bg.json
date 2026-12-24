@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Изберете „Избор на папка…“ и посочете домашната си папка. Autoference създава там своя собствена папка и само вие можете да я отваряте.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Причината е в самата ви домашна папка. Autoference не я променя. Можете да направите така, че само вие да можете да я променяте: въведете „chmod go-w ~“ в терминал и отворете Autoference отново. Можете също да използвате временно хранилище за тази сесия.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Папката за среди за изпълнение не можа да бъде проверена.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference не може да прочете коя папка сте избрали. Изберете папка отново.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference може да използва само папка на диск на самия този компютър. Изберете друга папка.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Родителска директория на папката на Autoference е достъпна за запис от групата.",
-      "source": "37caa40e",
+      "text": "Потребителска група има право да променя папка над папката на Autoference, поради което съдържанието ѝ може да бъде подменено.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Родителска директория на папката на Autoference е достъпна за запис от всички.",
-      "source": "2e051572",
+      "text": "Всеки профил на този компютър има право да променя папка над папката на Autoference, поради което съдържанието ѝ може да бъде подменено.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Пълен локален _път до папката\nСамо вие трябва да можете да отваряте нея и всяка папка над нея. Autoference създава липсваща папка, но никога не променя съществуваща.",
-      "source": "11834fa1",
+      "text": "Пълен локален _път до папката\nAutoference създава своя собствена папка в избраната от вас папка и само вие можете да я отваряте. Никой друг не трябва да има право да променя избраната от вас папка или папка над нея. Ако не сте сигурни, изберете домашната си папка.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {

@@ -968,6 +968,16 @@
       "source": "3e8cbed0",
       "status": "ai-verified"
     },
+    "runtime_folder_advice_home_folder": {
+      "text": "Zvoľte „Vybrať priečinok…“ a vyberte svoj domovský priečinok. Autoference si v ňom vytvorí vlastný priečinok, ktorý môžete otvoriť iba vy.",
+      "source": "2bf0206f",
+      "status": "ai-verified"
+    },
+    "runtime_folder_advice_home_mode": {
+      "text": "Príčinou je samotný váš domovský priečinok. Autoference ho nemení. Môžete zabezpečiť, aby ste ho mohli meniť iba vy: zadajte v termináli „chmod go-w ~“ a znova otvorte Autoference. Pre túto reláciu môžete použiť aj dočasné úložisko.",
+      "source": "52a5a35a",
+      "status": "ai-verified"
+    },
     "runtime_folder_unavailable": {
       "text": "Priečinok behového prostredia sa nepodarilo skontrolovať.",
       "source": "0558bcec",
@@ -981,6 +991,11 @@
     "runtime-folder-unreadable": {
       "text": "Autoference nedokáže prečítať, ktorý priečinok ste vybrali. Vyberte priečinok znova.",
       "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "runtime-folder-not-local": {
+      "text": "Autoference môže použiť iba priečinok na disku priamo v tomto počítači. Vyberte iný priečinok.",
+      "source": "39cfcb22",
       "status": "ai-verified"
     },
     "trust_choose": {
@@ -1439,13 +1454,13 @@
       "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
-      "text": "Do niektorého z priečinkov nadradených priečinku Autoference môže zapisovať skupina.",
-      "source": "37caa40e",
+      "text": "Skupina používateľov má povolenie meniť niektorý priečinok nad priečinkom Autoference, takže jeho obsah by mohol byť nahradený.",
+      "source": "479da08e",
       "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
-      "text": "Do niektorého z priečinkov nadradených priečinku Autoference môže zapisovať ktokoľvek.",
-      "source": "2e051572",
+      "text": "Každý účet v tomto počítači má povolenie meniť niektorý priečinok nad priečinkom Autoference, takže jeho obsah by mohol byť nahradený.",
+      "source": "3517c747",
       "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
@@ -2229,8 +2244,8 @@
       "status": "ai-verified"
     },
     "native_runtime_folder_prompt": {
-      "text": "Úplná lokálna _cesta k priečinku\nTento priečinok ani žiadny priečinok nad ním nesmie môcť otvoriť nikto okrem vás. Autoference chýbajúci priečinok vytvorí, ale existujúci nikdy nezmení.",
-      "source": "11834fa1",
+      "text": "Úplná lokálna _cesta k priečinku\nAutoference si v priečinku, ktorý vyberiete, vytvorí vlastný priečinok, a ten môžete otvoriť iba vy. Nikto iný nesmie mať povolenie meniť vybraný priečinok ani žiadny priečinok nad ním. Ak si nie ste istí, vyberte svoj domovský priečinok.",
+      "source": "e4e15844",
       "status": "ai-verified"
     },
     "native_next_step": {
