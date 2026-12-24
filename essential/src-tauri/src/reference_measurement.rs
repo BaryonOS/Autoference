@@ -7,7 +7,7 @@ use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::last_choice::{self, LastChoice};
 use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
-use autoference_core::{hardware::graphics_card::GraphicsCard, supervision::launch::LAUNCHER_CEILING, thread_settings::Threads};
+use autoference_core::{hardware::graphics_card::GraphicsCard, supervision::LAUNCHER_CEILING, thread_settings::Threads};
 use autoference_storage::reference_limit::TimeLimit;
 use autoference_storage::research_service::ResearchService;
 use serde_json::{json, Value};

@@ -5,7 +5,7 @@
 //! refusal ends the comparison without a verdict, except on the graphics
 //! card: a card that cannot be used is left out, and the result says so. A
 //! comparison that cannot finish in time stops as soon as its runs show that.
-use autoference_core::supervision::launch::LAUNCHER_CEILING;
+use autoference_core::supervision::LAUNCHER_CEILING;
 use autoference_core::thread_settings::{self, Threads, Times, Verdict};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};

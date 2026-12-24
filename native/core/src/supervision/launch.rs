@@ -68,9 +68,6 @@ pub const RUNTIME_PORTS: RangeInclusive<u16> = 49152..=65535;
 // The range holds exactly 2^14 ports, so a 14-bit mask is uniform.
 const PORT_MASK: u16 = 0x3fff;
 const _: () = assert!(*RUNTIME_PORTS.end() - *RUNTIME_PORTS.start() == PORT_MASK);
-/// Provisional upper bound on a start frame the application's launcher role
-/// accepts; the supervisor's own budget stays authoritative. Not owner-set.
-pub const LAUNCHER_CEILING: Duration = Duration::from_secs(60 * 60);
 
 /// Supervisor side: the launcher's stdin becomes the gate and its stdout
 /// carries the verified runtime handle. Stderr stays the caller's choice.
