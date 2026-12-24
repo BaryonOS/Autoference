@@ -105,9 +105,12 @@ impl OwnedJob {
     /// If this program is killed between creating the child and
     /// adding it to the job, a child that never
     /// ran and never will can stay behind.
+<<<<<<< HEAD
     ///
     /// The child inherits every handle this program holds as inheritable; see
     /// `program::keep_own_streams`.
+=======
+>>>>>>> origin/main
     pub fn launch(&self, command: &mut Command) -> io::Result<HeldChild> {
         let held = HeldChild(Some(command.creation_flags(CREATE_SUSPENDED | DETACHED_PROCESS).spawn()?));
         // SAFETY: both handles are alive during the call.
