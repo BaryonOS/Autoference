@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference kann nur einen Ordner auf einem Datenträger dieses Computers selbst verwenden. Wähle einen anderen Ordner aus.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Runtime kopieren und ansehen",
       "source": "c7a8fc9b",

@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Ní féidir le Autoference ach fillteán ar dhiosca de chuid an ríomhaire seo féin a úsáid. Roghnaigh fillteán eile.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Cóipeáil agus athbhreithnigh córas am rite",
       "source": "c7a8fc9b",

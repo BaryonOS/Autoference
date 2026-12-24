@@ -227,8 +227,10 @@ pub fn runtime_root(local_data: &std::path::Path) -> std::path::PathBuf {
 /// folder that already is one keeps it, with its trust decisions.
 pub fn own_folder(picked: &std::path::Path) -> std::path::PathBuf {
     let own = runtime_root(picked);
-    let ours = picked.file_name() == own.file_name() || picked.join(STORE_FILE).symlink_metadata().is_ok();
-    if ours && autoference_core::runtime::trust::probe_private_folder(picked).is_ok() { picked.into() } else { own }
+    // Also when it no longer passes: the walk then refuses it by name, and no revocation is left behind unseen.
+    let used = picked.join(STORE_FILE).symlink_metadata().is_ok();
+    let named = || picked.file_name() == own.file_name() && autoference_core::runtime::trust::probe_private_folder(picked).is_ok();
+    if used || named() { picked.into() } else { own }
 }
 
 /// What helps when a folder above `refused` is open to a group or to everyone:
@@ -469,7 +471,10 @@ mod tests {
         set(&used, 0o700);
         assert_eq!(own_folder(&used), used.join("autoference"));
         std::fs::write(used.join(STORE_FILE), "").unwrap();
-        assert_eq!(own_folder(&used), used);
+        for mode in [0o700, 0o755] {
+            set(&used, mode);
+            assert_eq!(own_folder(&used), used);
+        }
         for open in [0o770, 0o777] {
             set(&home.0, open);
             assert_eq!(folder_advice(&share, &home.0), Some("home_mode"));

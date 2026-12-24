@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference može koristiti samo mapu na disku samog ovog računala. Odaberite drugu mapu.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Kopiraj i pregledaj izvršno okruženje",
       "source": "c7a8fc9b",

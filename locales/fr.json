@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference ne peut utiliser qu'un dossier situé sur un disque de cet ordinateur lui-même. Choisissez un autre dossier.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Copier et examiner un runtime",
       "source": "c7a8fc9b",

@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference var izmantot tikai mapi, kas atrodas paša šī datora diskā. Izvēlieties citu mapi.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Kopēt un pārskatīt izpildvidi",
       "source": "c7a8fc9b",

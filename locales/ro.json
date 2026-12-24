@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference poate folosi doar un dosar aflat pe un disc al acestui computer. Alegeți alt dosar.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Copiați și examinați un runtime",
       "source": "c7a8fc9b",

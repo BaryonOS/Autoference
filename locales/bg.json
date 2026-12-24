@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference може да използва само папка на диск на самия този компютър. Изберете друга папка.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Копиране и преглед на среда за изпълнение",
       "source": "c7a8fc9b",

@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference jista' juża biss folder fuq diska ta' dan il-kompjuter innifsu. Agħżel folder ieħor.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Ikkopja u rrevedi runtime",
       "source": "c7a8fc9b",

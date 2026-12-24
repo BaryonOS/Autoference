@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Autoference voi käyttää vain kansiota, joka on tämän tietokoneen omalla levyllä. Valitse toinen kansio.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Kopioi ajoympäristö ja tarkastele sitä",
       "source": "c7a8fc9b",

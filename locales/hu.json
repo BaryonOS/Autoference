@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Az Autoference csak olyan mappát tud használni, amely ennek a számítógépnek a saját lemezén van. Válasszon másik mappát.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Futtatókörnyezet másolása és áttekintése",
       "source": "c7a8fc9b",

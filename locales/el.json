@@ -993,6 +993,11 @@
       "source": "c3c1b2cc",
       "status": "ai-verified"
     },
+    "runtime-folder-not-local": {
+      "text": "Το Autoference μπορεί να χρησιμοποιήσει μόνο φάκελο σε δίσκο αυτού του ίδιου του υπολογιστή. Επιλέξτε άλλον φάκελο.",
+      "source": "39cfcb22",
+      "status": "ai-verified"
+    },
     "trust_choose": {
       "text": "Αντιγραφή και εξέταση περιβάλλοντος εκτέλεσης",
       "source": "c7a8fc9b",
