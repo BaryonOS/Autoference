@@ -6,7 +6,7 @@ use autoference_core::platform_windows::{
 use autoference_windows_fs::job::{inside_another_job, JobLimits, JobSettings, OwnedJob};
 use std::{
     env, fs,
-    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
+    os::windows::{io::{AsRawHandle, FromRawHandle, OwnedHandle}, process::CommandExt},
     path::Path,
     process::{exit, Command},
     ptr::{null, null_mut},
@@ -17,7 +17,7 @@ use windows_sys::Win32::{
     Foundation::WAIT_OBJECT_0,
     System::{
         Memory::{CreateFileMappingW, MapViewOfFile, FILE_MAP_READ, PAGE_READONLY},
-        Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE},
+        Threading::{OpenProcess, WaitForSingleObject, DETACHED_PROCESS, PROCESS_SYNCHRONIZE},
     },
 };
 
@@ -29,7 +29,7 @@ const REFUSED: i32 = 7;
 
 fn fixture(what: &str, file: &Path) -> Command {
     let mut command = Command::new(env::current_exe().unwrap());
-    command.args(["--exact", "child", "--nocapture"]).env("AF_JOB_CHILD", what).env("AF_JOB_FILE", file);
+    command.args(["--exact", "child", "--nocapture"]).env("AF_JOB_CHILD", what).env("AF_JOB_FILE", file).creation_flags(DETACHED_PROCESS);
     command
 }
 
@@ -137,6 +137,7 @@ fn memory_and_process_limits_hold() {
 
     let alone = OwnedJob::create(JobLimits { active_processes: 1, ..LIMITS }).unwrap();
     assert_eq!(end_of(&alone, "second", &file), REFUSED);
+    assert_eq!(end_of(&job, "second", &file), 0);
 }
 
 /// The known gap: a mapped model is not committed memory. If this ever fails,

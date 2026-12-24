@@ -23,7 +23,7 @@ use windows_sys::Win32::System::{
         JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_JOB_MEMORY,
         JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
     },
-    Threading::{GetCurrentProcess, ResumeThread, CREATE_NO_WINDOW, CREATE_SUSPENDED},
+    Threading::{GetCurrentProcess, ResumeThread, CREATE_SUSPENDED, DETACHED_PROCESS},
 };
 
 /// More members than this are reported as an incomplete list.
@@ -98,10 +98,12 @@ impl OwnedJob {
     /// Starts the command without letting it run: it is a member of the job
     /// before it can execute anything. Check the job, then release the child.
     ///
+    /// The child gets no console: Windows would add a console program to the job.
+    ///
     /// If this program is killed between those two steps, a child that never
     /// ran and never will can stay behind.
     pub fn launch(&self, command: &mut Command) -> io::Result<HeldChild> {
-        let held = HeldChild(Some(command.creation_flags(CREATE_SUSPENDED | CREATE_NO_WINDOW).spawn()?));
+        let held = HeldChild(Some(command.creation_flags(CREATE_SUSPENDED | DETACHED_PROCESS).spawn()?));
         // SAFETY: both handles are alive during the call.
         done(unsafe { AssignProcessToJobObject(self.0.as_raw_handle(), held.child().as_raw_handle()) })?;
         Ok(held)
