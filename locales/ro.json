@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Fișier selectat (octeți: {bytes})\nDoriți ca aplicația să îl citească și să îi calculeze local valoarea hash?\nDacă putem estima cache-ul, vom verifica o singură dată RAM-ul disponibil.\nModelul nu va rula și nu va fi partajat.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Fiecare SHA-256 va fi comparat cu valoarea introdusă de dvs.",
       "source": "09a49a6a",

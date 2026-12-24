@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Избран файл ({bytes} B)\nДа се прочете и хешира ли локално?\nАко кешът може да бъде оценен, наличната RAM памет ще бъде проверена веднъж.\nМоделът няма да бъде изпълнен или споделен.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Всеки SHA-256 ще бъде сравнен с въведената от вас стойност.",
       "source": "09a49a6a",

@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Vybraný soubor ({bytes} B)\nPřečíst jej lokálně a vypočítat jeho hash?\nPokud lze odhadnout mezipaměť, jednou se zkontroluje dostupná RAM.\nModel se nespustí ani nebude sdílet.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Každá hodnota SHA-256 se porovná s hodnotou, kterou jste zadali.",
       "source": "09a49a6a",

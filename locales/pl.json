@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Wybrany plik (bajtów: {bytes})\nOdczytać go i obliczyć jego skrót lokalnie?\nJeśli będziemy mogli oszacować pamięć podręczną, jednorazowo sprawdzimy dostępną pamięć RAM.\nModel nie zostanie uruchomiony ani udostępniony.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Każda suma SHA-256 zostanie porównana z wpisaną przez Ciebie wartością.",
       "source": "09a49a6a",

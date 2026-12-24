@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Fajl magħżul (bytes: {bytes})\nGħandu jinqara u jiġi kkalkulat il-hash tiegħu lokalment?\nJekk inkunu nistgħu nistmaw il-cache, se niċċekkjaw darba r-RAM disponibbli.\nIl-mudell mhux se jiġi eżegwit jew kondiviż.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Kull SHA-256 se jitqabbel mal-valur li daħħalt.",
       "source": "09a49a6a",

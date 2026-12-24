@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Comhad roghnaithe (bearta: {bytes})\nÉ a léamh agus a haiseáil go háitiúil?\nMás féidir an taisce a mheas, seiceálfar an RAM atá ar fáil uair amháin.\nNí rithfear ná ní roinnfear an tsamhail.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Cuirfear gach SHA-256 i gcomparáid leis an luach a chuir tú isteach.",
       "source": "09a49a6a",

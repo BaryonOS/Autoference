@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Valgt fil ({bytes} byte)\nVil du læse og hashe den lokalt?\nHvis cachen kan estimeres, kontrolleres tilgængelig RAM én gang.\nModellen bliver hverken kørt eller delt.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Hver SHA-256 sammenlignes med den værdi, du har indtastet.",
       "source": "09a49a6a",

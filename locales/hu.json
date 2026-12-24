@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Kiválasztott fájl ({bytes} bájt)\nBeolvassa helyben, és kiszámítja a kivonatát?\nHa a gyorsítótár megbecsülhető, a rendelkezésre álló RAM egyszer ellenőrzésre kerül.\nA modell nem fog futni, és nem kerül megosztásra.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "A rendszer minden SHA-256 értéket összehasonlít az Ön által megadott értékkel.",
       "source": "09a49a6a",

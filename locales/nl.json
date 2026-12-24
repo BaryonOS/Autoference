@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Geselecteerd bestand ({bytes} bytes)\nLokaal lezen en hashen?\nAls we de cache kunnen schatten, controleren we eenmalig het beschikbare RAM.\nHet model wordt niet uitgevoerd of gedeeld.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Elke SHA-256 wordt vergeleken met de ingevoerde waarde.",
       "source": "09a49a6a",

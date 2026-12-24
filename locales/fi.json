@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Valittu tiedosto (tavuja: {bytes})\nLuetaanko tiedosto ja lasketaanko sen tiiviste paikallisesti?\nJos välimuistin koko voidaan arvioida, käytettävissä oleva RAM-muisti tarkistetaan kerran.\nMallia ei suoriteta eikä jaeta.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Jokaista SHA-256-arvoa verrataan antamaasi arvoon.",
       "source": "09a49a6a",

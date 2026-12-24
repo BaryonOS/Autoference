@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Izvēlēts fails (baiti: {bytes})\nVai to lokāli nolasīt un aprēķināt tā jaucējvērtību?\nJa varēsim aplēst kešatmiņu, vienreiz pārbaudīsim pieejamo RAM.\nModelis netiks ne palaists, ne kopīgots.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Katrs SHA-256 tiks salīdzināts ar jūsu ievadīto vērtību.",
       "source": "09a49a6a",

@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Odabrana datoteka (bajtova: {bytes})\nLokalno je pročitati i izračunati njezin sažetak?\nAko se predmemorija može procijeniti, jednom će se provjeriti dostupni RAM.\nModel se neće pokrenuti ni dijeliti.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Svaki SHA-256 usporedit će se s vrijednošću koju ste unijeli.",
       "source": "09a49a6a",

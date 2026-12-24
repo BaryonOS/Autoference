@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Archivo seleccionado ({bytes} B)\n¿Leerlo y calcular su hash localmente?\nSi se puede estimar la caché, se comprobará una vez la RAM disponible.\nEl modelo no se ejecutará ni se compartirá.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Cada SHA-256 se comparará con el valor que has introducido.",
       "source": "09a49a6a",

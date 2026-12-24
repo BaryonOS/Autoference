@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Ausgewählte Datei ({bytes} Byte)\nDatei lokal lesen und ihren Hashwert berechnen?\nWenn sich der Cache abschätzen lässt, wird der verfügbare RAM einmal geprüft.\nDas Modell wird weder ausgeführt noch weitergegeben.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Jeder SHA-256-Wert wird mit dem von dir eingegebenen Wert verglichen.",
       "source": "09a49a6a",

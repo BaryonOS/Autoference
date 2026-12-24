@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Valitud fail (baite: {bytes})\nKas lugeda fail ja arvutada selle räsi kohalikult?\nKui vahemälu saab hinnata, kontrollitakse üks kord vaba RAM-i.\nMudelit ei käivitata ega jagata.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Iga SHA-256 väärtust võrreldakse sinu sisestatud väärtusega.",
       "source": "09a49a6a",

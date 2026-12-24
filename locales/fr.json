@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Fichier sélectionné (taille en octets : {bytes})\nLe lire et calculer son empreinte localement ?\nSi le cache peut être estimé, la RAM disponible sera vérifiée une fois.\nLe modèle ne sera ni exécuté ni partagé.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Chaque SHA-256 sera comparé à la valeur que vous avez saisie.",
       "source": "09a49a6a",

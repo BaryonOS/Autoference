@@ -1625,6 +1625,10 @@
       "text": "Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nIf we can estimate the cache, we'll check available RAM,\nmemory pressure and I/O pressure once.\nThe model will not run or be shared.",
       "critical": true
     },
+    "native_confirm_check_windows": {
+      "text": "File selected ({bytes} bytes)\nRead and hash it locally?\nIf we can estimate the cache, we'll check available RAM once.\nThe model will not run or be shared.",
+      "critical": true
+    },
     "native_confirm_checksum": {
       "text": "Each SHA-256 will be compared with the value you entered."
     },

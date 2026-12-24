@@ -2388,6 +2388,11 @@
       "source": "a9ee8a16",
       "status": "ai-verified"
     },
+    "native_confirm_check_windows": {
+      "text": "Izbrana datoteka (število bajtov: {bytes})\nŽelite datoteko lokalno prebrati in izračunati njeno zgoščeno vrednost?\nČe lahko ocenimo predpomnilnik, bomo enkrat preverili razpoložljivi RAM.\nModel se ne bo zagnal in se ne bo delil.",
+      "source": "f034aa0a",
+      "status": "ai-verified"
+    },
     "native_confirm_checksum": {
       "text": "Vsaka vrednost SHA-256 se bo primerjala z vrednostjo, ki ste jo vnesli.",
       "source": "09a49a6a",
