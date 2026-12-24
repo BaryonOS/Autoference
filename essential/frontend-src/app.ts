@@ -808,7 +808,7 @@ let locationTimer: number | undefined;
 let locationResult: {state: string; value?: string | number; notes?: string[]} | null = null;
 function paintLocation(): void {
   element("custom-location").hidden = !measures();
-  // Windows has one folder, no choice of parts, its own package and no temperature.
+  // Windows has one folder, one file per model, its own package and no temperature.
   for (const id of ["location-choices", "runtime-folder-choices", "runtime-source"]) element(id).hidden = status?.os === "windows";
   for (const id of ["runtime-source-windows", "reference-no-temperature"]) element(id).hidden = status?.os !== "windows";
   paintTrust();
@@ -882,8 +882,12 @@ type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressur
 let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
   element("gguf").hidden = !measures();
+  const windows = status?.os === "windows";
+  element("gguf-intro").hidden = windows;
+  element("gguf-intro-windows").hidden = !windows;
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending" || referenceBusy;
-  showParts(element("gguf-state"), [ggufDetails.length ? (ggufMatched ? "gguf_matched" : "gguf_checked") : "", ggufState,
+  showParts(element("gguf-state"), [ggufDetails.length ? (ggufMatched ? "gguf_matched" : "gguf_checked") : "",
+    windows && ["gguf_pending", "gguf_location", "gguf_split"].includes(ggufState) ? `${ggufState}_windows` : ggufState,
     ggufDetails.some(([label]) => label === "gguf_kv") ? "gguf_kv_limit" : "",
     ggufDetails.some(([label]) => label === "gguf_peak") ? "gguf_peak_note" : ""].filter(Boolean).map(key => ({key})));
   const list = element("gguf-details");

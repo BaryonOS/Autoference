@@ -45,19 +45,21 @@ const FILE_SHARE_READ: u32 = 1;
 pub struct Handover<'a> {
     pub model: &'a File,
     pub runtime: &'a ImportedRuntime,
-    /// Autoference's private folder, with the trust store.
-    pub state: &'a File,
 }
 
 /// Where the supervisor reads the computer. Only the test fixture replaces it.
 pub struct Computer {
+    /// Autoference's private folder with the trust store, the record of the time
+    /// used and the lock. The supervisor asks Windows for it and not the
+    /// application, so no other folder can start with fresh minutes.
+    pub folder: fn() -> Option<PathBuf>,
     pub on_mains: fn() -> Option<bool>,
     pub memory: fn() -> Option<Memory>,
     pub processors: fn() -> Option<Processors>,
 }
 
 impl Computer {
-    pub const THIS: Self = Self { on_mains: readings::on_mains, memory: readings::memory, processors: readings::processors };
+    pub const THIS: Self = Self { folder: || program::local_data().ok().map(|data| crate::runtime_trust::runtime_root(&data)), on_mains: readings::on_mains, memory: readings::memory, processors: readings::processors };
 
     fn ram(&self) -> Option<Timed<ByteCapacity>> {
         let observed_at = Instant::now();
@@ -91,7 +93,7 @@ pub fn run_supervised(
         .and_then(|path| path.file_name()?.to_str().map(str::to_owned)).ok_or("reference_handover")?;
     let mut request = inputs.to_json();
     request["places"] = json!({"model": place(handover.model)?, "runtime": place(&handover.runtime.directory)?,
-        "program": name, "state": place(handover.state)?});
+        "program": name});
     let windows = program::windows_folder().map_err(|_| "reference_supervisor_failed")?;
     let mut child = Command::new(program).arg(SUPERVISOR_ROLE).env_clear().env("SystemRoot", &windows).current_dir(&windows)
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW)
@@ -114,12 +116,12 @@ pub(super) fn supervise(args: &[OsString], cancel: &Arc<AtomicBool>) -> Result<V
     supervise_on(&Computer::THIS, cancel)
 }
 
-struct Places { model: PathBuf, runtime: PathBuf, program: String, state: PathBuf }
+struct Places { model: PathBuf, runtime: PathBuf, program: String }
 
 fn places(request: &Value) -> Option<Places> {
     let text = |name: &str| request["places"][name].as_str();
     let path = |name: &str| text(name).map(PathBuf::from).filter(|path| path.is_absolute());
-    Some(Places { model: path("model")?, runtime: path("runtime")?, program: text("program")?.to_owned(), state: path("state")? })
+    Some(Places { model: path("model")?, runtime: path("runtime")?, program: text("program")?.to_owned() })
 }
 
 fn supervise_on(computer: &Computer, cancel: &Arc<AtomicBool>) -> Result<Value, &'static str> {
@@ -129,7 +131,7 @@ fn supervise_on(computer: &Computer, cancel: &Arc<AtomicBool>) -> Result<Value, 
     let places = places(&request).ok_or("reference_handover")?;
     if inputs.card { return Err("reference_card_unusable"); }
     watch_stdin(cancel.clone());
-    let (_held, state) = private_folder_at(&places.state).map_err(runtime_code)?;
+    let (_held, state) = private_folder_at(&computer.folder().ok_or("reference_journal_unavailable")?).map_err(runtime_code)?;
     let _alone = lock(&state)?;
     // Refused here, a run costs no rest.
     run_limits::allowed(computer.reading())?;
@@ -174,7 +176,14 @@ fn watched(
             halt.store(true, Ordering::Release);
             if let Some(job) = job.get() { let _ = OwnedJob::stop(job); }
         };
-        let watch = threads.spawn(move || run_limits::watch(deadline, cancel, done, Instant::now, read, stop));
+        let watch = threads.spawn(move || {
+            let look = || run_limits::watch(deadline, cancel, done, Instant::now, read, stop);
+            // A watch that fails is a broken limit too.
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(look)).unwrap_or_else(|_| {
+                while !done.load(Ordering::Acquire) { stop(); std::thread::sleep(run_limits::LOOK); }
+                Some("reference_monitor_refused")
+            })
+        });
         let outcome = {
             let _done = Done(done);
             measure(halt, job)
@@ -279,9 +288,9 @@ mod tests {
     const GOOD: Reading = Reading { on_mains: Some(true), memory_left: Some(true) };
 
     /// The measurement here looks at nothing, so only the watch can end the program.
-    fn deaf(read: Reading, limit: Duration, cancel: bool) -> (Result<Value, &'static str>, Duration) {
+    fn deaf(read: impl Fn() -> Reading + Send, limit: Duration, cancel: bool) -> (Result<Value, &'static str>, Duration) {
         let start = Instant::now();
-        let outcome = watched(move || read, start + limit, &AtomicBool::new(cancel), |_, job| {
+        let outcome = watched(read, start + limit, &AtomicBool::new(cancel), |_, job| {
             let limits = JobLimits { job_commit_bytes: 256 << 20, process_commit_bytes: 256 << 20, active_processes: 1, cpu_rate: 9_000 };
             let job = job.get_or_init(|| OwnedJob::create(limits).unwrap());
             let ping = program::windows_folder().unwrap().join(r"System32\ping.exe");
@@ -299,10 +308,17 @@ mod tests {
             (Reading { on_mains: None, ..GOOD }, 60, false, run_limits::NOT_ON_MAINS),
             (Reading { memory_left: Some(false), ..GOOD }, 60, false, "reference_memory_insufficient"),
         ] {
-            let (outcome, took) = deaf(read, Duration::from_secs(limit), cancel);
+            let (outcome, took) = deaf(move || read, Duration::from_secs(limit), cancel);
             assert_eq!(outcome, Err(reason));
             assert!(took < Duration::from_secs(10), "{reason}: {took:?}");
         }
+    }
+
+    #[test]
+    fn a_watch_that_fails_ends_the_program_too() {
+        let (outcome, took) = deaf(|| panic!("no reading"), Duration::from_secs(60), false);
+        assert_eq!(outcome, Err("reference_monitor_refused"));
+        assert!(took < Duration::from_secs(10), "{took:?}");
     }
 
     #[test]

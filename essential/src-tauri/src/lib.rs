@@ -122,6 +122,10 @@ fn temporary_runtime_root() -> Result<std::path::PathBuf, &'static str> {
 /// when its folder cannot be determined. A stored choice that cannot be read
 /// refuses; it never falls back to the default.
 fn chosen_runtime_root(app: &tauri::AppHandle) -> (&'static str, Result<std::path::PathBuf, &'static str>) {
+    let default = || app.path().local_data_dir()
+        .map(|data| autoference_storage::runtime_trust::runtime_root(&data)).map_err(|_| "unavailable");
+    // The record of the time used stays in one place there; the supervisor uses no other.
+    if cfg!(windows) { return ("default", default()); }
     if TEMPORARY_RUNTIME_FOLDER.load(std::sync::atomic::Ordering::Acquire) {
         return ("temporary", temporary_runtime_root());
     }
@@ -130,8 +134,7 @@ fn chosen_runtime_root(app: &tauri::AppHandle) -> (&'static str, Result<std::pat
         Ok(bytes) if bytes.len() <= 4096 => ("chosen", String::from_utf8(bytes).ok().map(std::path::PathBuf::from)
             .filter(|path| path.is_absolute()).ok_or("runtime-folder-unreadable")),
         Ok(_) => ("chosen", Err("runtime-folder-unreadable")),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => ("default", app.path().local_data_dir()
-            .map(|data| autoference_storage::runtime_trust::runtime_root(&data)).map_err(|_| "unavailable")),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => ("default", default()),
         Err(_) => ("chosen", Err("runtime-folder-unreadable")),
     }
 }
@@ -205,6 +208,7 @@ fn runtime_folder_status(app: tauri::AppHandle) -> Value {
 #[tauri::command]
 fn use_temporary_runtime_folder(app: tauri::AppHandle) -> Result<Value, &'static str> {
     use std::sync::atomic::Ordering;
+    if cfg!(windows) { return Err("unsupported"); }
     // Checked before the switch, so a refused folder never leaves temporary mode on.
     let switch = RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
     private_folder_code(&temporary_runtime_root()?)?;

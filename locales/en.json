@@ -1051,11 +1051,18 @@
       "text": "Enter a full path in the native window. For a split model, add each part in order. Autoference reads and hashes the files locally after confirmation. No upload or inference.",
       "critical": true
     },
+    "gguf_intro_windows": {
+      "text": "Choose one GGUF file in the Windows file window. After you confirm, Autoference reads and hashes it locally. No upload or inference.",
+      "critical": true
+    },
     "gguf_choose": {
       "text": "Choose GGUF file"
     },
     "gguf_pending": {
       "text": "Model inspection in progress. You can cancel in the native window."
+    },
+    "gguf_pending_windows": {
+      "text": "Model inspection in progress. This takes at most 5 minutes."
     },
     "gguf_checked": {
       "text": "File structure checked and SHA-256 computed."
@@ -1131,11 +1138,18 @@
     "gguf_location": {
       "text": "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again."
     },
+    "gguf_location_windows": {
+      "text": "Choose a GGUF file on a drive with a letter, such as C:, that you may open. If the file moved, select it again.",
+      "context": "C: is a Windows drive letter and stays as it is"
+    },
     "gguf_timeout": {
       "text": "Inspection timed out. Try again when storage is less busy."
     },
     "gguf_split": {
       "text": "Check the GGUF parts. Select every part of the same model once, in order."
+    },
+    "gguf_split_windows": {
+      "text": "This model is split into several files. On Windows, Autoference can only use a model that is one file."
     },
     "gguf_invalid": {
       "text": "Could not verify the file structure. Check for an incomplete, changed or unsupported file."

@@ -18,6 +18,8 @@ const MAX_BYTES: u64 = 64 << 10;
 #[derive(Default)]
 pub struct LastChoice {
     pub model: Option<File>,
+    /// The SHA-256 that `model` had when it was checked; every run compares it.
+    pub digest: Option<String>,
     pub runtime: Option<ImportedRuntime>,
     /// Under which `runtime` was trusted; the trust store decides, this only names it.
     pub identity: Option<String>,
@@ -31,7 +33,7 @@ pub fn name(file: &File) -> Option<String> {
 
 /// Replace what is remembered in `folder`, the open private folder.
 pub fn save(folder: &File, choice: &LastChoice) -> std::io::Result<()> {
-    let model = choice.model.as_ref().and_then(|file| Some(json!({"path": location(file)?.to_str()?, "stamp": stamp(file)?})));
+    let model = choice.model.as_ref().and_then(|file| Some(json!({"path": location(file)?.to_str()?, "stamp": stamp(file)?, "sha256": choice.digest})));
     let runtime = choice.runtime.as_ref().and_then(|copy| Some(json!(
         [name(&copy.directory)?, name(&copy.executable)?, stamp(&copy.directory)?, stamp(&copy.executable)?])));
     let value = json!({"schema": SCHEMA, "model": model, "runtime": runtime, "identity": choice.identity, "comparison": choice.comparison});
@@ -54,6 +56,9 @@ pub fn load(folder: &File) -> LastChoice {
     LastChoice {
         // A result without its model and copy would be shown for another one.
         comparison: value.get("comparison").filter(|v| v.is_object() && model.is_some() && runtime.is_some()).cloned(),
+        // Before 2026-12-24 only the result named it.
+        digest: value["model"]["sha256"].as_str().or(value["comparison"]["model_sha256"].as_str())
+            .filter(|_| model.is_some()).map(str::to_owned),
         identity: value["identity"].as_str().filter(|_| runtime.is_some()).map(str::to_owned),
         model,
         runtime,
@@ -141,8 +146,8 @@ mod system {
 
     pub fn location(file: &File) -> Option<PathBuf> { path_of(file).ok() }
 
-    /// A changed file whose times were all set back passes here. The digest in
-    /// the result of the next run then still tells it apart.
+    /// A changed file whose times were all set back passes here. The
+    /// remembered digest then refuses the result of the next run.
     pub fn stamp(file: &File) -> Option<Value> {
         let meta = file.metadata().ok().filter(|meta| meta.is_file() || meta.is_dir())?;
         Some(json!([meta.file_size(), meta.creation_time(), meta.last_write_time()]))
@@ -191,7 +196,7 @@ mod tests {
     fn chosen(root: &Path) -> LastChoice {
         let directory = hold(&root.join("runtimes/runtime-1"));
         let executable = File::open(root.join("runtimes/runtime-1/llama-server")).unwrap();
-        LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()),
+        LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()), digest: Some("checked".into()),
             runtime: Some(ImportedRuntime { directory, executable }), identity: Some("trusted".into()), comparison: Some(json!({"better": null})) }
     }
 
@@ -201,6 +206,7 @@ mod tests {
         assert!(load(&open).model.is_none());
         save(&open, &chosen(&root.0)).unwrap();
         save(&open, &chosen(&root.0)).unwrap();
+        assert_eq!(load(&open).digest.as_deref(), Some("checked"));
         #[cfg(unix)]
         assert_eq!(std::os::unix::fs::MetadataExt::mode(&std::fs::metadata(root.0.join(FILE)).unwrap()) & 0o777, 0o600);
         let found = load(&open);

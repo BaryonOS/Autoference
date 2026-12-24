@@ -62,8 +62,7 @@ impl Trial {
         let runtime = ImportedRuntime {
             directory: private_folder(&self.runtime).unwrap(), executable: open_fixed(&self.runtime.join(self.program)).unwrap(),
         };
-        let state = private_folder(&self.root.join("state")).unwrap();
-        let result = run_supervised(&self.root.join("app").join(PROGRAM), Handover { model: &model, runtime: &runtime, state: &state },
+        let result = run_supervised(&self.root.join("app").join(PROGRAM), Handover { model: &model, runtime: &runtime },
             &inputs, &self.cancel, |done, planned| progress.push((done, planned)));
         (result, progress)
     }

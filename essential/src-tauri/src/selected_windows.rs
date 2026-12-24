@@ -40,7 +40,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
         let bytes = file.metadata().ok().filter(|found| found.is_file() && found.len() > 0).ok_or("location")?.len();
         // A model that has no drive letter could be chosen but never measured.
         path_of(&file).map_err(|_| "location")?;
-        let question = text.confirm_check.replace("{count}", "1").replace("{bytes}", &bytes.to_string());
+        let question = text.confirm_check_windows.replace("{bytes}", &bytes.to_string());
         if !dialog::confirm(owner, text.confirm_title, &question) { return Err("cancelled"); }
         // Shared with every other program until a run, so the person can still move or delete it.
         let held = file.try_clone().map_err(|_| "location")?;

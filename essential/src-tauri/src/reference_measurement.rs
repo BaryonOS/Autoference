@@ -120,8 +120,11 @@ pub(crate) fn remember(app: &tauri::AppHandle) {
 }
 
 fn held(app: &tauri::AppHandle) -> LastChoice {
+    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref().and_then(|(file, digest)| Some((file.try_clone().ok()?, digest.clone()))));
+    let (model, digest) = model.map_or((None, None), |(file, digest)| (Some(file), digest));
     LastChoice {
-        model: app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.0.try_clone().ok()),
+        model,
+        digest,
         runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
         identity: app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone()),
         comparison: compared(app).ok(),
@@ -151,8 +154,7 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
             empty
         })
     }
-    let digest = found.comparison.as_ref().and_then(|result| result["model_sha256"].as_str().map(str::to_owned));
-    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, digest)), forget);
+    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, found.digest)), forget);
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
     if runtime { fill(&app.state::<HeldIdentity>().0, found.identity, true); }
     // A result belongs to its own model and copy, never to one held already.
@@ -208,11 +210,9 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let run = worker.state::<ReferenceRun>();
         #[cfg(target_os = "linux")]
         let state = File::open(&folder).map_err(|_| "unavailable")?;
-        #[cfg(windows)]
-        let state = super::private_folder_code(&folder)?;
         // Another file may have taken the place of the model that was checked.
         let same = |value: Value| if digest.as_ref().is_none_or(|digest| value["model_sha256"] == **digest) { Ok(value) } else { Err("reference_changed") };
-        let handover = || Handover { model: &model, runtime: &runtime, state: &state };
+        let handover = || Handover { model: &model, runtime: &runtime, #[cfg(target_os = "linux")] state: &state };
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
         if !compare {
             let end = std::time::Instant::now() + inputs.deadline.min(LAUNCHER_CEILING);

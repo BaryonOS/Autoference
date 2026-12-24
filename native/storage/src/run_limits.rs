@@ -23,7 +23,7 @@ pub const RUN: Duration = Duration::from_secs(2 * 60);
 pub const TOTAL: Duration = Duration::from_secs(30 * 60);
 pub const LEAST_REST: Duration = Duration::from_secs(30);
 pub const RECORD_FILE: &str = "run-limits-v1.json";
-const LOOK: Duration = Duration::from_millis(200);
+pub(crate) const LOOK: Duration = Duration::from_millis(200);
 
 pub const RESTING: &str = "reference_resting";
 pub const TOTAL_USED: &str = "reference_total_used";

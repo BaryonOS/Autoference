@@ -425,7 +425,8 @@
         </div>
         <div id="gguf" hidden>
           <h3 data-i18n="gguf_title">Local GGUF model</h3>
-          <p data-i18n="gguf_intro">Enter a full path in the native window. For a split model, add each part in order. Autoference reads and hashes the files locally after confirmation. No upload or inference.</p>
+          <p id="gguf-intro" data-i18n="gguf_intro">Enter a full path in the native window. For a split model, add each part in order. Autoference reads and hashes the files locally after confirmation. No upload or inference.</p>
+          <p id="gguf-intro-windows" data-i18n="gguf_intro_windows" hidden>Choose one GGUF file in the Windows file window. After you confirm, Autoference reads and hashes it locally. No upload or inference.</p>
           <button type="button" id="inspect-gguf" data-i18n="gguf_choose">Choose GGUF file</button>
           <p id="gguf-state" role="status" aria-live="polite"></p>
           <dl id="gguf-details"></dl>
