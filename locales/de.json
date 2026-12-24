@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Für dieses Modell und diese KI-Software ist eine Einstellung aus einem früheren Vergleich gespeichert.",
+      "source": "8b980fd9",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Für dieses Modell gespeichert: die Standardeinstellung.",
       "source": "02d14c62",

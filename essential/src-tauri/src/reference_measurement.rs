@@ -7,7 +7,7 @@ use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::last_choice::{self, LastChoice};
 use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
-use autoference_core::{hardware::graphics_card::GraphicsCard, supervision::LAUNCHER_CEILING, thread_settings::Threads};
+use autoference_core::{hardware::graphics_card::GraphicsCard, supervision::LAUNCHER_CEILING};
 use autoference_storage::reference_limit::TimeLimit;
 use autoference_storage::research_service::ResearchService;
 use serde_json::{json, Value};
@@ -16,9 +16,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
-// Both are restored after a restart by `remembered`.
+// Both are restored after a restart by `remembered`. The digest of the model is missing after a restart without a result.
 #[derive(Default)]
-pub(crate) struct HeldModel(pub(crate) Mutex<Option<File>>);
+struct HeldModel(Mutex<Option<(File, Option<String>)>>);
 #[derive(Default)]
 pub(crate) struct HeldRuntime(Mutex<Option<ImportedRuntime>>);
 /// The copy imported for the pending trust offer; promoted only on a grant.
@@ -55,6 +55,22 @@ pub(crate) fn release_model(app: &tauri::AppHandle) -> Result<(), &'static str> 
     Ok(())
 }
 
+/// The model just checked, with what was saved for it earlier.
+pub(crate) fn hold_model(app: &tauri::AppHandle, model: File, digest: String) {
+    if let Ok(mut slot) = app.state::<HeldModel>().0.lock() { *slot = Some((model, Some(digest))); }
+    recall(app);
+}
+
+/// The held result belongs to the model or copy before; replace it by the
+/// setting saved for what is held now, if there is one.
+fn recall(app: &tauri::AppHandle) {
+    let held = app.state::<Compared>();
+    let Ok(mut compared) = held.0.lock() else { return };
+    let digest = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.1.clone());
+    let runtime = app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone());
+    *compared = digest.zip(runtime).and_then(|(model, runtime)| store(app).ok()?.recalled(&model, &runtime).ok()?);
+}
+
 pub(crate) fn manage(app: &tauri::AppHandle) {
     app.manage(PendingCopy::default());
     app.manage(HeldModel::default());
@@ -74,11 +90,12 @@ pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: Option<&str>) {
         if let (true, Some(copy), Ok(mut held)) = (granted.is_some(), copy, app.state::<HeldRuntime>().0.lock()) {
             *held = Some(copy);
             if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = granted.map(str::to_owned); }
-            // The last result belongs to the copy held before.
-            if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
         }
     }
-    if granted.is_some() { remember(app); }
+    if granted.is_some() {
+        recall(app);
+        remember(app);
+    }
 }
 
 /// A copy that is no longer trusted is no longer chosen either.
@@ -100,7 +117,7 @@ pub(crate) fn remember(app: &tauri::AppHandle) {
 
 fn held(app: &tauri::AppHandle) -> LastChoice {
     LastChoice {
-        model: app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok()),
+        model: app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.0.try_clone().ok()),
         runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
         identity: app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone()),
         comparison: compared(app).ok(),
@@ -130,11 +147,14 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
             empty
         })
     }
-    let model = fill(&app.state::<HeldModel>().0, found.model, forget);
+    let digest = found.comparison.as_ref().and_then(|result| result["model_sha256"].as_str().map(str::to_owned));
+    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, digest)), forget);
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
     if runtime { fill(&app.state::<HeldIdentity>().0, found.identity, true); }
     // A result belongs to its own model and copy, never to one held already.
     if model && runtime { fill(&app.state::<Compared>().0, found.comparison, forget); }
+    // Another folder brought its own copy beside the model held already.
+    else if runtime { recall(app); }
     let now = held(app);
     let names: Vec<_> = now.model.iter().chain(now.runtime.as_ref().map(|copy| &copy.executable))
         .filter_map(last_choice::name).collect();
@@ -157,7 +177,7 @@ fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
 /// One measurement of the standard setting, or with `compare` a comparison of
 /// every setting within the same single limit.
 pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool) -> Result<Value, &'static str> {
-    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok());
+    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.0.try_clone().ok());
     let model = model.ok_or("reference_model_not_selected")?;
     let runtime = app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?));
     let runtime = runtime.ok_or("reference_runtime_not_selected")?;
@@ -229,41 +249,29 @@ fn compared(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     app.state::<Compared>().0.lock().ok().and_then(|held| held.clone()).ok_or("settings_not_compared")
 }
 
-fn identity(comparison: &Value) -> Result<(&str, &str, u32), &'static str> {
-    Ok((comparison["model_sha256"].as_str().ok_or("settings_unreadable")?,
-        comparison["runtime_identity"].as_str().ok_or("settings_unreadable")?,
-        comparison["context"].as_u64().and_then(|n| u32::try_from(n).ok()).ok_or("settings_unreadable")?))
-}
-
 /// The comparison, and the setting now in use for its model and AI software.
-/// `flags` are the arguments for the same setting in llama.cpp's own server.
 fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
-    let (model, runtime, context) = identity(&comparison)?;
-    let chosen = store(app)?.current(model, runtime, context).map_err(|_| "settings_unreadable")?;
-    // All that was measured with, so the options do the same in llama.cpp itself.
-    let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
-        --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
-        if t.card { "--device Vulkan0 --gpu-layers 9999" } else { "--device none --no-kv-offload" }));
-    Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
-        "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false}))
+    store(app)?.view(&comparison)
 }
 
 pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
-    let (model, runtime, context) = identity(&comparison)?;
-    let place = comparison["better"]["setting"].as_u64().and_then(|n| usize::try_from(n).ok()).ok_or("settings_none_better")?;
-    let count = |i: usize| comparison["settings"][place]["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
-    let threads = Threads { generation: count(0).ok_or("settings_unreadable")?, prompt: count(1).ok_or("settings_unreadable")?,
-        card: comparison["settings"][place]["card"] == true };
-    store(app)?.choose(model, runtime, context, threads).map_err(|_| "settings_not_saved")?;
+    store(app)?.use_better(&comparison)?;
     settings(app)
 }
 
 pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
-    let (model, runtime, context) = identity(&comparison)?;
-    store(app)?.undo(model, runtime, context).map_err(|_| "settings_unreadable")?;
+    if let Some(next) = store(app)?.go_back(&comparison)? {
+        let state = app.state::<Compared>();
+        let mut held = state.0.lock().map_err(|_| "settings_unreadable")?;
+        // Forget or a folder switch meanwhile keeps what it left.
+        let same = held.as_ref() == Some(&comparison);
+        if same { *held = Some(next); }
+        drop(held);
+        if same { remember(app); }
+    }
     settings(app)
 }
 

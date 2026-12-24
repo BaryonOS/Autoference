@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Za ovaj model i ovaj softver za umjetnu inteligenciju spremljena je postavka iz ranije usporedbe.",
+      "source": "8b980fd9",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Spremljeno za ovaj model: standardna postavka.",
       "source": "02d14c62",

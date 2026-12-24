@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Pre tento model a tento softvér AI je uložené nastavenie zo skoršieho porovnania.",
+      "source": "8b980fd9",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Uložené pre tento model: štandardné nastavenie.",
       "source": "02d14c62",

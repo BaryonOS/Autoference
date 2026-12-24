@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Der er gemt en indstilling fra en tidligere sammenligning for denne model og denne AI-software.",
+      "source": "8b980fd9",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Gemt for denne model: standardindstillingen.",
       "source": "02d14c62",

@@ -809,6 +809,9 @@
       "text": "Go back to the previous setting",
       "context": "Button"
     },
+    "settings_recalled": {
+      "text": "A setting from an earlier comparison is saved for this model and this AI software."
+    },
     "settings_standard": {
       "text": "Saved for this model: the standard setting."
     },

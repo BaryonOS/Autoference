@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Za ta model in to programsko opremo za UI je shranjena nastavitev iz prejšnje primerjave.",
+      "source": "8b980fd9",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Shranjeno za ta model: standardna nastavitev.",
       "source": "02d14c62",

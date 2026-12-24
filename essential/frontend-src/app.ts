@@ -556,9 +556,7 @@ async function answerTrust(confirmed: boolean): Promise<void> {
   try {
     await bridge.invoke<unknown>("confirm_runtime_trust", {identity: offer.identity, confirmed});
     trustedCopy = offer.identity;
-    dropRemembered();
-    chosen = null;  // It belongs to the copy trusted before.
-    paintReference();
+    await recallSettings();
     paintTrust("trust_granted");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "trust_declined" : reason === "trust_unknown" ? "trust_unknown" :
@@ -703,13 +701,21 @@ async function readRemembered(forget: boolean): Promise<void> {
         !value.names.every((name): name is string => typeof name === "string")) return;
     rememberedNames = value.names;
     // Forgetting the choice does not end the trust, so that can still be revoked.
-    if (!forget) trustedCopy = hex64(value.trusted) ? value.trusted : null;
+    if (!forget && hex64(value.trusted)) trustedCopy = value.trusted;
     chosen = parseChosen(value.settings);
     chosenFailure = null;
   } catch (reason) {
     // At a start the choices are asked for again; a refused removal is said.
     if (forget) paintTrust(typeof reason === "string" && reason in messages.en ? reason : "unavailable");
   }
+  paintReference();
+}
+// Another model or copy: the names of last time go, and what was saved for this one comes back.
+async function recallSettings(): Promise<void> {
+  chosen = null;
+  paintChosen();  // The previous options must not stay copyable while reading.
+  await readRemembered(false);
+  dropRemembered();
   paintReference();
 }
 async function runReference(compare: boolean): Promise<void> {
@@ -921,8 +927,7 @@ async function inspectGguf(): Promise<void> {
       ggufDetails.push(["gguf_pressure", file.cpu_pressure_exceeded == null ? "gguf_pressure_unknown"
         : file.cpu_pressure_exceeded ? "gguf_pressure_high" : "gguf_pressure_low"]);
     }
-    chosen = null;  // This and the names of last time belong to the model checked before.
-    dropRemembered();
+    await recallSettings();
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = ggufFailure(reason);

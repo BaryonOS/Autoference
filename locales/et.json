@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Selle mudeli ja selle tehisintellekti tarkvara jaoks on salvestatud säte varasemast võrdlusest.",
+      "source": "8b980fd9",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Selle mudeli jaoks salvestatud: tavaline säte.",
       "source": "02d14c62",

@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Pentru acest model și acest software de IA este salvată o setare dintr-o comparație anterioară.",
+      "source": "8b980fd9",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Salvată pentru acest model: setarea standard.",
       "source": "02d14c62",

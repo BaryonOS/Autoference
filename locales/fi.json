@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Tälle mallille ja tälle tekoälyohjelmistolle on tallennettu asetus aiemmasta vertailusta.",
+      "source": "8b980fd9",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Tallennettu tälle mallille: vakioasetus.",
       "source": "02d14c62",

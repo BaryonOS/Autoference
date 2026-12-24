@@ -1213,6 +1213,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_recalled": {
+      "text": "Għal dan il-mudell u għal dan is-softwer tal-IA hemm issettjar issejvjat minn tqabbil preċedenti.",
+      "source": "8b980fd9",
+      "status": "ai-verified"
+    },
     "settings_standard": {
       "text": "Issejvjat għal dan il-mudell: l-issettjar standard.",
       "source": "02d14c62",
