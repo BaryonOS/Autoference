@@ -34,7 +34,7 @@ pub fn draw_port() -> io::Result<u16> {
 /// folder is its own: this runtime also looks there for its processor parts.
 pub fn hold(job: &OwnedJob, program: &Path, key: &ApiKey, args: &LaunchArgs) -> io::Result<HeldChild> {
     let folder = program.parent().filter(|_| program.is_absolute()).ok_or(io::ErrorKind::InvalidInput)?;
-    let windows = std::env::var_os(RUNTIME_ENV[1]).ok_or(io::ErrorKind::NotFound)?;
+    let windows = autoference_windows_fs::program::windows_folder()?;
     job.launch(Command::new(program).args(args.as_slice()).current_dir(folder)
         .env_clear().env(RUNTIME_ENV[0], key.expose_hex()).env(RUNTIME_ENV[1], windows)
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))

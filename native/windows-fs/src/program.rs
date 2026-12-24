@@ -5,7 +5,7 @@ use std::mem::size_of;
 use std::os::windows::{ffi::OsStringExt, io::AsRawHandle};
 use std::path::{Path, PathBuf};
 use std::process::Child;
-use windows_sys::Win32::Foundation::{HANDLE, WAIT_TIMEOUT};
+use windows_sys::Win32::Foundation::{SetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT, WAIT_TIMEOUT};
 use windows_sys::Win32::Storage::FileSystem::GetFinalPathNameByHandleW;
 use windows_sys::Win32::System::ProcessStatus::{K32EnumProcessModulesEx, K32GetModuleFileNameExW, LIST_MODULES_ALL};
 use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
@@ -39,22 +39,43 @@ pub fn running(child: &Child) -> bool {
     unsafe { WaitForSingleObject(child.as_raw_handle(), 0) == WAIT_TIMEOUT }
 }
 
-/// Whether every library in the program comes from `folder` itself or from
+/// The folder of Windows itself, not what the environment says it is.
+pub fn windows_folder() -> io::Result<PathBuf> {
+    system_folder()?.parent().map(Path::to_path_buf).ok_or_else(|| io::ErrorKind::InvalidData.into())
+}
+
+fn system_folder() -> io::Result<PathBuf> {
+    // SAFETY: a buffer with its length.
+    text(|buffer, length| unsafe { GetSystemDirectoryW(buffer, length) })
+}
+
+/// A program started with pipes holds them as inheritable, so its own children
+/// would get them too. Call it before starting one.
+pub fn keep_own_streams() -> io::Result<()> {
+    for stream in [io::stdin().as_raw_handle(), io::stdout().as_raw_handle(), io::stderr().as_raw_handle()] {
+        // SAFETY: a standard handle of this program, which it never closes.
+        if !stream.is_null() && unsafe { SetHandleInformation(stream, HANDLE_FLAG_INHERIT, 0) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    Ok(())
+}
+
+/// Whether every library in the program is one of `names` in `folder` or from
 /// where only administrators can write: Windows' own library folder and its
 /// side-by-side folder, and the folders for installed programs, from which
 /// security software may add its own. An error means it could not be read.
 ///
 /// shortcut: names the places instead of reading each file's access list.
-pub fn libraries_known(child: &Child, folder: &Path) -> io::Result<bool> {
-    // SAFETY: a buffer with its length.
-    let system = text(|buffer, length| unsafe { GetSystemDirectoryW(buffer, length) })?;
+pub fn libraries_known(child: &Child, folder: &Path, names: &[&str]) -> io::Result<bool> {
+    let system = system_folder()?;
     let lower = |path: &Path| path.to_string_lossy().trim_start_matches(r"\\?\").to_lowercase();
     let (folder, system) = (lower(folder), lower(&system));
     let (drive, windows) = (system.get(..2).unwrap_or_default(), system.rsplit_once('\\').map_or("", |parts| parts.0));
     let deep = [format!(r"{windows}\winsxs\"), format!(r"{drive}\program files\"), format!(r"{drive}\program files (x86)\")];
     Ok(libraries(child.as_raw_handle())?.iter().map(|path| lower(path)).all(|path| {
-        let beside = path.rsplit_once('\\').map_or("", |parts| parts.0);
-        beside == folder || beside == system || (!path.contains(r"\..") && deep.iter().any(|place| path.starts_with(place)))
+        let (beside, file) = path.rsplit_once('\\').unwrap_or_default();
+        beside == folder && names.iter().any(|name| name.to_lowercase() == file) || beside == system || (!path.contains(r"\..") && deep.iter().any(|place| path.starts_with(place)))
     }))
 }
 
@@ -104,14 +125,16 @@ mod tests {
         std::io::Read::read_exact(child.stdout.as_mut().unwrap(), &mut [0]).unwrap();
         assert!(running(&child));
         let own = program.parent().unwrap();
-        assert!(libraries_known(&child, own).unwrap());
+        assert!(libraries_known(&child, own, &["Copy.exe"]).unwrap());
+        // In the folder, but not one of the checked files.
+        assert!(!libraries_known(&child, own, &["other.exe"]).unwrap());
         // The program itself lies in a folder that was not named.
-        assert!(!libraries_known(&child, &own.join("other")).unwrap());
-        assert!(!libraries_known(&child, own.parent().unwrap()).unwrap());
+        assert!(!libraries_known(&child, &own.join("other"), &["copy.exe"]).unwrap());
+        assert!(!libraries_known(&child, own.parent().unwrap(), &["copy.exe"]).unwrap());
         child.kill().unwrap();
         child.wait().unwrap();
         assert!(!running(&child));
-        assert!(libraries_known(&child, own).is_err());
+        assert!(libraries_known(&child, own, &["copy.exe"]).is_err());
         fs::remove_dir_all(&folder).unwrap();
     }
 }

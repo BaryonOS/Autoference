@@ -423,6 +423,8 @@ impl CpuReferencePlan {
     pub(crate) fn observe_with_memory(mut self, deadline: Instant, cancel: &AtomicBool)
         -> Result<(RuntimeObservation, Option<crate::local_model::CpuMemoryEstimate>, LaunchHold), RuntimeError> {
         self.runtime.recheck(deadline, cancel)?;
+        #[cfg(windows)]
+        self.model.hold_in_place()?;
         let spec = (self.config.precision, self.config.batch, self.config.ubatch, self.config.context);
         let (model, memory) = self.model.observe_for_precision(deadline, cancel, Some(spec))?;
         self.runtime.recheck(deadline, cancel)?;
@@ -471,7 +473,8 @@ impl LaunchHold {
     /// alias record, a split model, and any option that would put a key, a
     /// second port or a model on argv; the key travels only in the launcher's
     /// closed environment. On Windows, which opens models by name only, it is
-    /// the path read back from that handle, which is held against renaming.
+    /// the path read back from that handle. `observe` opened it so that nobody
+    /// can write, rename or replace the file while it is held.
     #[cfg(any(target_os = "linux", windows))]
     pub fn launch_args(&self, port: u16) -> Result<LaunchArgs, RuntimeError> {
         if !self.api_key_env_alias {
@@ -519,12 +522,13 @@ impl LaunchHold {
         autoference_windows_fs::program::path_of(self.runtime.closure.executable()).map_err(|_| RuntimeError::Identity(IdentityError::Io))
     }
 
-    /// ADR-009 on Windows: every library the running program loaded is of the
-    /// copy or lies where only administrators can write.
+    /// ADR-009 on Windows: every library the running program loaded is a
+    /// checked member of the copy or lies where only administrators can write.
     #[cfg(windows)]
     pub fn mapped(&self, child: &std::process::Child) -> Result<(), RuntimeError> {
         let program = self.program()?;
-        let known = program.parent().is_some_and(|folder| autoference_windows_fs::program::libraries_known(child, folder).is_ok_and(|known| known));
+        let names = self.runtime.closure.names();
+        let known = program.parent().is_some_and(|folder| autoference_windows_fs::program::libraries_known(child, folder, &names).is_ok_and(|known| known));
         known.then_some(()).ok_or(RuntimeError::Closure(ClosureError::UnmappedLibrary))
     }
 
