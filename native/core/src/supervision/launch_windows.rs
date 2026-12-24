@@ -1,5 +1,6 @@
 //! Starting the checked runtime copy on Windows (ADR-008): inside an owned job,
 //! held before its first instruction, with a closed environment.
+use super::StopToken;
 use crate::runtime::{loopback::ApiKey, LaunchArgs};
 use autoference_windows_fs::job::{HeldChild, OwnedJob};
 use std::io;
@@ -21,6 +22,11 @@ impl ApiKey {
     pub fn generate() -> io::Result<Self> {
         ApiKey::from_bytes(random()?).map_err(|_| io::ErrorKind::InvalidData.into())
     }
+}
+
+/// The random value that lets only this supervisor end its own guard.
+pub fn stop_token() -> io::Result<StopToken> {
+    StopToken::from_bytes(random()?).map_err(|_| io::ErrorKind::InvalidData.into())
 }
 
 /// A uniform candidate from the same 2^14 ports as on Linux, not a reservation;

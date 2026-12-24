@@ -5,9 +5,9 @@ use std::mem::size_of;
 use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, FILETIME, GetLastError};
 use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows_sys::Win32::System::SystemInformation::{
-    GetLogicalProcessorInformationEx, GlobalMemoryStatusEx, MEMORYSTATUSEX, RelationAll,
+    GetLogicalProcessorInformationEx, GetTickCount64, GlobalMemoryStatusEx, MEMORYSTATUSEX, RelationAll,
 };
-use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessAffinityMask, GetSystemTimes};
+use windows_sys::Win32::System::Threading::{GetActiveProcessorGroupCount, GetCurrentProcess, GetProcessAffinityMask, GetSystemTimes};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Memory {
@@ -29,12 +29,21 @@ pub fn memory() -> Option<Memory> {
 pub struct ProcessorTimes { pub all: u64, pub free: u64 }
 
 pub fn processor_times() -> Option<ProcessorTimes> {
+    // With more groups (over 64 processors) Windows counts only one of them.
+    // SAFETY: no arguments and no failure that matters: zero is not one.
+    if unsafe { GetActiveProcessorGroupCount() } != 1 { return None; }
     let [mut idle, mut kernel, mut user] = [FILETIME::default(); 3];
     // SAFETY: three live structures to write to.
     if unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) } == 0 { return None; }
     let [idle, kernel, user] = [idle, kernel, user].map(|t| u64::from(t.dwHighDateTime) << 32 | u64::from(t.dwLowDateTime));
     // Kernel time includes idle time.
     Some(ProcessorTimes { all: kernel.checked_add(user)?, free: idle })
+}
+
+/// Time since the computer started. Nobody can set it, unlike the clock.
+pub fn uptime() -> std::time::Duration {
+    // SAFETY: no arguments and no failure.
+    std::time::Duration::from_millis(unsafe { GetTickCount64() })
 }
 
 /// Whether the computer runs on mains power; `None` when Windows cannot tell.

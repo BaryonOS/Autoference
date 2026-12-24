@@ -13,11 +13,10 @@ use autoference_core::{
     task_controller::{BackendEvent, ControllerError, JobPhase},
 };
 use autoference_core::{
-    inference_measurement::{ColdMeasurement, Finish},
-    inference_repetition::{run_repetitions, Reason, Refused},
+    inference_repetition::Refused,
     runtime::{
         loopback::{ApiKey, ReadyError},
-        owned_session::{CompletionError, OwnedRuntime, Ownership, Report},
+        owned_session::{CompletionError, Ownership},
         RuntimeError,
     },
     supervision::{
@@ -26,12 +25,12 @@ use autoference_core::{
         ControllerEvent, GuardSession, LAUNCHER_ROLE,
     },
     v6_repetition::Plan,
-    v6_workload::{prompt_text, token_prefix},
 };
-use serde_json::{json, Value};
+use serde_json::Value;
+use crate::reference_serve::{serve, Check, ServeError};
+pub use crate::reference_serve::CpuUpdate;
 use crate::runtime_journal::CleanupObservation;
 use std::{
-    cell::Cell,
     ffi::OsStr,
     fs::File,
     path::Path,
@@ -51,16 +50,6 @@ impl From<JobError> for CpuMonitorError {
     fn from(error: JobError) -> Self {
         Self::Job(error)
     }
-}
-
-/// Readiness is independently established before Ready. Sample is a
-/// heartbeat during startup or execution and never advances progress.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum CpuUpdate {
-    Sample,
-    Ready,
-    Progress(u32),
-    Complete,
 }
 
 struct Attempt<'a> {
@@ -310,6 +299,18 @@ impl From<CpuMonitorError> for CpuRunError {
     }
 }
 
+impl From<ServeError<CpuMonitorError>> for CpuRunError {
+    fn from(error: ServeError<CpuMonitorError>) -> Self {
+        match error {
+            ServeError::Ready(error) => Self::Ready(error),
+            ServeError::Closure(error) => Self::Closure(error),
+            ServeError::Completion(error) => Self::Completion(error),
+            ServeError::Prompt => Self::Prompt,
+            ServeError::Repetition(refused) => Self::Repetition(refused),
+        }
+    }
+}
+
 impl ControlledJob<'_> {
     /// R03 composing caller: one guarded CPU reference measurement on the
     /// prepared leaf (ADR-007, ADR-008). Begins the CPU watch, draws the key
@@ -361,7 +362,9 @@ impl ControlledJob<'_> {
                 .map_err(CpuRunError::Spawn)?;
             let pid = child.id();
             let (updater, placement) = start.retain_gated_child(child, budget)?;
-            let measured = serve(port, &key, pid, planned, updater, |check| match check {
+            let alive = || child_running(pid);
+            let prove = |port| prove_owned_listener(pid, port);
+            let measured = serve(port, &key, alive, prove, planned, updater, |check| match check {
                 Check::Admitted => hold.admitted(pid, deadline, cancel),
                 Check::Measured => hold.mapped(pid),
             }, guard, workload, poll, deadline, cancel)?;
@@ -403,84 +406,6 @@ impl ControlledJob<'_> {
 const INVALID: CpuRunError =
     CpuRunError::Monitor(CpuMonitorError::Job(JobError::Controller(ControllerError::InvalidTransition)));
 
-/// Work units after `tokens` of the current completion: never below the
-/// last report, never above the plan (ADR-008 launcher slice).
-fn progress_units(last: u32, tokens: usize, planned: u32) -> u32 {
-    last.max(u32::try_from(tokens).unwrap_or(u32::MAX).min(planned))
-}
-
-/// ADR-009 checks of the admitted runtime: closure and mappings once its
-/// libraries are loaded, mappings again after the measurement (a late
-/// `dlopen`).
-#[derive(Clone, Copy)]
-enum Check {
-    Admitted,
-    Measured,
-}
-
-/// After the gate release: admit the owned runtime, check it (`Check`), have
-/// it tokenize the v6 prompt, run every step of `workload`, check its mappings
-/// again, complete.
-/// Liveness never reaps (`child_running`), so the monitor stays the sole waiter.
-#[allow(clippy::too_many_arguments)]
-fn serve(
-    port: u16,
-    key: &ApiKey,
-    pid: u32,
-    planned: u32,
-    mut updater: impl FnMut(CpuUpdate) -> Result<(), CpuMonitorError>,
-    mut check: impl FnMut(Check) -> Result<(), RuntimeError>,
-    guard: &GuardSession,
-    workload: Plan,
-    mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
-    deadline: Instant,
-    cancel: &AtomicBool,
-) -> Result<Value, CpuRunError> {
-    // Output tokens of finished completions, so progress spans every step.
-    let (finished, current) = (Cell::new(0usize), Cell::new(0usize));
-    let mut units = 0;
-    let update = |report| {
-        updater(match report {
-            Report::Sample => CpuUpdate::Sample,
-            Report::Ready => CpuUpdate::Ready,
-            Report::Progress(tokens) => {
-                current.set(tokens);
-                units = progress_units(units, finished.get().saturating_add(tokens), planned);
-                CpuUpdate::Progress(units)
-            }
-            Report::Complete => CpuUpdate::Complete,
-        })
-    };
-    let alive = || child_running(pid);
-    let prove = |port| prove_owned_listener(pid, port);
-    let mut runtime = OwnedRuntime::admit(port, key, deadline, cancel, alive, prove, update)
-        .map_err(CpuRunError::Ready)?;
-    check(Check::Admitted).map_err(CpuRunError::Closure)?;
-    // adapter.py `Server.bench_prompt`: the runtime's own tokens of the v6
-    // text, special tokens included (`Server.tokens` default), cut exactly.
-    let length = workload.steps().first().map(|(_, request)| request.prompt_tokens()).ok_or(CpuRunError::Prompt)?;
-    let text = prompt_text(length).ok_or(CpuRunError::Prompt)?;
-    let body = json!({"content": text, "add_special": true}).to_string();
-    let tokens = runtime.tokenize(guard, cancel, body.as_bytes(), &mut poll).map_err(CpuRunError::Completion)?;
-    let prompt = token_prefix(length, &tokens).ok_or(CpuRunError::Prompt)?;
-    // The step's own error is kept; `Resource` only stops the repetitions.
-    let mut failure = None;
-    let manifest = run_repetitions(workload, &prompt, |run, _, index| {
-        let finish: Finish<_> = ColdMeasurement::finish_observed;
-        let step = (|end, c: &AtomicBool| run.measure(index, Instant::now(), end, c), finish);
-        let observed = runtime.measure(guard, cancel, step, &mut poll).map_err(|error| {
-            failure = Some(error);
-            Reason::Resource
-        });
-        finished.set(finished.get() + current.replace(0));
-        observed
-    })
-    .map_err(|refused| failure.map_or(CpuRunError::Repetition(refused), CpuRunError::Completion))?;
-    check(Check::Measured).map_err(CpuRunError::Closure)?;
-    runtime.complete().map_err(CpuRunError::Completion)?;
-    Ok(manifest)
-}
-
 fn poller<'a>(
     mut attempt: Attempt<'a>,
     watch: LinuxCpuWatch<'a>,
@@ -502,6 +427,7 @@ fn poller<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::reference_serve::progress_units;
     use crate::runtime_journal::{tests::Fixture, CleanupObservation, JobStart, RecoveryStatus};
     use autoference_core::{
         task_controller::{DrainReason, JobKind, Outcome},
@@ -801,8 +727,9 @@ mod tests {
         };
         let now = || (Instant::now(), None);
         let deadline = Instant::now() + within;
-        let error = serve(port, &key, pid, 4, updater, |_| unreachable!("admission refuses first"), &guard(), workload(), now, deadline, &cancel)
-            .unwrap_err();
+        let (alive, prove) = (|| child_running(pid), |port| prove_owned_listener(pid, port));
+        let error = CpuRunError::from(serve(port, &key, alive, prove, 4, updater, |_| unreachable!("admission refuses first"),
+            &guard(), workload(), now, deadline, &cancel).unwrap_err());
         let torn = job.teardown(Instant::now() + Duration::from_secs(5), &cancel);
         assert_eq!(torn, Ok(()));
         assert!(!format!("{error:?} {torn:?}").contains(key.expose_hex()));

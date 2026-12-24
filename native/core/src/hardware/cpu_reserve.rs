@@ -95,6 +95,24 @@ fn cpu_list(text: &str) -> Option<Vec<(u32, u32)>> {
 }
 
 /// This process's allowed CPUs and the local sysfs topology.
+/// The same rule from bit masks of logical processors: those allowed, those of
+/// each physical core and those of each level-3 cache (up to 64 processors).
+pub fn from_masks(allowed: u64, cores: &[u64], caches: &[u64]) -> Option<CpuReserve> {
+    let of = |mask: u64| (0..64u32).filter(move |cpu| mask >> cpu & 1 == 1);
+    // A processor of no known core would count as a core of its own.
+    if allowed & !cores.iter().fold(0, |all, core| all | core) != 0 { return None; }
+    plan(&of(allowed).collect::<Vec<_>>(), |relative| {
+        let (cpu, field) = relative.strip_prefix("cpu")?.split_once('/')?;
+        let holds = |mask: &&u64| **mask >> cpu.parse::<u32>().unwrap_or(0) & 1 == 1;
+        match field {
+            "topology/core_id" => Some(cores.iter().find(holds)?.trailing_zeros().to_string()),
+            "cache/index0/level" => caches.iter().find(holds).map(|_| "3".into()),
+            "cache/index0/shared_cpu_list" => Some(of(*caches.iter().find(holds)?).map(|cpu| cpu.to_string()).collect::<Vec<_>>().join(",")),
+            _ => None,
+        }
+    })
+}
+
 #[cfg(target_os = "linux")]
 pub fn observe() -> Option<CpuReserve> {
     use std::io::Read;
@@ -114,6 +132,17 @@ pub fn observe() -> Option<CpuReserve> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn masks_give_the_same_reserve_as_the_topology_they_describe() {
+        // Four cores of two threads, two caches: the last core of the first largest cache is kept free first.
+        let found = from_masks(0xff, &[0b11, 0b1100, 0b11_0000, 0b1100_0000], &[0x0f, 0xf0]).unwrap();
+        assert_eq!(found, CpuReserve { all: vec![0, 1, 4, 5, 6, 7], physical: 3, reserved: vec![2, 3] });
+        // A core of which only one thread is allowed still counts once.
+        assert_eq!(from_masks(0b10101, &[0b11, 0b1100, 0b11_0000], &[]).unwrap().physical, 2);
+        assert_eq!(from_masks(0xff, &[0b11, 0b1100], &[]), None);
+        assert_eq!(from_masks(0b1111, &[0b11, 0b1100], &[0b1111]), None);
+    }
     use serde_json::Value;
 
     #[test]

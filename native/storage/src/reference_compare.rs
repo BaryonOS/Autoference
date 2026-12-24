@@ -25,25 +25,31 @@ const PAUSE: Duration = if cfg!(test) { Duration::ZERO } else { Duration::from_s
 /// shortcut: one fixed share of all processors, until measured what other work changes a verdict.
 const BUSY: f64 = 0.1;
 
-/// The part of all processor time between two readings of `/proc/stat` that was used.
-fn used(before: &str, after: &str) -> Option<f64> {
-    let read = |text: &str| {
-        let times = text.lines().next()?.strip_prefix("cpu ")?.split_whitespace().take(8)
-            .map(|n| n.parse().ok()).collect::<Option<Vec<u64>>>()?;
-        // Waiting for a disk (the fifth) leaves the processor free.
-        (times.len() == 8).then(|| (times.iter().sum::<u64>(), times[3] + times[4]))
-    };
-    let ((all, free), (all_after, free_after)) = (read(before)?, read(after)?);
+/// All processor time and the unused part of it, from the text of `/proc/stat`.
+#[cfg(any(not(windows), test))]
+fn stat(text: &str) -> Option<(u64, u64)> {
+    let times = text.lines().next()?.strip_prefix("cpu ")?.split_whitespace().take(8)
+        .map(|n| n.parse().ok()).collect::<Option<Vec<u64>>>()?;
+    // Waiting for a disk (the fifth) leaves the processor free.
+    (times.len() == 8).then(|| (times.iter().sum::<u64>(), times[3] + times[4]))
+}
+
+/// The part of all processor time between two readings that was used.
+fn used(before: Option<(u64, u64)>, after: Option<(u64, u64)>) -> Option<f64> {
+    let ((all, free), (all_after, free_after)) = (before?, after?);
     let passed = all_after.checked_sub(all).filter(|n| *n > 0)?;
     Some(1.0 - (free_after.saturating_sub(free) as f64 / passed as f64).min(1.0))
 }
 
 /// Whether other programs use the processor now; ask it between the runs, when no model runs.
 pub fn others_busy() -> bool {
-    let read = || std::fs::read_to_string("/proc/stat").unwrap_or_default();
+    #[cfg(not(windows))]
+    let read = || stat(&std::fs::read_to_string("/proc/stat").ok()?);
+    #[cfg(windows)]
+    let read = || autoference_windows_fs::readings::processor_times().map(|times| (times.all, times.free));
     let before = read();
     std::thread::sleep(Duration::from_millis(500));
-    used(&before, &read()).is_some_and(|share| share > BUSY)
+    used(before, read()).is_some_and(|share| share > BUSY)
 }
 
 /// Out of time inside a run shows up as whatever the run was doing then.
@@ -55,17 +61,23 @@ pub fn named(reason: &'static str, end: Instant) -> &'static str {
 const COOL: Duration = Duration::from_secs(30);
 const COOL_DOWNS: usize = 2;
 
-/// Repeats `run` after the processor cooled down, instead of losing the whole
+/// A computer without a temperature reading rests between the runs, two minutes
+/// at most (`run_limits`). The supervisor knows when that is over.
+const REST: Duration = Duration::from_secs(5);
+const RESTS: usize = 30;
+
+/// Repeats `run` after the processor cooled down or rested, instead of losing the whole
 /// comparison. The heat limits themselves stay with every run. `wait` returns
 /// false when the time is up; it returns early after a cancel, which the next run then reports.
 pub fn cooled<T>(mut run: impl FnMut() -> Result<T, &'static str>, mut wait: impl FnMut(Duration) -> bool) -> Result<T, &'static str> {
-    for _ in 0..COOL_DOWNS {
+    let (mut warm, mut rests) = (0, 0);
+    loop {
         match run() {
-            Err("reference_too_warm") if wait(COOL) => {}
+            Err("reference_too_warm") if warm < COOL_DOWNS && wait(COOL) => warm += 1,
+            Err("reference_resting") if rests < RESTS => if wait(REST) { rests += 1 } else { return Err("reference_deadline") },
             result => return result,
         }
     }
-    run()
 }
 
 /// `measure(setting, on the card, time left)` is one supervised run. With
@@ -210,10 +222,10 @@ mod tests {
             }, |_, _| ()).unwrap();
             assert_eq!(result["busy"], busy);
         }
-        let stat = |user: u64, idle: u64, wait: u64| format!("cpu  {user} 0 0 {idle} {wait} 0 0 0 0 0\ncpu0 1 1 1 1 1 1 1 1 0 0\n");
-        assert_eq!(used(&stat(100, 100, 0), &stat(125, 150, 25)), Some(0.25));
-        for after in [stat(100, 100, 0), stat(1, 1, 0), "cpu 1 2".into(), String::new()] {
-            assert_eq!(used(&stat(100, 100, 0), &after), None, "{after}");
+        let text = |user: u64, idle: u64, wait: u64| format!("cpu  {user} 0 0 {idle} {wait} 0 0 0 0 0\ncpu0 1 1 1 1 1 1 1 1 0 0\n");
+        assert_eq!(used(stat(&text(100, 100, 0)), stat(&text(125, 150, 25))), Some(0.25));
+        for after in [text(100, 100, 0), text(1, 1, 0), "cpu 1 2".into(), String::new()] {
+            assert_eq!(used(stat(&text(100, 100, 0)), stat(&after)), None, "{after}");
         }
     }
     #[test]
@@ -252,6 +264,18 @@ mod tests {
         let mut runs = 0;
         assert_eq!(cooled(|| -> Result<(), _> { runs += 1; Err("reference_cancelled") }, |_| true), Err("reference_cancelled"));
         assert_eq!(runs, 1);
+    }
+
+    #[test]
+    fn a_comparison_waits_out_the_longest_rest_and_no_longer() {
+        let resting = |refusals: usize| {
+            let (mut runs, mut waited) = (0, Duration::ZERO);
+            let result = cooled(|| { runs += 1; if runs <= refusals { Err("reference_resting") } else { Ok(()) } },
+                |time| { waited += time; true });
+            (result, waited)
+        };
+        assert_eq!(resting(24), (Ok(()), crate::run_limits::RUN));
+        assert_eq!(resting(31), (Err("reference_resting"), REST * 30));
     }
 
     #[test]

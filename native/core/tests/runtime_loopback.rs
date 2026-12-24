@@ -64,7 +64,15 @@ fn server(
         }
     });
     let endpoint = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
-    (LoopbackClient::new(endpoint, Duration::from_millis(100)).unwrap(), seen)
+    (client(endpoint), seen)
+}
+
+/// The scripted server runs in this very program.
+fn client(endpoint: SocketAddrV4) -> LoopbackClient {
+    let client = LoopbackClient::new(endpoint, Duration::from_millis(100)).unwrap();
+    #[cfg(windows)]
+    let client = client.answered_by(std::process::id());
+    client
 }
 
 /// A conforming runtime: `/health` 503 `loading` times, then 200; `/props`
@@ -232,7 +240,7 @@ fn chunked_completion_body_survives_timeouts_mid_frame() {
         }
         request
     });
-    let client = LoopbackClient::new(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port), Duration::from_millis(100)).unwrap();
+    let client = client(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port));
     let body = br#"{"prompt":[1,2,3]}"#;
     let mut response = client.send(Request::Completion(body), Some(&key()), soon(5000), &AtomicBool::new(false)).unwrap();
     assert_eq!(response.status, 200);
