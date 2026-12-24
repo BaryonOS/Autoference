@@ -1299,8 +1299,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Protsessor läks liiga soojaks, seega mõõtmine peatus. Midagi ei säilitatud. Lase arvutil jahtuda ja proovi uuesti.",
-      "source": "19e729ad",
+      "text": "Protsessor läks liiga soojaks, seega mõõtmine peatus. Midagi ei säilitatud. Sulge programmid, mis protsessorit koormavad, lase arvutil jahtuda ja proovi uuesti.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

@@ -1299,8 +1299,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Procesor se previše zagrijao pa se mjerenje zaustavilo. Ništa nije sačuvano. Pustite da se računalo ohladi i pokušajte ponovno.",
-      "source": "19e729ad",
+      "text": "Procesor se previše zagrijao pa se mjerenje zaustavilo. Ništa nije sačuvano. Zatvorite programe koji opterećuju procesor, pustite da se računalo ohladi i pokušajte ponovno.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

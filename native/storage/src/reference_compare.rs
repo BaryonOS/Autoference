@@ -124,6 +124,8 @@ pub fn compare(
                     }
                     result => {
                         let (value, took) = result?;
+                        // Without the pauses to cool down, which `took` includes.
+                        let took = value["took"].as_f64().and_then(|n| Duration::try_from_secs_f64(n).ok()).map_or(took, |own| own.min(took));
                         if !on_card { fastest = fastest.min(took); }
                         value
                     }
@@ -250,6 +252,19 @@ mod tests {
         let mut runs = 0;
         assert_eq!(cooled(|| -> Result<(), _> { runs += 1; Err("reference_cancelled") }, |_| true), Err("reference_cancelled"));
         assert_eq!(runs, 1);
+    }
+
+    #[test]
+    fn a_pause_to_cool_down_does_not_count_in_the_forecast() {
+        let result = compare(Duration::from_millis(1500), false, |setting, _, _| {
+            static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            // The second run waited; at its pace the other seven would not fit.
+            if RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) == 1 { std::thread::sleep(Duration::from_millis(500)); }
+            let mut value = measured(setting, 10.0);
+            value["took"] = json!(0.001);
+            Ok(value)
+        }, |_, _| ());
+        assert!(result.is_ok(), "{result:?}");
     }
 
     #[test]

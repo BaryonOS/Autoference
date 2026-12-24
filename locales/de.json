@@ -1299,8 +1299,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Der Prozessor wurde zu warm, deshalb wurde die Messung gestoppt. Es wurde nichts behalten. Lass den Computer abkühlen und versuche es erneut.",
-      "source": "19e729ad",
+      "text": "Der Prozessor wurde zu warm, deshalb wurde die Messung gestoppt. Es wurde nichts behalten. Schließe Programme, die den Prozessor auslasten, lass den Computer abkühlen und versuche es erneut.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

@@ -1299,8 +1299,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Procesor sa príliš zahrial, preto sa meranie zastavilo. Nič sa neuchovalo. Nechajte počítač vychladnúť a skúste to znova.",
-      "source": "19e729ad",
+      "text": "Procesor sa príliš zahrial, preto sa meranie zastavilo. Nič sa neuchovalo. Zatvorte programy, ktoré vyťažujú procesor, nechajte počítač vychladnúť a skúste to znova.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

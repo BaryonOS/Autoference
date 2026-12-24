@@ -1299,8 +1299,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Procesorul s-a încălzit prea tare, așa că măsurătoarea s-a oprit. Nu s-a păstrat nimic. Lăsați computerul să se răcească și încercați din nou.",
-      "source": "19e729ad",
+      "text": "Procesorul s-a încălzit prea tare, așa că măsurătoarea s-a oprit. Nu s-a păstrat nimic. Închideți programele care țin procesorul ocupat, lăsați computerul să se răcească și încercați din nou.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

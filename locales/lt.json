@@ -1299,8 +1299,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Procesorius per daug įkaito, todėl matavimas sustojo. Nieko neišsaugota. Leiskite kompiuteriui atvėsti ir bandykite dar kartą.",
-      "source": "19e729ad",
+      "text": "Procesorius per daug įkaito, todėl matavimas sustojo. Nieko neišsaugota. Užverkite procesorių apkraunančias programas, leiskite kompiuteriui atvėsti ir bandykite dar kartą.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {

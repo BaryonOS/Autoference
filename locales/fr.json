@@ -1299,8 +1299,8 @@
       "status": "ai-verified"
     },
     "reference_too_warm": {
-      "text": "Le processeur est devenu trop chaud ; la mesure s'est donc arrêtée. Rien n'a été conservé. Laissez l'ordinateur refroidir et réessayez.",
-      "source": "19e729ad",
+      "text": "Le processeur est devenu trop chaud ; la mesure s'est donc arrêtée. Rien n'a été conservé. Fermez les programmes qui sollicitent le processeur, laissez l'ordinateur refroidir et réessayez.",
+      "source": "55b353e4",
       "status": "ai-verified"
     },
     "reference_sensor_missing": {
