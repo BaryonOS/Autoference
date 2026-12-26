@@ -69,11 +69,10 @@ pub fn verdict(settings: usize, rounds: &[Vec<Option<Times>>]) -> Verdict {
 
 /// Replay a head-to-head comparison without copying the saved rounds.
 pub fn beats(rounds: &[Vec<Option<Times>>], candidate: usize, current: usize) -> bool {
-    let result = paired::verdict(2, rounds.len(), |r, s| {
-        let t = rounds[r].get([current, candidate][s])?.as_ref()?;
+    paired::recommend_v1(current, candidate, rounds.len(), |r, s| {
+        let t = rounds[r].get(s)?.as_ref()?;
         Some((t.cold, t.warm))
-    });
-    matches!(result, Verdict::Better { .. })
+    }).is_some()
 }
 
 #[cfg(test)]
