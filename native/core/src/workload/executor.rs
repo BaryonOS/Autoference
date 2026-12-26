@@ -60,6 +60,11 @@ impl RateSummary {
             && self.median - self.minimum <= self.spread && self.has_finite_bounds()
     }
 
+    /// Adding a rounded range back to the minimum can undershoot the median.
+    pub(super) fn upper_bound(self) -> f64 {
+        (self.minimum + self.spread).max(self.median)
+    }
+
     pub(super) fn has_finite_bounds(self) -> bool {
         (self.minimum + self.spread).is_finite() && (self.spread / self.median).is_finite()
     }

@@ -49,11 +49,10 @@ pub fn measured_answer(phases: &[Phase], measured: &[PhaseMeasurement]) -> Optio
 /// `None` for any other entry or a missing rate.
 pub fn change(phases: &[Phase], rates: &[RateSummary]) -> Option<Change> {
     let [before, beside, after] = answering(phases, rates)[..] else { return None };
-    let fastest = |rate: RateSummary| rate.minimum + rate.spread;
     let change = Change {
-        low: beside.minimum / fastest(before).max(fastest(after)),
+        low: beside.minimum / before.upper_bound().max(after.upper_bound()),
         middle: beside.median * 2.0 / (before.median + after.median),
-        high: fastest(beside) / before.minimum.min(after.minimum),
+        high: beside.upper_bound() / before.minimum.min(after.minimum),
     };
     [change.low, change.middle, change.high].iter().all(|value| value.is_finite() && *value > 0.0).then_some(change)
 }
@@ -80,6 +79,14 @@ mod tests {
         // One after the other, each kind of work answers for itself.
         for (at, phase) in phases.iter_mut().enumerate() { phase.start_ms = at as u64; }
         assert_eq!(answering(&phases, &rates), rates);
+    }
+
+    #[test]
+    fn rounding_the_range_cannot_put_the_median_outside_the_change() {
+        let mut rates = [rate(1.0, 1.0, 1.0); 4];
+        rates[1] = rate(0.2, 0.9, 0.9);
+        let seen = change(&beside_memory(), &rates).unwrap();
+        assert_eq!(seen.high, seen.middle);
     }
 
     #[test]

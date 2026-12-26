@@ -253,7 +253,7 @@ fn judge(complete: &[Complete]) -> Judgement {
     let agree = (0..phases).all(|phase| {
         let rates = || latest.iter().map(|(_, rates)| rates.get(phase));
         let highest_minimum = rates().flatten().map(|r| r.minimum).fold(0.0, f64::max);
-        rates().all(|r| r.is_some_and(|r| r.minimum + r.spread >= highest_minimum))
+        rates().all(|r| r.is_some_and(|r| r.upper_bound() >= highest_minimum))
     });
     Judgement { steady: steady.len(), enough: agree && sessions >= ENOUGH_SESSIONS
         && steady.len() >= REPLICATION_TARGET as usize }
