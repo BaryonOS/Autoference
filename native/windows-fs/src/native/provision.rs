@@ -173,15 +173,19 @@ pub fn provision_private_quarantine(
 /// it back, with an older decision in it. So give only a parent that others
 /// cannot change, such as the local application data folder; this is not checked.
 pub fn private_folder(path: &Path) -> Result<(File, PathBuf), InspectError> {
-    private_folder_impl(path, false)
+    private_folder_impl(path, false, check_protected_directory)
 }
 
 /// Like `private_folder`, but refuse an existing directory even if it is private.
 pub fn create_private_folder(path: &Path) -> Result<(File, PathBuf), InspectError> {
-    private_folder_impl(path, true)
+    private_folder_impl(path, true, check_protected_directory)
 }
 
-fn private_folder_impl(path: &Path, require_new: bool) -> Result<(File, PathBuf), InspectError> {
+fn private_folder_impl(
+    path: &Path,
+    require_new: bool,
+    check: impl FnOnce(&File, &[u8]) -> Result<(), InspectError>,
+) -> Result<(File, PathBuf), InspectError> {
     let name = path.file_name().and_then(|name| name.to_str()).ok_or(InspectError::UnsafeObject)?;
     if !path.is_absolute()
         || name.ends_with(['.', ' '])
@@ -196,7 +200,7 @@ fn private_folder_impl(path: &Path, require_new: bool) -> Result<(File, PathBuf)
         .open(path.parent().ok_or(InspectError::UnsafeObject)?)
         .map_err(|_| InspectError::Unavailable)?;
     // A local NTFS folder, before anything is created in it.
-    observe_object(&parent, ObjectKind::Directory)?;
+    let (parent_id, parent_relative) = observe_object(&parent, ObjectKind::Directory)?;
     let user = user_sid()?;
     let descriptor = private_creation_descriptor(&user)?;
     let operation = if require_new {
@@ -206,9 +210,33 @@ fn private_folder_impl(path: &Path, require_new: bool) -> Result<(File, PathBuf)
     };
     let folder = open_relative(&parent, name, operation)?
         .ok_or(InspectError::Unavailable)?;
-    let (own, relative) = observe_object(&folder, ObjectKind::Directory)?;
-    check_protected_directory(&folder, &user)?;
+    let verified = observe_object(&folder, ObjectKind::Directory)
+        .and_then(|identity| check(&folder, &user).map(|()| identity));
+    let (own, relative) = match verified {
+        Ok(identity) => identity,
+        Err(error) => {
+            drop(folder);
+            if require_new {
+                // The parent remains pinned. Remove only an empty directory created by this call.
+                let base = PathBuf::from(format!(r"\\?\Volume{{{}}}\{parent_relative}", parent_id.volume_guid));
+                let _ = std::fs::remove_dir(base.join(name));
+            }
+            return Err(error);
+        }
+    };
     Ok((folder, format!(r"\\?\Volume{{{}}}\{relative}", own.volume_guid).into()))
+}
+
+#[test]
+fn failed_private_check_removes_only_a_fresh_folder() {
+    let path = std::env::temp_dir().join(format!("autoference-private-check-{}", std::process::id()));
+    let reject = |_: &File, _: &[u8]| Err(InspectError::NonPrivate);
+    assert_eq!(private_folder_impl(&path, true, reject).err(), Some(InspectError::NonPrivate));
+    assert!(!path.try_exists().unwrap());
+    let (folder, _) = create_private_folder(&path).unwrap();
+    drop(folder);
+    assert_eq!(private_folder_impl(&path, false, reject).err(), Some(InspectError::NonPrivate));
+    std::fs::remove_dir(path).unwrap();
 }
 
 enum RelativeOpen<'a> {
