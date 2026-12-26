@@ -340,25 +340,26 @@ impl ResearchService {
                 }
             }
         }
-        let offered: Vec<_> = reviewed::KINDS.iter().filter(|kind|
-            !reviewed::fitting(**kind, processors, u64::MAX).is_empty()).map(|kind| json!(kind.id())).collect();
-        let mut kinds: Vec<_> = reviewed::KINDS.iter().map(|k| json!({ "kind": k.id() })).collect();
-        for (kind, verdict) in kinds.iter_mut().zip(verdicts) {
-            kind["examined"] = match verdict {
-                Examined::NotYet => "not-yet",
-                Examined::Partly => "partly",
-                Examined::Enough => "enough",
-            }.into();
-        }
-        for (kind, of) in kinds.iter_mut().zip(reviewed::KINDS) {
-            // Said only for a kind that the lowest limit does not allow to run.
-            let needed = reviewed::candidates(of).iter().map(reviewed::needed_bytes).min();
-            if let Some(bytes) = needed.filter(|bytes| *bytes > *choices::MEMORY_CEILING_BYTES.start()) {
-                kind["memory_bytes"] = bytes.into();
+        let mut kinds = vec![];
+        for (index, of) in reviewed::KINDS.into_iter().enumerate() {
+            let needed = reviewed::fitting(of, processors, u64::MAX).iter().map(reviewed::needed_bytes).min();
+            // A previously allowed kind stays visible for withdrawal.
+            if needed.is_none() && !tests.kinds.contains(&of) { continue; }
+            let mut kind = json!({ "kind": of.id() });
+            match needed {
+                None => kind["processor_limited"] = true.into(),
+                Some(bytes) if bytes > *choices::MEMORY_CEILING_BYTES.start() => kind["memory_bytes"] = bytes.into(),
+                Some(_) => {}
             }
+            if let Some(verdict) = verdicts.get(index) {
+                kind["examined"] = match verdict {
+                    Examined::NotYet => "not-yet",
+                    Examined::Partly => "partly",
+                    Examined::Enough => "enough",
+                }.into();
+            }
+            kinds.push(kind);
         }
-        // A kind that was allowed stays in the list, so that the person can end it.
-        kinds.retain(|kind| offered.contains(&kind["kind"]) || chosen["tests"]["kinds"].as_array().is_some_and(|c| c.contains(&kind["kind"])));
         let mut answer = json!({ "schema": STATE_FORMAT, "sharing_open": false,
             "available": self.available && !self.memory_too_small(),
             "choices": chosen, "limits": {
@@ -724,6 +725,10 @@ mod tests {
         assert_eq!(phases(with(|| 1)), [1]);
         assert_eq!(phases(with(|| 4)), [1, 4, 6]);
         with(|| 8).allow_tests(tests(&[MANY], 5)).unwrap();
+        let offered = |count| with(count).state()["kinds"].as_array().unwrap().iter()
+            .find(|kind| kind["kind"] == MANY).unwrap().clone();
+        assert_eq!(offered(|| 1)["processor_limited"], true);
+        assert!(offered(|| 2).get("processor_limited").is_none());
         assert_eq!(with(|| 1).start_with(until_stopped), Err("session_unavailable"));
     }
 

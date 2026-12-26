@@ -1197,7 +1197,10 @@ async function askResearch(command: string, args?: Record<string, unknown>, queu
     if (moved && view === "participation") void loadRecords();
   } catch (reason) {
     if (command === "research_state") { if (asked > researchShown) researchFailed = true; }
-    else researchMessage = [{key: refusalKey(reason)}];
+    else {
+      researchMessage = [{key: refusalKey(reason)}];
+      if (command === "start_research_session" && reason === "session_unavailable") void readResearch();
+    }
     if (queued && !researchWaiting && research) draft = draftOf(research, null);
   }
   watchResearch();
@@ -1377,7 +1380,8 @@ function paintParticipation(): void {
   element("tests-open").hidden = !readable || !draft?.open || research?.available === false;
   if (research && draft) {
     const list = element("tests-kinds"), offered = research.kinds;
-    if (list.childElementCount !== offered.length) list.replaceChildren(...offered.map(({kind}) => {
+    if (list.childElementCount !== offered.length ||
+        offered.some(({kind}, i) => list.children[i].getAttribute("data-sign") !== "kind-" + kind)) list.replaceChildren(...offered.map(({kind}) => {
       const label = document.createElement("label"), box = document.createElement("input"), words = document.createElement("span");
       const name = document.createElement("strong"), question = document.createElement("small");
       label.dataset.sign = "kind-" + kind;
@@ -1392,8 +1396,10 @@ function paintParticipation(): void {
       box.checked = draft.tests.kinds.includes(box.value);
       const [name, question] = box.nextElementSibling?.children ?? [];
       showParts(name as HTMLElement, [{key: kindKey(box.value)}]);
-      const needed = offered.find(({kind}) => kind === box.value)?.memory_bytes ?? 0;
+      const entry = offered.find(({kind}) => kind === box.value);
+      const needed = entry?.memory_bytes ?? 0;
       showParts(question as HTMLElement, [{key: questionKey(box.value)},
+        ...(entry?.processor_limited ? [{key: "research_state_unavailable"}] : []),
         ...(needed > draft.tests.memory_ceiling_bytes ? [{key: "research_kind_needs_memory"},
           new Intl.NumberFormat(language).format(Math.ceil(needed / limitUnits.memory_ceiling_bytes)) + " MiB"] : [])]);
     }
