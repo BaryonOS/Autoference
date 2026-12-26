@@ -1512,6 +1512,6 @@ A local SQLite probe reopened three synthetic results with a different package o
 
 ## Phase measurement compatibility
 
-At `606c7c47ebf588900e2e0c5b9b59fcf7abb83990`, each measured phase must report the planned units of verified work and the registered rate metric used by the executor. A mismatched live response stops the session with a protocol fault. Recording an inconsistent completion leaves the started attempt interrupted. The database format is unchanged.
+At `606c7c47ebf588900e2e0c5b9b59fcf7abb83990`, each measured phase must report the planned units of verified work and the registered rate metric used by the executor. A mismatched live response marks the attempt as stopped with a protocol fault. Further attempts remain subject to the session limits. Recording an inconsistent completion leaves the started attempt interrupted. The database format is unchanged.
 
 A local synthetic check stored and reopened all 24 reviewed scenarios. Across 160 phases the admission check rejected 640 variants with too few or too many units, elapsed time in place of a rate, or the wrong rate dimension. The unit count is checked before storage. Earlier records cannot independently establish the original count. Verify the protected merge group next.
