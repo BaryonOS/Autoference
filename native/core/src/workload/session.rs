@@ -221,7 +221,10 @@ pub fn examined(entry: &Candidate, earlier: &[Earlier]) -> Examined {
     for past in earlier.iter().filter(|e| e.question == question) {
         if let EarlierResult::Complete(rates) = &past.result {
             complete = true;
-            if past.engine == engine { current.push((Some(past.session), answering(&entry.scenario.phases, rates))); }
+            if past.engine == engine {
+                if rates.len() != entry.scenario.phases.len() { return Examined::Partly; }
+                current.push((Some(past.session), answering(&entry.scenario.phases, rates)));
+            }
         }
     }
     match judge(&current) {
@@ -283,7 +286,10 @@ impl<'a> History<'a> {
             if past.engine != engine { continue; }
             history.tries += 1;
             match &past.result {
-                EarlierResult::Complete(rates) => history.complete.push((Some(past.session), answering(&candidate.scenario.phases, rates))),
+                EarlierResult::Complete(rates) => {
+                    if rates.len() != candidate.scenario.phases.len() { return None; }
+                    history.complete.push((Some(past.session), answering(&candidate.scenario.phases, rates)));
+                }
                 EarlierResult::Unsuccessful => history.unsuccessful = MAX_UNSUCCESSFUL - 1,
                 EarlierResult::Cancelled => {}
             }
@@ -294,7 +300,10 @@ impl<'a> History<'a> {
             history.tries += 1;
             if let Outcome::Complete(phases) = &attempt.outcome {
                 history.complete_now += 1;
-                let rates: Vec<_> = phases.iter().filter_map(|p| p.rate).collect();
+                if phases.len() != candidate.scenario.phases.len() { return None; }
+                let rates = phases.iter().enumerate().map(|(index, phase)| {
+                    if phase.phase_index == index { phase.rate } else { None }
+                }).collect::<Option<Vec<_>>>()?;
                 history.complete.push((None, answering(&candidate.scenario.phases, &rates)));
             } else if attempt.outcome != Outcome::Stopped(StopReason::Cancelled) {
                 history.unsuccessful += 1;
@@ -915,6 +924,30 @@ mod tests {
         let (fast, slow) = (rate(120.0, 2.0), rate(80.0, 2.0));
         assert_eq!(judge(Kind::ManyThreads, [vec![steady, fast, slow, steady], vec![steady, slow, fast, steady]]),
             Examined::Enough);
+    }
+
+    #[test]
+    fn damaged_phase_counts_cannot_settle_a_question() {
+        let entry = super::super::reviewed::candidates(super::super::reviewed::Kind::BesideMemory).remove(0);
+        let steady = RateSummary { median: 100.0, minimum: 99.0, spread: 2.0 };
+        for count in [0, 3, 5] {
+            let past: Vec<_> = (0..4).map(|n| earlier(&entry, n, n,
+                EarlierResult::Complete(vec![steady; count]))).collect();
+            assert_eq!(examined(&entry, &past), Examined::Partly);
+            assert!(History::new(&entry, &past, &[]).is_none());
+        }
+    }
+
+    #[test]
+    fn damaged_phase_order_in_a_live_attempt_stops_planning() {
+        let entry = candidate(0, 10);
+        let (attempts, _) = follow(std::slice::from_ref(&entry), 0, |_| {
+            let mut phases = measured(0.0);
+            phases[0].phase_index = 1;
+            Outcome::Complete(phases)
+        });
+        assert_eq!(attempts.len(), 1);
+        assert!(History::new(&entry, &[], &attempts).is_none());
     }
 
     #[test]

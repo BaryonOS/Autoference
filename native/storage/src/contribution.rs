@@ -6,7 +6,7 @@ use crate::experiment_record::{RecordedAttempt, RecordedPhase};
 use crate::workload_measurement::{initialize_erasable, StoreError};
 use autoference_core::workload::executor::RateSummary;
 use autoference_core::workload::session::{engine_version, Candidate, STEADY_SPREAD};
-use autoference_core::workload::{identity, reviewed::{self, Kind}, Metric};
+use autoference_core::workload::reviewed::{self, Kind};
 use autoference_core::{canonical_json, digest};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
@@ -111,8 +111,7 @@ impl Contribution {
             class: _ } = attempt;
         if !readable { return Err(Refusal::Unreadable); }
         if *engine != engine_version() { return Err(Refusal::OtherEngine); }
-        let entry = reviewed::KINDS.into_iter().flat_map(reviewed::candidates)
-            .find(|entry| reviewed::question(entry).as_ref() == Some(question))
+        let entry = reviewed::find(question)
             .ok_or(Refusal::UnknownWork)?;
         if !matches!(reviewed::kind(&entry.scenario), Kind::Alone(_)) { return Err(Refusal::NotReviewed); }
         let finding = match (outcome.as_str(), cause.as_deref()) {
@@ -144,14 +143,11 @@ impl Contribution {
 fn measured(entry: &Candidate, phases: &[RecordedPhase]) -> Result<Vec<Phase>, Refusal> {
     let plan = entry.scenario.clone().validate().map_err(|_| Refusal::UnknownWork)?;
     if phases.len() != plan.manifest().phases.len() { return Err(Refusal::UnknownWork); }
-    phases.iter().enumerate().map(|(index, RecordedPhase { workload, metric, rate, repetitions: _ })| {
-        let RateSummary { median, spread, minimum: _ } = rate.ok_or(Refusal::Unmeasured)?;
-        let declared = [Metric::CorrectWorkPerSecond, Metric::BytesPerSecond].into_iter()
-            .filter_map(|known| identity::phase_metric(&plan, index, known))
-            .find(|known| known.workload == workload && Some(known.metric) == metric.as_deref())
-            .ok_or(Refusal::UnknownWork)?;
+    phases.iter().enumerate().map(|(index, phase)| {
+        let RateSummary { median, spread, minimum: _ } = phase.rate.ok_or(Refusal::Unmeasured)?;
+        let metric = phase.declared_metric(&plan, index).ok_or(Refusal::UnknownWork)?;
         if !spread.is_finite() || spread < 0.0 { return Err(Refusal::Value); }
-        Ok(Phase { metric: declared.metric, median: Rounded::of(median).ok_or(Refusal::Value)?,
+        Ok(Phase { metric, median: Rounded::of(median).ok_or(Refusal::Value)?,
             steady: spread / median <= STEADY_SPREAD })
     }).collect()
 }
@@ -252,7 +248,7 @@ mod tests {
     use autoference_core::hardware::Class;
     use autoference_core::workload::executor::PhaseMeasurement;
     use autoference_core::workload::session::Outcome;
-    use autoference_core::workload::Workload;
+    use autoference_core::workload::{identity, Metric, Workload};
 
     /// The work of every kind that may be shared.
     fn alone() -> Vec<Workload> {
