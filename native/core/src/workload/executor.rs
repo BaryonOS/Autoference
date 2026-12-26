@@ -53,6 +53,23 @@ pub struct RateSummary {
     pub spread: f64,
 }
 
+impl RateSummary {
+    /// Check the range in the same direction as the executor computes it.
+    pub fn is_valid(self) -> bool {
+        self.minimum > 0.0 && self.minimum <= self.median && self.median.is_finite()
+            && self.median - self.minimum <= self.spread && self.has_finite_bounds()
+    }
+
+    /// Adding a rounded range back to the minimum can undershoot the median.
+    pub(super) fn upper_bound(self) -> f64 {
+        (self.minimum + self.spread).max(self.median)
+    }
+
+    pub(super) fn has_finite_bounds(self) -> bool {
+        (self.minimum + self.spread).is_finite() && (self.spread / self.median).is_finite()
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PhaseMeasurement {
     pub phase_index: usize,
@@ -417,6 +434,7 @@ mod tests {
         for (index, phase) in measured.iter().enumerate() {
             assert_eq!((phase.phase_index, phase.correct_units, phase.repetitions), (index, 4096, 3));
             let rate = phase.rate.expect("measurable elapsed time");
+            assert!(rate.is_valid());
             assert!(rate.median.is_finite() && rate.median > 0.0);
             assert!(rate.spread.is_finite() && rate.spread >= 0.0);
         }

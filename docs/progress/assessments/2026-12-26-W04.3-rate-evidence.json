@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.3",
+  "source_commit": "08af0c67c950cb4cdbad68aaece4866b728e08f4",
+  "status": "in_progress",
+  "summary": "Reject inconsistent phase rates and overflowing parallel totals before reuse. Preserve export and deletion of damaged records. Local host evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/08af0c67c950cb4cdbad68aaece4866b728e08f4/native/core/src/workload/change.rs",
+    "https://github.com/BaryonOS/Autoference/blob/08af0c67c950cb4cdbad68aaece4866b728e08f4/native/core/src/workload/session.rs",
+    "https://github.com/BaryonOS/Autoference/blob/08af0c67c950cb4cdbad68aaece4866b728e08f4/native/storage/src/experiment_record.rs",
+    "https://github.com/BaryonOS/Autoference/blob/08af0c67c950cb4cdbad68aaece4866b728e08f4/native/storage/src/contribution.rs"
+  ]
+}

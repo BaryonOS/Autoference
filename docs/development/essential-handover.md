@@ -1442,3 +1442,17 @@ A Linux probe captured service responses for a restricted child process
 and a low memory ceiling. Three offline Chromium tests used those responses
 with a simulated desktop bridge. They checked navigation, editable choices
 and refresh after refusal. Physical inference remains unverified.
+
+### Consistent generated rates (W04.3)
+
+The planner, local records, comparison and offline contribution preview
+check that the measured range can contain the median. Combined rates must
+remain finite. A rejected completion leaves the started record interrupted.
+A damaged completion remains available for export and deletion.
+
+Source `08af0c67c950cb4cdbad68aaece4866b728e08f4` on `codex/rate-evidence`
+passed the native workspace and offline desktop startup checks. A local
+SQLite probe verified refusal, export, deletion and recovery with a synthetic
+record. Five workspace checks skipped their runtime paths due to missing
+delegation or insufficient memory. Verify protected integration next.
+Physical model inference remains unverified.
