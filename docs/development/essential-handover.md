@@ -1295,3 +1295,11 @@ their reservation and cannot authorize final validation. All 516 core
 library tests passed on Linux with a private runtime directory. Protected
 integration is pending. Before live use, verify O03.1 and connect a complete
 attempt snapshot and independently guarded execution.
+
+### Restoring a measured choice (O05.1)
+
+A restart checks the recorded model and runtime identities, context and candidate
+sequence and replays the cold and warm rounds with the original decision rule.
+An inconsistent comparison is dropped while independently reopened files remain
+available. A saved context without measurements stays a recall only. This check
+establishes internal consistency, not authenticity or current hardware performance.
