@@ -170,11 +170,7 @@ pub fn compare(
         threads.truncate(settings);
         rounds.iter_mut().for_each(|times| times.truncate(settings));
     }
-    let better = match thread_settings::verdict(threads.len(), &rounds) {
-        Verdict::Unfinished => return Err(FAILED),
-        Verdict::KeepStandard => Value::Null,
-        Verdict::Better { setting, least_saving } => json!({"setting": setting, "least_saving": least_saving}),
-    };
+    let better = decision(threads.len(), &rounds).ok_or(FAILED)?;
     let listed: Vec<_> = threads.iter().enumerate().map(|(setting, used)| json!({
         "threads": used.map(|t| [t.generation, t.prompt]), "card": setting == settings,
         "seconds": rounds.iter().map(|round| round[setting].map(|t| [t.cold, t.warm])).collect::<Vec<_>>(),
@@ -182,6 +178,14 @@ pub fn compare(
     Ok(json!({"schema": SCHEMA, "model_sha256": first["model_sha256"], "runtime_identity": first["runtime_identity"],
         "placement": first["placement"], "context": first["context"], "settings": listed, "better": better, "card_refused": refused,
         "repeated": repeated, "busy": busy}))
+}
+
+pub(crate) fn decision(settings: usize, rounds: &[Vec<Option<Times>>]) -> Option<Value> {
+    match thread_settings::verdict(settings, rounds) {
+        Verdict::Unfinished => None,
+        Verdict::KeepStandard => Some(Value::Null),
+        Verdict::Better { setting, least_saving } => Some(json!({"setting": setting, "least_saving": least_saving})),
+    }
 }
 
 #[cfg(test)]

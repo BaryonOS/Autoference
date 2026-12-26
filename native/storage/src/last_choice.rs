@@ -53,16 +53,55 @@ pub fn load(folder: &File) -> LastChoice {
         return LastChoice::default();
     };
     let (model, runtime) = (model(&value["model"]), runtime(folder, &value["runtime"]));
-    LastChoice {
-        // A result without its model and copy would be shown for another one.
-        comparison: value.get("comparison").filter(|v| v.is_object() && model.is_some() && runtime.is_some()).cloned(),
-        // Before 2026-12-24 only the result named it.
-        digest: value["model"]["sha256"].as_str().or(value["comparison"]["model_sha256"].as_str())
-            .filter(|_| model.is_some()).map(str::to_owned),
-        identity: value["identity"].as_str().filter(|_| runtime.is_some()).map(str::to_owned),
-        model,
-        runtime,
+    // Before 2026-12-24 only the result named the model digest.
+    let digest = value["model"]["sha256"].as_str().or(value["comparison"]["model_sha256"].as_str())
+        .filter(|_| model.is_some());
+    let identity = value["identity"].as_str().filter(|_| runtime.is_some());
+    let comparison = digest.zip(identity).and_then(|(model, runtime)| {
+        restore_comparison(&value["comparison"], model, runtime)
+    });
+    LastChoice { model, runtime, comparison, digest: digest.map(str::to_owned), identity: identity.map(str::to_owned) }
+}
+
+// Reproduce the decision from the recorded times. This does not requalify the hardware.
+fn restore_comparison(value: &Value, model: &str, runtime: &str) -> Option<Value> {
+    use autoference_core::{runtime::CONTEXTS, thread_settings::{candidates, Times, ROUNDS}};
+    let context = u32::try_from(value["context"].as_u64()?).ok()?;
+    if value["schema"] != crate::reference_compare::SCHEMA || !CONTEXTS.contains(&context)
+        || value["model_sha256"] != model || value["runtime_identity"] != runtime
+        || ![model, runtime].iter().all(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+    { return None; }
+    let rows = value["settings"].as_array()?;
+    if value["recalled"] == true {
+        return (rows.is_empty() && value.get("better")?.is_null()).then(|| value.clone());
     }
+    let standard = &rows.first()?["threads"];
+    let count = |i: usize| standard[i].as_u64().filter(|n| (1..=65536).contains(n)).map(|n| n as u32);
+    let (physical, all) = (count(0)?, count(1)?);
+    let mut expected = candidates(physical, all);
+    if rows.last()?["card"] == true {
+        expected.push(autoference_core::thread_settings::Threads { card: true, ..expected[0] });
+    }
+    if physical > all || rows.len() != expected.len() { return None; }
+    let mut rounds = vec![Vec::new(); ROUNDS];
+    for (row, setting) in rows.iter().zip(expected) {
+        // Early CPU-only comparisons did not record a card flag.
+        if row["threads"] != json!([setting.generation, setting.prompt])
+            || row.get("card").map_or(Some(false), Value::as_bool)? != setting.card
+        { return None; }
+        let seconds = row["seconds"].as_array().filter(|r| r.len() == ROUNDS)?;
+        for (round, pair) in rounds.iter_mut().zip(seconds) {
+            let pair = pair.as_array().filter(|p| p.len() == 2)?;
+            let time = |i: usize| pair[i].as_f64().filter(|v| v.is_finite() && *v > 0.0);
+            round.push(Some(Times { cold: time(0)?, warm: time(1)? }));
+        }
+    }
+    let better = crate::reference_compare::decision(rows.len(), &rounds)?;
+    let saved = value.get("better")?;
+    if saved.is_null() != better.is_null() || saved["setting"] != better["setting"] { return None; }
+    let mut result = value.clone();
+    result["better"] = better;
+    Some(result)
 }
 
 pub fn clear(folder: &File) -> std::io::Result<()> {
@@ -203,8 +242,16 @@ mod tests {
     fn chosen(root: &Path) -> LastChoice {
         let directory = hold(&root.join("runtimes/runtime-1"));
         let executable = File::open(root.join("runtimes/runtime-1/llama-server")).unwrap();
-        LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()), digest: Some("checked".into()),
-            runtime: Some(ImportedRuntime { directory, executable }), identity: Some("trusted".into()), comparison: Some(json!({"better": null})) }
+        let comparison = crate::reference_compare::compare(std::time::Duration::from_secs(60), false,
+            |setting, _, _| {
+                let phase = json!({"metrics":{"wall":{"median":([10.0, 8.0, 11.0][setting])}}});
+                Ok(json!({"model_sha256":"a".repeat(64), "runtime_identity":"b".repeat(64),
+                    "placement":"cpuset", "settings":3, "context":8192, "card":false,
+                    "threads":([[4,8],[4,4],[2,8]][setting]),
+                    "measurement":{"results":{"cold":phase,"warm":phase}}}))
+            }, |_, _| ()).unwrap();
+        LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()), digest: Some("a".repeat(64)),
+            runtime: Some(ImportedRuntime { directory, executable }), identity: Some("b".repeat(64)), comparison: Some(comparison) }
     }
 
     #[test]
@@ -213,17 +260,85 @@ mod tests {
         assert!(load(&open).model.is_none());
         save(&open, &chosen(&root.0)).unwrap();
         save(&open, &chosen(&root.0)).unwrap();
-        assert_eq!(load(&open).digest.as_deref(), Some("checked"));
+        assert_eq!(load(&open).digest, Some("a".repeat(64)));
         #[cfg(unix)]
         assert_eq!(std::os::unix::fs::MetadataExt::mode(&std::fs::metadata(root.0.join(FILE)).unwrap()) & 0o777, 0o600);
         let found = load(&open);
         assert_eq!(found.model.as_ref().and_then(name).as_deref(), Some("model.gguf"));
         assert_eq!(found.runtime.and_then(|copy| name(&copy.executable)).as_deref(), Some("llama-server"));
-        assert_eq!((found.identity.as_deref(), found.comparison), (Some("trusted"), Some(json!({"better": null}))));
+        assert_eq!(found.identity, Some("b".repeat(64)));
+        assert_eq!(found.comparison.unwrap()["better"]["setting"], 1);
         clear(&open).unwrap();
         clear(&open).unwrap();
         let none = load(&open);
         assert!(none.model.is_none() && none.runtime.is_none() && none.comparison.is_none());
+    }
+
+    #[test]
+    fn replay_uses_the_measured_margin_and_preserves_no_winner_and_card_results() {
+        let (root, open) = folder("replay");
+        let mut choice = chosen(&root.0);
+        let mut result = choice.comparison.take().unwrap();
+        let replay = |value: &Value| restore_comparison(value, &"a".repeat(64), &"b".repeat(64)).unwrap();
+        let measured = result["better"].clone();
+        result["better"]["least_saving"] = json!(0.99);
+        assert_eq!(replay(&result)["better"], measured);
+        result["settings"][1]["seconds"][0][0] = json!(12.0);
+        result["better"] = Value::Null;
+        assert!(replay(&result)["better"].is_null());
+        let mut card = result["settings"][0].clone();
+        card["card"] = json!(true);
+        card["seconds"] = json!([[5,5],[5,5],[5,5]]);
+        result["settings"].as_array_mut().unwrap().push(card);
+        result["card_refused"] = Value::Null;
+        result["better"] = json!({"setting":3, "least_saving":0.5});
+        choice.comparison = Some(result.clone());
+        save(&open, &choice).unwrap();
+        assert_eq!(load(&open).comparison, Some(result.clone()));
+        result["settings"] = json!([]);
+        result["better"] = Value::Null;
+        result["recalled"] = json!(true);
+        assert_eq!(replay(&result), result);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn legacy_cpu_results_supply_the_digest_and_omit_the_card_flag() {
+        let (root, open) = folder("legacy");
+        let mut choice = chosen(&root.0);
+        choice.digest = None;
+        for row in choice.comparison.as_mut().unwrap()["settings"].as_array_mut().unwrap() {
+            row.as_object_mut().unwrap().remove("card");
+        }
+        save(&open, &choice).unwrap();
+        let found = load(&open);
+        assert_eq!(found.digest, Some("a".repeat(64)));
+        assert_eq!(found.comparison, choice.comparison);
+    }
+
+    #[test]
+    fn a_restart_discards_inconsistent_results_but_keeps_the_files() {
+        let (root, open) = folder("inconsistent");
+        let mut choice = chosen(&root.0);
+        let original = choice.comparison.take().unwrap();
+        for (path, replacement) in [
+            ("/model_sha256", json!("c".repeat(64))),
+            ("/runtime_identity", json!("d".repeat(64))),
+            ("/better/setting", json!(2)),
+            ("/settings/1/seconds/0/0", json!(12.0)),
+            ("/settings/1/seconds/1/1", json!(0.0)),
+            ("/settings/1/seconds/2", Value::Null),
+            ("/settings/1/threads", json!([4,8])),
+            ("/settings/1/card", json!(true)),
+        ] {
+            let mut changed = original.clone();
+            *changed.pointer_mut(path).unwrap() = replacement;
+            choice.comparison = Some(changed);
+            save(&open, &choice).unwrap();
+            let found = load(&open);
+            assert!(found.model.is_some() && found.runtime.is_some());
+            assert!(found.comparison.is_none(), "{path}");
+        }
     }
 
     #[test]
