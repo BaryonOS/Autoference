@@ -1365,3 +1365,18 @@ warm criteria on the same rounds. An absent GPU result cannot displace a
 saved GPU choice. Identical choices add no undo step. The low-level manual
 choice API is unchanged. The check establishes consistency of the comparison,
 without establishing that the hardware is still available.
+
+### Save availability after comparison and undo (O05.2)
+
+After [#470](https://github.com/BaryonOS/Autoference/pull/470), the desktop
+could still offer a replacement that the store would refuse. At
+`f81ea45efc50beb9100eda16031798cbe7256571` the store reports whether the measured winner
+can replace the current choice. The desktop preserves the result against the
+standard and identifies a different saved choice separately. A missing decision
+disables saving. Undo refreshes the decision. Saving still rechecks the latest
+choice under the write lock.
+
+The Linux workspace, desktop and presentation suites passed. An offline
+Chromium fixture verified refusal, undo, save and undo. Physical inference
+remains unverified. Next verify the protected integration and the same sequence
+during an authorized hardware run.
