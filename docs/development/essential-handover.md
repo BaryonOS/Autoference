@@ -1484,3 +1484,18 @@ SQLite fixture exercised refusal, export, deletion and recovery through the
 desktop service. The checks establish consistency of the recorded count.
 They cannot independently attest how many passes took place. Verify the
 protected merge group next. Physical inference remains unverified.
+
+### Independent workload repetitions (W04.3)
+
+Source `e8f4dcc775dc2621dab65c648b1b980b6cf9755f` on `codex/distinct-replicates`
+checks replicate ordinals across comparable complete results for one
+question. When an ordinal appears more than once, neither copy contributes
+to the steady count or the number of independent sessions. Recent copies
+still participate in the range agreement check. The next ordinal continues
+to account for every attempt.
+
+All 37 session tests passed locally. A synthetic catalog sweep checked 240
+distinct histories and 432 repeated histories. A SQLite restart probe
+retained all five rows and requested fresh ordinals 2 and 3 after 0, 1, 1.
+These checks cover local planning. Verify the protected merge group next.
+Physical model inference remains unverified.
