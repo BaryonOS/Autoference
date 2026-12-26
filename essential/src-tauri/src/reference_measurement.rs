@@ -6,7 +6,7 @@ use autoference_core::runtime::import::ImportedRuntime;
 use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::last_choice::{self, LastChoice};
 use autoference_storage::reference_compare;
-use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
+use autoference_storage::reference_run::{run_comparison_step, run_supervised, Handover, ReferenceInputs};
 #[cfg(target_os = "linux")]
 use autoference_core::hardware::graphics_card::GraphicsCard;
 use autoference_core::supervision::LAUNCHER_CEILING;
@@ -287,7 +287,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                     let busy = reference_compare::others_busy();
                     let deadline = left();
                     if deadline.is_zero() { return Err("reference_deadline"); }
-                    let mut value = run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context, card }, &run.cancel, |_, _| ())?;
+                    let mut value = run_comparison_step(&program, handover(), &ReferenceInputs { deadline, setting, context, card }, &run.cancel, |_, _| ())?;
                     value["busy"] = json!(busy);
                     let took = start.elapsed();
                     #[cfg(windows)]

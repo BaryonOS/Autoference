@@ -133,13 +133,19 @@ pub fn compare(
     };
     let (first, _) = run(0, false)?;
     let mut fastest = Duration::MAX;
-    let settings = first["settings"].as_u64().and_then(|n| usize::try_from(n).ok())
-        .filter(|n| (1..=8).contains(n)).ok_or(FAILED)?;
-    let rows = settings + usize::from(card);
+    let mut threads = expected_settings(&first["threads"], card).ok_or(FAILED)?;
+    let rows = threads.len();
+    let settings = rows - usize::from(card);
+    // Supervised steps include both counts, even when the selected setting uses
+    // only physical cores. Older standalone results expose just the selected pair.
+    if first["settings"].as_u64() != Some(settings as u64)
+        || first.get("standard_threads").is_some_and(|pair| pair != &first["threads"])
+    {
+        return Err("reference_changed");
+    }
     let mut refused = (!card).then_some("reference_card_unusable");
-    let same = |value: &Value| ["model_sha256", "runtime_identity", "placement", "settings", "context"].iter()
+    let same = |value: &Value| ["model_sha256", "runtime_identity", "placement", "settings", "context", "standard_threads"].iter()
         .all(|key| value[*key] == first[*key]);
-    let mut threads: Vec<Option<Threads>> = vec![None; rows];
     let mut rounds = vec![vec![None; rows]; thread_settings::ROUNDS];
     let (mut done, mut done_on_card, mut busy) = (0, 0, false);
     for (round, times) in rounds.iter_mut().enumerate() {
@@ -165,13 +171,13 @@ pub fn compare(
                     }
                 }
             };
-            let count = |i: usize| value["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
-            let used = Threads { generation: count(0).ok_or(FAILED)?, prompt: count(1).ok_or(FAILED)?, card: on_card };
-            // The model, the AI software or the processors changed meanwhile.
-            if !same(&value) || (value["card"] == true) != on_card || threads[setting].is_some_and(|earlier| earlier != used) {
+            // Check even the first observation of each alternative against the original plan.
+            let expected = threads[setting];
+            if !same(&value) || (value["card"] == true) != on_card
+                || value["threads"] != json!([expected.generation, expected.prompt])
+            {
                 return Err("reference_changed");
             }
-            threads[setting] = Some(used);
             times[setting] = Some(Times::from_manifest(&value["measurement"]).ok_or(FAILED)?);
             busy |= value["busy"] == true;
             done += 1;
@@ -194,7 +200,7 @@ pub fn compare(
     }
     let better = decision(threads.len(), &rounds).ok_or(FAILED)?;
     let listed: Vec<_> = threads.iter().enumerate().map(|(setting, used)| json!({
-        "threads": used.map(|t| [t.generation, t.prompt]), "card": setting == settings,
+        "threads": [used.generation, used.prompt], "card": used.card,
         "seconds": rounds.iter().map(|round| round[setting].map(|t| [t.cold, t.warm])).collect::<Vec<_>>(),
     })).collect();
     Ok(json!({"schema": SCHEMA, "model_sha256": first["model_sha256"], "runtime_identity": first["runtime_identity"],
@@ -234,9 +240,20 @@ impl Replay {
     }
 }
 
+fn expected_settings(standard: &Value, card: bool) -> Option<Vec<Threads>> {
+    let count = |i: usize| standard[i].as_u64().filter(|n| (1..=65536).contains(n)).map(|n| n as u32);
+    let (physical, all) = (count(0)?, count(1)?);
+    if physical > all { return None; }
+    let mut expected = thread_settings::candidates(physical, all);
+    if card {
+        expected.push(Threads { card: true, ..*expected.first()? });
+    }
+    Some(expected)
+}
+
 // Reproduce the decision from the recorded times. This does not requalify the hardware.
 pub(crate) fn replay(value: &Value, model: &str, runtime: &str) -> Option<Replay> {
-    use autoference_core::{runtime::CONTEXTS, thread_settings::{candidates, ROUNDS}};
+    use autoference_core::{runtime::CONTEXTS, thread_settings::ROUNDS};
     let context = u32::try_from(value["context"].as_u64()?).ok()?;
     if value["schema"] != SCHEMA || !CONTEXTS.contains(&context)
         || value["model_sha256"] != model || value["runtime_identity"] != runtime
@@ -246,14 +263,8 @@ pub(crate) fn replay(value: &Value, model: &str, runtime: &str) -> Option<Replay
     if value["recalled"] == true {
         return (rows.is_empty() && value.get("better")?.is_null()).then(|| Replay { better: Value::Null, settings: vec![], rounds: vec![] });
     }
-    let standard = &rows.first()?["threads"];
-    let count = |i: usize| standard[i].as_u64().filter(|n| (1..=65536).contains(n)).map(|n| n as u32);
-    let (physical, all) = (count(0)?, count(1)?);
-    let mut expected = candidates(physical, all);
-    if rows.last()?["card"] == true {
-        expected.push(Threads { card: true, ..*expected.first()? });
-    }
-    if physical > all || rows.len() != expected.len() { return None; }
+    let expected = expected_settings(&rows.first()?["threads"], rows.last()?["card"] == true)?;
+    if rows.len() != expected.len() { return None; }
     let mut rounds = vec![Vec::new(); ROUNDS];
     for (row, setting) in rows.iter().zip(&expected) {
         // Early CPU-only comparisons did not record a card flag.
@@ -297,6 +308,57 @@ mod tests {
         assert_eq!((seen[0], seen.len(), seen[8]), ((1, 9), 9, (9, 9)));
         assert_eq!((&result["better"]["setting"], &result["card_refused"]), (&json!(1), &json!("reference_card_unusable")));
         assert_eq!(result["settings"][1], json!({"threads": [14, 14], "card": false, "seconds": [[8.0, 8.0], [8.0, 8.0], [8.0, 8.0]]}));
+    }
+
+    #[test]
+    fn the_first_observation_of_each_setting_must_fit_the_original_processors() {
+        for (different, card) in [(1, false), (2, false), (0, true)] {
+            let mut runs = 0;
+            let result = compare(Duration::from_secs(60), card, |setting, on_card, _| {
+                runs += 1;
+                let mut value = measured(setting, 10.0);
+                value["card"] = json!(on_card);
+                if (setting, on_card) == (different, card) {
+                    value["threads"] = json!([8, 16]);
+                }
+                Ok(value)
+            }, |_, _| ());
+            assert_eq!(result, Err("reference_changed"));
+            assert_eq!(runs, if card { 4 } else { different + 1 });
+        }
+    }
+
+    #[test]
+    fn smaller_plans_round_trip_without_exposing_the_supervisor_field() {
+        for plan in [vec![[1, 1]], vec![[4, 4], [2, 4]], vec![[1, 2], [1, 1]]] {
+            let model = "a".repeat(64);
+            let runtime = "b".repeat(64);
+            let result = compare(Duration::from_secs(60), false, |setting, _, _| {
+                let mut value = measured(setting, 10.0);
+                value["model_sha256"] = json!(model);
+                value["runtime_identity"] = json!(runtime);
+                value["settings"] = json!(plan.len());
+                value["standard_threads"] = json!(plan[0]);
+                value["threads"] = json!(plan[setting]);
+                Ok(value)
+            }, |_, _| ()).unwrap();
+            assert!(result.get("standard_threads").is_none());
+            assert!(replay(&result, &model, &runtime).is_some());
+        }
+    }
+
+    #[test]
+    fn unchanged_selected_threads_cannot_hide_a_changed_processor_budget() {
+        let mut runs = 0;
+        let result = compare(Duration::from_secs(60), false, |setting, _, _| {
+            runs += 1;
+            let mut value = measured(setting, 10.0);
+            // The physical-only setting is still [14, 14] after a logical CPU disappears.
+            value["standard_threads"] = if setting == 1 { json!([14, 27]) } else { json!([14, 28]) };
+            Ok(value)
+        }, |_, _| ());
+        assert_eq!(result, Err("reference_changed"));
+        assert_eq!(runs, 2);
     }
 
     #[test]

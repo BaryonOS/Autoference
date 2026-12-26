@@ -25,15 +25,26 @@ use std::time::{Duration, Instant};
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
-pub use linux::{run_supervised, Handover, JOURNAL_FILE, LAST_RUN_FILE, LOCK_FILE};
+pub use linux::{run_comparison_step, Handover, JOURNAL_FILE, LAST_RUN_FILE, LOCK_FILE};
 #[cfg(target_os = "linux")]
 use linux::supervise;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub use windows::{run_supervised, run_supervisor_on, Computer, Handover, LOCK_FILE};
+pub use windows::{run_comparison_step, run_supervisor_on, Computer, Handover, LOCK_FILE};
 #[cfg(windows)]
 use windows::supervise;
+
+/// A standalone measurement retains its fixed result fields. Only a comparison
+/// needs the standard counts alongside a nonstandard thread choice.
+pub fn run_supervised(
+    program: &std::path::Path, handover: Handover, inputs: &ReferenceInputs,
+    cancel: &AtomicBool, progress: impl FnMut(u32, u32),
+) -> Result<Value, &'static str> {
+    let mut result = run_comparison_step(program, handover, inputs, cancel, progress)?;
+    result.as_object_mut().ok_or("reference_supervisor_failed")?.remove("standard_threads");
+    Ok(result)
+}
 
 const MAX_LINE: u64 = 1 << 20;
 const PROGRESS_POLL: Duration = Duration::from_millis(100);
@@ -156,7 +167,11 @@ fn project(result: &Value) -> Option<Value> {
     let placement = result.get("placement")?.as_str().filter(|p| matches!(*p, "cpuset" | "affinity" | "rate"))?;
     let count = |value: &Value| value.as_u64().filter(|n| (1..=1 << 16).contains(n));
     let threads = result.get("threads")?.as_array().filter(|t| t.len() == 2)?;
+    let standard = result.get("standard_threads")?.as_array().filter(|t| t.len() == 2)?;
+    let (physical, logical) = (count(&standard[0])?, count(&standard[1])?);
+    if physical > logical { return None; }
     Some(json!({"schema":"essential-reference-measurement-v3", "placement":placement,
+        "standard_threads":[physical, logical],
         "threads":[count(&threads[0])?, count(&threads[1])?], "settings":count(result.get("settings")?)?, "card":result.get("card")?.as_bool()?,
         "context":result.get("context")?.as_u64().filter(|n| CONTEXTS.iter().any(|c| u64::from(*c) == *n))?,
         // ADR-007: only a cpuset keeps the processors apart; the evidence must say so.
@@ -326,11 +341,17 @@ mod tests {
         assert_eq!(read("").0, None);
         assert_eq!(read("not json\n").0, None);
         let hex = "a".repeat(64);
-        let result = json!({"result":{"placement":"affinity","threads":[14,28],"settings":3,"card":false,"context":8192,"runtime_identity":hex,"model_sha256":hex,
+        let result = json!({"result":{"placement":"affinity","threads":[14,28],"standard_threads":[14,28],"settings":3,"card":false,"context":8192,"runtime_identity":hex,"model_sha256":hex,
             "measurement":{"schema":MANIFEST_SCHEMA},"path":"/var/lib/someone/model.gguf"}});
         let (Some(Ok(projected)), _) = read(&format!("{result}\n")) else { panic!() };
         assert_eq!(projected["isolation_weaker"], true);
         assert!(projected.get("path").is_none() && !projected.to_string().contains("/var/"));
+        assert_eq!(projected["standard_threads"], json!([14, 28]));
+        for invalid in [Value::Null, json!([0, 1]), json!([2, 1]), json!([1, 65537]), json!([1, 2, 3])] {
+            let mut wrong = result.clone();
+            wrong["result"]["standard_threads"] = invalid;
+            assert_eq!(read(&format!("{wrong}\n")).0, Some(Err("reference_supervisor_failed")));
+        }
         let mut wrong = result.clone();
         wrong["result"]["placement"] = json!("none");
         assert_eq!(read(&format!("{wrong}\n")).0, Some(Err("reference_supervisor_failed")));

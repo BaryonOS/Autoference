@@ -82,7 +82,7 @@ pub struct Handover<'a> {
 /// receives (completed, planned) work units. Setting `cancel` closes the
 /// supervisor's stdin, and the supervisor then tears the run down.
 /// `Ok` is the measurement; `Err` is one of `REASONS`.
-pub fn run_supervised(
+pub fn run_comparison_step(
     program: &Path,
     handover: Handover,
     inputs: &ReferenceInputs,
@@ -213,7 +213,8 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     });
     torn.map_err(|_| "reference_teardown_failed")?;
     let (observation, placement, manifest) = run.map_err(run_code)?;
-    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt], "settings": settings, "card": inputs.card, "placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
+    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt],
+        "standard_threads": [cpus.physical, cpus.all.len()], "settings": settings, "card": inputs.card, "placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
         "runtime_identity": observation.runtime_identity, "model_sha256": observation.model.identity.model_sha256,
         "measurement": manifest}))
 }
