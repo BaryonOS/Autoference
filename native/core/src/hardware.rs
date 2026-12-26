@@ -40,7 +40,8 @@ impl Class {
             use sysinfo::{CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
             let system = System::new_with_specifics(RefreshKind::nothing().with_cpu(CpuRefreshKind::nothing())
                 .with_memory(MemoryRefreshKind::nothing().with_ram())).ok()?;
-            Self::of(System::physical_core_count().ok()?, system.cpus().len(), system.total_memory())
+            let (logical, physical) = processor_counts(&system);
+            Self::of(physical?, logical?, system.total_memory())
         }
         #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
         None
@@ -77,6 +78,21 @@ fn memory(total: u64, available: u64) -> (Option<u64>, Option<u64>) {
     (Some(total), (available <= total).then_some(available))
 }
 
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
+fn processor_counts(system: &sysinfo::System) -> (Option<usize>, Option<usize>) {
+    let logical = system.cpus().len();
+    let physical = sysinfo::System::physical_core_count().ok().filter(|n| *n > 0);
+    #[cfg(all(windows, target_pointer_width = "64"))]
+    if logical == 0 || physical.is_none_or(|cores| cores > logical) {
+        if let Some(t) = topology::windows_processor() {
+            // Both counts must describe the same system snapshot.
+            return (t.online_logical_cpus, t.core_thread_counts.map(|cores| cores.len()));
+        }
+        if logical > 0 { return (Some(logical), None); }
+    }
+    ((logical > 0).then_some(logical), physical)
+}
+
 pub fn inspect() -> HardwareInventory {
     #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     {
@@ -92,9 +108,7 @@ pub fn inspect() -> HardwareInventory {
                 .with_cpu(CpuRefreshKind::nothing())
                 .with_memory(MemoryRefreshKind::nothing().with_ram()),
         ) {
-            let count = system.cpus().len();
-            inventory.logical_cpus = (count > 0).then_some(count);
-            inventory.physical_cores = System::physical_core_count().ok().filter(|n| *n > 0);
+            (inventory.logical_cpus, inventory.physical_cores) = processor_counts(&system);
             inventory.cpu_models = system.cpus().iter().filter_map(|cpu| label(cpu.brand())).collect();
             inventory.cpu_models.sort();
             inventory.cpu_models.dedup();

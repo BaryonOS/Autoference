@@ -9,6 +9,7 @@ pub enum TopologySource {
     #[default]
     Unavailable,
     LinuxSysfsReported,
+    WindowsReported,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -60,6 +61,39 @@ pub struct CpuMemoryTopology {
     pub memory_controllers: Option<usize>,
 }
 
+#[cfg(any(all(windows, target_pointer_width = "64"), test))]
+fn windows_groups(cores: &[u64]) -> CpuMemoryTopology {
+    // The Windows adapter has verified disjoint coverage of the system group.
+    // The returned topology has no masks or process affinity.
+    let mut sizes: Vec<_> = cores.iter().map(|mask| mask.count_ones() as usize).collect();
+    sizes.sort_unstable();
+    CpuMemoryTopology {
+        source: TopologySource::WindowsReported,
+        target_architecture: std::env::consts::ARCH,
+        online_logical_cpus: Some(sizes.iter().sum()),
+        core_thread_counts: Some(sizes),
+        ..Default::default()
+    }
+}
+
+#[cfg(all(windows, target_pointer_width = "64"))]
+pub(super) fn windows_processor() -> Option<CpuMemoryTopology> {
+    let observed = autoference_windows_fs::readings::processors()?;
+    Some(windows_groups(&observed.cores))
+}
+
+#[test]
+fn windows_groups_only_report_counts_for_the_observed_cores() {
+    let t = windows_groups(&[0b110, 0b10000, 0b11000000]);
+    assert_eq!(t, CpuMemoryTopology {
+        source: TopologySource::WindowsReported,
+        target_architecture: std::env::consts::ARCH,
+        online_logical_cpus: Some(5),
+        core_thread_counts: Some(vec![1, 2, 2]),
+        ..Default::default()
+    });
+}
+
 /// Read process features and reported CPU groups without inspecting DIMMs.
 pub fn inspect_processor() -> CpuMemoryTopology {
     #[cfg(target_os = "linux")]
@@ -69,6 +103,8 @@ pub fn inspect_processor() -> CpuMemoryTopology {
         target_architecture: std::env::consts::ARCH,
         ..Default::default()
     };
+    #[cfg(all(windows, target_pointer_width = "64"))]
+    if let Some(reported) = windows_processor() { topology = reported; }
     topology.process_isa = features::process_isa();
     topology
 }
