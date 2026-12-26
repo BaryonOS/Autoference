@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "O04.2",
+  "source_commit": "d67eac6c0d172af6132631c4f18e6cc9673d158a",
+  "status": "in_progress",
+  "summary": "Estimate remaining comparison time from observed progress and suppress replies after cancellation. Node and synthetic browser checks passed. Physical calibration and full scheduling remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/d67eac6c0d172af6132631c4f18e6cc9673d158a/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/d67eac6c0d172af6132631c4f18e6cc9673d158a/tests/essential_settings_presentation.test.mjs"
+  ]
+}

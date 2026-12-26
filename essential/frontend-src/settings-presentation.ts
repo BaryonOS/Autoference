@@ -47,3 +47,17 @@ export function chosenNotes(chosen: Chosen | null): string[] {
 export function optionParts(flags: string | null): string[] {
   return flags === null ? [] : flags.split(/ (?=--)/);
 }
+
+/** Approximate only a comparison with observed throughput, never extend its budget. */
+export function remainingSeconds(done: number, planned: number, elapsedMs: number, limitMinutes: number): number | null {
+  if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 2 || done >= planned ||
+      !Number.isFinite(elapsedMs) || elapsedMs <= 0 || !Number.isSafeInteger(limitMinutes) || limitMinutes < 1) return null;
+  const remainingMs = elapsedMs / done * (planned - done);
+  return elapsedMs + remainingMs <= limitMinutes * 60_000 ? Math.ceil(remainingMs / 1000) : null;
+}
+
+export function formatRemaining(seconds: number, language: string): string {
+  const rounded = Math.ceil(seconds / 10) * 10;
+  return new Intl.NumberFormat(language, {style: "unit", unit: rounded < 60 ? "second" : "minute", unitDisplay: "long"})
+    .format(rounded < 60 ? rounded : Math.ceil(rounded / 60));
+}

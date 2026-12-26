@@ -4,7 +4,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {chosenKeys, chosenNotes, optionParts, parseChosen} from "./settings-presentation.js";
+import {chosenKeys, chosenNotes, formatRemaining, optionParts, parseChosen, remainingSeconds} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -602,6 +602,11 @@ async function revokeTrust(): Promise<void> {
 // One supervised CPU measurement. The model and the trusted copy are held
 // natively; the WebView only starts, polls and cancels.
 let referenceBusy = false;
+let referenceTimer: number | undefined;
+function stopReferencePoll(): void {
+  window.clearInterval(referenceTimer);
+  referenceTimer = undefined;
+}
 function referenceReason(reason: unknown): string {
   if (typeof reason !== "string") return "reference_failed";
   if (reason === "reference_busy" && research?.session.state === "running") return refusalKey("session_running");
@@ -759,17 +764,33 @@ async function runReference(compare: boolean): Promise<void> {
   referenceBusy = true;
   paintReference([{key: "pending"}]);
   element("reference-cancel").focus();
-  const started = Date.now();
+  const started = performance.now();
+  const budget = minutes ?? referenceLimits?.presets.find(preset => preset.name === limit)?.minutes ?? 0;
+  let lastDone = -1, completedAt = 0;
+  let polling = false;
   const timer = window.setInterval(async () => {
+    if (polling || referenceTimer !== timer) return;
+    polling = true;
     try {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress");
-      // A poll answered after the run ended must not replace its final message.
-      if (!referenceBusy || !objectRecord(progress) || progress.running !== true) return;
+      // A late reply cannot replace cancellation or another run's progress.
+      if (referenceTimer !== timer || !objectRecord(progress) || progress.running !== true) return;
       const done = Number(progress.completed), planned = Number(progress.planned);
-      if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || planned < 1) return;
-      paintReference([{key: compare ? "compare_running" : "reference_running"}, `${done} / ${planned}`], done, planned);
+      if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || planned < 1) return;
+      const parts: Part[] = [{key: compare ? "compare_running" : "reference_running"}, `${done} / ${planned}`];
+      const elapsed = performance.now() - started;
+      if (done !== lastDone) { lastDone = done; completedAt = elapsed; }
+      const estimate = compare ? remainingSeconds(done, planned, completedAt, budget) : null;
+      if (estimate !== null) {
+        const seconds = estimate - (elapsed - completedAt) / 1000;
+        // Coarse updates avoid announcing a countdown every second.
+        if (seconds > 0) parts.push({key: "compare_remaining"}, formatRemaining(seconds, language));
+      }
+      paintReference(parts, done, planned);
     } catch { /* the run's own result reports failures */ }
+    finally { polling = false; }
   }, 1000);
+  referenceTimer = timer;
   try {
     const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, context, compare});
     if (compare) {
@@ -786,7 +807,8 @@ async function runReference(compare: boolean): Promise<void> {
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
   } catch (reason) {
-    const elapsed = Date.now() - started;
+    stopReferencePoll();
+    const elapsed = performance.now() - started;
     const parts: Part[] = [{key: referenceReason(reason)}];
     if (compare && (reason === "reference_too_slow" || reason === "reference_deadline")) {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress").catch(() => null);
@@ -799,7 +821,7 @@ async function runReference(compare: boolean): Promise<void> {
     referenceBusy = false;
     paintReference(parts);
   } finally {
-    window.clearInterval(timer);
+    stopReferencePoll();
     referenceBusy = false;
     paintReference();
     // The result of a comparison stays in view.
@@ -809,6 +831,7 @@ async function runReference(compare: boolean): Promise<void> {
 async function cancelReference(): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || !referenceBusy) return;
+  stopReferencePoll();
   paintReference([{key: "reference_cancelling"}]);
   try { await bridge.invoke<unknown>("cancel_reference_measurement"); } catch { /* the run reports the outcome */ }
 }
