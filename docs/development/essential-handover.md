@@ -1,5 +1,20 @@
 # Essential application — persistent development handover
 
+## O05.2 saved settings and undo · 2026-12-26
+
+`codex/atomic-chosen-settings` at `da65fd87` serializes writes and reads
+the fallback within the undo transaction. The desktop returns the saved
+view without reopening the database. Linux storage and presentation tests,
+a synthetic delayed-reply browser check and a native WebView startup probe
+passed. Verify protected integration before relying on this change. This
+covers saved local settings only. Qualification and revalidation of
+profiles remain open.
+
+The W03.1 parameter library and O04.1 planner below reached main in
+#459 (`ec05a3be`) and #460 (`06acbe12`). The combined tree passed the
+Linux desktop startup and onboarding probes and 1,046 Rust tests with
+13 ignored. Both protected groups passed software, native and CodeQL checks.
+
 ## W03.1 portable parameter domain · 2026-12-26
 
 `codex/portable-parameter-domain` at `fdd91a1f` extracts the existing research
