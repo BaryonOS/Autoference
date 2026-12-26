@@ -5,7 +5,7 @@
 //! No storage, network, setting or admission authority; the report holds local
 //! observations only.
 
-use super::change::answering;
+use super::change::{checked_answering, measured_answer};
 use super::executor::{execute, ExecError, Limits, PhaseMeasurement, RateSummary};
 use super::{identity, Scenario, ValidatedScenario};
 use crate::research_selection as selection;
@@ -223,8 +223,8 @@ pub fn examined(entry: &Candidate, earlier: &[Earlier]) -> Examined {
         if let EarlierResult::Complete(rates) = &past.result {
             complete = true;
             if past.engine == engine {
-                if rates.len() != entry.scenario.phases.len() { return Examined::Partly; }
-                current.push((Some(past.session), answering(&entry.scenario.phases, rates)));
+                let Some(answer) = checked_answering(&entry.scenario.phases, rates) else { return Examined::Partly };
+                current.push((Some(past.session), answer));
             }
         }
     }
@@ -288,8 +288,7 @@ impl<'a> History<'a> {
             history.tries += 1;
             match &past.result {
                 EarlierResult::Complete(rates) => {
-                    if rates.len() != candidate.scenario.phases.len() { return None; }
-                    history.complete.push((Some(past.session), answering(&candidate.scenario.phases, rates)));
+                    history.complete.push((Some(past.session), checked_answering(&candidate.scenario.phases, rates)?));
                 }
                 EarlierResult::Unsuccessful => history.unsuccessful = MAX_UNSUCCESSFUL - 1,
                 EarlierResult::Cancelled => {}
@@ -301,11 +300,7 @@ impl<'a> History<'a> {
             history.tries += 1;
             if let Outcome::Complete(phases) = &attempt.outcome {
                 history.complete_now += 1;
-                if phases.len() != candidate.scenario.phases.len() { return None; }
-                let rates = phases.iter().enumerate().map(|(index, phase)| {
-                    if phase.phase_index == index { phase.rate } else { None }
-                }).collect::<Option<Vec<_>>>()?;
-                history.complete.push((None, answering(&candidate.scenario.phases, &rates)));
+                history.complete.push((None, measured_answer(&candidate.scenario.phases, phases)?));
             } else if attempt.outcome != Outcome::Stopped(StopReason::Cancelled) {
                 history.unsuccessful += 1;
             }
@@ -736,7 +731,7 @@ mod tests {
 
     /// A complete result with one phase, from `minimum` to `minimum + spread`.
     fn complete(minimum: f64, spread: f64) -> EarlierResult {
-        EarlierResult::Complete(vec![RateSummary { median: 100.0, minimum, spread }])
+        EarlierResult::Complete(vec![RateSummary { median: minimum, minimum, spread }])
     }
 
     #[test]
@@ -909,7 +904,7 @@ mod tests {
     #[test]
     fn a_comparison_is_judged_by_the_compared_work() {
         use super::super::reviewed::{self, Kind};
-        let rate = |minimum: f64, spread: f64| RateSummary { median: 100.0, minimum, spread };
+        let rate = |minimum: f64, spread: f64| RateSummary { median: minimum, minimum, spread };
         let (steady, varying) = (rate(99.0, 2.0), rate(50.0, 90.0));
         let judge = |kind, results: [Vec<RateSummary>; 2]| {
             let entry = reviewed::candidates(kind).swap_remove(0);
@@ -925,6 +920,21 @@ mod tests {
         let (fast, slow) = (rate(120.0, 2.0), rate(80.0, 2.0));
         assert_eq!(judge(Kind::ManyThreads, [vec![steady, fast, slow, steady], vec![steady, slow, fast, steady]]),
             Examined::Enough);
+    }
+
+    #[test]
+    fn impossible_rates_cannot_settle_a_question() {
+        let entry = super::super::reviewed::candidates(super::super::reviewed::Kind::ManyThreads).remove(0);
+        for rate in [
+            RateSummary { median: 100.0, minimum: 1.0, spread: 0.0 },
+            RateSummary { median: 0.5, minimum: 0.5, spread: f64::MAX },
+            RateSummary { median: f64::MAX, minimum: f64::MAX, spread: 0.0 },
+        ] {
+            let past: Vec<_> = (0..4).map(|n| earlier(&entry, n, n,
+                EarlierResult::Complete(vec![rate; entry.scenario.phases.len()]))).collect();
+            assert_eq!(examined(&entry, &past), Examined::Partly);
+            assert!(History::new(&entry, &past, &[]).is_none());
+        }
     }
 
     #[test]
@@ -995,7 +1005,7 @@ mod tests {
                 earlier(&this, session, n, EarlierResult::Complete(vec![first, second, first, first]))).collect();
             examined(&this, &past)
         };
-        let rate = |minimum, spread| RateSummary { median: 10.0, minimum, spread };
+        let rate = |minimum, spread| RateSummary { median: minimum, minimum, spread };
         assert_eq!(judge([rate(10.0, 1.0); 3]), Examined::Enough);
         assert_eq!(judge([rate(10.0, 1.0), rate(10.0, 1.0), rate(10.0, 1.3)]), Examined::Partly);
         assert_eq!(judge([rate(10.0, 1.0), rate(10.0, 1.0), rate(12.0, 1.0)]), Examined::Partly);

@@ -144,9 +144,10 @@ fn measured(entry: &Candidate, phases: &[RecordedPhase]) -> Result<Vec<Phase>, R
     let plan = entry.scenario.clone().validate().map_err(|_| Refusal::UnknownWork)?;
     if phases.len() != plan.manifest().phases.len() { return Err(Refusal::UnknownWork); }
     phases.iter().enumerate().map(|(index, phase)| {
-        let RateSummary { median, spread, minimum: _ } = phase.rate.ok_or(Refusal::Unmeasured)?;
+        let rate = phase.rate.ok_or(Refusal::Unmeasured)?;
         let metric = phase.declared_metric(&plan, index).ok_or(Refusal::UnknownWork)?;
-        if !spread.is_finite() || spread < 0.0 { return Err(Refusal::Value); }
+        if !rate.is_valid() { return Err(Refusal::Value); }
+        let RateSummary { median, spread, .. } = rate;
         Ok(Phase { metric, median: Rounded::of(median).ok_or(Refusal::Value)?,
             steady: spread / median <= STEADY_SPREAD })
     }).collect()
@@ -318,7 +319,7 @@ mod tests {
             \"question\":\"{question}\",\"schema\":\"workload-contribution-v1\"}}", engine_version()));
         let content: Value = serde_json::from_str(preview.text()).unwrap();
         assert_eq!(Some(preview.digest().to_owned()), digest(&content));
-        let other = changed(|a| a.phases[0].rate.as_mut().unwrap().median *= 2.0).unwrap();
+        let other = changed(|a| a.phases[0].rate.as_mut().unwrap().median = 188_000_000.0).unwrap();
         assert_ne!(other.digest(), preview.digest());
     }
 
@@ -347,7 +348,7 @@ mod tests {
             |a| a.day = "2031-12-30".into(), |a| a.scenario = "b".repeat(64), |a| a.replicate = 79,
             |a| a.reason = "replication".into(), |a| a.reason_value = Some(80.0), |a| a.used_ms = Some(81),
             |a| a.cause = Some("missing-cpu-temperature".into()), |a| a.phases[0].repetitions = Some(82),
-            |a| a.phases[0].rate.as_mut().unwrap().minimum = 83.0];
+            |a| a.phases[0].rate.as_mut().unwrap().minimum = 178_000_000.0];
         for (index, edit) in edits.into_iter().enumerate() {
             assert_eq!(changed(edit), expected, "edit {index}");
         }
@@ -393,6 +394,7 @@ mod tests {
         }
         assert_eq!(changed(|a| a.phases.push(a.phases[0].clone())), Err(Refusal::UnknownWork));
         assert_eq!(changed(|a| a.phases.clear()), Err(Refusal::UnknownWork));
+        assert_eq!(changed(|a| a.phases[0].rate.as_mut().unwrap().minimum = 1.0), Err(Refusal::Value));
         for (median, spread) in [(f64::NAN, 1.0), (f64::INFINITY, 1.0), (0.0, 0.0), (-100.0, 1.0), (9.9, 0.0),
             (1.1e15, 0.0), (100.0, f64::NAN), (100.0, f64::INFINITY), (100.0, -1.0)] {
             assert_eq!(with_rate(median, spread), Err(Refusal::Value), "{median} {spread}");

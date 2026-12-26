@@ -9,7 +9,7 @@ use autoference_core::hardware::Class;
 use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
-use autoference_core::workload::change::change;
+use autoference_core::workload::change::{answering, change, measured_answer};
 use autoference_core::workload::{identity, reviewed, Metric, ValidatedScenario};
 use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
     GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason};
@@ -202,10 +202,13 @@ impl RecordedPhase {
 }
 
 fn complete_record(attempt: &RecordedAttempt) -> bool {
-    if attempt.phases.is_empty() || attempt.phases.iter().any(|p| p.rate.is_none()) { return false; }
+    let Some(rates) = attempt.phases.iter().map(|p| p.rate).collect::<Option<Vec<_>>>() else { return false };
     // Older and custom questions can still be exported. Only known questions
     // have a local manifest against which to check the stored measurements.
-    let Some(mut entry) = reviewed::find(&attempt.question) else { return true };
+    let Some(mut entry) = reviewed::find(&attempt.question) else {
+        return !rates.is_empty() && rates.into_iter().all(RateSummary::is_valid);
+    };
+    if answering(&entry.scenario.phases, &rates).is_empty() { return false; }
     entry.scenario.replicate = attempt.replicate;
     let Ok(plan) = entry.scenario.validate() else { return false };
     attempt.phases.len() == plan.manifest().phases.len()
@@ -282,8 +285,9 @@ fn finish(tx: &Transaction, session: u32, number: u32, attempt: &Attempt, stop: 
         Outcome::Complete(phases) | Outcome::Unmeasured(phases) => phases.as_slice(),
         _ => &[],
     };
-    if outcome == "complete" && (0..scenario.manifest().phases.len())
-        .any(|index| !measured.iter().any(|m| m.phase_index == index && m.rate.is_some())) {
+    if outcome == "complete" {
+        measured_answer(&scenario.manifest().phases, measured).ok_or(StoreError::InvalidRecord)?;
+    } else if measured.iter().any(|p| p.rate.is_some_and(|r| !r.is_valid())) {
         return Err(StoreError::InvalidRecord);
     }
     for phase in measured {
@@ -766,6 +770,19 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn impossible_rates_leave_the_started_record_intact() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let mut report = quiet(1, &[]);
+        let Outcome::Complete(measured) = &mut report.attempts[0].outcome else { panic!() };
+        measured[0].rate.as_mut().unwrap().minimum = 1.0;
+        assert_eq!(record(&mut store, &report), Err(StoreError::InvalidRecord));
+        let attempts = store.attempts().unwrap();
+        assert_eq!(attempts[0].outcome, "interrupted");
+        assert!(attempts[0].phases.iter().all(|p| p.rate.is_none()));
+    }
+
+    #[test]
     fn one_session_cannot_be_recorded_twice() {
         let dir = Dir::new();
         let mut store = open(&dir.file());
@@ -916,6 +933,8 @@ pub(crate) mod tests {
     #[test]
     fn damaged_phase_records_block_reuse_but_remain_deletable() {
         for damage in [
+            "UPDATE attempt_phase SET minimum=1,spread=0 WHERE phase=1",
+            "UPDATE attempt_phase SET minimum=1e308,median=1e308,spread=1e308 WHERE phase=1",
             "DELETE FROM attempt_phase WHERE phase=2",
             "UPDATE attempt_phase SET phase=7 WHERE phase=3",
             "UPDATE attempt_phase SET workload='other' WHERE phase=1",

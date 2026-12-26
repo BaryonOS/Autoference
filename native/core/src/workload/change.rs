@@ -1,5 +1,5 @@
 //! What one attempt says about doing something else at the same time.
-use super::executor::RateSummary;
+use super::executor::{PhaseMeasurement, RateSummary};
 use super::Phase;
 use std::collections::BTreeMap;
 
@@ -18,8 +18,13 @@ pub struct Change {
 /// The rates that answer the question of an entry: one for each time that work
 /// ran. Equal work at the same time counts together, and other work that ran
 /// beside the work it starts with is left out. The range of such a sum is a bound: its parts need not have been
-/// slowest in the same repetition.
+/// slowest in the same repetition. Missing or invalid evidence yields no rates.
 pub fn answering(phases: &[Phase], rates: &[RateSummary]) -> Vec<RateSummary> {
+    checked_answering(phases, rates).unwrap_or_default()
+}
+
+pub(super) fn checked_answering(phases: &[Phase], rates: &[RateSummary]) -> Option<Vec<RateSummary>> {
+    if phases.is_empty() || phases.len() != rates.len() || rates.iter().any(|r| !r.is_valid()) { return None; }
     let mut answer = BTreeMap::<u64, RateSummary>::new();
     let compared = |phase: &Phase| phase.workload == phases[0].workload;
     let beside = |phase: &Phase| !compared(phase) && phases.iter().any(|p| compared(p) && p.start_ms == phase.start_ms);
@@ -27,13 +32,22 @@ pub fn answering(phases: &[Phase], rates: &[RateSummary]) -> Vec<RateSummary> {
         answer.entry(phase.start_ms).and_modify(|sum| *sum = RateSummary { median: sum.median + rate.median,
             minimum: sum.minimum + rate.minimum, spread: sum.spread + rate.spread }).or_insert(*rate);
     }
-    answer.into_values().collect()
+    // Separate sums round independently, so only check for overflow after adding.
+    if answer.values().any(|r| !r.median.is_finite() || !r.has_finite_bounds()) { return None; }
+    Some(answer.into_values().collect())
+}
+
+/// Validate a complete live attempt before recording it or planning another run.
+pub fn measured_answer(phases: &[Phase], measured: &[PhaseMeasurement]) -> Option<Vec<RateSummary>> {
+    let rates = measured.iter().enumerate().map(|(index, phase)| {
+        if phase.phase_index == index { phase.rate } else { None }
+    }).collect::<Option<Vec<_>>>()?;
+    checked_answering(phases, &rates)
 }
 
 /// For work that ran alone, then beside something else, then alone again;
 /// `None` for any other entry or a missing rate.
 pub fn change(phases: &[Phase], rates: &[RateSummary]) -> Option<Change> {
-    if rates.len() != phases.len() { return None; }
     let [before, beside, after] = answering(phases, rates)[..] else { return None };
     let fastest = |rate: RateSummary| rate.minimum + rate.spread;
     let change = Change {
@@ -100,6 +114,7 @@ mod tests {
         let phases = beside_memory();
         let rates = [rate(1.0, 1.0, 1.0); 4];
         assert!(change(&phases, &rates).is_some());
+        assert_eq!(change(&phases, &[rate(1.0, 100.0, 1.0); 4]), None);
         assert_eq!(change(&phases, &rates[..3]), None);
         assert_eq!(change(&phases[..1], &rates[..1]), None);
         // Threads that read together have one rate, their sum, and nothing to compare it with.
