@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-26",
+  "task": "O05.2",
+  "source_commit": "da65fd870f83b471ef965bc9ddf8281c9d6b7ff6",
+  "status": "in_progress",
+  "summary": "Local settings only. A concurrent writer cannot skip a save on the basis of a pending undo. An unreadable previous context leaves the latest choice intact. The desktop receives the committed view and ignores replies for replaced comparisons. The storage suite passed on Linux with 229 tests and 7 ignored. Full profile qualification, revocation and physical validation remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/da65fd870f83b471ef965bc9ddf8281c9d6b7ff6/native/storage/src/chosen_settings.rs",
+    "https://github.com/BaryonOS/Autoference/blob/da65fd870f83b471ef965bc9ddf8281c9d6b7ff6/essential/src-tauri/src/reference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/blob/da65fd870f83b471ef965bc9ddf8281c9d6b7ff6/essential/frontend-src/app.ts"
+  ]
+}

@@ -646,7 +646,7 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
   for (const id of ["reference-run", "compare-run"]) {
-    (element(id) as HTMLButtonElement).disabled = referenceBusy || !measures() || !enabled;
+    (element(id) as HTMLButtonElement).disabled = referenceBusy || changingSetting || !measures() || !enabled;
   }
   if (parts) referenceParts = parts;
   else if (!referenceBusy && !enabled && connection !== "pending") {
@@ -660,7 +660,7 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   showParts(element("reference-state"), referenceParts);
   element("remembered").hidden = rememberedNames.length === 0;
   element("remembered-names").textContent = rememberedNames.join(" · ");
-  (element("remembered-forget") as HTMLButtonElement).disabled = referenceBusy;
+  (element("remembered-forget") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
   // Another model or copy during a run would leave its result with the wrong one.
   paintGguf();
   paintTrust();
@@ -668,6 +668,7 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
 }
 let chosen: Chosen | null = null;
 let chosenFailure: string | null = null;
+let changingSetting = false;
 function paintChosen(): void {
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
@@ -686,9 +687,9 @@ function paintChosen(): void {
     return index ? [" ", span] : [span];
   }));
   element("chosen-options").hidden = !chosen.current;
-  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || chosen.better === null || chosen.current;
+  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || changingSetting || chosen.better === null || chosen.current;
   element("settings-undo").hidden = chosen.saved === null;
-  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy;
+  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
 }
 // Selecting first also leaves the options marked when the system refuses the copy.
 function copySettings(): void {
@@ -697,11 +698,20 @@ function copySettings(): void {
 }
 async function chooseSettings(undo: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || referenceBusy || !chosen) return;
+  if (!bridge || referenceBusy || changingSetting || !chosen) return;
+  const before = chosen;
+  changingSetting = true;
   chosenFailure = null;
-  try { chosen = parseChosen(await bridge.invoke<unknown>("choose_settings", {undo})) ?? chosen; }
-  catch (reason) { chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable"; }
-  paintChosen();
+  paintReference();
+  try {
+    const result = await bridge.invoke<unknown>("choose_settings", {undo});
+    if (chosen === before) chosen = parseChosen(result) ?? before;
+  } catch (reason) {
+    if (chosen === before) chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";
+  } finally {
+    changingSetting = false;
+    paintReference();
+  }
 }
 // File names from the last start; they disappear once something new is chosen or forgotten.
 let rememberedNames: string[] = [];
@@ -712,7 +722,7 @@ function dropRemembered(): void {
 }
 async function readRemembered(forget: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || !measures() || referenceBusy) return;
+  if (!bridge || !measures() || referenceBusy || (forget && changingSetting)) return;
   const turn = ++rememberedTurn;
   try {
     const value = await bridge.invoke<unknown>("remembered_choice", {forget});
@@ -740,7 +750,7 @@ async function recallSettings(): Promise<void> {
 }
 async function runReference(compare: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || !measures() || referenceBusy) return;
+  if (!bridge || !measures() || referenceBusy || changingSetting) return;
   const limit = (element("reference-limit") as HTMLSelectElement).value;
   const minutesInput = element("reference-minutes") as HTMLInputElement;
   if (limit === "manual" && !minutesInput.reportValidity()) return;
