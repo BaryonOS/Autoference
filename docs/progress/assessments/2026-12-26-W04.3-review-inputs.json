@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.3",
+  "source_commit": "feb0a186976a73af27a2fdf947068cdc7bafdc8d",
+  "status": "in_progress",
+  "summary": "Supersede timestamp-based display refresh with validated planner input equality. Local tests cover older edits with identical timestamps.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/feb0a186976a73af27a2fdf947068cdc7bafdc8d/native/storage/src/research_service.rs"
+  ]
+}

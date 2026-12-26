@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.3",
+  "source_commit": "d2811a3970aeb57c917c56417c7b0ce30d6fe687",
+  "status": "in_progress",
+  "summary": "Refresh cached research verdicts after same-count record edits, SQLite log commits and admission refusals. Local host tests cover recovery.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/d2811a3970aeb57c917c56417c7b0ce30d6fe687/native/storage/src/research_service.rs"
+  ]
+}

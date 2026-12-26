@@ -1412,6 +1412,19 @@ two and back. The same service updated its offers at each step. Sampling
 can miss a change reversed between checks. This does not identify individual
 processors or establish physical inference performance.
 
+### Refreshing the research review (W04.3)
+
+Source `feb0a186976a73af27a2fdf947068cdc7bafdc8d` on `codex/review-refresh`
+compares the validated planner inputs before reusing a displayed verdict.
+The service reloads local history on each refresh, including older changes
+that preserve counts, the newest identifier and the file timestamp.
+A failed read drops the cached review. Start independently checks the records.
+
+The 46 local research service tests passed, including changes from another
+connection, write-ahead logging, equal timestamps and recovery after deletion.
+Verify the protected merge group for #479 next. These checks cover local
+storage and admission. Refresh cost grows with the size of the history.
+
 ### Reusing generated results after a hardware change (W04.3)
 
 At `da6d69c834dca2a89e1bbc66cb859f75ff67e401` the desktop planner
