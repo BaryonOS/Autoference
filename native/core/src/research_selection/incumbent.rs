@@ -1,7 +1,7 @@
 //! O07.2 prospective reference contract for the existing local profile store.
 //! Structural declarations are NOT qualification or actual comparison identity.
 //! No database, persistent key, execution, activation or wire/export authority.
-use super::{dominates_intervals, intervals_eligible, Interval, ObjectiveScope};
+use super::{Interval, ObjectiveScope};
 use crate::workload::{identity, Metric, ValidatedScenario};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -87,7 +87,7 @@ impl DeclaredRecord {
         &self.scope==scope && self.evidence!=[0;32] && self.configuration!=[0;32]
             && match &self.outcome {
                 DeclaredOutcome::Qualified{reference,observed}=>
-                    *reference!=[0;32] && intervals_eligible(&scope.objective,observed),
+                    *reference!=[0;32] && scope.objective.assess(observed).is_some(),
                 _=>true,
             }
     }
@@ -184,8 +184,11 @@ pub fn propose_record(scope:&DeclaredScope,s:&Snapshot<'_>,expected:u64,
     if let Some(new)=candidate.qualified() {
         let promote=match s.current {
             None=>true,
-            Some(old)=>dominates_intervals(&scope.objective,new,
-                old.qualified().ok_or(Refusal::History)?),
+            Some(old)=>{
+                let current = old.qualified().and_then(|v| scope.objective.assess(v)).ok_or(Refusal::History)?;
+                scope.objective.assess(new).and_then(|next| next.dominates(&current))
+                    .ok_or(Refusal::InvalidRecord)?
+            }
         };
         if promote {plan.next=Some(candidate.evidence);}
     }
