@@ -1412,6 +1412,19 @@ two and back. The same service updated its offers at each step. Sampling
 can miss a change reversed between checks. This does not identify individual
 processors or establish physical inference performance.
 
+### Refreshing the research review (W04.3)
+
+Source `d2811a3970aeb57c917c56417c7b0ce30d6fe687` on `codex/review-refresh`
+refreshes the display after an older record changes the database timestamp.
+The service skips reuse when SQLite has a write-ahead log or the latest
+record is unreadable. An older change with an identical timestamp can
+still leave the display stale. Start independently checks the records
+and clears the cached review so a refusal appears on refresh.
+
+Local storage library tests passed (216 passed, two ignored), including
+changes from a second connection and recovery after deletion. Verify the
+protected merge group next. These checks cover local storage and admission.
+
 ### Reusing generated results after a hardware change (W04.3)
 
 At `da6d69c834dca2a89e1bbc66cb859f75ff67e401` the desktop planner
