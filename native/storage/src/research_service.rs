@@ -101,7 +101,7 @@ pub struct ResearchService {
 
 /// What the records were when they were examined. Session numbers are never used
 /// again, so a new attempt changes this even when the counts stay the same.
-type Seen = (Totals, Option<(u32, u32)>, usize, Option<Class>);
+type Seen = (Totals, Option<(u32, u32)>, usize, Option<Class>, Option<SystemTime>);
 
 #[derive(Default)]
 struct State {
@@ -268,8 +268,18 @@ impl ResearchService {
         let totals = store.as_ref().map(ExperimentStore::totals).transpose()?.unwrap_or_default();
         let newest = store.as_ref().map(|store| store.newest(None, 1)).transpose()?.unwrap_or_default();
         let class = state.class.clone();
-        let seen = (totals, newest.first().map(|a| (a.session, a.number)), processors, class);
-        if let Some((_, examined)) = state.review.as_ref().filter(|(known, _)| *known == seen) {
+        // An older row can change without affecting counts or the newest ID.
+        // Timestamps only help refresh the display. Start always checks the rows.
+        let modified = store.as_ref().and_then(|_| {
+            // A commit can live only in SQLite's write-ahead log.
+            let mut wal = self.records.as_os_str().to_owned();
+            wal.push("-wal");
+            if crate::ordinary_file(wal.as_ref()).ok()?.is_some() { return None; }
+            crate::ordinary_file(&self.records).ok().flatten()?.modified().ok()
+        });
+        let reusable = store.is_none() || (modified.is_some() && newest.iter().all(|a| a.readable));
+        let seen = (totals, newest.first().map(|a| (a.session, a.number)), processors, class, modified);
+        if let Some((_, examined)) = state.review.as_ref().filter(|(known, _)| reusable && *known == seen) {
             return Ok((totals, Review::Examined(examined.clone())));
         }
         let review = match store.as_ref().map(ExperimentStore::unreadable).transpose()?.flatten() {
@@ -281,8 +291,8 @@ impl ResearchService {
             }
         };
         state.review = match &review {
-            Review::Examined(examined) => Some((seen, examined.clone())),
-            Review::Unreadable(..) => None,
+            Review::Examined(examined) if reusable => Some((seen, examined.clone())),
+            _ => None,
         };
         Ok((totals, review))
     }
@@ -454,6 +464,8 @@ impl ResearchService {
         if granted_ms == 0 { return Err("no_time_left"); }
         let unavailable = |_| "records_unavailable";
         let mut store = self.store().map_err(unavailable)?;
+        // A refusal must be visible on refresh even on coarse timestamp filesystems.
+        state.review = None;
         if store.unreadable().map_err(unavailable)?.is_some() { return Err("record_unreadable"); }
         let earlier = store.earlier_for(class.as_ref()).map_err(unavailable)?;
         state.class = class.clone();
@@ -1259,6 +1271,42 @@ mod tests {
     }
 
     #[test]
+    fn a_commit_in_the_write_ahead_log_refreshes_older_records() {
+        let dir = Dir::new();
+        let reader = service(&dir);
+        record(&reader, &[Some(7), Some(7)]);
+        let writer = Connection::open(&reader.records).unwrap();
+        writer.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;").unwrap();
+        assert_eq!(reader.state()["records"]["state"], "ready");
+        writer.execute("UPDATE attempt SET cause='later-version' WHERE number=1", []).unwrap();
+        assert_eq!(reader.state()["records"]["state"], "attempt-unreadable");
+    }
+
+    #[test]
+    fn a_changed_older_record_invalidates_the_visible_review() {
+        let dir = Dir::new();
+        let writer = service(&dir);
+        record(&writer, &[Some(7), Some(7)]);
+        let reader = service(&dir);
+        reader.allow_tests(tests(&[CPU], 7)).unwrap();
+        let same_time = || std::fs::File::options().write(true).open(&writer.records).unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(1_600_000_000)).unwrap();
+        same_time();
+        assert_eq!(reader.state()["records"]["state"], "ready");
+        change_records(&writer, "UPDATE attempt SET cause='later-version' WHERE number=1");
+        assert_eq!(reader.state()["records"]["state"], "attempt-unreadable");
+        change_records(&writer, "UPDATE attempt SET cause='cancelled' WHERE number=1");
+        same_time();
+        assert_eq!(reader.state()["records"]["state"], "ready");
+        change_records(&writer, "UPDATE attempt SET cause='later-version' WHERE number=1");
+        same_time();
+        assert_eq!(reader.start_with(finished), Err("record_unreadable"));
+        assert_eq!(reader.state()["records"]["state"], "attempt-unreadable");
+        writer.delete(Deletion::Attempt { session: 1, number: 1 }).unwrap();
+        assert_eq!(reader.state()["records"]["state"], "ready");
+    }
+
+    #[test]
     fn an_unreadable_attempt_blocks_a_start_until_it_is_deleted() {
         let dir = Dir::new();
         let service = service(&dir);
@@ -1279,7 +1327,7 @@ mod tests {
         // What the other copy remembers follows new records of this one.
         record(&service, &[Some(7)]);
         other.state();
-        assert_eq!(lock(&other.state).review.as_ref().map(|((totals, _, _, _), _)| totals.stopped), Some(2));
+        assert_eq!(lock(&other.state).review.as_ref().map(|((totals, ..), _)| totals.stopped), Some(2));
         // Also when one is deleted and one with the same outcome is added.
         let known = |service: &ResearchService| lock(&service.state).review.as_ref().map(|(seen, _)| seen.clone()).unwrap();
         let before = known(&other);
