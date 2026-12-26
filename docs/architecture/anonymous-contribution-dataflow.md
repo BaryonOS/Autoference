@@ -135,8 +135,11 @@ The field table of the
 [legal pre-assessment](../legal/collective-pilot-legal-preassessment.md) does
 not allow these fields yet. Its section 5.1 proposes a row for each of them,
 with what must be solved first; approval belongs to the activation proposal. A question reference
-is the digest of a public, released scenario. The engine version does not tell a
-development build from a release build, so contributions from both would mix.
+is the digest of a public, released scenario. The local engine version separates
+the Cargo optimization level and debug assertion mode of the workload core.
+An untagged result or a different build mode cannot supply a new preview.
+These settings do not identify an official release or capture every compiler
+option. Official release eligibility remains a separate requirement.
 
 **Outcomes.** Complete, failed, wrong output and over the fixed time are
 contributed; the last three have no phases and no cause. The time limit belongs

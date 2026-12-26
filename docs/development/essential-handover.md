@@ -1503,3 +1503,9 @@ Physical model inference remains unverified.
 ## Negative research records
 
 At `3ea8cbf019e0c6062958e48c212c7359dd80d858`, the shared reader checks the scenario reference, replicate and ordered workload phases of incomplete attempts against the reviewed catalog. A mismatched failure can no longer guide planning or produce a contribution preview. Listing, export and deletion remain available. Four local SQLite reopen cycles covered changes to the replicate, scenario reference and workload, and a missing phase. Each deletion restored service availability. Custom questions still lack a catalog manifest. No external transmission or hardware inference was exercised.
+
+## Workload build compatibility
+
+At `22aafcfe61b1c1a8843f1dcfba068295c71afb37`, the planner, status and local preview use the same build-specific engine version. The core build script reads only Cargo's optimization level. The core also records whether debug assertions are enabled. Untagged attempts remain available for export and reserve their original ordinals. They retain the protocol's repetition checks.
+
+A local SQLite probe reopened three synthetic results with a different package optimization level and then with debug assertions disabled. Both required a fresh measurement at ordinal 3 and refused preview. The original build still judged the question sufficiently examined. This checks compatibility, not measured speed or official release identity.
