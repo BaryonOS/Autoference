@@ -66,16 +66,26 @@ impl ChosenSettings {
 
     /// Choosing what is already in use adds nothing to undo.
     pub fn choose(&mut self, model: &str, runtime: &str, context: u32, threads: Threads) -> Result<(), StoreError> {
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         if self.current(model, runtime, context)? != Some(threads) {
-            self.conn.execute("INSERT INTO chosen(model,runtime,context,generation,prompt,card) VALUES(?1,?2,?3,?4,?5,?6)",
+            tx.execute("INSERT INTO chosen(model,runtime,context,generation,prompt,card) VALUES(?1,?2,?3,?4,?5,?6)",
                 params![model, runtime, context, threads.generation, threads.prompt, threads.card])?;
         }
-        Ok(())
+        Ok(tx.commit()?)
     }
 
     /// Back to the choice before the last one; returns what is now in use.
     pub fn undo(&mut self, model: &str, runtime: &str, context: u32) -> Result<Option<Threads>, StoreError> {
-        self.conn.execute("DELETE FROM chosen WHERE place=(SELECT max(place) FROM chosen WHERE model=?1 AND runtime=?2 AND context=?3)",
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let left = self.remove_last(&tx, model, runtime, context)?;
+        tx.commit()?;
+        Ok(left)
+    }
+
+    fn remove_last(&self, tx: &rusqlite::Transaction<'_>, model: &str, runtime: &str, context: u32)
+        -> Result<Option<Threads>, StoreError>
+    {
+        tx.execute("DELETE FROM chosen WHERE place=(SELECT max(place) FROM chosen WHERE model=?1 AND runtime=?2 AND context=?3)",
             params![model, runtime, context])?;
         self.current(model, runtime, context)
     }
@@ -85,31 +95,56 @@ impl ChosenSettings {
     pub fn view(&self, comparison: &Value) -> Result<Value, &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let chosen = self.current(model, runtime, context).map_err(|_| "settings_unreadable")?;
+        Ok(Self::render(comparison, context, chosen))
+    }
+
+    fn render(comparison: &Value, context: u32, chosen: Option<Threads>) -> Value {
         // All that was measured with, so the options do the same in llama.cpp itself.
         let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
             --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
             if t.card { "--device Vulkan0 --gpu-layers 9999" } else { "--device none --no-kv-offload" }));
-        Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
-            "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false}))
+        json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
+            "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false})
     }
 
     /// Save the setting that the comparison found better.
     pub fn use_better(&mut self, comparison: &Value) -> Result<(), &'static str> {
+        self.save_and_view(comparison).map(|_| ())
+    }
+
+    /// Return the committed setting without reopening the database.
+    pub fn save_and_view(&mut self, comparison: &Value) -> Result<Value, &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let place = comparison["better"]["setting"].as_u64().and_then(|n| usize::try_from(n).ok()).ok_or("settings_none_better")?;
         let count = |i: usize| comparison["settings"][place]["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
         let threads = Threads { generation: count(0).ok_or("settings_unreadable")?, prompt: count(1).ok_or("settings_unreadable")?,
             card: comparison["settings"][place]["card"] == true };
-        self.choose(model, runtime, context, threads).map_err(|_| "settings_not_saved")
+        self.choose(model, runtime, context, threads).map_err(|_| "settings_not_saved")?;
+        Ok(Self::render(comparison, context, Some(threads)))
     }
 
     /// Undo for the model of this comparison. A recalled one with nothing left
     /// gives way to what is still saved for another context.
     pub fn go_back(&mut self, comparison: &Value) -> Result<Option<Value>, &'static str> {
+        self.undo_and_view(comparison).map(|(next, _)| next)
+    }
+
+    /// Read the whole replacement before committing, including any other context.
+    pub fn undo_and_view(&mut self, comparison: &Value) -> Result<(Option<Value>, Value), &'static str> {
         let (model, runtime, context) = identity(comparison)?;
-        let left = self.undo(model, runtime, context).map_err(|_| "settings_unreadable")?;
-        if left.is_some() || comparison["recalled"] != true { return Ok(None); }
-        Ok(self.recalled(model, runtime).unwrap_or(None))
+        let unreadable = "settings_unreadable";
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)
+            .map_err(|_| unreadable)?;
+        let left = self.remove_last(&tx, model, runtime, context).map_err(|_| unreadable)?;
+        let next = if left.is_none() && comparison["recalled"] == true {
+            self.recalled(model, runtime).map_err(|_| unreadable)?
+        } else { None };
+        let view = match &next {
+            Some(other) => self.view(other)?,
+            None => Self::render(comparison, context, left),
+        };
+        tx.commit().map_err(|_| unreadable)?;
+        Ok((next, view))
     }
 }
 
@@ -133,7 +168,9 @@ mod tests {
             "settings": [{"threads": [14, 28], "card": false}, {"threads": [14, 14], "card": false}, {"threads": [14, 28], "card": true}]});
         assert_eq!(store.use_better(&compared(8_192, Value::Null)), Err("settings_none_better"));
         store.use_better(&compared(8_192, json!({"setting": 1}))).unwrap();
-        store.use_better(&compared(16_384, json!({"setting": 2}))).unwrap();
+        let card = compared(16_384, json!({"setting": 2}));
+        let saved = store.save_and_view(&card).unwrap();
+        assert_eq!(saved, store.view(&card).unwrap());
         assert_eq!(store.recalled(&other, &runtime).unwrap(), None);
 
         let last = store.recalled(&model, &runtime).unwrap().unwrap();
@@ -144,7 +181,9 @@ mod tests {
         assert_eq!(store.use_better(&last), Err("settings_none_better"));
 
         // Nothing left for this context, so the other one comes forward.
-        let first = store.go_back(&last).unwrap().unwrap();
+        let (first, restored) = store.undo_and_view(&last).unwrap();
+        let first = first.unwrap();
+        assert_eq!(restored, store.view(&first).unwrap());
         assert_eq!((&first["context"], &store.view(&first).unwrap()["chosen"]), (&json!(8_192), &json!([14, 14])));
         assert_eq!(store.go_back(&first), Ok(None));
         assert_eq!(store.view(&first).unwrap()["flags"], Value::Null);
@@ -176,6 +215,40 @@ mod tests {
         assert_eq!(store.current(&other, &runtime, 32_768), Ok(None));
         drop(store);
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn unreadable_fallback_preserves_the_last_choice() {
+        // An empty SQLite filename gives a temporary database with a delete journal.
+        let mut store = ChosenSettings::open(Path::new("")).unwrap();
+        let digest = "a".repeat(64);
+        // SQLite can hold a larger context than the application can represent.
+        store.conn.execute("INSERT INTO chosen(model,runtime,context,generation,prompt,card)
+            VALUES(?1,?1,4294967296,1,1,0)", [&digest]).unwrap();
+        let selected = Threads { generation: 7, prompt: 14, card: true };
+        store.choose(&digest, &digest, 8192, selected).unwrap();
+        let last = store.recalled(&digest, &digest).unwrap().unwrap();
+        assert_eq!(store.go_back(&last), Err("settings_unreadable"));
+        assert_eq!(store.current(&digest, &digest, 8192), Ok(Some(selected)));
+    }
+
+    #[test]
+    fn a_pending_undo_cannot_make_a_second_writer_skip_a_choice() {
+        let path = std::env::temp_dir().join(format!("chosen-pending-{}.sqlite3", std::process::id()));
+        let mut first = ChosenSettings::open(&path).unwrap();
+        let mut second = ChosenSettings::open(&path).unwrap();
+        let digest = "a".repeat(64);
+        let selected = Threads { generation: 7, prompt: 14, card: false };
+        first.choose(&digest, &digest, 8192, selected).unwrap();
+        let tx = first.conn.transaction_with_behavior(TransactionBehavior::Immediate).unwrap();
+        tx.execute("DELETE FROM chosen", []).unwrap();
+        assert_eq!(second.choose(&digest, &digest, 8192, selected), Err(StoreError::Unavailable));
+        tx.commit().unwrap();
+        second.choose(&digest, &digest, 8192, selected).unwrap();
+        assert_eq!(first.current(&digest, &digest, 8192), Ok(Some(selected)));
+        assert_eq!(first.undo(&digest, &digest, 8192), Ok(None));
+        drop((first, second));
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

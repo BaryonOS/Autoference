@@ -288,23 +288,23 @@ fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
 }
 
 pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
-    let comparison = compared(app)?;
-    store(app)?.use_better(&comparison)?;
-    settings(app)
+    let state = app.state::<Compared>();
+    let held = state.0.lock().map_err(|_| "settings_unreadable")?;
+    let comparison = held.as_ref().ok_or("settings_not_compared")?;
+    store(app)?.save_and_view(comparison)
 }
 
 pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
-    let comparison = compared(app)?;
-    if let Some(next) = store(app)?.go_back(&comparison)? {
-        let state = app.state::<Compared>();
-        let mut held = state.0.lock().map_err(|_| "settings_unreadable")?;
-        // Forget or a folder switch meanwhile keeps what it left.
-        let same = held.as_ref() == Some(&comparison);
-        if same { *held = Some(next); }
+    let state = app.state::<Compared>();
+    let mut held = state.0.lock().map_err(|_| "settings_unreadable")?;
+    let comparison = held.as_ref().ok_or("settings_not_compared")?;
+    let (next, view) = store(app)?.undo_and_view(comparison)?;
+    if let Some(next) = next {
+        *held = Some(next);
         drop(held);
-        if same { remember(app); }
+        remember(app);
     }
-    settings(app)
+    Ok(view)
 }
 
 pub fn progress(app: &tauri::AppHandle) -> Value {

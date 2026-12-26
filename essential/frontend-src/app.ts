@@ -668,6 +668,7 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
 }
 let chosen: Chosen | null = null;
 let chosenFailure: string | null = null;
+let changingSetting = false;
 function paintChosen(): void {
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
@@ -686,9 +687,9 @@ function paintChosen(): void {
     return index ? [" ", span] : [span];
   }));
   element("chosen-options").hidden = !chosen.current;
-  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || chosen.better === null || chosen.current;
+  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || changingSetting || chosen.better === null || chosen.current;
   element("settings-undo").hidden = chosen.saved === null;
-  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy;
+  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
 }
 // Selecting first also leaves the options marked when the system refuses the copy.
 function copySettings(): void {
@@ -697,11 +698,20 @@ function copySettings(): void {
 }
 async function chooseSettings(undo: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || referenceBusy || !chosen) return;
+  if (!bridge || referenceBusy || changingSetting || !chosen) return;
+  const before = chosen;
+  changingSetting = true;
   chosenFailure = null;
-  try { chosen = parseChosen(await bridge.invoke<unknown>("choose_settings", {undo})) ?? chosen; }
-  catch (reason) { chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable"; }
   paintChosen();
+  try {
+    const result = await bridge.invoke<unknown>("choose_settings", {undo});
+    if (chosen === before) chosen = parseChosen(result) ?? before;
+  } catch (reason) {
+    if (chosen === before) chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";
+  } finally {
+    changingSetting = false;
+    paintChosen();
+  }
 }
 // File names from the last start; they disappear once something new is chosen or forgotten.
 let rememberedNames: string[] = [];
