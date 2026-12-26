@@ -1427,3 +1427,18 @@ Before the change the next attempt was a replication. After the change
 the planner treated the question as new and retained all six results.
 The Linux delegated fixtures also exercised launch, cancellation and
 teardown. Physical model inference remains unverified.
+
+### Available research actions (W04.3)
+
+At `4902339e331af8874cd0593959e920c65b0f328c` the service derives
+the lowest usable memory ceiling from the scenarios that fit the available
+processors. A previously selected kind without such a scenario remains
+visible for withdrawal. Now offers Start when at least one selected kind
+fits. Otherwise it directs the user to test selection or limits. If the
+native service refuses a stale start, the desktop refreshes the state
+without repeating the request. The service still checks every admission.
+
+A Linux probe captured service responses for a restricted child process
+and a low memory ceiling. Three offline Chromium tests used those responses
+with a simulated desktop bridge. They checked navigation, editable choices
+and refresh after refusal. Physical inference remains unverified.
