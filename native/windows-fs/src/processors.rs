@@ -8,6 +8,7 @@ const CACHE: u32 = 2;
 /// malformed list, a second processor group, or no core.
 pub(crate) fn project(mut list: &[u8]) -> Option<(Vec<u64>, Vec<u64>)> {
     let (mut cores, mut caches) = (Vec::new(), Vec::new());
+    let mut seen = 0u64;
     while !list.is_empty() {
         let word = |at: usize| Some(u32::from_le_bytes(list.get(at..at + 4)?.try_into().ok()?));
         let size = word(4)? as usize;
@@ -21,13 +22,25 @@ pub(crate) fn project(mut list: &[u8]) -> Option<(Vec<u64>, Vec<u64>)> {
             (one && mask != 0).then_some(mask)
         };
         match word(0)? {
-            CORE => cores.push(mask(30, 32)?),
+            CORE => {
+                let core = mask(30, 32)?;
+                if half(30)? != 1 || seen & core != 0 { return None; }
+                seen |= core;
+                cores.push(core);
+            }
             CACHE if *record.get(8)? == 3 => caches.push(mask(38, 40)?),
             _ => {}
         }
         list = &list[size..];
     }
     (!cores.is_empty()).then_some((cores, caches))
+}
+
+/// The system mask covers the entire group, even for a restricted process.
+pub(crate) fn snapshot(list: &[u8], allowed: u64, system: u64) -> Option<(Vec<u64>, Vec<u64>)> {
+    let (cores, caches) = project(list)?;
+    let online = cores.iter().fold(0, |all, mask| all | mask);
+    (allowed != 0 && allowed & !system == 0 && online == system).then_some((cores, caches))
 }
 
 #[cfg(test)]
@@ -56,6 +69,25 @@ mod tests {
             let whole = [48, 104, 152, 208].contains(&end);
             assert_eq!(project(&list[..end]).is_some(), whole, "{end}");
         }
+    }
+
+    #[test]
+    fn ambiguous_and_missing_core_groups_are_rejected() {
+        let overlapping = [record(0, 0, 1, 3, 0), record(0, 0, 1, 6, 0)].concat();
+        assert_eq!(project(&overlapping), None);
+        assert_eq!(project(&record(0, 0, 0, 1, 0)), None);
+    }
+
+    #[test]
+    fn a_restricted_process_still_observes_the_system_partition() {
+        let list = [record(0, 0, 1, 0b0011, 0), record(0, 0, 1, 0b1000, 0)].concat();
+        for allowed in 0..16 {
+            let result = super::snapshot(&list, allowed, 0b1011);
+            let valid = allowed != 0 && allowed & 0b0100 == 0;
+            assert_eq!(result.map(|(cores, _)| cores), valid.then_some(vec![3, 8]));
+        }
+        assert!(super::snapshot(&list, 1, 0b1111).is_none());
+        assert!(super::snapshot(&list, 1, 0b0011).is_none());
     }
 
     #[test]

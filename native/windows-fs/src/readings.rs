@@ -72,7 +72,8 @@ pub fn processors() -> Option<Processors> {
     // SAFETY: an aligned live buffer of at least `length` bytes.
     if unsafe { GetLogicalProcessorInformationEx(RelationAll, buffer.as_mut_ptr().cast(), &mut length) } == 0 { return None; }
     let bytes: Vec<u8> = buffer.iter().flat_map(|part| part.to_ne_bytes()).collect();
-    let (cores, caches) = crate::processors::project(bytes.get(..length as usize)?)?;
+    let (cores, caches) = crate::processors::snapshot(bytes.get(..length as usize)?,
+        allowed as u64, system as u64)?;
     Some(Processors { allowed: allowed as u64, cores, caches })
 }
 
@@ -90,19 +91,18 @@ mod tests {
         let after = processor_times().unwrap();
         let (all, free) = (after.all - before.all, after.free - before.free);
         assert!(all > 0 && free < all, "{all} {free}");
-        println!("on mains power: {:?}", on_mains());
+        let _ = on_mains();
     }
 
     #[test]
     fn every_processor_is_in_exactly_one_core() {
         let found = processors().unwrap();
-        println!("{found:?}");
         let mut seen = 0u64;
         for core in &found.cores {
-            assert_eq!(seen & core, 0);
+            assert!(seen & core == 0);
             seen |= core;
         }
-        assert_eq!(found.allowed & !seen, 0);
+        assert!(found.allowed & !seen == 0);
         assert!(found.allowed.count_ones() as usize >= std::thread::available_parallelism().unwrap().get());
     }
 }
