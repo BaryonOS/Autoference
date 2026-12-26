@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "W03.1",
+  "source_commit": "fdd91a1f899bbf0c55bbe57ed17b7c123e8111e4",
+  "status": "in_progress",
+  "summary": "Interface slice only. The existing conditional parameter domain now builds with alloc on x86_64-unknown-none. Research projection still omits inactive values. Exact proposals reject extra, missing, inactive and out-of-domain entries. Host tests and a cross-build do not qualify predictions, snapshot validity, revocation or system integration. The versioned wire contract and cross-language fixtures remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/fdd91a1f899bbf0c55bbe57ed17b7c123e8111e4/native/parameter-domain/src/lib.rs",
+    "https://github.com/BaryonOS/Autoference/blob/fdd91a1f899bbf0c55bbe57ed17b7c123e8111e4/native/parameter-domain/tests/domain.rs"
+  ]
+}
