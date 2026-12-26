@@ -54,27 +54,35 @@ pub fn others_busy() -> bool {
 
 /// Out of time inside a run shows up as whatever the run was doing then.
 pub fn named(reason: &'static str, end: Instant) -> &'static str {
-    if Instant::now() < end || ["reference_cancelled", "reference_teardown_failed"].contains(&reason) { reason } else { "reference_deadline" }
+    named_at(reason, end, Instant::now())
+}
+
+fn named_at(reason: &'static str, end: Instant, now: Instant) -> &'static str {
+    if now < end || ["reference_cancelled", "reference_teardown_failed"].contains(&reason) { reason } else { "reference_deadline" }
 }
 
 /// Check the reply after supervision, including the last successful run.
 pub fn within_limit<T>(result: Result<T, &'static str>, end: Instant) -> Result<T, &'static str> {
+    within_limit_at(result, end, Instant::now())
+}
+
+fn within_limit_at<T>(result: Result<T, &'static str>, end: Instant, now: Instant) -> Result<T, &'static str> {
     match result {
-        Ok(_) if Instant::now() >= end => Err("reference_deadline"),
-        Err(reason) => Err(named(reason, end)),
+        Ok(_) if now >= end => Err("reference_deadline"),
+        Err(reason) => Err(named_at(reason, end, now)),
         value => value,
     }
 }
 
-fn comparison_reply(result: Result<Value, &'static str>, on_card: bool, run_end: Instant, end: Instant)
+fn comparison_reply(result: Result<Value, &'static str>, on_card: bool, run_end: Instant, end: Instant, now: Instant)
     -> Result<Value, &'static str>
 {
     // A refused optional card contributes no measurement. Keep CPU work only
     // while the whole comparison still has time.
-    if Instant::now() >= end || (on_card && result.as_ref().is_err_and(|reason| CARD_REFUSALS.contains(reason))) {
-        return within_limit(result, end);
+    if now >= end || (on_card && result.as_ref().is_err_and(|reason| CARD_REFUSALS.contains(reason))) {
+        return within_limit_at(result, end, now);
     }
-    match within_limit(result, run_end) {
+    match within_limit_at(result, run_end, now) {
         Err("reference_deadline") if run_end < end => Err("reference_run_too_long"),
         result => result,
     }
@@ -110,25 +118,37 @@ pub fn cooled<T>(mut run: impl FnMut() -> Result<T, &'static str>, mut wait: imp
 pub fn compare(
     limit: Duration,
     card: bool,
+    measure: impl FnMut(usize, bool, Duration) -> Result<Value, &'static str>,
+    progress: impl FnMut(usize, usize),
+) -> Result<Value, &'static str> {
+    compare_with_clock(limit, card, measure, progress, Instant::now)
+}
+
+fn compare_with_clock(
+    limit: Duration,
+    card: bool,
     mut measure: impl FnMut(usize, bool, Duration) -> Result<Value, &'static str>,
     mut progress: impl FnMut(usize, usize),
+    now: impl Fn() -> Instant,
 ) -> Result<Value, &'static str> {
     const FAILED: &str = "reference_supervisor_failed";
-    let end = Instant::now() + limit;
+    let end = now() + limit;
     let mut repeated = 0;
     let mut run = |setting, on_card| loop {
-        let start = Instant::now();
+        let start = now();
         let run_end = end.min(start + LAUNCHER_CEILING);
         let left = run_end.saturating_duration_since(start);
         if left.is_zero() {
             return Err("reference_deadline");
         }
-        match comparison_reply(measure(setting, on_card, left), on_card, run_end, end) {
+        let reply = measure(setting, on_card, left);
+        let finished = now();
+        match comparison_reply(reply, on_card, run_end, end, finished) {
             Err("reference_computer_busy") if repeated < REPEATS => {
                 repeated += 1;
-                std::thread::sleep(PAUSE.min(end.saturating_duration_since(Instant::now())));
+                std::thread::sleep(PAUSE.min(end.saturating_duration_since(now())));
             }
-            result => return Ok((result?, start.elapsed())),
+            result => return Ok((result?, finished.duration_since(start))),
         }
     };
     let (first, _) = run(0, false)?;
@@ -189,7 +209,7 @@ pub fn compare(
             let measured = done - done_on_card;
             let pace = if measured < settings { fastest / 2 } else { fastest };
             let runs = u32::try_from(settings * thread_settings::ROUNDS - measured).map_err(|_| FAILED)?;
-            if measured > 1 && pace * runs > end.saturating_duration_since(Instant::now()) {
+            if measured > 1 && pace * runs > end.saturating_duration_since(now()) {
                 return Err("reference_too_slow");
             }
         }
@@ -431,14 +451,16 @@ mod tests {
 
     #[test]
     fn a_pause_to_cool_down_does_not_count_in_the_forecast() {
-        let result = compare(Duration::from_millis(1500), false, |setting, _, _| {
-            static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let clock = std::cell::Cell::new(Instant::now());
+        let mut runs = 0;
+        let result = compare_with_clock(Duration::from_millis(1500), false, |setting, _, _| {
+            runs += 1;
             // The second run waited; at its pace the other seven would not fit.
-            if RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) == 1 { std::thread::sleep(Duration::from_millis(500)); }
+            clock.set(clock.get() + Duration::from_millis(if runs == 2 { 500 } else { 1 }));
             let mut value = measured(setting, 10.0);
             value["took"] = json!(0.001);
             Ok(value)
-        }, |_, _| ());
+        }, |_, _| (), || clock.get());
         assert!(result.is_ok(), "{result:?}");
     }
 
@@ -464,10 +486,11 @@ mod tests {
         assert_eq!(runs, 4);
         for (reason, shown) in [("reference_runtime_not_ready", "reference_deadline"), ("reference_cancelled", "reference_cancelled"),
                                 ("reference_teardown_failed", "reference_teardown_failed")] {
-            let late = compare(Duration::from_millis(5), false, |_, _, left| {
-                std::thread::sleep(left + Duration::from_millis(1));
+            let clock = std::cell::Cell::new(Instant::now());
+            let late = compare_with_clock(Duration::from_millis(5), false, |_, _, left| {
+                clock.set(clock.get() + left + Duration::from_millis(1));
                 Err(reason)
-            }, |_, _| ());
+            }, |_, _| (), || clock.get());
             assert_eq!(late, Err(shown));
         }
         assert_eq!(compare(Duration::ZERO, false, |_, _, _| panic!("no run without time"), |_, _| ()), Err("reference_deadline"));
@@ -476,27 +499,30 @@ mod tests {
     #[test]
     fn a_late_last_measurement_cannot_decide_the_winner() {
         let mut runs = 0;
-        let result = compare(Duration::from_millis(100), false, |setting, _, left| {
+        let clock = std::cell::Cell::new(Instant::now());
+        let result = compare_with_clock(Duration::from_millis(100), false, |setting, _, left| {
             runs += 1;
             if runs == 3 * thread_settings::ROUNDS {
-                std::thread::sleep(left + Duration::from_millis(1));
+                clock.set(clock.get() + left + Duration::from_millis(1));
             }
             Ok(measured(setting, if setting == 1 { 8.0 } else { 10.0 }))
-        }, |_, _| ());
+        }, |_, _| (), || clock.get());
         assert_eq!(runs, 3 * thread_settings::ROUNDS);
         assert_eq!(result, Err("reference_deadline"));
     }
 
     #[test]
     fn a_comparison_that_cannot_finish_stops_early_and_one_run_stays_within_its_ceiling() {
-        // Slow from the start, and slow only once every setting was measured.
-        for (limit, took, stops_after) in [(1_000, 200, 2), (1_700, 200, 3)] {
+        // After two 200 ms runs the forecast for seven further runs is 700 ms.
+        // Exactly 1100 ms permits a third measurement, one millisecond less does not.
+        for (limit, took, stops_after) in [(1_000, 200, 2), (1_099, 200, 2), (1_100, 200, 3), (1_700, 200, 3)] {
             let mut runs = 0;
-            let result = compare(Duration::from_millis(limit), false, |setting, _, _| {
+            let clock = std::cell::Cell::new(Instant::now());
+            let result = compare_with_clock(Duration::from_millis(limit), false, |setting, _, _| {
                 runs += 1;
-                std::thread::sleep(Duration::from_millis(took));
+                clock.set(clock.get() + Duration::from_millis(took));
                 Ok(measured(setting, 10.0))
-            }, |_, _| ());
+            }, |_, _| (), || clock.get());
             assert_eq!((result, runs), (Err("reference_too_slow"), stops_after));
         }
         let day = compare(Duration::from_secs(86_400), false, |setting, _, left| {
@@ -527,10 +553,10 @@ mod tests {
         let expired = Instant::now();
         let later = expired + Duration::from_secs(60);
         let refused = Err("reference_card_unusable");
-        assert_eq!(comparison_reply(refused.clone(), true, expired, later), refused);
-        assert_eq!(comparison_reply(refused.clone(), true, expired, expired), Err("reference_deadline"));
-        assert_eq!(comparison_reply(refused, false, expired, later), Err("reference_run_too_long"));
-        assert_eq!(comparison_reply(Ok(Value::Null), true, expired, later), Err("reference_run_too_long"));
+        assert_eq!(comparison_reply(refused.clone(), true, expired, later, expired), refused);
+        assert_eq!(comparison_reply(refused.clone(), true, expired, expired, expired), Err("reference_deadline"));
+        assert_eq!(comparison_reply(refused, false, expired, later, expired), Err("reference_run_too_long"));
+        assert_eq!(comparison_reply(Ok(Value::Null), true, expired, later, expired), Err("reference_run_too_long"));
     }
 
     #[test]
