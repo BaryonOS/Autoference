@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "H02.1",
+  "source_commit": "d5b2f612e4643c2d326b5dc459e74f23643ac2be",
+  "status": "in_progress",
+  "summary": "Report Windows system core sizes from a single validated processor group while keeping scheduling affinity separate. Linux synthetic coverage only. Physical validation remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/d5b2f612e4643c2d326b5dc459e74f23643ac2be/native/windows-fs/src/processors.rs",
+    "https://github.com/BaryonOS/Autoference/blob/d5b2f612e4643c2d326b5dc459e74f23643ac2be/native/core/src/hardware/topology.rs"
+  ]
+}
