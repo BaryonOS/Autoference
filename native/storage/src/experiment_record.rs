@@ -10,7 +10,7 @@ use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
 use autoference_core::workload::change::change;
-use autoference_core::workload::{identity, reviewed};
+use autoference_core::workload::{identity, reviewed, Metric, ValidatedScenario};
 use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
     GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason};
 use rusqlite::{params, Connection, Params, Transaction, TransactionBehavior};
@@ -92,7 +92,7 @@ pub struct RecordedAttempt {
     pub used_ms: Option<u32>,
     /// `None` when the system did not tell.
     pub class: Option<Class>,
-    /// False when a reason, outcome or cause is unknown to this version. The
+    /// False for unknown keys or inconsistent phase evidence. The
     /// attempt can be listed, exported and deleted, but blocks `earlier`.
     pub readable: bool,
     pub phases: Vec<RecordedPhase>,
@@ -192,6 +192,27 @@ fn guard_key(stop: GuardStop) -> &'static str {
     }
 }
 
+impl RecordedPhase {
+    pub(crate) fn declared_metric(&self, plan: &ValidatedScenario, index: usize) -> Option<&'static str> {
+        [Metric::CorrectWorkPerSecond, Metric::BytesPerSecond].into_iter()
+            .filter_map(|known| identity::phase_metric(plan, index, known))
+            .find(|known| known.workload == self.workload && Some(known.metric) == self.metric.as_deref())
+            .map(|known| known.metric)
+    }
+}
+
+fn complete_record(attempt: &RecordedAttempt) -> bool {
+    if attempt.phases.is_empty() || attempt.phases.iter().any(|p| p.rate.is_none()) { return false; }
+    // Older and custom questions can still be exported. Only known questions
+    // have a local manifest against which to check the stored measurements.
+    let Some(mut entry) = reviewed::find(&attempt.question) else { return true };
+    entry.scenario.replicate = attempt.replicate;
+    let Ok(plan) = entry.scenario.validate() else { return false };
+    attempt.phases.len() == plan.manifest().phases.len()
+        && identity::scenario_content_reference(&plan).as_ref() == Some(&attempt.scenario)
+        && attempt.phases.iter().enumerate().all(|(index, p)| p.declared_metric(&plan, index).is_some())
+}
+
 fn known_keys(attempt: &RecordedAttempt) -> bool {
     matches!(attempt.reason.as_str(), "never-measured" | "high-spread" | "replication")
         && match (attempt.outcome.as_str(), attempt.cause.as_deref()) {
@@ -212,7 +233,8 @@ pub(crate) fn name_running(attempts: &mut [RecordedAttempt], unfinished: Option<
 pub(crate) fn attempt_json(a: RecordedAttempt) -> Value {
     let rates: Option<Vec<_>> = a.phases.iter().map(|phase| phase.rate).collect();
     let entry = reviewed::find(&a.question);
-    let change = rates.zip(entry.as_ref()).and_then(|(rates, entry)| change(&entry.scenario.phases, &rates));
+    let change = rates.filter(|_| a.readable && a.outcome == "complete")
+        .zip(entry.as_ref()).and_then(|(rates, entry)| change(&entry.scenario.phases, &rates));
     json!({
         "kind": entry.map(|entry| reviewed::kind(&entry.scenario).id()),
         "session": a.session, "number": a.number, "day": a.day, "engine": a.engine,
@@ -367,17 +389,21 @@ impl ExperimentStore {
                     cores: r.get(13)?, threads: r.get(14)?, memory_gib: r.get(15)? })).transpose()?,
                 readable: false, phases: vec![] }))?
             .collect::<Result<Vec<_>, _>>()?;
-        let mut phases = tx.prepare("SELECT workload,metric,median,minimum,spread,repetitions
+        let mut phases = tx.prepare("SELECT workload,metric,median,minimum,spread,repetitions,phase
             FROM attempt_phase WHERE session=?1 AND number=?2 ORDER BY phase")?;
         for attempt in &mut attempts {
             attempt.readable = known_keys(attempt);
+            let mut index = 0i64;
             attempt.phases = phases.query_map([attempt.session, attempt.number], |r| {
+                attempt.readable &= r.get::<_, i64>(6)? == index;
+                index += 1;
                 let rate = match (r.get(2)?, r.get(3)?, r.get(4)?) {
                     (Some(median), Some(minimum), Some(spread)) => Some(RateSummary { median, minimum, spread }),
                     _ => None,
                 };
                 Ok(RecordedPhase { workload: r.get(0)?, metric: r.get(1)?, rate, repetitions: r.get(5)? })
             })?.collect::<Result<_, _>>()?;
+            if attempt.outcome == "complete" { attempt.readable &= complete_record(attempt); }
         }
         Ok(attempts)
     }
@@ -861,6 +887,33 @@ pub(crate) mod tests {
         assert_eq!(store.earlier().unwrap().into_iter().map(|e| e.result).collect::<Vec<_>>(),
             [EarlierResult::Cancelled, EarlierResult::Cancelled, EarlierResult::Unsuccessful,
                 EarlierResult::Unsuccessful, EarlierResult::Unsuccessful]);
+    }
+
+    #[test]
+    fn damaged_phase_records_block_reuse_but_remain_deletable() {
+        for damage in [
+            "DELETE FROM attempt_phase WHERE phase=2",
+            "UPDATE attempt_phase SET phase=7 WHERE phase=3",
+            "UPDATE attempt_phase SET workload='other' WHERE phase=1",
+            "UPDATE attempt_phase SET metric='byte-rate' WHERE phase=1",
+            "UPDATE attempt_phase SET median=NULL,minimum=NULL,spread=NULL WHERE phase=2",
+            "UPDATE attempt SET replicate=replicate+1",
+        ] {
+            let dir = Dir::new();
+            let mut store = open(&dir.file());
+            let entry = reviewed::candidates(reviewed::Kind::BesideMemory).remove(0);
+            record(&mut store, &session(&[Candidate { upper_ms: 10, ..entry }], &[], 1, DONE, |_|
+                Outcome::Complete((0..4).map(|phase_index| PhaseMeasurement { phase_index,
+                    ..phases(100.0).swap_remove(usize::from(phase_index == 2)) }).collect()))).unwrap();
+            assert_eq!(store.unreadable().unwrap(), None);
+            store.conn.execute(damage, []).unwrap();
+            assert_eq!(store.unreadable().unwrap(), Some((1, 1)), "{damage}");
+            assert_eq!(store.earlier(), Err(StoreError::InvalidRecord));
+            let document: serde_json::Value = serde_json::from_str(&store.export().unwrap()).unwrap();
+            assert_eq!(document["attempts"][0]["readable"], false);
+            assert!(document["attempts"][0]["change"].is_null());
+            assert_eq!(store.delete(Deletion::Attempt { session: 1, number: 1 }), Ok(1));
+        }
     }
 
     #[test]

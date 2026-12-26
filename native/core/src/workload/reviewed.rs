@@ -148,7 +148,13 @@ pub fn kind(scenario: &Scenario) -> Kind {
 
 /// The entry of this list that a recorded attempt answers.
 pub fn find(asked: &str) -> Option<Candidate> {
-    KINDS.into_iter().flat_map(candidates).find(|entry| question(entry).as_deref() == Some(asked))
+    // Only the fixed catalog is cached, never identifiers from a local history.
+    use std::{collections::BTreeMap, sync::LazyLock};
+    static ENTRIES: LazyLock<BTreeMap<String, Candidate>> = LazyLock::new(|| {
+        KINDS.into_iter().flat_map(candidates)
+            .filter_map(|entry| Some((question(&entry)?, entry))).collect()
+    });
+    ENTRIES.get(asked).cloned()
 }
 
 /// What all attempts at an entry share: its content reference as replicate zero.
