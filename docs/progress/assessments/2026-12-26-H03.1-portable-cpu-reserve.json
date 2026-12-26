@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-26",
+  "task": "H03.1",
+  "source_commit": "0824767abd90b5e8add8771cc477e075916d1558",
+  "status": "in_progress",
+  "summary": "Both CPU adapters share a whole-core planner. Synthetic tests cover ambiguous cores and all 256 affinities on four two-thread cores. Linux workspace tests and bare-target compilation passed. Physical placement and calibration remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/0824767abd90b5e8add8771cc477e075916d1558/native/core/src/hardware/cpu_reserve.rs",
+    "https://github.com/BaryonOS/Autoference/blob/0824767abd90b5e8add8771cc477e075916d1558/native/cpu-reserve/src/lib.rs",
+    "https://github.com/BaryonOS/Autoference/blob/0824767abd90b5e8add8771cc477e075916d1558/native/cpu-reserve/tests/partition.rs"
+  ]
+}
