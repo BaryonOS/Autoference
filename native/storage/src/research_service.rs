@@ -84,6 +84,7 @@ pub struct ResearchService {
     read: fn() -> Option<HostSafetySample>,
     /// How many processors this process may use.
     processors: fn() -> usize,
+    class: fn() -> Option<Class>,
     today: fn() -> i64,
     /// All memory of this computer, for the levels on offer.
     memory: Option<u64>,
@@ -100,7 +101,7 @@ pub struct ResearchService {
 
 /// What the records were when they were examined. Session numbers are never used
 /// again, so a new attempt changes this even when the counts stay the same.
-type Seen = (Totals, Option<(u32, u32)>, usize);
+type Seen = (Totals, Option<(u32, u32)>, usize, Option<Class>);
 
 #[derive(Default)]
 struct State {
@@ -232,7 +233,7 @@ fn examined_kind(kind: Kind, processors: usize, earlier: &[Earlier]) -> Examined
 impl ResearchService {
     pub fn new(choices: PathBuf, records: PathBuf) -> Self {
         Self { available: cfg!(target_os = "linux"), memory: total_memory(), read: read_host, today, choices, records,
-            processors: || std::thread::available_parallelism().map_or(1, |count| count.get()), state: Mutex::default(),
+            class: Class::read, processors: || std::thread::available_parallelism().map_or(1, |count| count.get()), state: Mutex::default(),
             latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
     }
 
@@ -262,14 +263,17 @@ impl ResearchService {
         let store = self.existing()?;
         let totals = store.as_ref().map(ExperimentStore::totals).transpose()?.unwrap_or_default();
         let newest = store.as_ref().map(|store| store.newest(None, 1)).transpose()?.unwrap_or_default();
-        let seen = (totals, newest.first().map(|a| (a.session, a.number)), processors);
+        // Only complete results contribute to the displayed review.
+        let class = if totals.complete > 0 { (self.class)() } else { None };
+        let seen = (totals, newest.first().map(|a| (a.session, a.number)), processors, class);
         if let Some((_, examined)) = state.review.as_ref().filter(|(known, _)| *known == seen) {
             return Ok((totals, Review::Examined(examined.clone())));
         }
         let review = match store.as_ref().map(ExperimentStore::unreadable).transpose()?.flatten() {
             Some((session, number)) => Review::Unreadable(session, number),
             None => {
-                let earlier = store.as_ref().map(ExperimentStore::earlier).transpose()?.unwrap_or_default();
+                let earlier = store.as_ref().map(|store| store.earlier_for(seen.3.as_ref()))
+                    .transpose()?.unwrap_or_default();
                 Review::Examined(reviewed::KINDS.map(|kind| examined_kind(kind, processors, &earlier)).to_vec())
             }
         };
@@ -441,7 +445,8 @@ impl ResearchService {
         let unavailable = |_| "records_unavailable";
         let mut store = self.store().map_err(unavailable)?;
         if store.unreadable().map_err(unavailable)?.is_some() { return Err("record_unreadable"); }
-        let earlier = store.earlier().map_err(unavailable)?;
+        let class = (self.class)();
+        let earlier = store.earlier_for(class.as_ref()).map_err(unavailable)?;
         let authorization = Authorization::new(Duration::from_millis(granted_ms), MAX_TESTS,
             tests.memory_ceiling_bytes, tests.memory_free_bytes).ok_or("choice_invalid")?;
         let processors = (self.processors)();
@@ -461,7 +466,7 @@ impl ResearchService {
                 if session.left_ms() == 0 { session.stop(); }
                 (service.read)()
             };
-            let mut recording = store.recording(Class::read());
+            let mut recording = store.recording(class);
             let mut usage = Usage { day, used_ms: used_before_ms, counted_ms: 0 };
             // Under the lock, so that no answer sees the records and the state apart.
             let mut observe = |progress: Progress<'_>| {
@@ -778,7 +783,10 @@ mod tests {
 
     fn completed(run: NextRun) -> Attempt {
         let phases = run.scenario.manifest().phases.iter().enumerate().map(|(phase_index, phase)|
-            PhaseMeasurement { phase_index, metric: phase.workload.definition().metrics[0], correct_units: 4096,
+            PhaseMeasurement { phase_index, correct_units: 4096,
+                metric: if phase.workload == autoference_core::workload::Workload::MemoryAccess {
+                    Metric::BytesPerSecond
+                } else { Metric::CorrectWorkPerSecond },
                 repetitions: 5, first_pass_ns: Some(1),
                 rate: Some(RateSummary { median: 100.0, minimum: 99.0, spread: 2.0 }) }).collect();
         Attempt { run, outcome: Outcome::Complete(phases), used: Duration::from_millis(5) }
@@ -1257,9 +1265,9 @@ mod tests {
         // What the other copy remembers follows new records of this one.
         record(&service, &[Some(7)]);
         other.state();
-        assert_eq!(lock(&other.state).review.as_ref().map(|((totals, _, _), _)| totals.stopped), Some(2));
+        assert_eq!(lock(&other.state).review.as_ref().map(|((totals, _, _, _), _)| totals.stopped), Some(2));
         // Also when one is deleted and one with the same outcome is added.
-        let known = |service: &ResearchService| lock(&service.state).review.as_ref().map(|(seen, _)| *seen).unwrap();
+        let known = |service: &ResearchService| lock(&service.state).review.as_ref().map(|(seen, _)| seen.clone()).unwrap();
         let before = known(&other);
         let (session, number) = before.1.unwrap();
         service.delete(Deletion::Attempt { session, number }).unwrap();
@@ -1700,6 +1708,41 @@ mod tests {
         let both = service.records(None, 2).unwrap();
         assert_eq!((&both["records"][0]["contribution"], &both["records"][1]["contribution"]),
             (&json!({ "refused": "no-result" }), &json!({ "text": shared })));
+    }
+
+    #[test]
+    fn another_computer_class_keeps_its_record_but_cannot_steer_a_restart() {
+        let dir = Dir::new();
+        let first = service(&dir);
+        first.allow_tests(tests(&[CPU], 7)).unwrap();
+        first.start_with(|session| {
+            let run = next(session.candidates, session.earlier);
+            (session.observe)(Progress::Started { number: 1, run: &run })?;
+            (session.observe)(Progress::Ended { attempt: &completed(run), stop: None })?;
+            finished(session)
+        }).unwrap();
+        assert_eq!(wait(&first)["records"]["complete"], 1);
+        change_records(&first, "UPDATE attempt SET isa='other',cores=2,threads=4,memory_gib=16");
+        drop(first);
+
+        static MATCHES: AtomicBool = AtomicBool::new(true);
+        let second = Arc::new(ResearchService {
+            class: || Some(Class { isa: if MATCHES.load(Ordering::Acquire) { "other" } else { "current" }.into(),
+                cores: 2, threads: 4, memory_gib: 16 }),
+            ..Arc::into_inner(service(&dir)).unwrap()
+        });
+        assert_eq!(second.state()["kinds"][0]["examined"], "partly");
+        MATCHES.store(false, Ordering::Release);
+        let state = second.state();
+        assert_eq!(state["records"]["complete"], 1);
+        assert_eq!(state["kinds"][0]["examined"], "not-yet");
+        second.start_with(|session| {
+            let run = next(session.candidates, session.earlier);
+            assert_eq!(run.reason, autoference_core::workload::session::Reason::NeverMeasured);
+            assert_eq!(run.scenario.manifest().replicate, 1);
+            finished(session)
+        }).unwrap();
+        assert_eq!(wait(&second)["last"]["end"], "finished");
     }
 
     #[test]

@@ -199,6 +199,8 @@ pub enum EarlierResult {
     /// The rate of every phase, in phase order.
     Complete(Vec<RateSummary>),
     Unsuccessful,
+    /// Only the replicate ordinal carries over from a different or unknown computer class.
+    Incompatible,
     /// Stopped by the person or the guard.
     Cancelled,
 }
@@ -284,8 +286,8 @@ impl<'a> History<'a> {
         for past in earlier.iter().filter(|e| e.question == question) {
             history.next_replicate = history.next_replicate.max(past.replicate.checked_add(1)?);
             if past.engine != engine { continue; }
-            history.tries += 1;
             match &past.result {
+                EarlierResult::Incompatible => continue,
                 EarlierResult::Complete(rates) => {
                     if rates.len() != candidate.scenario.phases.len() { return None; }
                     history.complete.push((Some(past.session), answering(&candidate.scenario.phases, rates)));
@@ -293,6 +295,7 @@ impl<'a> History<'a> {
                 EarlierResult::Unsuccessful => history.unsuccessful = MAX_UNSUCCESSFUL - 1,
                 EarlierResult::Cancelled => {}
             }
+            history.tries += 1;
         }
         for attempt in attempts.iter().filter(|a| a.run.question == question) {
             let used = attempt.run.scenario.manifest().replicate;
