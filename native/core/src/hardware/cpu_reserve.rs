@@ -4,17 +4,7 @@
 //! `max(1, min(2, cores // 4))` of them, one per L3 cache group when possible;
 //! fewer than three allowed physical cores refuse. Local CPU IDs only: nothing
 //! here is serialized or belongs in a result.
-use std::cmp::Reverse;
-
-/// The job's CPUs and the reserve.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CpuReserve {
-    /// `affinity['all']`: every allowed CPU of the usable physical cores.
-    pub all: Vec<u32>,
-    /// `len(affinity['physical'])`: the usable physical cores.
-    pub physical: u32,
-    pub reserved: Vec<u32>,
-}
+pub use autoference_cpu_reserve::{from_masks, CpuReserve};
 
 // shortcut: Python globs every `index*`; sysfs numbers them from 0, and no
 // known CPU has more than a handful. Raise if one does.
@@ -53,36 +43,9 @@ pub fn plan(allowed: &[u32], read: impl Fn(&str) -> Option<String>) -> Option<Cp
             }
         }
     }
-    if cores.len() < 3 {
-        return None;
-    }
-    let keep = (cores.len() / 4).clamp(1, 2);
-    // Stable, largest first, as Python's `sorted(..., reverse=True)`.
-    caches.sort_by_key(|(_, cpus)| Reverse(cpus.len()));
-    let mut reserve: Vec<usize> = Vec::new();
-    for (_, cpus) in &caches {
-        let inside = |i: &usize| cores[*i].1.iter().all(|c| cpus.contains(c)) && !reserve.contains(i);
-        if let Some(group) = (0..cores.len()).rev().find(inside) {
-            if reserve.len() < keep {
-                reserve.push(group);
-            }
-        }
-    }
-    for group in (0..cores.len()).rev() {
-        if reserve.len() >= keep {
-            break;
-        }
-        if !reserve.contains(&group) {
-            reserve.push(group);
-        }
-    }
-    let flatten = |reserved: bool| {
-        let mut cpus: Vec<u32> = (0..cores.len()).filter(|i| reserve.contains(i) == reserved)
-            .flat_map(|i| cores[i].1.iter().copied()).collect();
-        cpus.sort_unstable();
-        cpus
-    };
-    Some(CpuReserve { all: flatten(false), physical: (cores.len() - reserve.len()) as u32, reserved: flatten(true) })
+    autoference_cpu_reserve::plan(&allowed,
+        cores.into_iter().map(|(_, members)| members).collect(),
+        caches.into_iter().map(|(_, members)| members).collect())
 }
 
 /// Python `cpulist`: comma-separated `n` or `a-b`; an empty or non-numeric
@@ -95,24 +58,6 @@ fn cpu_list(text: &str) -> Option<Vec<(u32, u32)>> {
 }
 
 /// This process's allowed CPUs and the local sysfs topology.
-/// The same rule from bit masks of logical processors: those allowed, those of
-/// each physical core and those of each level-3 cache (up to 64 processors).
-pub fn from_masks(allowed: u64, cores: &[u64], caches: &[u64]) -> Option<CpuReserve> {
-    let of = |mask: u64| (0..64u32).filter(move |cpu| mask >> cpu & 1 == 1);
-    // A processor of no known core would count as a core of its own.
-    if allowed & !cores.iter().fold(0, |all, core| all | core) != 0 { return None; }
-    plan(&of(allowed).collect::<Vec<_>>(), |relative| {
-        let (cpu, field) = relative.strip_prefix("cpu")?.split_once('/')?;
-        let holds = |mask: &&u64| **mask >> cpu.parse::<u32>().unwrap_or(0) & 1 == 1;
-        match field {
-            "topology/core_id" => Some(cores.iter().find(holds)?.trailing_zeros().to_string()),
-            "cache/index0/level" => caches.iter().find(holds).map(|_| "3".into()),
-            "cache/index0/shared_cpu_list" => Some(of(*caches.iter().find(holds)?).map(|cpu| cpu.to_string()).collect::<Vec<_>>().join(",")),
-            _ => None,
-        }
-    })
-}
-
 #[cfg(target_os = "linux")]
 pub fn observe() -> Option<CpuReserve> {
     use std::io::Read;
@@ -143,6 +88,37 @@ mod tests {
         assert_eq!(from_masks(0xff, &[0b11, 0b1100], &[]), None);
         assert_eq!(from_masks(0b1111, &[0b11, 0b1100], &[0b1111]), None);
     }
+
+    #[test]
+    fn ambiguous_physical_cores_cannot_form_a_reserve() {
+        // Logical CPU 1 cannot belong to both the reserved and a usable core.
+        assert_eq!(from_masks(0b1111, &[0b0011, 0b0100, 0b1010], &[]), None);
+    }
+
+    #[test]
+    fn mask_order_and_inaccessible_processors_do_not_change_the_reserve() {
+        let expected = CpuReserve { all: vec![0, 1, 4, 5, 6, 7], physical: 3, reserved: vec![2, 3] };
+        assert_eq!(from_masks(255, &[192, 48, 12, 3, 256], &[496, 15]), Some(expected));
+    }
+
+    #[test]
+    fn both_adapters_agree_for_every_affinity_on_four_smt_cores() {
+        for mask in 0..=255u64 {
+            let allowed: Vec<u32> = (0..8).filter(|cpu| mask >> cpu & 1 != 0).collect();
+            let sysfs = plan(&allowed, |path| {
+                let (cpu, field) = path.strip_prefix("cpu")?.split_once('/')?;
+                let cpu = cpu.parse::<u32>().ok()?;
+                match field {
+                    "topology/core_id" => Some((cpu / 2).to_string()),
+                    "cache/index2/level" => Some("3".into()),
+                    "cache/index2/shared_cpu_list" => Some(if cpu < 4 { "0-3" } else { "4-7" }.into()),
+                    _ => None,
+                }
+            });
+            assert_eq!(from_masks(mask, &[48, 3, 192, 12], &[240, 15]), sysfs, "{mask:#x}");
+        }
+    }
+
     use serde_json::Value;
 
     #[test]

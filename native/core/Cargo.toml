@@ -6,6 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+autoference-cpu-reserve = { path = "../cpu-reserve" }
 autoference-parameter-domain = { path = "../parameter-domain" }
 autoference-contracts = { path = "../contracts" }
 serde = { version = "=1.0.230", features = ["derive"] }

@@ -1335,3 +1335,15 @@ The desktop checks the reply time for a single measurement and every
 comparison run, including the last one. A late success produces no result.
 Cancellation and teardown failures retain their own messages. This check
 does not bound the time required for safe cleanup.
+
+### Portable CPU reserve (H03.1)
+
+The Linux topology reader and Windows affinity masks use the MIT
+`native/cpu-reserve` library. Its `no_std` planner requires an allocator.
+Every allowed logical processor must be in exactly one physical core.
+Cache groups guide placement. Local processor IDs stay within the host.
+Only the runtime supervisor can apply and verify a placement.
+
+Both locks add the same local package and the core dependency. External
+resolution is unchanged. The source guard permits only this exact local
+edge. A bare-target build proves compilation, not execution on another OS.
