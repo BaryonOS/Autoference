@@ -1,7 +1,7 @@
 //! ADR-009 secure import, Windows: copy a program and the libraries it loads
 //! from its own folder into a new folder that only this user can open. The
 //! source is only read. The copy has its own identity and no trust decision.
-use super::{pe, trust::{private_folder_at, ClosureError}, RuntimeError};
+use super::{pe, trust::ClosureError, RuntimeError};
 use autoference_contracts::file_identity::IdentityError;
 use std::collections::{BTreeMap, VecDeque};
 use std::fs::{File, OpenOptions};
@@ -66,20 +66,41 @@ pub fn import_runtime(
     max_bytes: u64,
     cancel: &AtomicBool,
 ) -> Result<(File, PathBuf), RuntimeError> {
+    import_checked(source, name, destination, max_bytes, cancel, |_, _| Ok(()))
+        .map(|(held, folder, ())| (held, folder))
+}
+
+/// Keep the new copy only if the caller's inspection also succeeds.
+pub fn import_checked<T>(
+    source: &Path,
+    name: &str,
+    destination: &Path,
+    max_bytes: u64,
+    cancel: &AtomicBool,
+    inspect: impl FnOnce(&File, &Path) -> Result<T, RuntimeError>,
+) -> Result<(File, PathBuf, T), RuntimeError> {
     let mut random = [0u8; 8];
     getrandom::fill(&mut random).map_err(io)?;
     let folder = destination.join(format!("runtime-{:016x}", u64::from_le_bytes(random)));
-    let (held, folder) = private_folder_at(&folder)?;
-    if let Err(error) = copy_closure(source, name, &folder, max_bytes, cancel) {
-        drop(held);
-        // Only this function has written there.
-        let _ = std::fs::remove_dir_all(&folder);
-        return Err(error);
+    let (held, folder) = autoference_windows_fs::create_private_folder(&folder).map_err(super::trust::private_folder_error)?;
+    let mut copied = Vec::new();
+    let result = copy_closure(source, name, &folder, max_bytes, cancel, &mut copied)
+        .and_then(|()| inspect(&held, &folder));
+    match result {
+        Ok(checked) => Ok((held, folder, checked)),
+        Err(error) => {
+            // Inspection handles are closed. Keep the directory pinned until its own files are gone.
+            for entry in copied {
+                let _ = std::fs::remove_file(folder.join(entry));
+            }
+            drop(held);
+            let _ = std::fs::remove_dir(&folder);
+            Err(error)
+        }
     }
-    Ok((held, folder))
 }
 
-fn copy_closure(source: &Path, name: &str, folder: &Path, mut budget: u64, cancel: &AtomicBool) -> Result<(), RuntimeError> {
+fn copy_closure(source: &Path, name: &str, folder: &Path, mut budget: u64, cancel: &AtomicBool, copied: &mut Vec<String>) -> Result<(), RuntimeError> {
     // Windows ignores case in names, so a library is found by its lower-case name.
     let mut beside = BTreeMap::new();
     for entry in std::fs::read_dir(source).map_err(io)? {
@@ -90,7 +111,6 @@ fn copy_closure(source: &Path, name: &str, folder: &Path, mut budget: u64, cance
     let name = name.to_ascii_lowercase();
     if !beside.contains_key(&name) { return Err(refuse(ClosureError::ExecutableNotMember)); }
     let mut queue = VecDeque::from([name]);
-    let mut copied = Vec::new();
     let mut linked_only = true;
     loop {
         // Only once the linked libraries are known.
@@ -111,19 +131,19 @@ fn copy_closure(source: &Path, name: &str, folder: &Path, mut budget: u64, cance
         queue.extend(pe::needed(&bytes)?.iter().map(|name| name.to_ascii_lowercase()));
         let target = folder.join(&wanted);  // One spelling, one identity.
         let mut copy = OpenOptions::new().write(true).create_new(true).share_mode(0).open(&target).map_err(io)?;
+        copied.push(wanted);
         copy.write_all(&bytes).and_then(|()| copy.sync_all()).map_err(io)?;
         drop(copy);
         let mut back = Vec::with_capacity(bytes.len());
         open_fixed(&target)?.read_to_end(&mut back).map_err(io)?;
         if back != bytes { return Err(refuse(ClosureError::Changed)); }
-        copied.push(wanted);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::trust::RuntimeClosure;
+    use crate::runtime::trust::{private_folder_at, RuntimeClosure};
     use pe::image;
     use std::fs;
     use std::time::{Duration, Instant};
@@ -194,7 +214,9 @@ mod tests {
         folder.put("llama.dll", &image(&[], &[]));
         assert_eq!(folder.import(program.len() as u64).err(), Some(refuse(ClosureError::Io)));
         assert_eq!(folder.copies(), 0);
-        assert!(folder.import(1 << 20).is_ok());
+        let (_, imported) = folder.import(1 << 20).unwrap();
+        assert!(autoference_windows_fs::create_private_folder(&imported).is_err());
+        assert_eq!(fs::read(imported.join("llama-server.exe")).unwrap(), program);
     }
 
     #[test]

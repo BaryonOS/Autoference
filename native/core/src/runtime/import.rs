@@ -47,6 +47,18 @@ pub fn import_runtime(
     max_bytes: u64,
     cancel: &AtomicBool,
 ) -> Result<ImportedRuntime, RuntimeError> {
+    import_checked(source, name, destination, max_bytes, cancel, |_, _| Ok(())).map(|(copy, ())| copy)
+}
+
+/// Keep the new copy only if the caller's inspection also succeeds.
+pub fn import_checked<T>(
+    source: &File,
+    name: &str,
+    destination: &File,
+    max_bytes: u64,
+    cancel: &AtomicBool,
+    inspect: impl FnOnce(&File, &File) -> Result<T, RuntimeError>,
+) -> Result<(ImportedRuntime, T), RuntimeError> {
     let mut random = [0u8; 8];
     rustix::rand::getrandom(&mut random, rustix::rand::GetRandomFlags::empty()).map_err(io)?;
     let folder = format!("runtime-{}", random.iter().map(|b| format!("{b:02x}")).collect::<String>());
@@ -59,18 +71,25 @@ pub fn import_runtime(
         ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS,
     )
     .map(File::from)
-    .map_err(io)?;
+    .map_err(io)
+    .inspect_err(|_| {
+        let _ = rustix::fs::unlinkat(destination, folder.as_str(), AtFlags::REMOVEDIR);
+    })?;
     let mut written = Vec::new();
-    let copied = copy_closure(source, name, &directory, &mut written, max_bytes, cancel);
+    let copied = copy_closure(source, name, &directory, &mut written, max_bytes, cancel)
+        .and_then(|executable| {
+            directory.sync_all().map_err(io)?;
+            let checked = inspect(&directory, &executable)?;
+            Ok((executable, checked))
+        });
     if copied.is_err() {
         for entry in &written {
             let _ = rustix::fs::unlinkat(&directory, entry.as_str(), AtFlags::empty());
         }
         let _ = rustix::fs::unlinkat(destination, folder.as_str(), AtFlags::REMOVEDIR);
     }
-    let executable = copied?;
-    directory.sync_all().map_err(io)?;
-    Ok(ImportedRuntime { directory, executable })
+    let (executable, checked) = copied?;
+    Ok((ImportedRuntime { directory, executable }, checked))
 }
 
 fn copy_closure(

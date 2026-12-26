@@ -92,7 +92,8 @@ fn on_a_drive(path: &Path) -> bool {
 
 fn runtime(folder: &File, value: &Value) -> Option<ImportedRuntime> {
     let [directory, executable] = [value[0].as_str()?, value[1].as_str()?];
-    if [directory, executable].iter().any(|name| name.contains(['/', '\\', ':']) || [".", ".."].contains(name)) {
+    if [directory, executable].iter().any(|name| name.is_empty() || name.contains('/')
+        || (cfg!(windows) && name.contains(['\\', ':'])) || [".", ".."].contains(name)) {
         return None;
     }
     let directory = open_folder(folder, directory)?;
@@ -218,6 +219,21 @@ mod tests {
             }, |_, _| ()).unwrap();
         LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()), digest: Some("a".repeat(64)),
             runtime: Some(ImportedRuntime { directory, executable }), identity: Some("b".repeat(64)), comparison: Some(comparison) }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_restart_restores_linux_runtime_names_verbatim() {
+        let (root, open) = folder("linux-name");
+        let choice = chosen(&root.0);
+        let directory = root.0.join("runtimes/runtime-1");
+        let unusual = r"llama:server\local";
+        std::fs::rename(directory.join("llama-server"), directory.join(unusual)).unwrap();
+        save(&open, &choice).unwrap();
+        let found = load(&open);
+        assert_eq!(found.runtime.and_then(|copy| name(&copy.executable)).as_deref(), Some(unusual));
+        assert_eq!(found.identity, choice.identity);
+        assert_eq!(found.comparison, choice.comparison);
     }
 
     #[test]

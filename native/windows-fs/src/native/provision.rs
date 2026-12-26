@@ -173,6 +173,15 @@ pub fn provision_private_quarantine(
 /// it back, with an older decision in it. So give only a parent that others
 /// cannot change, such as the local application data folder; this is not checked.
 pub fn private_folder(path: &Path) -> Result<(File, PathBuf), InspectError> {
+    private_folder_impl(path, false)
+}
+
+/// Like `private_folder`, but refuse an existing directory even if it is private.
+pub fn create_private_folder(path: &Path) -> Result<(File, PathBuf), InspectError> {
+    private_folder_impl(path, true)
+}
+
+fn private_folder_impl(path: &Path, require_new: bool) -> Result<(File, PathBuf), InspectError> {
     let name = path.file_name().and_then(|name| name.to_str()).ok_or(InspectError::UnsafeObject)?;
     if !path.is_absolute()
         || name.ends_with(['.', ' '])
@@ -190,7 +199,12 @@ pub fn private_folder(path: &Path) -> Result<(File, PathBuf), InspectError> {
     observe_object(&parent, ObjectKind::Directory)?;
     let user = user_sid()?;
     let descriptor = private_creation_descriptor(&user)?;
-    let folder = open_relative(&parent, name, RelativeOpen::PrivateDirectory(&descriptor))?
+    let operation = if require_new {
+        RelativeOpen::NewPrivateDirectory(&descriptor)
+    } else {
+        RelativeOpen::PrivateDirectory(&descriptor)
+    };
+    let folder = open_relative(&parent, name, operation)?
         .ok_or(InspectError::Unavailable)?;
     let (own, relative) = observe_object(&folder, ObjectKind::Directory)?;
     check_protected_directory(&folder, &user)?;
@@ -199,6 +213,7 @@ pub fn private_folder(path: &Path) -> Result<(File, PathBuf), InspectError> {
 
 enum RelativeOpen<'a> {
     PrivateDirectory(&'a LocalAllocation),
+    NewPrivateDirectory(&'a LocalAllocation),
     JournalMember,
 }
 
@@ -211,7 +226,7 @@ fn open_relative(
     // request data-read access to participate in sharing, but read no bytes.
     // They deny write and delete sharing for the observation's lifetime.
     let (access, sharing, disposition, kind, security_descriptor) = match operation {
-        RelativeOpen::PrivateDirectory(descriptor) => (
+        RelativeOpen::PrivateDirectory(descriptor) | RelativeOpen::NewPrivateDirectory(descriptor) => (
             FILE_LIST_DIRECTORY,
             FILE_SHARE_READ | FILE_SHARE_WRITE,
             FILE_OPEN_IF,
@@ -285,6 +300,9 @@ fn open_relative(
     }
     // SAFETY: successful NtCreateFile returned a new owned handle.
     let child = File::from(unsafe { OwnedHandle::from_raw_handle(handle) });
+    if matches!(operation, RelativeOpen::NewPrivateDirectory(_)) && io_status.information != FILE_CREATED {
+        return Err(InspectError::UnsafeObject);
+    }
     if io_status.information != FILE_OPENED
         && !(disposition == FILE_OPEN_IF && io_status.information == FILE_CREATED)
     {

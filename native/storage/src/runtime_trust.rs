@@ -264,17 +264,16 @@ pub fn offer_import(
     deadline: std::time::Instant,
     cancel: &std::sync::atomic::AtomicBool,
 ) -> Result<(TrustOffer, autoference_core::runtime::import::ImportedRuntime), RuntimeError> {
-    use autoference_core::runtime::{import::import_runtime, trust::{private_folder, ClosureError}};
+    use autoference_core::runtime::{import::import_checked, trust::{private_folder, ClosureError}};
     let io = |_| RuntimeError::Closure(ClosureError::Io);
     let name = runtime.file_name().and_then(|name| name.to_str()).ok_or(RuntimeError::Closure(ClosureError::InvalidName))?;
     // A non-directory fails at the first openat below it.
     let source = std::fs::File::open(runtime.parent().ok_or(RuntimeError::Closure(ClosureError::Io))?).map_err(io)?;
     // Checked before anything is created or copied.
     let destination = private_folder(runtimes)?;
-    let imported = import_runtime(&source, name, &destination, MAX_RUNTIME_BYTES, cancel)?;
-    let directory = imported.directory.try_clone().map_err(io)?;
-    let closure = RuntimeClosure::inspect(imported.directory, &imported.executable, MAX_RUNTIME_BYTES, deadline, cancel)?;
-    let held = autoference_core::runtime::import::ImportedRuntime { directory, executable: imported.executable };
+    let (held, closure) = import_checked(&source, name, &destination, MAX_RUNTIME_BYTES, cancel, |directory, executable| {
+        RuntimeClosure::inspect(directory.try_clone().map_err(io)?, executable, MAX_RUNTIME_BYTES, deadline, cancel)
+    })?;
     Ok((TrustOffer::new(&closure), held))
 }
 
@@ -286,14 +285,16 @@ pub fn offer_import(
     deadline: std::time::Instant,
     cancel: &std::sync::atomic::AtomicBool,
 ) -> Result<(TrustOffer, autoference_core::runtime::import::ImportedRuntime), RuntimeError> {
-    use autoference_core::runtime::{import::{import_runtime, open_fixed, ImportedRuntime}, trust::{private_folder_at, ClosureError}};
+    use autoference_core::runtime::{import::{import_checked, open_fixed, ImportedRuntime}, trust::{private_folder_at, ClosureError}};
     let name = runtime.file_name().and_then(|name| name.to_str()).ok_or(RuntimeError::Closure(ClosureError::InvalidName))?;
     let source = runtime.parent().ok_or(RuntimeError::Closure(ClosureError::Io))?;
     let (_held, runtimes) = private_folder_at(runtimes)?;
-    let (directory, folder) = import_runtime(source, name, &runtimes, MAX_RUNTIME_BYTES, cancel)?;
-    let executable = open_fixed(&folder.join(name))?;
-    let held = directory.try_clone().map_err(|_| RuntimeError::Closure(ClosureError::Io))?;
-    let closure = RuntimeClosure::inspect_copy(held, folder, name, MAX_RUNTIME_BYTES, deadline, cancel)?;
+    let (directory, _, (executable, closure)) = import_checked(source, name, &runtimes, MAX_RUNTIME_BYTES, cancel, |directory, folder| {
+        let executable = open_fixed(&folder.join(name))?;
+        let held = directory.try_clone().map_err(|_| RuntimeError::Closure(ClosureError::Io))?;
+        let closure = RuntimeClosure::inspect_copy(held, folder.to_owned(), name, MAX_RUNTIME_BYTES, deadline, cancel)?;
+        Ok((executable, closure))
+    })?;
     Ok((TrustOffer::new(&closure), ImportedRuntime { directory, executable }))
 }
 
@@ -418,6 +419,31 @@ mod tests {
     fn closure_again(dir: &Db) -> RuntimeClosure {
         RuntimeClosure::inspect(std::fs::File::open(&dir.0).unwrap(), &std::fs::File::open(dir.0.join("server")).unwrap(), 1024,
             std::time::Instant::now() + Duration::from_secs(5), &std::sync::atomic::AtomicBool::new(false)).unwrap()
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    #[test]
+    fn expired_inspection_discards_only_the_new_copy() {
+        use std::{fs, sync::atomic::AtomicBool, time::Instant};
+        #[cfg(target_os = "linux")]
+        let root = private_dir("expired", 0o700);
+        #[cfg(windows)]
+        let root = Db::new();
+        #[cfg(windows)]
+        autoference_core::runtime::trust::private_folder(&root.0).unwrap();
+        let source = root.0.join("server.exe");
+        fs::copy(std::env::current_exe().unwrap(), &source).unwrap();
+        let runtimes = root.0.join("runtimes");
+        let cancel = AtomicBool::new(false);
+        let (_, held) = offer_import(&source, &runtimes, Instant::now() + Duration::from_secs(60), &cancel).unwrap();
+        let previous = fs::read_dir(&runtimes).unwrap().next().unwrap().unwrap().path();
+        for _ in 0..2 {
+            let result = offer_import(&source, &runtimes, Instant::now(), &cancel);
+            assert!(matches!(result, Err(RuntimeError::Identity(_))));
+            assert_eq!(fs::read_dir(&runtimes).unwrap().count(), 1);
+            assert!(previous.join("server.exe").is_file() && source.is_file());
+        }
+        assert!(held.executable.metadata().unwrap().is_file());
     }
 
     /// The offer names the protected copy: a 0775 source that the strict
