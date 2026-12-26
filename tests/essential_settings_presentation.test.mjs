@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {chosenKeys, chosenNotes, optionParts, parseChosen} from "../essential/frontend/settings-presentation.js";
+import {chosenKeys, chosenNotes, optionParts, parseChosen, remainingSeconds} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -86,4 +86,13 @@ test("a setting saved earlier is shown without claiming a new result", () => {
   assert.equal(parseChosen(recalled([14, 14])).current, true);
   assert.deepEqual(keys(recalled(null)), ["settings_standard", null]);
   assert.deepEqual(chosenNotes(parseChosen(recalled([14, 28], true))), []);
+});
+
+test("comparison estimates require observed progress and fit the selected budget", () => {
+  assert.equal(remainingSeconds(2, 9, 60_000, 5), 210);
+  assert.equal(remainingSeconds(3, 9, 60_000, 3), 120);
+  assert.equal(remainingSeconds(3, 9, 60_001, 3), null);
+  for (const n of [-1, 0, 1, 2.5, 9, 10, NaN]) assert.equal(remainingSeconds(n, 9, 30_000, 10), null);
+  for (const ms of [NaN, Infinity, 0, -1]) assert.equal(remainingSeconds(2, 9, ms, 10), null);
+  for (const catalogue of Object.values(messages)) assert.ok(catalogue.compare_remaining);
 });
