@@ -449,9 +449,9 @@ mod tests {
     }
 
     /// An invented complete result for work that is on the reviewed list.
-    fn result(workload: Workload) -> Outcome {
-        let memory = matches!(workload, Workload::CacheAccess | Workload::MemoryAccess);
-        Outcome::Complete(vec![PhaseMeasurement { phase_index: 0, correct_units: 4096, repetitions: 5,
+    fn result(phase: &autoference_core::workload::Phase) -> Outcome {
+        let memory = matches!(phase.workload, Workload::CacheAccess | Workload::MemoryAccess);
+        Outcome::Complete(vec![PhaseMeasurement { phase_index: 0, correct_units: phase.max_units, repetitions: REPETITIONS,
             metric: if memory { Metric::BytesPerSecond } else { Metric::CorrectWorkPerSecond },
             first_pass_ns: Some(1),
             rate: Some(RateSummary { median: 5000.0, minimum: 4900.0, spread: 200.0 }) }])
@@ -469,7 +469,7 @@ mod tests {
         let entries: Vec<_> = alone().into_iter().flat_map(entries).collect();
         let runs = entries.len() as u32;
         record(&mut store, &session(&entries, &[], runs, DONE,
-            |run| result(run.scenario.manifest().phases[0].workload))).unwrap();
+            |run| result(&run.scenario.manifest().phases[0]))).unwrap();
         let previews: std::collections::BTreeSet<_> = store.newest(None, 99).unwrap().iter()
             .map(|attempt| preview(attempt).unwrap().digest).collect();
         assert_eq!(previews.len(), entries.len());

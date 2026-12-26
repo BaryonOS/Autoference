@@ -1509,3 +1509,9 @@ At `3ea8cbf019e0c6062958e48c212c7359dd80d858`, the shared reader checks the scen
 At `22aafcfe61b1c1a8843f1dcfba068295c71afb37`, the planner, status and local preview use the same build-specific engine version. The core build script reads only Cargo's optimization level. The core also records whether debug assertions are enabled. Untagged attempts remain available for export and reserve their original ordinals. They retain the protocol's repetition checks.
 
 A local SQLite probe reopened three synthetic results with a different package optimization level and then with debug assertions disabled. Both required a fresh measurement at ordinal 3 and refused preview. The original build still judged the question sufficiently examined. This checks compatibility, not measured speed or official release identity.
+
+## Phase measurement compatibility
+
+At `606c7c47ebf588900e2e0c5b9b59fcf7abb83990`, each measured phase must report the planned units of verified work and the registered rate metric used by the executor. A mismatched live response marks the attempt as stopped with a protocol fault. Further attempts remain subject to the session limits. Recording an inconsistent completion leaves the started attempt interrupted. The database format is unchanged.
+
+A local synthetic check stored and reopened all 24 reviewed scenarios. Across 160 phases the admission check rejected 640 variants with too few or too many units, elapsed time in place of a rate, or the wrong rate dimension. The unit count is checked before storage. Earlier records cannot independently establish the original count. Verify the protected merge group next.

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.1",
+  "source_commit": "606c7c47ebf588900e2e0c5b9b59fcf7abb83990",
+  "status": "in_progress",
+  "summary": "Check verified work and rate dimensions against the phase plan before reuse and storage. Live protocol and SQLite interruption regressions passed. Full qualification remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/606c7c47ebf588900e2e0c5b9b59fcf7abb83990/native/core/src/workload/change.rs",
+    "https://github.com/BaryonOS/Autoference/blob/606c7c47ebf588900e2e0c5b9b59fcf7abb83990/native/storage/src/experiment_record.rs"
+  ]
+}

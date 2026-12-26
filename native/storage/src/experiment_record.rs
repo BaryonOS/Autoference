@@ -703,7 +703,11 @@ pub(crate) mod tests {
     fn a_result_that_cannot_be_kept_is_an_error_and_leaves_the_attempt_interrupted() {
         let mut short = phases(100.0);
         short[1].repetitions = 1;
-        for bad in [short, phases(f64::INFINITY), phases(-1.0), vec![], phases(100.0)[..1].to_vec()] {
+        let mut extra = phases(100.0);
+        extra[1].correct_units += 1;
+        let mut wrong_metric = phases(100.0);
+        wrong_metric[1].metric = Metric::AccessLatencyNs;
+        for bad in [short, extra, wrong_metric, phases(f64::INFINITY), phases(-1.0), vec![], phases(100.0)[..1].to_vec()] {
             let dir = Dir::new();
             let mut store = open(&dir.file());
             let mut report = quiet(3, &[]);
@@ -998,6 +1002,13 @@ pub(crate) mod tests {
         }
     }
 
+    fn beside_memory(run: &NextRun, rates: [f64; 4]) -> Outcome {
+        Outcome::Complete(rates.into_iter().enumerate().map(|(phase_index, rate)| PhaseMeasurement {
+            phase_index, correct_units: run.scenario.manifest().phases[phase_index].max_units,
+            ..phases(rate).swap_remove(usize::from(phase_index == 2))
+        }).collect())
+    }
+
     #[test]
     fn damaged_phase_records_block_reuse_but_remain_deletable() {
         for damage in [
@@ -1014,9 +1025,8 @@ pub(crate) mod tests {
             let dir = Dir::new();
             let mut store = open(&dir.file());
             let entry = reviewed::candidates(reviewed::Kind::BesideMemory).remove(0);
-            record(&mut store, &session(&[Candidate { upper_ms: 10, ..entry }], &[], 1, DONE, |_|
-                Outcome::Complete((0..4).map(|phase_index| PhaseMeasurement { phase_index,
-                    ..phases(100.0).swap_remove(usize::from(phase_index == 2)) }).collect()))).unwrap();
+            record(&mut store, &session(&[Candidate { upper_ms: 10, ..entry }], &[], 1, DONE,
+                |run| beside_memory(run, [100.0; 4]))).unwrap();
             assert_eq!(store.unreadable().unwrap(), None);
             store.conn.execute(damage, []).unwrap();
             assert_eq!(store.unreadable().unwrap(), Some((1, 1)), "{damage}");
@@ -1033,9 +1043,8 @@ pub(crate) mod tests {
         let dir = Dir::new();
         let mut store = open(&dir.file());
         let entry = reviewed::candidates(reviewed::Kind::BesideMemory).swap_remove(0);
-        let measured = |rates: [f64; 4]| Outcome::Complete(rates.into_iter().enumerate().map(|(phase_index, rate)|
-            PhaseMeasurement { phase_index, ..phases(rate).swap_remove(usize::from(phase_index == 2)) }).collect());
-        record(&mut store, &session(&[Candidate { upper_ms: 10, ..entry }], &[], 1, DONE, |_| measured([100.0, 50.0, 9e9, 100.0]))).unwrap();
+        record(&mut store, &session(&[Candidate { upper_ms: 10, ..entry }], &[], 1, DONE,
+            |run| beside_memory(run, [100.0, 50.0, 9e9, 100.0]))).unwrap();
         let shown = attempt_json(store.attempts().unwrap().remove(0));
         assert_eq!((&shown["kind"], &shown["change"]["middle"]), (&json!("everyday-beside-memory"), &json!(0.5)));
         assert!(shown["change"]["low"].as_f64() < Some(0.5) && shown["change"]["high"].as_f64() > Some(0.5));

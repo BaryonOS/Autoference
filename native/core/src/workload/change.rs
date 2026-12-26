@@ -1,6 +1,6 @@
 //! What one attempt says about doing something else at the same time.
 use super::executor::{PhaseMeasurement, RateSummary};
-use super::Phase;
+use super::{Metric, Phase};
 use std::collections::BTreeMap;
 
 /// The rate of work beside something else, divided by its rate alone: 1 is no
@@ -38,8 +38,12 @@ pub(super) fn checked_answering(phases: &[Phase], rates: &[RateSummary]) -> Opti
 }
 
 pub(super) fn session_shape(phases: &[Phase], measured: &[PhaseMeasurement]) -> bool {
-    measured.len() == phases.len() && measured.iter().enumerate().all(|(index, phase)|
-        phase.phase_index == index && phase.repetitions == super::session::REPETITIONS)
+    measured.len() == phases.len() && phases.iter().zip(measured).enumerate().all(|(index, (plan, result))| {
+        let metric = if plan.workload.is_memory() { Metric::BytesPerSecond } else { Metric::CorrectWorkPerSecond };
+        result.phase_index == index && result.repetitions == super::session::REPETITIONS
+            && result.correct_units == plan.max_units && result.metric == metric
+            && plan.workload.definition().metrics.contains(&metric)
+    })
 }
 
 /// Validate a complete live attempt before recording it or planning another run.
