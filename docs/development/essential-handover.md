@@ -1414,16 +1414,16 @@ processors or establish physical inference performance.
 
 ### Refreshing the research review (W04.3)
 
-Source `d2811a3970aeb57c917c56417c7b0ce30d6fe687` on `codex/review-refresh`
-refreshes the display after an older record changes the database timestamp.
-The service skips reuse when SQLite has a write-ahead log or the latest
-record is unreadable. An older change with an identical timestamp can
-still leave the display stale. Start independently checks the records
-and clears the cached review so a refusal appears on refresh.
+Source `feb0a186976a73af27a2fdf947068cdc7bafdc8d` on `codex/review-refresh`
+compares the validated planner inputs before reusing a displayed verdict.
+The service reloads local history on each refresh, including older changes
+that preserve counts, the newest identifier and the file timestamp.
+A failed read drops the cached review. Start independently checks the records.
 
-Local storage library tests passed (216 passed, two ignored), including
-changes from a second connection and recovery after deletion. Verify the
-protected merge group next. These checks cover local storage and admission.
+The 46 local research service tests passed, including changes from another
+connection, write-ahead logging, equal timestamps and recovery after deletion.
+Verify the protected merge group for #479 next. These checks cover local
+storage and admission. Refresh cost grows with the size of the history.
 
 ### Reusing generated results after a hardware change (W04.3)
 
