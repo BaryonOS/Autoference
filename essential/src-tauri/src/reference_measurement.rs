@@ -132,11 +132,15 @@ fn held(app: &tauri::AppHandle) -> LastChoice {
 }
 
 // Only a measurement is authoritative here. Saved-only context can lag a committed undo.
-fn restore_settings(found: &mut LastChoice, open: impl FnOnce() -> Option<ChosenSettings>) {
-    if found.comparison.as_ref().is_some_and(|value| value["recalled"] != true) { return; }
+fn restore_settings(found: &mut LastChoice, open: impl FnOnce() -> Result<ChosenSettings, &'static str>)
+    -> Result<(), &'static str>
+{
+    if found.comparison.as_ref().is_some_and(|value| value["recalled"] != true) { return Ok(()); }
     // last_choice::load retains these identities only for reopened files.
-    found.comparison = found.digest.as_deref().zip(found.identity.as_deref())
-        .and_then(|(model, runtime)| open()?.recalled(model, runtime).ok()?);
+    if let Some((model, runtime)) = found.digest.as_deref().zip(found.identity.as_deref()) {
+        found.comparison = open()?.recalled(model, runtime).map_err(|_| "settings_unreadable")?;
+    }
+    Ok(())
 }
 
 #[test]
@@ -144,27 +148,29 @@ fn restart_recovers_only_a_matching_saved_choice_without_promoting_it() {
     let [model, runtime, other] = ["a","b","c"].map(|s| s.repeat(64));
     let path = std::env::temp_dir().join(format!("restart-settings-{}", std::process::id()));
     std::fs::create_dir(&path).unwrap();
-    let open = || Some(ChosenSettings::open(&path.join("chosen.sqlite3")).unwrap());
+    let open = || Ok(ChosenSettings::open(&path.join("chosen.sqlite3")).unwrap());
     open().unwrap().use_better(&json!({"model_sha256":model,"runtime_identity":runtime,
         "context":8192,"better":{"setting":1},"settings":[{"threads":[4,8]},{"threads":[4,4]}]})).unwrap();
     let mut found = LastChoice { digest: Some(model), ..LastChoice::default() };
-    restore_settings(&mut found, || panic!("no runtime was reopened"));
+    restore_settings(&mut found, || panic!("no runtime was reopened")).unwrap();
     found.identity = Some(other);
-    restore_settings(&mut found, open);
+    restore_settings(&mut found, open).unwrap();
     assert!(found.comparison.is_none());
     found.identity = Some(runtime);
-    restore_settings(&mut found, open);
+    assert_eq!(restore_settings(&mut found, || Err("settings_unreadable")), Err("settings_unreadable"));
+    assert!(found.comparison.is_none());
+    restore_settings(&mut found, open).unwrap();
     let restored = found.comparison.as_ref().unwrap();
     assert_eq!(restored["recalled"], true);
     assert!(restored["better"].is_null());
     assert_eq!(restored["context"], 8192);
     assert_eq!(open().unwrap().view(restored).unwrap()["chosen"], json!([4,4]));
     open().unwrap().go_back(restored).unwrap();
-    restore_settings(&mut found, open);
+    restore_settings(&mut found, open).unwrap();
     assert!(found.comparison.is_none());
     let measured = json!({"context":4096,"better":null});
     found.comparison = Some(measured.clone());
-    restore_settings(&mut found, || panic!("a measurement takes priority"));
+    restore_settings(&mut found, || panic!("a measurement takes priority")).unwrap();
     assert_eq!(found.comparison, Some(measured));
     std::fs::remove_dir_all(path).unwrap();
 }
@@ -185,7 +191,12 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
         (Err(code), true) => return Err(*code),
         (Err(_), false) => LastChoice::default(),
     };
-    restore_settings(&mut found, || store(app).ok());
+    // Resolve before filling either slot so a failed read can be retried on refresh.
+    if !forget && app.state::<HeldModel>().0.lock().map_err(|_| "unavailable")?.is_none()
+        && app.state::<HeldRuntime>().0.lock().map_err(|_| "unavailable")?.is_none()
+    {
+        restore_settings(&mut found, || store(app))?;
+    }
     fn fill<T>(slot: &Mutex<Option<T>>, found: Option<T>, forget: bool) -> bool {
         slot.lock().is_ok_and(|mut slot| {
             let empty = forget || slot.is_none();
