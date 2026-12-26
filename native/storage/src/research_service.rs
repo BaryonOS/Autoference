@@ -10,10 +10,10 @@ use crate::workload_measurement::StoreError;
 use crate::Lock;
 use autoference_core::hardware::Class;
 use autoference_core::supervision::linux_limits::HostSafetySample;
-use autoference_core::supervision::GuardSession;
+use autoference_core::supervision::{GuardSession, StopReason};
 use autoference_core::workload::executor::{execute, ExecError, Limits, PhaseMeasurement};
-use autoference_core::workload::session::{examined, run_session_with, Authorization, Candidate, Earlier,
-    End, Examined, NextRun, NothingToRun, Progress, SessionReport, MAX_TOTAL_TIME};
+use autoference_core::workload::session::{examined, run_session_with, Attempt, Authorization, Candidate, Earlier,
+    End, Examined, NextRun, NothingToRun, Outcome, Progress, SessionReport, MAX_TOTAL_TIME};
 use autoference_core::workload::reviewed::{self, Kind};
 use autoference_core::workload::ValidatedScenario;
 use serde_json::{json, Value};
@@ -83,7 +83,7 @@ pub struct ResearchService {
     available: bool,
     read: fn() -> Option<HostSafetySample>,
     /// How many processors this process may use.
-    processors: usize,
+    processors: fn() -> usize,
     today: fn() -> i64,
     /// All memory of this computer, for the levels on offer.
     memory: Option<u64>,
@@ -100,7 +100,7 @@ pub struct ResearchService {
 
 /// What the records were when they were examined. Session numbers are never used
 /// again, so a new attempt changes this even when the counts stay the same.
-type Seen = (Totals, Option<(u32, u32)>);
+type Seen = (Totals, Option<(u32, u32)>, usize);
 
 #[derive(Default)]
 struct State {
@@ -216,12 +216,8 @@ fn examined_kind(kind: Kind, processors: usize, earlier: &[Earlier]) -> Examined
 impl ResearchService {
     pub fn new(choices: PathBuf, records: PathBuf) -> Self {
         Self { available: cfg!(target_os = "linux"), memory: total_memory(), read: read_host, today, choices, records,
-            processors: std::thread::available_parallelism().map_or(1, |count| count.get()), state: Mutex::default(),
+            processors: || std::thread::available_parallelism().map_or(1, |count| count.get()), state: Mutex::default(),
             latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
-    }
-
-    fn runs(&self, kind: Kind, memory_ceiling_bytes: u64) -> bool {
-        !reviewed::fitting(kind, self.processors, memory_ceiling_bytes).is_empty()
     }
 
     fn store(&self) -> Result<ExperimentStore, StoreError> {
@@ -246,11 +242,11 @@ impl ResearchService {
         Ok(Measuring(Arc::clone(self)))
     }
 
-    fn recorded(&self, state: &mut State) -> Result<(Totals, Review), StoreError> {
+    fn recorded(&self, state: &mut State, processors: usize) -> Result<(Totals, Review), StoreError> {
         let store = self.existing()?;
         let totals = store.as_ref().map(ExperimentStore::totals).transpose()?.unwrap_or_default();
         let newest = store.as_ref().map(|store| store.newest(None, 1)).transpose()?.unwrap_or_default();
-        let seen = (totals, newest.first().map(|a| (a.session, a.number)));
+        let seen = (totals, newest.first().map(|a| (a.session, a.number)), processors);
         if let Some((_, examined)) = state.review.as_ref().filter(|(known, _)| *known == seen) {
             return Ok((totals, Review::Examined(examined.clone())));
         }
@@ -258,7 +254,7 @@ impl ResearchService {
             Some((session, number)) => Review::Unreadable(session, number),
             None => {
                 let earlier = store.as_ref().map(ExperimentStore::earlier).transpose()?.unwrap_or_default();
-                Review::Examined(reviewed::KINDS.map(|kind| examined_kind(kind, self.processors, &earlier)).to_vec())
+                Review::Examined(reviewed::KINDS.map(|kind| examined_kind(kind, processors, &earlier)).to_vec())
             }
         };
         state.review = match &review {
@@ -298,7 +294,8 @@ impl ResearchService {
         // Closed: another choice that a later build stored does not hold here.
         if sharing.is_some() { chosen["sharing"] = Sharing::None.key().into(); }
 
-        let recorded = self.recorded(state);
+        let processors = (self.processors)();
+        let recorded = self.recorded(state, processors);
         let mut records = json!({ "state": "unavailable" });
         let mut verdicts = vec![];
         if let Ok((totals, review)) = recorded {
@@ -314,7 +311,8 @@ impl ResearchService {
                 }
             }
         }
-        let offered: Vec<_> = reviewed::KINDS.iter().filter(|kind| self.runs(**kind, u64::MAX)).map(|kind| json!(kind.id())).collect();
+        let offered: Vec<_> = reviewed::KINDS.iter().filter(|kind|
+            !reviewed::fitting(**kind, processors, u64::MAX).is_empty()).map(|kind| json!(kind.id())).collect();
         let mut kinds: Vec<_> = reviewed::KINDS.iter().map(|k| json!({ "kind": k.id() })).collect();
         for (kind, verdict) in kinds.iter_mut().zip(verdicts) {
             kind["examined"] = match verdict {
@@ -429,8 +427,9 @@ impl ResearchService {
         let earlier = store.earlier().map_err(unavailable)?;
         let authorization = Authorization::new(Duration::from_millis(granted_ms), MAX_TESTS,
             tests.memory_ceiling_bytes, tests.memory_free_bytes).ok_or("choice_invalid")?;
+        let processors = (self.processors)();
         let candidates: Vec<_> = tests.kinds.iter()
-            .flat_map(|kind| reviewed::fitting(*kind, self.processors, tests.memory_ceiling_bytes)).collect();
+            .flat_map(|kind| reviewed::fitting(*kind, processors, tests.memory_ceiling_bytes)).collect();
         if candidates.is_empty() { return Err("session_unavailable"); }
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin,
             allowed_ms: AtomicU64::new(granted_ms) });
@@ -438,7 +437,16 @@ impl ResearchService {
         let (service, session, granted) = (Arc::clone(self), Arc::clone(&shared), tests.clone());
         // The lock is held until `running` is set, so the thread cannot end before that.
         std::thread::Builder::new().name("research-session".into()).spawn(move || {
+            // Zero between attempts or after a sampled loss, even if capacity recovers.
+            let workers = Mutex::new(0);
             let mut read = || {
+                {
+                    let mut required = lock(&workers);
+                    if *required > 0 && *required > (service.processors)() {
+                        *required = 0;
+                        session.stop();
+                    }
+                }
                 // The authorization is fixed, but the person may have lowered a limit since.
                 if session.left_ms() == 0 { session.stop(); }
                 (service.read)()
@@ -451,15 +459,29 @@ impl ResearchService {
                 let today = (service.today)();
                 match progress {
                     Progress::Started { run, .. } => {
+                        let required = usize::from(run.scenario.manifest().envelope.max_workers);
+                        if required > (service.processors)() { return Err(Halt::Capacity); }
                         let used_ms = usage.count(today, session.elapsed_ms());
                         choices::charge(&service.choices, &granted, today, used_ms, run.upper_ms)?;
                         recording.observe(progress)?;
+                        *lock(&workers) = required;
                         if let Some(running) = &mut state.running {
                             (running.latest, running.current) = (recording.latest(), Some(run.clone()));
                         }
                     }
-                    Progress::Ended { .. } => {
-                        recording.observe(progress)?;
+                    Progress::Ended { attempt, stop } => {
+                        let required = std::mem::take(&mut *lock(&workers));
+                        let lost = required == 0 || required > (service.processors)();
+                        if lost && matches!(attempt.outcome,
+                            Outcome::Complete(_) | Outcome::Unmeasured(_) | Outcome::Stopped(StopReason::Cancelled)) {
+                            let stopped = Attempt { run: attempt.run.clone(), used: attempt.used,
+                                outcome: Outcome::Stopped(StopReason::Cancelled) };
+                            let guard = stop.filter(|end| matches!(end, End::StoppedByGuard(_)));
+                            recording.observe(Progress::Ended { attempt: &stopped, stop: guard })?;
+                        } else {
+                            recording.observe(progress)?;
+                        }
+                        if lost && !matches!(stop, Some(End::StoppedByGuard(_))) { return Err(Halt::Capacity); }
                         if let Some(running) = &mut state.running { running.current = None; }
                         state.review = None;
                         choices::settle(&service.choices, today, usage.count(today, session.elapsed_ms()))?;
@@ -475,6 +497,7 @@ impl ResearchService {
             let (end, saved) = match report.map(|report| settled.map_err(Halt::Store).and(report)) {
                 Ok(Ok(report)) => (end_key(report.end), true),
                 Ok(Err(Halt::Changed)) => (end_key(End::StoppedByPerson), true),
+                Ok(Err(Halt::Capacity)) => ("cancelled", true),
                 Ok(Err(Halt::NoTime)) => (end_key(End::Planner(NothingToRun::TimeUsed)), true),
                 Ok(Err(Halt::Store(_))) => ("not-recorded", false),
                 Err(_) => ("failed", false),
@@ -617,9 +640,9 @@ mod tests {
     use super::*;
     use crate::research_choices::tests::{crash, save, Dir};
     use autoference_core::workload::executor::RateSummary;
-    use autoference_core::workload::session::{engine_version, plan_next, Attempt, EarlierResult, Outcome};
+    use autoference_core::workload::session::{engine_version, plan_next, EarlierResult};
     use autoference_core::workload::Metric;
-    use autoference_core::supervision::{linux_limits::SwapCounters, StopReason};
+    use autoference_core::supervision::linux_limits::SwapCounters;
     use rusqlite::Connection;
     use std::sync::mpsc;
 
@@ -629,11 +652,11 @@ mod tests {
     #[test]
     fn two_at_once_is_its_own_permission_and_needs_two_processors() {
         let dir = Dir::new();
-        let with = |processors| ResearchService { processors, ..ResearchService::new(dir.0.join("choices.sqlite3"),
+        let with = |processors: fn() -> usize| ResearchService { processors, ..ResearchService::new(dir.0.join("choices.sqlite3"),
             dir.0.join("records.sqlite3")) };
         let kinds = |service: &ResearchService| service.state()["kinds"].as_array().unwrap().iter()
             .map(|kind| kind["kind"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
-        let (one, two) = (with(1), with(2));
+        let (one, two) = (with(|| 1), with(|| 2));
         assert_eq!((kinds(&one).len(), kinds(&two).len()), (reviewed::KINDS.len() - 2, reviewed::KINDS.len()));
         assert!(!kinds(&one).contains(&BESIDE.into()) && kinds(&two).contains(&BESIDE.into()));
         // One that is allowed already stays in the list, so that the person can end it.
@@ -655,7 +678,7 @@ mod tests {
     fn a_kind_that_no_longer_fits_stays_allowed_and_does_not_run() {
         const MANY: &str = "many-threads";
         let dir = Dir::new();
-        let with = |processors| Arc::new(ResearchService { available: true, today: || DAY, memory: None, processors,
+        let with = |processors: fn() -> usize| Arc::new(ResearchService { available: true, today: || DAY, memory: None, processors,
             ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) });
         let phases = |service: Arc<ResearchService>| {
             let (send, seen) = mpsc::channel();
@@ -666,19 +689,19 @@ mod tests {
             wait(&service);
             seen.recv().unwrap()
         };
-        with(8).allow_tests(tests(&[CPU, MANY], 7)).unwrap();
-        with(1).allow_tests(tests(&[CPU, MANY], 5)).unwrap();
-        assert_eq!(with(1).state()["choices"]["tests"]["minutes_per_day"], 5);
-        assert_eq!(phases(with(1)), [1]);
-        assert_eq!(phases(with(4)), [1, 4, 6]);
-        with(8).allow_tests(tests(&[MANY], 5)).unwrap();
-        assert_eq!(with(1).start_with(until_stopped), Err("session_unavailable"));
+        with(|| 8).allow_tests(tests(&[CPU, MANY], 7)).unwrap();
+        with(|| 1).allow_tests(tests(&[CPU, MANY], 5)).unwrap();
+        assert_eq!(with(|| 1).state()["choices"]["tests"]["minutes_per_day"], 5);
+        assert_eq!(phases(with(|| 1)), [1]);
+        assert_eq!(phases(with(|| 4)), [1, 4, 6]);
+        with(|| 8).allow_tests(tests(&[MANY], 5)).unwrap();
+        assert_eq!(with(|| 1).start_with(until_stopped), Err("session_unavailable"));
     }
 
     #[test]
     fn a_kind_that_needs_more_memory_runs_only_within_a_higher_limit() {
         let dir = Dir::new();
-        let service = Arc::new(ResearchService { processors: 4, available: true, today: || DAY, memory: None,
+        let service = Arc::new(ResearchService { processors: || 4, available: true, today: || DAY, memory: None,
             ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) });
         let needed = service.state()["kinds"].as_array().unwrap().iter()
             .filter_map(|kind| Some((kind["kind"].as_str()?.to_owned(), kind.get("memory_bytes")?.as_u64()?))).collect::<Vec<_>>();
@@ -710,8 +733,59 @@ mod tests {
     const DAY: i64 = 20_000;
 
     fn service(dir: &Dir) -> Arc<ResearchService> {
-        Arc::new(ResearchService { available: true, processors: 32, today: || DAY, memory: None,
+        Arc::new(ResearchService { available: true, processors: || 32, today: || DAY, memory: None,
             ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) })
+    }
+
+    #[test]
+    fn changing_capacity_refreshes_review_and_admission_without_revoking_consent() {
+        use std::sync::atomic::AtomicUsize;
+        static CPUS: AtomicUsize = AtomicUsize::new(1);
+        let dir = Dir::new();
+        let service = Arc::new(ResearchService { processors: || CPUS.load(Ordering::Acquire),
+            ..Arc::into_inner(service(&dir)).unwrap() });
+        let listed = || service.state()["kinds"].as_array().unwrap().iter().any(|k| k["kind"] == BESIDE);
+        assert!(!listed());
+        lock(&service.state).review.as_mut().unwrap().1.fill(Examined::Enough);
+        CPUS.store(2, Ordering::Release);
+        assert!(listed());
+        assert_eq!(service.state()["kinds"][0]["examined"], "not-yet");
+        service.allow_tests(tests(&[BESIDE], 7)).unwrap();
+        CPUS.store(1, Ordering::Release);
+        assert!(listed());
+        assert_eq!(service.start_with(finished), Err("session_unavailable"));
+        CPUS.store(2, Ordering::Release);
+        start_until_stopped(&service);
+        CPUS.store(1, Ordering::Release);
+        assert_eq!(wait(&service)["last"]["end"], "cancelled");
+        assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], "cancelled");
+    }
+
+    #[test]
+    fn a_short_run_cannot_save_a_result_after_losing_capacity_between_samples() {
+        use std::sync::atomic::AtomicUsize;
+        static CPUS: AtomicUsize = AtomicUsize::new(2);
+        let dir = Dir::new();
+        let service = Arc::new(ResearchService { processors: || CPUS.load(Ordering::Acquire),
+            ..Arc::into_inner(service(&dir)).unwrap() });
+        service.allow_tests(tests(&[BESIDE], 7)).unwrap();
+        use autoference_core::workload::session::GuardStop;
+        for guard in [None, Some(End::StoppedByGuard(GuardStop::NoReading))] {
+            CPUS.store(2, Ordering::Release);
+            service.start_with(move |session| {
+                let run = next(session.candidates, session.earlier);
+                (session.observe)(Progress::Started { number: 1, run: &run })?;
+                CPUS.store(1, Ordering::Release);
+                let attempt = Attempt { run, outcome: Outcome::Complete(vec![]), used: Duration::from_millis(5) };
+                (session.observe)(Progress::Ended { attempt: &attempt, stop: guard })?;
+                Ok(SessionReport { attempts: vec![attempt], end: guard.unwrap_or(End::Planner(NothingToRun::Finished)) })
+            }).unwrap();
+            let state = wait(&service);
+            let cause = if guard.is_some() { "no-reading" } else { "cancelled" };
+            assert_eq!(state["last"]["end"], cause);
+            assert_eq!(state["records"]["complete"], 0);
+            assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], cause);
+        }
     }
 
     fn use_time(service: &ResearchService, used_ms: u64) {
@@ -1110,7 +1184,7 @@ mod tests {
         // What the other copy remembers follows new records of this one.
         record(&service, &[Some(7)]);
         other.state();
-        assert_eq!(lock(&other.state).review.as_ref().map(|((totals, _), _)| totals.stopped), Some(2));
+        assert_eq!(lock(&other.state).review.as_ref().map(|((totals, _, _), _)| totals.stopped), Some(2));
         // Also when one is deleted and one with the same outcome is added.
         let known = |service: &ResearchService| lock(&service.state).review.as_ref().map(|(seen, _)| *seen).unwrap();
         let before = known(&other);
