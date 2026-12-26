@@ -86,7 +86,7 @@ fn cell_settings(key: &str) -> Option<Settings> {
 /// attempt history, the verified current manifest and artifacts, a search space
 /// limited to the supported CPU screen fields and the v6 cold screen scope.
 /// Returns the parsed manifest and the local keys of all attempted cells.
-fn admit(
+pub(super) fn admit(
     metadata: &str,
     observed: &CpuArtifacts<'_>,
     scope: &ObjectiveScope,
@@ -186,6 +186,7 @@ pub fn cpu_screen_pool(
         canonical = true;
         if seen.insert(key) { pool.push(projected); }
     }
+    if Instant::now() >= deadline { return Err(Refusal::Deadline); }
     if count > 0 && !canonical { return Err(Refusal::Incompatible); }
     Ok(pool)
 }
@@ -207,10 +208,17 @@ pub fn select_cpu_screen(
     deadline: Instant,
 ) -> Result<Vec<ScreenChoice>, Refusal> {
     let (meta, attempted) = admit(metadata, observed, scope, history, candidates.len(), deadline)?;
+    select_admitted(&meta, scope, &attempted, candidates, budget, seed, deadline)
+}
+
+pub(super) fn select_admitted(
+    meta: &Value, scope: &ObjectiveScope, attempted: &BTreeSet<String>,
+    candidates: &[ScreenCandidate], budget: &Budget, seed: u64, deadline: Instant,
+) -> Result<Vec<ScreenChoice>, Refusal> {
     let mut pool = BTreeMap::<String, (Value, Option<Cost>)>::new();
     for candidate in candidates {
         if Instant::now() >= deadline { return Err(Refusal::Deadline); }
-        let (key, config) = effective(&meta, &candidate.configuration, &scope.objective)?;
+        let (key, config) = effective(meta, &candidate.configuration, &scope.objective)?;
         let item = (config, candidate.cost.clone());
         if let Some(prior) = pool.get(&key) {
             if prior != &item { return Err(Refusal::AmbiguousCandidate); }
@@ -443,6 +451,48 @@ mod tests {
         space["gpu_layers"] = json!([1]);
         assert_eq!(pool(&domain(space, json!({})), AttemptHistory::Complete(&[]), 1, 17),
             Err(Refusal::Incompatible));
+    }
+
+    #[test]
+    fn protected_reservations_exclude_prior_and_unsuccessful_attempts_before_selection() {
+        use autoference_contracts::qualification::v6_workload::{required_requests, Phase};
+        use crate::research_selection::fidelity::{FidelityBudget, Observation, Outcome, Refusal as Denied};
+        let observed = CpuArtifacts { model_sha256: &"b".repeat(64), binary_sha256: &"a".repeat(64),
+            context_capacity: 524288, kv_precision: "q8_0" };
+        let funds = Budget { unit: "ms".into(), total: 40_000, protected: 15_000, max_choices: 4 };
+        let mut ledger = FidelityBudget::new(&metadata().to_string(), &observed, "gen", &funds,
+            55_000, 5_000).unwrap();
+        let pool = [64,128,256,512].map(|n| candidate(config(n), 5_000));
+        let prior = [config(64)];
+        let reserve = |ledger: &mut FidelityBudget, now| ledger.reserve_next_protected(
+            &observed, &scope(), AttemptHistory::Complete(&prior), &pool, 17, now);
+        assert!(matches!(ledger.reserve_next_protected(&observed, &scope(),
+            AttemptHistory::Incomplete, &pool, 17, 0), Err(Denied::Scope)));
+        let wrong = CpuArtifacts { context_capacity: 2048, ..observed };
+        assert!(matches!(ledger.reserve_next_protected(&wrong, &scope(),
+            AttemptHistory::Complete(&prior), &pool, 17, 0), Err(Denied::Scope)));
+        assert!(ledger.reserve_next_protected(&observed, &scope(), AttemptHistory::Complete(&prior),
+            &pool[..1], 17, 0).unwrap().is_none());
+        let mut late = FidelityBudget::new(&metadata().to_string(), &observed, "gen", &funds,
+            55_000, 5_000).unwrap();
+        assert!(matches!(reserve(&mut late, 50_000), Err(Denied::Budget)));
+        assert!(late.attempts().is_empty());
+        let mut seen = BTreeSet::new();
+        let mut now = 0;
+        for (observation, expected) in [(Observation::Aborted, Outcome::Aborted),
+            (Observation::Negative, Outcome::Negative), (Observation::Invalid, Outcome::Invalid)] {
+            let (choice, ticket) = reserve(&mut ledger, now).unwrap().unwrap();
+            assert_ne!(choice, prior[0]);
+            assert!(seen.insert(ticket.local_key().to_owned()));
+            assert_eq!(ticket.requests(), required_requests(Phase::Screen).as_slice());
+            now = ticket.not_after_ms();
+            assert!(matches!(reserve(&mut ledger, now), Err(Denied::Busy)));
+            assert_eq!(ledger.finish(&ticket, now, observation, true), Ok(expected));
+            assert!(matches!(ledger.reserve_final(&choice, &Cost {unit:"ms".into(), upper:1}, now),
+                Err(Denied::ScreenRequired)));
+        }
+        assert!(matches!(reserve(&mut ledger, now), Err(Denied::Budget)));
+        assert_eq!(ledger.attempts().len(), 3);
     }
 
     #[test]
