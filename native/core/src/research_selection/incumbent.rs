@@ -91,6 +91,10 @@ impl DeclaredRecord {
                 _=>true,
             }
     }
+    fn dominates(&self, older: &Self) -> Option<bool> {
+        let objective = &self.scope.objective;
+        objective.assess(self.qualified()?)?.dominates(&objective.assess(older.qualified()?)?)
+    }
     fn qualified(&self)->Option<&[Interval]> {
         match &self.outcome {
             DeclaredOutcome::Qualified{observed,..}=>Some(observed),
@@ -151,11 +155,17 @@ fn history_valid(scope:&DeclaredScope,s:&Snapshot<'_>)->bool {
         {return false;}
         promoted.insert(current.evidence);
     }
+    let mut newer = s.current;
     for old in s.prior_promotions {
         if !old.valid(scope)||old.qualified().is_none()||!recorded.contains(&old.evidence)
             ||!promoted.insert(old.evidence)
-            || (s.current.is_none() && !invalidated.contains(&old.evidence))
         {return false;}
+        if !invalidated.contains(&old.evidence) {
+            if newer.and_then(|record| record.dominates(old)) != Some(true) {
+                return false;
+            }
+            newer = Some(old);
+        }
     }
     true
 }
@@ -163,7 +173,8 @@ fn history_valid(scope:&DeclaredScope,s:&Snapshot<'_>)->bool {
 fn start(scope:&DeclaredScope,s:&Snapshot<'_>,expected:u64,evidence:Reference)
     ->Result<Transition,Refusal> {
     if s.revision!=expected {return Err(Refusal::Stale);}
-    if !history_valid(scope,s) {return Err(Refusal::History);}
+    // Every transition appends evidence, including invalidation events.
+    if s.recorded.len() >= MAX_HISTORY || !history_valid(scope,s) {return Err(Refusal::History);}
     if evidence==[0;32] {return Err(Refusal::InvalidRecord);}
     if s.recorded.contains(&evidence) {return Err(Refusal::Duplicate);}
     let previous=s.current.map(|r|r.evidence);
@@ -181,14 +192,10 @@ pub fn propose_record(scope:&DeclaredScope,s:&Snapshot<'_>,expected:u64,
     if &candidate.scope!=scope {return Err(Refusal::Scope);}
     let mut plan=start(scope,s,expected,candidate.evidence)?;
     if !candidate.valid(scope) {return Err(Refusal::InvalidRecord);}
-    if let Some(new)=candidate.qualified() {
+    if candidate.qualified().is_some() {
         let promote=match s.current {
             None=>true,
-            Some(old)=>{
-                let current = old.qualified().and_then(|v| scope.objective.assess(v)).ok_or(Refusal::History)?;
-                scope.objective.assess(new).and_then(|next| next.dominates(&current))
-                    .ok_or(Refusal::InvalidRecord)?
-            }
+            Some(old)=>candidate.dominates(old).ok_or(Refusal::InvalidRecord)?,
         };
         if promote {plan.next=Some(candidate.evidence);}
     }
@@ -336,6 +343,39 @@ mod tests {
         let proposal = propose_record(&scope, &invalidated, 2, &weaker).unwrap();
         assert_eq!(proposal.previous, None);
         assert_eq!(proposal.next, Some([4; 32]));
+    }
+
+    #[test]
+    fn rollback_requires_strictly_ordered_live_promotions() {
+        let s = scope(Direction::Minimize);
+        let current = record(&s, 5, 1.0, 2.0);
+        let recorded = [[3; 32], [4; 32], [5; 32]];
+        let history = [record(&s, 3, 8.0, 9.0), record(&s, 4, 4.0, 5.0)];
+        let snap = Snapshot { revision: 3, current: Some(&current),
+            prior_promotions: &history, recorded: &recorded, invalidated: &[] };
+        assert_eq!(propose_invalidation(&s, &snap, 3, [9; 32], current.evidence), Err(Refusal::History));
+        let overlap = record(&s, 5, 3.0, 4.5);
+        let inconsistent = Snapshot { current: Some(&overlap), invalidated: &recorded[..1], ..snap };
+        assert_eq!(propose_record(&s, &inconsistent, 3, &record(&s, 6, 1.0, 2.0)), Err(Refusal::History));
+        let repaired = Snapshot { current: Some(&current), ..inconsistent };
+        assert_eq!(propose_invalidation(&s, &repaired, 3, [9; 32], current.evidence).unwrap().next,
+                   Some(history[1].evidence));
+    }
+
+    #[test]
+    fn an_append_must_fit_the_next_snapshot() {
+        let s = scope(Direction::Maximize);
+        let ids: Vec<_> = (1..=MAX_HISTORY as u64).map(|id| {
+            let mut key = [0; 32];
+            key[..8].copy_from_slice(&id.to_le_bytes());
+            key
+        }).collect();
+        let candidate = record(&s, 3, 1.0, 2.0);
+        let full = Snapshot { recorded: &ids, ..empty() };
+        let room = Snapshot { recorded: &ids[..MAX_HISTORY - 1], ..full };
+        assert!(propose_record(&s, &room, 0, &candidate).is_ok());
+        assert_eq!(propose_record(&s, &full, 0, &candidate), Err(Refusal::History));
+        assert_eq!(propose_invalidation(&s, &full, 0, [9; 32], ids[0]), Err(Refusal::History));
     }
 
     #[test]

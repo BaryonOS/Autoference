@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-26",
+  "task": "O07.2",
+  "source_commit": "55168de2af16814b124553553f94e020b3a1784c",
+  "status": "in_progress",
+  "summary": "Check live promotion order and capacity before proposing a transition. Seven Linux unit tests passed. Source qualification and persistent recovery remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/55168de2af16814b124553553f94e020b3a1784c/native/core/src/research_selection/incumbent.rs"
+  ]
+}
