@@ -201,22 +201,34 @@ impl RecordedPhase {
     }
 }
 
-fn complete_record(attempt: &RecordedAttempt) -> bool {
-    if attempt.engine == engine_version() && attempt.phases.iter().any(|p| p.repetitions != Some(REPETITIONS)) {
-        return false;
-    }
-    let Some(rates) = attempt.phases.iter().map(|p| p.rate).collect::<Option<Vec<_>>>() else { return false };
-    // Older and custom questions can still be exported. Only known questions
-    // have a local manifest against which to check the stored measurements.
-    let Some(mut entry) = reviewed::find(&attempt.question) else {
-        return !rates.is_empty() && rates.into_iter().all(RateSummary::is_valid);
+fn matches_plan(attempt: &RecordedAttempt) -> bool {
+    let complete = attempt.outcome == "complete";
+    let rates = if complete {
+        if attempt.engine == engine_version() && attempt.phases.iter().any(|p| p.repetitions != Some(REPETITIONS)) {
+            return false;
+        }
+        let Some(rates) = attempt.phases.iter().map(|p| p.rate).collect::<Option<Vec<_>>>() else { return false };
+        rates
+    } else {
+        Vec::new()
     };
-    if answering(&entry.scenario.phases, &rates).is_empty() { return false; }
+    // Only reviewed questions have a local manifest. Older and custom attempts remain exportable.
+    let Some(mut entry) = reviewed::find(&attempt.question) else {
+        return !complete || (!rates.is_empty() && rates.into_iter().all(RateSummary::is_valid));
+    };
+    if complete && answering(&entry.scenario.phases, &rates).is_empty() { return false; }
     entry.scenario.replicate = attempt.replicate;
     let Ok(plan) = entry.scenario.validate() else { return false };
-    attempt.phases.len() == plan.manifest().phases.len()
+    let phases = &plan.manifest().phases;
+    attempt.phases.len() == phases.len()
         && identity::scenario_content_reference(&plan).as_ref() == Some(&attempt.scenario)
-        && attempt.phases.iter().enumerate().all(|(index, p)| p.declared_metric(&plan, index).is_some())
+        && attempt.phases.iter().enumerate().all(|(index, p)| {
+            if complete {
+                p.declared_metric(&plan, index).is_some()
+            } else {
+                identity::workload_id(phases[index].workload) == Some(p.workload.as_str())
+            }
+        })
 }
 
 fn known_keys(attempt: &RecordedAttempt) -> bool {
@@ -410,7 +422,7 @@ impl ExperimentStore {
                 };
                 Ok(RecordedPhase { workload: r.get(0)?, metric: r.get(1)?, rate, repetitions: r.get(5)? })
             })?.collect::<Result<_, _>>()?;
-            if attempt.outcome == "complete" { attempt.readable &= complete_record(attempt); }
+            attempt.readable &= matches_plan(attempt);
         }
         Ok(attempts)
     }
@@ -944,6 +956,27 @@ pub(crate) mod tests {
         assert_eq!(store.unreadable().unwrap(), None);
         assert_eq!(store.earlier().unwrap()[0].engine, "earlier");
         assert!(store.export().unwrap().contains("\"repetitions\": 3"));
+    }
+
+    #[test]
+    fn negative_attempts_must_match_the_reviewed_plan_before_reuse_or_preview() {
+        for damage in [
+            "UPDATE attempt SET replicate=replicate+1",
+            "UPDATE attempt_phase SET workload='other'",
+            "DELETE FROM attempt_phase",
+        ] {
+            let dir = Dir::new();
+            let mut store = open(&dir.file());
+            let entry = reviewed::candidates(reviewed::KINDS[0]).remove(0);
+            record(&mut store, &session(&[Candidate { upper_ms: 10, ..entry }], &[], 1, DONE, |_|
+                Outcome::Failed(ExecError::Repetitions))).unwrap();
+            assert!(crate::contribution::preview(&store.attempts().unwrap()[0]).is_ok());
+            store.conn.execute(damage, []).unwrap();
+            assert_eq!(store.earlier(), Err(StoreError::InvalidRecord), "{damage}");
+            assert!(matches!(crate::contribution::preview(&store.attempts().unwrap()[0]),
+                Err(crate::contribution::Refusal::Unreadable)));
+            assert_eq!(store.delete(Deletion::Attempt { session: 1, number: 1 }), Ok(1));
+        }
     }
 
     #[test]
