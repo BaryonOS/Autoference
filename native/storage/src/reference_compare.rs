@@ -210,6 +210,70 @@ pub(crate) fn decision(settings: usize, rounds: &[Vec<Option<Times>>]) -> Option
     }
 }
 
+pub(crate) struct Replay {
+    pub better: Value,
+    settings: Vec<Threads>,
+    rounds: Vec<Vec<Option<Times>>>,
+}
+
+impl Replay {
+    fn winner_index(&self) -> Option<usize> {
+        usize::try_from(self.better["setting"].as_u64()?).ok().filter(|&i| i < self.settings.len())
+    }
+
+    pub fn winner(&self) -> Option<Threads> {
+        self.winner_index().map(|index| self.settings[index])
+    }
+
+    /// The standard may be slower than a previously saved setting. Compare
+    /// the two in the same rounds, including the repeated-question limit.
+    pub fn beats(&self, current: Threads) -> bool {
+        let Some(old) = self.settings.iter().position(|&s| s == current) else { return false };
+        let Some(new) = self.winner_index() else { return false };
+        let pair: Vec<_> = self.rounds.iter().map(|round| vec![round[old], round[new]]).collect();
+        matches!(thread_settings::verdict(2, &pair), Verdict::Better { .. })
+    }
+}
+
+// Reproduce the decision from the recorded times. This does not requalify the hardware.
+pub(crate) fn replay(value: &Value, model: &str, runtime: &str) -> Option<Replay> {
+    use autoference_core::{runtime::CONTEXTS, thread_settings::{candidates, ROUNDS}};
+    let context = u32::try_from(value["context"].as_u64()?).ok()?;
+    if value["schema"] != SCHEMA || !CONTEXTS.contains(&context)
+        || value["model_sha256"] != model || value["runtime_identity"] != runtime
+        || ![model, runtime].iter().all(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+    { return None; }
+    let rows = value["settings"].as_array()?;
+    if value["recalled"] == true {
+        return (rows.is_empty() && value.get("better")?.is_null()).then(|| Replay { better: Value::Null, settings: vec![], rounds: vec![] });
+    }
+    let standard = &rows.first()?["threads"];
+    let count = |i: usize| standard[i].as_u64().filter(|n| (1..=65536).contains(n)).map(|n| n as u32);
+    let (physical, all) = (count(0)?, count(1)?);
+    let mut expected = candidates(physical, all);
+    if rows.last()?["card"] == true {
+        expected.push(Threads { card: true, ..*expected.first()? });
+    }
+    if physical > all || rows.len() != expected.len() { return None; }
+    let mut rounds = vec![Vec::new(); ROUNDS];
+    for (row, setting) in rows.iter().zip(&expected) {
+        // Early CPU-only comparisons did not record a card flag.
+        if row["threads"] != json!([setting.generation, setting.prompt])
+            || row.get("card").map_or(Some(false), Value::as_bool)? != setting.card
+        { return None; }
+        let seconds = row["seconds"].as_array().filter(|r| r.len() == ROUNDS)?;
+        for (round, pair) in rounds.iter_mut().zip(seconds) {
+            let pair = pair.as_array().filter(|p| p.len() == 2)?;
+            let time = |i: usize| pair[i].as_f64().filter(|v| v.is_finite() && *v > 0.0);
+            round.push(Some(Times { cold: time(0)?, warm: time(1)? }));
+        }
+    }
+    let better = decision(rows.len(), &rounds)?;
+    let saved = value.get("better")?;
+    if saved.is_null() != better.is_null() || saved["setting"] != better["setting"] { return None; }
+    Some(Replay { better, settings: expected, rounds })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

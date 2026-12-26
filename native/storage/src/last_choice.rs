@@ -63,44 +63,10 @@ pub fn load(folder: &File) -> LastChoice {
     LastChoice { model, runtime, comparison, digest: digest.map(str::to_owned), identity: identity.map(str::to_owned) }
 }
 
-// Reproduce the decision from the recorded times. This does not requalify the hardware.
 fn restore_comparison(value: &Value, model: &str, runtime: &str) -> Option<Value> {
-    use autoference_core::{runtime::CONTEXTS, thread_settings::{candidates, Times, ROUNDS}};
-    let context = u32::try_from(value["context"].as_u64()?).ok()?;
-    if value["schema"] != crate::reference_compare::SCHEMA || !CONTEXTS.contains(&context)
-        || value["model_sha256"] != model || value["runtime_identity"] != runtime
-        || ![model, runtime].iter().all(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-    { return None; }
-    let rows = value["settings"].as_array()?;
-    if value["recalled"] == true {
-        return (rows.is_empty() && value.get("better")?.is_null()).then(|| value.clone());
-    }
-    let standard = &rows.first()?["threads"];
-    let count = |i: usize| standard[i].as_u64().filter(|n| (1..=65536).contains(n)).map(|n| n as u32);
-    let (physical, all) = (count(0)?, count(1)?);
-    let mut expected = candidates(physical, all);
-    if rows.last()?["card"] == true {
-        expected.push(autoference_core::thread_settings::Threads { card: true, ..expected[0] });
-    }
-    if physical > all || rows.len() != expected.len() { return None; }
-    let mut rounds = vec![Vec::new(); ROUNDS];
-    for (row, setting) in rows.iter().zip(expected) {
-        // Early CPU-only comparisons did not record a card flag.
-        if row["threads"] != json!([setting.generation, setting.prompt])
-            || row.get("card").map_or(Some(false), Value::as_bool)? != setting.card
-        { return None; }
-        let seconds = row["seconds"].as_array().filter(|r| r.len() == ROUNDS)?;
-        for (round, pair) in rounds.iter_mut().zip(seconds) {
-            let pair = pair.as_array().filter(|p| p.len() == 2)?;
-            let time = |i: usize| pair[i].as_f64().filter(|v| v.is_finite() && *v > 0.0);
-            round.push(Some(Times { cold: time(0)?, warm: time(1)? }));
-        }
-    }
-    let better = crate::reference_compare::decision(rows.len(), &rounds)?;
-    let saved = value.get("better")?;
-    if saved.is_null() != better.is_null() || saved["setting"] != better["setting"] { return None; }
+    let checked = crate::reference_compare::replay(value, model, runtime)?;
     let mut result = value.clone();
-    result["better"] = better;
+    result["better"] = checked.better;
     Some(result)
 }
 

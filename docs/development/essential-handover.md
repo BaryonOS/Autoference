@@ -1355,3 +1355,13 @@ Only the runtime supervisor can apply and verify a placement.
 Both locks add the same local package and the core dependency. External
 resolution is unchanged. The source guard permits only this exact local
 edge. A bare-target build proves compilation, not execution on another OS.
+
+### Replacing a measured setting (O05.2)
+
+The desktop replays a comparison before saving. Under the same immediate
+transaction as the write, the winner must also beat any different saved
+choice for that model, runtime and context. This uses the existing cold and
+warm criteria on the same rounds. An absent GPU result cannot displace a
+saved GPU choice. Identical choices add no undo step. The low-level manual
+choice API is unchanged. The check establishes consistency of the comparison,
+without establishing that the hardware is still available.

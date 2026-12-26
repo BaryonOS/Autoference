@@ -66,8 +66,15 @@ impl ChosenSettings {
 
     /// Choosing what is already in use adds nothing to undo.
     pub fn choose(&mut self, model: &str, runtime: &str, context: u32, threads: Threads) -> Result<(), StoreError> {
+        self.choose_if(model, runtime, context, threads, |_| true)
+    }
+
+    fn choose_if(&mut self, model: &str, runtime: &str, context: u32, threads: Threads,
+        replace: impl FnOnce(Threads) -> bool) -> Result<(), StoreError> {
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
-        if self.current(model, runtime, context)? != Some(threads) {
+        let current = self.current(model, runtime, context)?;
+        if current != Some(threads) {
+            if current.is_some_and(|old| !replace(old)) { return Err(StoreError::InvalidRecord); }
             tx.execute("INSERT INTO chosen(model,runtime,context,generation,prompt,card) VALUES(?1,?2,?3,?4,?5,?6)",
                 params![model, runtime, context, threads.generation, threads.prompt, threads.card])?;
         }
@@ -115,12 +122,14 @@ impl ChosenSettings {
     /// Return the committed setting without reopening the database.
     pub fn save_and_view(&mut self, comparison: &Value) -> Result<Value, &'static str> {
         let (model, runtime, context) = identity(comparison)?;
-        let place = comparison["better"]["setting"].as_u64().and_then(|n| usize::try_from(n).ok()).ok_or("settings_none_better")?;
-        let count = |i: usize| comparison["settings"][place]["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
-        let threads = Threads { generation: count(0).ok_or("settings_unreadable")?, prompt: count(1).ok_or("settings_unreadable")?,
-            card: comparison["settings"][place]["card"] == true };
-        self.choose(model, runtime, context, threads).map_err(|_| "settings_not_saved")?;
-        Ok(Self::render(comparison, context, Some(threads)))
+        if comparison["better"].is_null() { return Err("settings_none_better"); }
+        let checked = crate::reference_compare::replay(comparison, model, runtime).ok_or("settings_not_saved")?;
+        let threads = checked.winner().ok_or("settings_none_better")?;
+        self.choose_if(model, runtime, context, threads, |old| checked.beats(old))
+            .map_err(|_| "settings_not_saved")?;
+        let mut result = Self::render(comparison, context, Some(threads));
+        result["comparison"]["better"] = checked.better;
+        Ok(result)
     }
 
     /// Undo for the model of this comparison. A recalled one with nothing left
@@ -158,17 +167,59 @@ fn identity(comparison: &Value) -> Result<(&str, &str, u32), &'static str> {
 mod tests {
     use super::*;
 
+    fn measured(context: u32, seconds: [u32; 4], winner: usize) -> Value {
+        let rows: Vec<_> = [[14, 28], [14, 14], [7, 28], [14, 28]].into_iter().enumerate()
+            .map(|(i, threads)| json!({"threads":threads, "card":i == 3,
+                "seconds":vec![[seconds[i], seconds[i]]; 3]})).collect();
+        json!({"schema":crate::reference_compare::SCHEMA, "context":context, "model_sha256":"a".repeat(64),
+            "runtime_identity":"c".repeat(64), "settings":rows, "better":{"setting":winner}})
+    }
+
+    #[test]
+    fn a_winner_must_also_beat_the_saved_setting() {
+        let folder = std::env::temp_dir().join(format!("incumbent-settings-{}", std::process::id()));
+        std::fs::create_dir(&folder).unwrap();
+        let db = folder.join("chosen.sqlite3");
+        let mut store = ChosenSettings::open(&db).unwrap();
+        let mut writer = ChosenSettings::open(&db).unwrap();
+        let card = measured(8192, [100,90,95,80], 3);
+        // An asserted winner without supporting times cannot create the first choice.
+        assert!(store.use_better(&measured(8192, [100, 95, 90, 80], 1)).is_err());
+        assert!(store.view(&card).unwrap()["chosen"].is_null());
+        writer.use_better(&card).unwrap();
+        let before = store.view(&card).unwrap();
+        let mut absent = measured(8192, [100,75,90,110], 1);
+        absent["settings"].as_array_mut().unwrap().pop();
+        let mut slower_cold = measured(8192, [100,70,90,80], 1);
+        slower_cold["settings"][3]["seconds"][0][0] = json!(60);
+        let mut slower_warm = measured(8192, [100,70,90,80], 1);
+        slower_warm["settings"][1]["seconds"][2][1] = json!(90);
+        for rejected in [absent, slower_cold, slower_warm, measured(8192, [100,79,90,80], 1),
+            measured(8192, [100,95,90,80], 1)] {
+            assert!(store.use_better(&rejected).is_err());
+            assert_eq!(store.view(&card).unwrap(), before);
+        }
+        let faster = measured(8192, [100,60,90,80], 1);
+        assert_eq!(store.save_and_view(&faster).unwrap()["chosen"], json!([14,14]));
+        store.use_better(&faster).unwrap();
+        assert_eq!(store.undo_and_view(&card).unwrap().1, before);
+        assert!(store.undo_and_view(&card).unwrap().1["chosen"].is_null());
+        drop((store, writer));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
     #[test]
     fn a_better_setting_is_saved_recalled_after_a_switch_and_undone() {
         let [model, other, runtime] = ["a", "b", "c"].map(|c| c.repeat(64));
         let folder = std::env::temp_dir().join(format!("recalled-settings-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut store = ChosenSettings::open(&folder.join("chosen.sqlite3")).unwrap();
-        let compared = |context: u32, better: Value| json!({"model_sha256": model, "runtime_identity": runtime, "context": context, "better": better,
-            "settings": [{"threads": [14, 28], "card": false}, {"threads": [14, 14], "card": false}, {"threads": [14, 28], "card": true}]});
-        assert_eq!(store.use_better(&compared(8_192, Value::Null)), Err("settings_none_better"));
-        store.use_better(&compared(8_192, json!({"setting": 1}))).unwrap();
-        let card = compared(16_384, json!({"setting": 2}));
+        let mut tied = measured(8192, [100; 4], 1);
+        tied["better"] = Value::Null;
+        assert_eq!(store.use_better(&tied), Err("settings_none_better"));
+        store.use_better(&measured(8192, [100,80,95,90], 1)).unwrap();
+        let mut card = measured(32_768, [100,90,95,50], 3);
+        card["better"]["least_saving"] = json!(0.5);
         let saved = store.save_and_view(&card).unwrap();
         assert_eq!(saved, store.view(&card).unwrap());
         assert_eq!(store.recalled(&other, &runtime).unwrap(), None);
@@ -177,7 +228,7 @@ mod tests {
         let view = store.view(&last).unwrap();
         assert_eq!((&view["chosen"], &view["chosen_card"]), (&json!([14, 28]), &json!(true)));
         let flags = view["flags"].as_str().unwrap();
-        assert!(flags.starts_with("--ctx-size 16384 --threads 14 --threads-batch 28 ") && flags.ends_with("--device Vulkan0 --gpu-layers 9999"));
+        assert!(flags.starts_with("--ctx-size 32768 --threads 14 --threads-batch 28 ") && flags.ends_with("--device Vulkan0 --gpu-layers 9999"));
         assert_eq!(store.use_better(&last), Err("settings_none_better"));
 
         // Nothing left for this context, so the other one comes forward.
