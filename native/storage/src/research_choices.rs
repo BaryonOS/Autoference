@@ -124,6 +124,7 @@ pub enum Halt {
     /// Tests are off, or no longer allowed under the limits of the session.
     Changed,
     NoTime,
+    Capacity,
     Store(StoreError),
 }
 
