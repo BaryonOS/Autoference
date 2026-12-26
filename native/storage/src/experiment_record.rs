@@ -11,7 +11,7 @@ use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
 use autoference_core::workload::change::{answering, change, measured_answer};
 use autoference_core::workload::{identity, reviewed, Metric, ValidatedScenario};
-use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
+use autoference_core::workload::session::{engine_version, uses_current_protocol, Attempt, Earlier, EarlierResult, End,
     GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason, REPETITIONS};
 use rusqlite::{params, Connection, Params, Transaction, TransactionBehavior};
 use serde_json::{json, Value};
@@ -204,7 +204,7 @@ impl RecordedPhase {
 fn matches_plan(attempt: &RecordedAttempt) -> bool {
     let complete = attempt.outcome == "complete";
     let rates = if complete {
-        if attempt.engine == engine_version() && attempt.phases.iter().any(|p| p.repetitions != Some(REPETITIONS)) {
+        if uses_current_protocol(&attempt.engine) && attempt.phases.iter().any(|p| p.repetitions != Some(REPETITIONS)) {
             return false;
         }
         let Some(rates) = attempt.phases.iter().map(|p| p.rate).collect::<Option<Vec<_>>>() else { return false };
@@ -945,6 +945,25 @@ pub(crate) mod tests {
         assert_eq!(store.earlier().unwrap().into_iter().map(|e| e.result).collect::<Vec<_>>(),
             [EarlierResult::Cancelled, EarlierResult::Cancelled, EarlierResult::Unsuccessful,
                 EarlierResult::Unsuccessful, EarlierResult::Unsuccessful]);
+    }
+
+    #[test]
+    fn untagged_measurements_reserve_ordinals_but_cannot_settle_a_new_build() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        record(&mut store, &quiet(2, &[])).unwrap();
+        let second = quiet(1, &store.earlier().unwrap());
+        record(&mut store, &second).unwrap();
+        let version = engine_version();
+        let (legacy, _) = version.split_once("+opt-").unwrap();
+        store.conn.execute("UPDATE attempt SET engine=?1", [legacy]).unwrap();
+        let history = store.earlier().unwrap();
+        assert_eq!(examined(&candidate(0), &history), Examined::Partly);
+        let fresh = quiet(1, &history);
+        assert_eq!(fresh.attempts[0].run.reason, Reason::NeverMeasured);
+        assert_eq!(fresh.attempts[0].run.scenario.manifest().replicate, 3);
+        store.conn.execute("UPDATE attempt_phase SET repetitions=1", []).unwrap();
+        assert_eq!(store.earlier(), Err(StoreError::InvalidRecord));
     }
 
     #[test]

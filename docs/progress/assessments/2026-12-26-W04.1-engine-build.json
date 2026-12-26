@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.1",
+  "source_commit": "22aafcfe61b1c1a8843f1dcfba068295c71afb37",
+  "status": "in_progress",
+  "summary": "Separate workload observations by core optimization level and debug assertions. SQLite replay across builds and Linux desktop tests passed. Full execution identity remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/22aafcfe61b1c1a8843f1dcfba068295c71afb37/native/core/src/workload/session.rs",
+    "https://github.com/BaryonOS/Autoference/blob/22aafcfe61b1c1a8843f1dcfba068295c71afb37/native/storage/src/experiment_record.rs"
+  ]
+}
