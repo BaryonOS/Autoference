@@ -149,8 +149,8 @@ fn restart_recovers_only_a_matching_saved_choice_without_promoting_it() {
     let path = std::env::temp_dir().join(format!("restart-settings-{}", std::process::id()));
     std::fs::create_dir(&path).unwrap();
     let open = || Ok(ChosenSettings::open(&path.join("chosen.sqlite3")).unwrap());
-    open().unwrap().use_better(&json!({"model_sha256":model,"runtime_identity":runtime,
-        "context":8192,"better":{"setting":1},"settings":[{"threads":[4,8]},{"threads":[4,4]}]})).unwrap();
+    open().unwrap().choose(&model, &runtime, 8192,
+        autoference_core::thread_settings::Threads { generation: 4, prompt: 4, card: false }).unwrap();
     let mut found = LastChoice { digest: Some(model), ..LastChoice::default() };
     restore_settings(&mut found, || panic!("no runtime was reopened")).unwrap();
     found.identity = Some(other);
