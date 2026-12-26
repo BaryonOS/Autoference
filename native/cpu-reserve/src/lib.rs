@@ -45,7 +45,10 @@ pub fn plan(
         return None;
     }
     let keep = (cores.len() / 4).clamp(1, 2);
-    // Stable, largest first, as Python's `sorted(..., reverse=True)`.
+    // Match the topology walk: the first allowed CPU breaks equal-size ties.
+    // Different reports can describe the same cache after affinity filtering.
+    caches.sort_unstable();
+    caches.dedup();
     caches.sort_by_key(|cpus| Reverse(cpus.len()));
     let mut reserve: Vec<usize> = Vec::new();
     for cpus in &caches {
@@ -97,8 +100,5 @@ pub fn from_masks(allowed: u64, cores: &[u64], caches: &[u64]) -> Option<CpuRese
             .map(ids)
             .collect::<Vec<_>>()
     };
-    let mut caches = groups(caches);
-    caches.sort_unstable();
-    caches.dedup();
-    plan(&ids(allowed), groups(cores), caches)
+    plan(&ids(allowed), groups(cores), groups(caches))
 }
