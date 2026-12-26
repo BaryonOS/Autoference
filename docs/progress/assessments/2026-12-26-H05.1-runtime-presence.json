@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-26",
+  "task": "H05.1",
+  "source_commit": "11e97c729877a512175bb184ff5330f4998831b5",
+  "status": "done",
+  "summary": "Maintenance of accepted discovery behavior. Linux tests cover a denied file, later matches, truncation and the IPC projection. A synthetic desktop refresh distinguishes incomplete checks from negative observations in English and Dutch. No score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/11e97c729877a512175bb184ff5330f4998831b5/native/core/src/discovery.rs",
+    "https://github.com/BaryonOS/Autoference/blob/11e97c729877a512175bb184ff5330f4998831b5/essential/src-tauri/src/runtime_inventory.rs",
+    "https://github.com/BaryonOS/Autoference/blob/11e97c729877a512175bb184ff5330f4998831b5/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/11e97c729877a512175bb184ff5330f4998831b5/tools/essential_onboarding_probe.py"
+  ]
+}
