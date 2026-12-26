@@ -99,9 +99,8 @@ pub struct ResearchService {
     closed: AtomicBool,
 }
 
-/// What the records were when they were examined. Session numbers are never used
-/// again, so a new attempt changes this even when the counts stay the same.
-type Seen = (Totals, Option<(u32, u32)>, usize, Option<Class>, Option<SystemTime>);
+/// Compare the planner inputs, including changes to older rows with unchanged counts.
+type Seen = (Totals, Vec<Earlier>, usize, Option<Class>);
 
 #[derive(Default)]
 struct State {
@@ -264,37 +263,27 @@ impl ResearchService {
     }
 
     fn recorded(&self, state: &mut State, processors: usize) -> Result<(Totals, Review), StoreError> {
+        let previous = state.review.take();
         let store = self.existing()?;
         let totals = store.as_ref().map(ExperimentStore::totals).transpose()?.unwrap_or_default();
-        let newest = store.as_ref().map(|store| store.newest(None, 1)).transpose()?.unwrap_or_default();
-        let class = state.class.clone();
-        // An older row can change without affecting counts or the newest ID.
-        // Timestamps only help refresh the display. Start always checks the rows.
-        let modified = store.as_ref().and_then(|_| {
-            // A commit can live only in SQLite's write-ahead log.
-            let mut wal = self.records.as_os_str().to_owned();
-            wal.push("-wal");
-            if crate::ordinary_file(wal.as_ref()).ok()?.is_some() { return None; }
-            crate::ordinary_file(&self.records).ok().flatten()?.modified().ok()
-        });
-        let reusable = store.is_none() || (modified.is_some() && newest.iter().all(|a| a.readable));
-        let seen = (totals, newest.first().map(|a| (a.session, a.number)), processors, class, modified);
-        if let Some((_, examined)) = state.review.as_ref().filter(|(known, _)| reusable && *known == seen) {
-            return Ok((totals, Review::Examined(examined.clone())));
-        }
-        let review = match store.as_ref().map(ExperimentStore::unreadable).transpose()?.flatten() {
-            Some((session, number)) => Review::Unreadable(session, number),
-            None => {
-                let earlier = store.as_ref().map(|store| store.earlier_for(seen.3.as_ref()))
-                    .transpose()?.unwrap_or_default();
-                Review::Examined(reviewed::KINDS.map(|kind| examined_kind(kind, processors, &earlier)).to_vec())
-            }
+        let earlier = match store.as_ref() {
+            None => Vec::new(),
+            Some(store) => match store.earlier_for(state.class.as_ref()) {
+                Ok(earlier) => earlier,
+                Err(StoreError::InvalidRecord) => {
+                    let (session, number) = store.unreadable()?.ok_or(StoreError::InvalidRecord)?;
+                    return Ok((totals, Review::Unreadable(session, number)));
+                }
+                Err(error) => return Err(error),
+            },
         };
-        state.review = match &review {
-            Review::Examined(examined) if reusable => Some((seen, examined.clone())),
-            _ => None,
+        let seen = (totals, earlier, processors, state.class.clone());
+        let examined = match previous {
+            Some((known, examined)) if known == seen => examined,
+            _ => reviewed::KINDS.map(|kind| examined_kind(kind, processors, &seen.1)).to_vec(),
         };
-        Ok((totals, review))
+        state.review = Some((seen, examined.clone()));
+        Ok((totals, Review::Examined(examined)))
     }
 
     /// The guard would refuse every test, because it always keeps this much free.
@@ -464,8 +453,6 @@ impl ResearchService {
         if granted_ms == 0 { return Err("no_time_left"); }
         let unavailable = |_| "records_unavailable";
         let mut store = self.store().map_err(unavailable)?;
-        // A refusal must be visible on refresh even on coarse timestamp filesystems.
-        state.review = None;
         if store.unreadable().map_err(unavailable)?.is_some() { return Err("record_unreadable"); }
         let earlier = store.earlier_for(class.as_ref()).map_err(unavailable)?;
         state.class = class.clone();
@@ -1300,6 +1287,7 @@ mod tests {
         assert_eq!(reader.state()["records"]["state"], "ready");
         change_records(&writer, "UPDATE attempt SET cause='later-version' WHERE number=1");
         same_time();
+        assert_eq!(reader.state()["records"]["state"], "attempt-unreadable");
         assert_eq!(reader.start_with(finished), Err("record_unreadable"));
         assert_eq!(reader.state()["records"]["state"], "attempt-unreadable");
         writer.delete(Deletion::Attempt { session: 1, number: 1 }).unwrap();
@@ -1331,11 +1319,13 @@ mod tests {
         // Also when one is deleted and one with the same outcome is added.
         let known = |service: &ResearchService| lock(&service.state).review.as_ref().map(|(seen, _)| seen.clone()).unwrap();
         let before = known(&other);
-        let (session, number) = before.1.unwrap();
-        service.delete(Deletion::Attempt { session, number }).unwrap();
+        let session = before.1.last().unwrap().session;
+        service.delete(Deletion::Attempt { session, number: 1 }).unwrap();
         record(&service, &[Some(7)]);
         other.state();
-        assert_eq!((known(&other).0, known(&other).1 > before.1), (before.0, true));
+        let after = known(&other);
+        assert_eq!(after.0, before.0);
+        assert!(after.1.last().unwrap().session > session);
         service.start_with(finished).unwrap();
         wait(&service);
     }
@@ -1810,6 +1800,11 @@ mod tests {
                 cores: 2, threads: 4, memory_gib: 16 }),
             ..Arc::into_inner(service(&dir)).unwrap()
         });
+        assert_eq!(second.state()["kinds"][0]["examined"], "partly");
+        let writer = service(&dir);
+        change_records(&writer, "UPDATE attempt SET isa='different'");
+        assert_eq!(second.state()["kinds"][0]["examined"], "not-yet");
+        change_records(&writer, "UPDATE attempt SET isa='other'");
         assert_eq!(second.state()["kinds"][0]["examined"], "partly");
         MATCHES.store(false, Ordering::Release);
         let state = second.state();
