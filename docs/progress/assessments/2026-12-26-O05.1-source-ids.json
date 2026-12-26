@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "O05.1",
+  "source_commit": "ba2fce393242bc1e89c6137e634907265b013b42",
+  "status": "in_progress",
+  "summary": "Require positive integer source IDs for native profile counts. Linux storage regressions and the Python-generated contract fixture passed. Source requalification remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/ba2fce393242bc1e89c6137e634907265b013b42/native/storage/src/lib.rs",
+    "https://github.com/BaryonOS/Autoference/blob/ba2fce393242bc1e89c6137e634907265b013b42/local_knowledge.py"
+  ]
+}
