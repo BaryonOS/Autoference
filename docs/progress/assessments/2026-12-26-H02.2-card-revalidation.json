@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "H02.2",
+  "source_commit": "8214fac7b7c92f4819aee0d92b6c2b7a5ebe06e0",
+  "status": "in_progress",
+  "summary": "The Linux reference supervisor rechecks node access, unambiguous product and render minor selection and current memory headroom before launch. Synthetic tests and the Rust workspace command passed with five internal workspace skips. Physical hotplug and launch remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/8214fac7b7c92f4819aee0d92b6c2b7a5ebe06e0/native/core/src/hardware/graphics_card.rs",
+    "https://github.com/BaryonOS/Autoference/blob/8214fac7b7c92f4819aee0d92b6c2b7a5ebe06e0/native/storage/src/runtime_journal/controlled/linux/cpu.rs"
+  ]
+}
