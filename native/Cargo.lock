@@ -23,6 +23,7 @@ name = "autoference-core"
 version = "0.1.0"
 dependencies = [
  "autoference-contracts",
+ "autoference-parameter-domain",
  "autoference-windows-fs",
  "getrandom",
  "rustix",
@@ -43,6 +44,10 @@ dependencies = [
  "sha2",
  "tokio",
 ]
+
+[[package]]
+name = "autoference-parameter-domain"
+version = "0.1.0"
 
 [[package]]
 name = "autoference-storage"
