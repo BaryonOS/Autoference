@@ -1,5 +1,17 @@
 # Essential application — persistent development handover
 
+## W03.1 portable parameter domain · 2026-12-26
+
+`codex/portable-parameter-domain` at `fdd91a1f` extracts the existing research
+domain into `native/parameter-domain`. Both Cargo lockfiles use the local
+crate. The Rust host tests for research selection and the new exact proposal
+check passed. The library built for `x86_64-unknown-none` with an allocator
+required at link time. No system settings are applied.
+
+Pending protected integration. Check the C02.1, L01.1 and W04.1 evidence
+before binding proposals to versioned, revocable predictions. The earlier
+Windows selection and measurement changes reached main in #455 and #456.
+
 ## Symbols and order of the places checkpoint · 2026-12-23
 
 `claude/u-autoference-signs`, stacked on `claude/u-research-pages`. Not merged.
