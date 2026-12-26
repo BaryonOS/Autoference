@@ -24,7 +24,8 @@ pub(crate) fn with_files(
         "truncated": result.truncated,
         "hints": result.hints.iter().map(|hint| json!({
             "runtime": hint.runtime,
-            "binary_found": hint.binary_found,
+            "binary_found": hint.presence == rocm::Presence::Found,
+            "presence": hint.presence.as_str(),
         })).collect::<Vec<_>>(),
         "compute": {
             "schema": "essential-compute-files-v1",
@@ -54,4 +55,25 @@ pub(crate) fn with_files(
             "execution_enabled": false,
         },
     })
+}
+
+#[test]
+fn unknown_program_is_distinct_from_a_completed_negative_scan() {
+    use autoference_core::discovery::{rocm::Presence, RuntimeHint};
+
+    let result = RuntimeInventory {
+        scope: "desktop_path_only",
+        truncated: false,
+        hints: vec![
+            RuntimeHint { runtime: "jan", presence: Presence::Unknown },
+            RuntimeHint { runtime: "ollama", presence: Presence::NotObserved },
+            RuntimeHint { runtime: "llama_cpp", presence: Presence::Found },
+        ],
+    };
+    let report = with_files(result, rocm::RocmInventory::unavailable(), compute::ComputeFiles::unavailable());
+    assert_eq!(report["hints"], json!([
+        {"runtime":"jan", "binary_found":false, "presence":"unknown"},
+        {"runtime":"ollama", "binary_found":false, "presence":"not_observed"},
+        {"runtime":"llama_cpp", "binary_found":true, "presence":"found"},
+    ]));
 }

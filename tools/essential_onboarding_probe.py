@@ -34,7 +34,7 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       state:f.knowledge || "empty", counts:null, compatibility_verified:false, activation_enabled:false,
       offline_collective:f.offlineCollective};
     case "local_runtime_inventory": return {schema:"essential-runtime-inventory-v1",
-      scope:"desktop_path_only", truncated:false, hints:[]};
+      scope:"desktop_path_only", truncated:!!f.truncated, hints:f.programs || []};
     case "hardware_inventory": return f.hardwareUnavailable ?
       {schema:"essential-hardware-v1", source:"unavailable"} :
       {schema:"essential-hardware-v1", source:"desktop_native_partial",
@@ -44,6 +44,12 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
        resources:{ram_available_bytes:null, gpu_used_dedicated_memory_bytes:[], admission:f.admission || "unknown"}};
     case "model_cache_inventory": return {schema:"essential-model-cache-v1",
       scope:"default_desktop_cache_hints", hints:[]};
+    case "remembered_choice":
+      if (args?.forget !== false) {
+        f.calls.push("unexpected_forget");
+        throw new Error("Unexpected settings change");
+      }
+      return {schema:"essential-remembered-choice-v1", names:[]};
     case "load_requirements": return needs(saved());
     case "save_requirements":
       if (f.saveFails) throw new Error("fixture save failure");
@@ -960,7 +966,10 @@ def probe_partial_refresh(page, url, output):
     open_panel(page, "Device", "#device-title")
     expect(page.locator("#cpu-model")).to_have_text("Fixture CPU")
 
-    page.evaluate("""Object.assign(window.__fixture, {calls:[], knowledgeFails:true, os:"linux",
+    page.evaluate("""Object.assign(window.__fixture, {calls:[], knowledgeFails:true, os:"linux", truncated:true,
+      programs:[{runtime:"ollama", binary_found:true, presence:"found"},
+        {runtime:"jan", binary_found:false, presence:"unknown"},
+        {runtime:"lm_studio", binary_found:false}],
       architecture:"x86_64", processor:{process_features:["SSE2","AVX2","FMA"],
         linux_groups:{packages:1, numa_nodes:2, unified_l3:null}},
       interfaces:{source:"linux_class_partial",
@@ -977,8 +986,11 @@ def probe_partial_refresh(page, url, output):
     expect(page.locator("#cpu-model")).to_have_text("Fixture CPU", timeout=2000)
     assert page.evaluate("window.__fixture.calls") == [
         "application_status", "local_knowledge_summary", "local_runtime_inventory",
-        "hardware_inventory", "model_cache_inventory",
+        "hardware_inventory", "runtime_folder_status", "model_cache_inventory",
+        "reference_time_limits", "remembered_choice",
     ]
+    expect(page.locator("#runtime-list dt")).to_have_text(["Ollama"])
+    expect(page.locator("#runtime-missing dd")).to_have_text(["Unknown", "Unknown"])
     cards = page.locator("#accelerator-list article")
     expect(page.locator("#cpu-features")).to_have_text("SSE2, AVX2, FMA")
     expect(page.locator("#cpu-packages")).to_have_text("1")
@@ -1008,11 +1020,16 @@ def probe_partial_refresh(page, url, output):
     expect(page.locator("#node-render")).to_have_text("Toegang geweigerd")
     capture(page, output, "device-partial-refresh-nl")
     page.evaluate("""window.__fixture.knowledgeFails = false;
+        window.__fixture.truncated = false;
+        window.__fixture.programs = [{runtime:"jan", binary_found:false, presence:"unknown"},
+            {runtime:"ollama", binary_found:false, presence:"not_observed"}];
         window.__fixture.processor = {process_features:["AVX2","AVX2","not-a-feature"],
             linux_groups:{packages:0, numa_nodes:2.5, unified_l3:32769}};
         window.__fixture.interfaces.rows[0].snapshot.current_link = [64000, 16]""")
     page.locator("#refresh").press("Enter")
     expect(page.locator("#bridge")).to_have_text("Apparaatcontrole afgerond.")
+    expect(page.locator("#runtime-list dt")).to_have_count(0)
+    expect(page.locator("#runtime-missing dd")).to_have_text(["Onbekend", "Niet gedetecteerd tijdens deze scan"])
     expect(cards).to_have_count(0)
     expect(page.locator("#accelerator-state")).to_have_text("Onbekend")
     expect(page.locator("#node-kfd")).to_have_text("Onbekend")

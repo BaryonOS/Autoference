@@ -46,7 +46,7 @@ interface RuntimeInventory {
   schema: "essential-runtime-inventory-v1";
   scope: "desktop_path_only" | "unavailable" | "unsupported";
   truncated: boolean;
-  hints: {runtime: RuntimeId; binary_found: boolean}[];
+  hints: {runtime: RuntimeId; binary_found: boolean; presence?: string}[];
   rocm?: unknown;
   compute?: unknown;
 }
@@ -1524,8 +1524,14 @@ function paint(): void {
   element("runtime-state").removeAttribute("lang");
   element("runtime-state").textContent = t(inventory?.scope ?? "unknown") +
     (inventory?.truncated ? " — " + t("truncated") : "");
-  paintRows("runtime", (inventory?.hints ?? []).filter(hint => Object.prototype.hasOwnProperty.call(runtimeNames, hint.runtime))
-    .map(hint => [runtimeNames[hint.runtime], t(hint.binary_found ? "found" : "not_found"), wasFound(hint.binary_found)]));
+  paintRows("runtime", (inventory?.scope === "desktop_path_only" ? inventory.hints : [])
+    .filter(hint => hint && Object.prototype.hasOwnProperty.call(runtimeNames, hint.runtime))
+    .map(hint => {
+      const found = hint.binary_found === true && (hint.presence === undefined || hint.presence === "found");
+      const absent = hint.binary_found === false && inventory?.truncated === false &&
+        (hint.presence === undefined || hint.presence === "not_observed");
+      return [runtimeNames[hint.runtime], t(found ? "found" : absent ? "not_found" : "unknown"), found];
+    }));
   paintHardware(); paintCaches(); paintLocation(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles(); paintFound();
   chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
