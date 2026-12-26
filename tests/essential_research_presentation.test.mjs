@@ -134,6 +134,23 @@ test("each state offers what is possible, and a start only when nothing refuses 
   assert.equal(action(null), undefined);
   assert.equal(parseResearchState(answer({records: {state: "attempt-unreadable"}})), null);
 });
+test("Start needs a selected test that fits both processors and the memory ceiling", () => {
+  const many = {kind: "many-threads", processor_limited: true};
+  const whole = {kind: "whole-memory", memory_bytes: 777 * 2 ** 20};
+  const kinds = [many, whole, {kind: "cpu-integer"}];
+  const tests = {allowed: true, kinds: [many.kind, whole.kind]};
+  const action = parts => workView(state({kinds, tests, ...parts}), false).action;
+  assert.equal(action({}), "limits");
+  assert.equal(action({tests: {...tests, memory_ceiling_bytes: whole.memory_bytes - 1}}), "limits");
+  assert.equal(action({tests: {...tests, memory_ceiling_bytes: whole.memory_bytes}}), "start");
+  assert.equal(action({tests: {...tests, kinds: [many.kind]}}), "choose");
+  assert.equal(action({kinds: [{kind: many.kind}, whole]}), "start");
+  assert.equal(action({tests: {...tests, kinds: [many.kind, "cpu-integer"]}}), "start");
+  assert.equal(action({records: {state: "unavailable"}}), "limits");
+  assert.equal(action({session: running}), undefined);
+  assert.equal(parseResearchState(answer({kinds: [{...many, processor_limited: "yes"}]})), null);
+});
+
 test("only a deliberate press acts", () => {
   assert.equal(deliberate({detail: 1}, 1000), true);
   assert.equal(deliberate({detail: 0, repeat: false}, Infinity), true);

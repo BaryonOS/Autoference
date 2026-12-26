@@ -19,7 +19,7 @@ export interface ResearchState {
   session: {state: "idle"} | {state: "running"; stopping: boolean; max_tests: number;
     test?: number; kind?: string; reason?: {key: string; value?: number}};
   today: {allowed_ms?: number; used_ms?: number};
-  kinds: {kind: string; memory_bytes?: number}[];
+  kinds: {kind: string; memory_bytes?: number; processor_limited?: boolean}[];
   records: {state: "ready" | "unavailable" | "attempt-unreadable"; attempt?: AttemptId}
     & Partial<Record<typeof outcomes[number], number>>;
   last?: {end: string; tests: number; saved?: boolean};
@@ -68,7 +68,7 @@ export function parseResearchState(value: unknown): ResearchState | null {
       maybe(session.reason, reason => record(reason) && text(reason.key)))) return null;
   if (!record(today) || !maybe(today.allowed_ms, count) || !maybe(today.used_ms, count) ||
       !Array.isArray(kinds) || !kinds.every(kind => record(kind) && text(kind.kind) &&
-        maybe(kind.memory_bytes, value => typeof value === "number"))) return null;
+        maybe(kind.memory_bytes, count) && maybe(kind.processor_limited, flag))) return null;
   if (!record(records) || !["ready", "unavailable", "attempt-unreadable"].includes(String(records.state)) ||
       !outcomes.every(name => maybe(records[name], count)) ||
       records.state === "attempt-unreadable" && !attemptId(records.attempt)) return null;
@@ -161,13 +161,18 @@ export function workView(state: ResearchState | null, failed: boolean): Work {
   if (!state.available) return {heading: key(unavailableHeading(state)),
     lead: linuxOnly(state) ? key("linux_only_lead") : unavailableKey(state)};
   if (!state.choices.readable) return {heading: key("state_off"), lead: key("choices_unread"), action: "reset"};
+  const tests = state.choices.tests;
+  const selected = state.kinds.filter(kind => tests.kinds.includes(kind.kind) && !kind.processor_limited);
+  const action = !selected.length ? "choose" :
+    selected.some(kind => (kind.memory_bytes ?? 0) <= tests.memory_ceiling_bytes) ? "start" : "limits";
   if (state.records.state === "unavailable")
     return {heading: key("next"), lead: key("records_repair"),
-      ...(testsOn(state) && leftToday(state) !== 0 ? {action: "start", orDelete: true} : {action: "delete-everything"})};
+      ...(testsOn(state) && leftToday(state) !== 0 ? {action, orDelete: true} : {action: "delete-everything"})};
   if (state.records.state === "attempt-unreadable")
     return {heading: key("next"), lead: key("record_unread"), action: "delete-attempt"};
   if (!testsOn(state)) return {heading: key("state_off"), lead: key("off_lead"), action: "choose"};
   if (leftToday(state) === 0) return {heading: key("next"), lead: refusalKey("no_time_left"), note: key("new_day"), action: "limits"};
+  if (action !== "start") return {heading: key("next"), lead: key("state_unavailable"), action};
   return {heading: key("next"), lead: key("next_lead"), note: key("next_note"), action: "start"};
 }
 

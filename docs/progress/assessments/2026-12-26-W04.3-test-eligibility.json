@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.3",
+  "source_commit": "4902339e331af8874cd0593959e920c65b0f328c",
+  "status": "in_progress",
+  "summary": "Show the applicable research action for processor and memory constraints. Keep previously selected tests visible for withdrawal and recheck stale starts. Browser interaction used a fixture bridge.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/4902339e331af8874cd0593959e920c65b0f328c/native/storage/src/research_service.rs",
+    "https://github.com/BaryonOS/Autoference/blob/4902339e331af8874cd0593959e920c65b0f328c/essential/frontend-src/research-presentation.ts",
+    "https://github.com/BaryonOS/Autoference/blob/4902339e331af8874cd0593959e920c65b0f328c/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/4902339e331af8874cd0593959e920c65b0f328c/tests/essential_research_presentation.test.mjs"
+  ]
+}
