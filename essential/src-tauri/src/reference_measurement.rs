@@ -266,9 +266,10 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
         if !compare {
             let end = std::time::Instant::now() + inputs.deadline.min(LAUNCHER_CEILING);
-            return run_supervised(&program, handover(), &inputs, &run.cancel, show).and_then(same).map_err(|reason| match reference_compare::named(reason, end) {
+            let result = run_supervised(&program, handover(), &inputs, &run.cancel, show);
+            return reference_compare::within_limit(result, end).and_then(same).map_err(|reason| match reason {
                 "reference_deadline" if inputs.deadline > LAUNCHER_CEILING => "reference_run_too_long",
-                named => named,
+                other => other,
             });
         }
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);

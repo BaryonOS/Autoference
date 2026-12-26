@@ -1325,3 +1325,10 @@ When a measurement is unavailable or the last session only recalled a choice,
 the desktop looks up the current saved context for the reopened model and
 runtime in SQLite. A prior undo takes effect even if the session file is stale.
 The recalled choice offers no measured improvement or activation authority.
+
+### Measurement deadline (O04.2)
+
+The desktop checks the reply time for a single measurement and every
+comparison run, including the last one. A late success produces no result.
+Cancellation and teardown failures retain their own messages. This check
+does not bound the time required for safe cleanup.
