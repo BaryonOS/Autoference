@@ -1469,3 +1469,18 @@ SQLite probe verified refusal, export, deletion and recovery with a synthetic
 record. Five workspace checks skipped their runtime paths due to missing
 delegation or insufficient memory. Verify protected integration next.
 Physical model inference remains unverified.
+
+### Session repetition counts (W04.3)
+
+Source `4df5ec1285a183bfe92eb02f1d022cbc890aaab3` on `codex/session-repetitions`
+checks that each phase has the repetition count declared by the current
+engine. An executor response with the wrong phase order, length or count
+records a protocol fault. An inconsistent completed record remains available
+for export and deletion. Earlier engines retain their own counts. Standalone
+executor limits and the set of fields in the offline preview are unchanged.
+
+The native workspace and offline desktop startup passed locally. A temporary
+SQLite fixture exercised refusal, export, deletion and recovery through the
+desktop service. The checks establish consistency of the recorded count.
+They cannot independently attest how many passes took place. Verify the
+protected merge group next. Physical inference remains unverified.
