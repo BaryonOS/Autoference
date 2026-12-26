@@ -2,7 +2,7 @@
 export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
   /** Whether the saved setting is the one this comparison found, or was recalled. */
-  current: boolean; unreadable: boolean;
+  current: boolean; canSave: boolean; unreadable: boolean;
   /** Other programs used the processor meanwhile. */
   busy: boolean;
   /** Whether the faster setting uses the graphics card, and whether a card was found but could not be used. */
@@ -21,13 +21,14 @@ export function parseChosen(value: unknown): Chosen | null {
   const cardRefused = typeof value.comparison.card_refused === "string";
   const recalled = value.comparison.recalled === true;
   if (better === null) return {context, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
-    current: recalled && flags !== null, unreadable, recalled};
+    current: recalled && flags !== null, canSave: false, unreadable, recalled};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
   const found: unknown = settings[better.setting];
   if (!record(found)) return null;
   const card = found.card === true;
+  const current = flags !== null && JSON.stringify(found.threads) === JSON.stringify(chosen) && card === (value.chosen_card === true);
   return {context, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
-    current: flags !== null && JSON.stringify(found.threads) === JSON.stringify(chosen) && card === (value.chosen_card === true), unreadable};
+    current, canSave: value.can_save === true && !unreadable && !current && !recalled, unreadable};
 }
 
 /** What was found, and what is saved. An earlier saved setting is never called the faster one. */
@@ -35,7 +36,7 @@ export function chosenKeys(chosen: Chosen, failure: string | null): {found: stri
   if (chosen.recalled) return {found: chosen.saved ? "settings_recalled" : "settings_standard", saved: failure};
   return {found: chosen.better === null ? "compare_same" : "compare_better",
     saved: failure ?? (chosen.unreadable ? "settings_unreadable" : chosen.saved === null ? "settings_standard"
-      : chosen.current ? "settings_saved" : null)};
+      : chosen.current ? "settings_saved" : "settings_recalled")};
 }
 
 /** What to know beside the result. */

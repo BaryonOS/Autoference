@@ -102,15 +102,18 @@ impl ChosenSettings {
     pub fn view(&self, comparison: &Value) -> Result<Value, &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let chosen = self.current(model, runtime, context).map_err(|_| "settings_unreadable")?;
-        Ok(Self::render(comparison, context, chosen))
+        Ok(Self::render(comparison, (model, runtime, context), chosen))
     }
 
-    fn render(comparison: &Value, context: u32, chosen: Option<Threads>) -> Value {
+    fn render(comparison: &Value, (model, runtime, context): (&str, &str, u32), chosen: Option<Threads>) -> Value {
+        // Advisory only. A concurrent writer may change the choice before save_and_view.
+        let can_save = crate::reference_compare::replay(comparison, model, runtime)
+            .is_some_and(|checked| checked.winner().is_some() && chosen.is_none_or(|old| checked.beats(old)));
         // All that was measured with, so the options do the same in llama.cpp itself.
         let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
             --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
             if t.card { "--device Vulkan0 --gpu-layers 9999" } else { "--device none --no-kv-offload" }));
-        json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
+        json!({"schema":"essential-chosen-settings-v1", "comparison":comparison, "can_save":can_save,
             "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false})
     }
 
@@ -127,7 +130,7 @@ impl ChosenSettings {
         let threads = checked.winner().ok_or("settings_none_better")?;
         self.choose_if(model, runtime, context, threads, |old| checked.beats(old))
             .map_err(|_| "settings_not_saved")?;
-        let mut result = Self::render(comparison, context, Some(threads));
+        let mut result = Self::render(comparison, (model, runtime, context), Some(threads));
         result["comparison"]["better"] = checked.better;
         Ok(result)
     }
@@ -150,7 +153,7 @@ impl ChosenSettings {
         } else { None };
         let view = match &next {
             Some(other) => self.view(other)?,
-            None => Self::render(comparison, context, left),
+            None => Self::render(comparison, (model, runtime, context), left),
         };
         tx.commit().map_err(|_| unreadable)?;
         Ok((next, view))
@@ -186,8 +189,10 @@ mod tests {
         // An asserted winner without supporting times cannot create the first choice.
         assert!(store.use_better(&measured(8192, [100, 95, 90, 80], 1)).is_err());
         assert!(store.view(&card).unwrap()["chosen"].is_null());
+        assert_eq!(store.view(&card).unwrap()["can_save"], true);
         writer.use_better(&card).unwrap();
         let before = store.view(&card).unwrap();
+        assert_eq!(before["can_save"], false);
         let mut absent = measured(8192, [100,75,90,110], 1);
         absent["settings"].as_array_mut().unwrap().pop();
         let mut slower_cold = measured(8192, [100,70,90,80], 1);
@@ -196,14 +201,20 @@ mod tests {
         slower_warm["settings"][1]["seconds"][2][1] = json!(90);
         for rejected in [absent, slower_cold, slower_warm, measured(8192, [100,79,90,80], 1),
             measured(8192, [100,95,90,80], 1)] {
+            assert_eq!(store.view(&rejected).unwrap()["can_save"], false);
             assert!(store.use_better(&rejected).is_err());
             assert_eq!(store.view(&card).unwrap(), before);
         }
         let faster = measured(8192, [100,60,90,80], 1);
-        assert_eq!(store.save_and_view(&faster).unwrap()["chosen"], json!([14,14]));
+        assert_eq!(store.view(&faster).unwrap()["can_save"], true);
+        let saved = store.save_and_view(&faster).unwrap();
+        assert_eq!(saved["chosen"], json!([14,14]));
+        assert_eq!(saved["can_save"], false);
         store.use_better(&faster).unwrap();
         assert_eq!(store.undo_and_view(&card).unwrap().1, before);
-        assert!(store.undo_and_view(&card).unwrap().1["chosen"].is_null());
+        let standard = store.undo_and_view(&card).unwrap().1;
+        assert!(standard["chosen"].is_null());
+        assert_eq!(standard["can_save"], true);
         drop((store, writer));
         std::fs::remove_dir_all(&folder).unwrap();
     }

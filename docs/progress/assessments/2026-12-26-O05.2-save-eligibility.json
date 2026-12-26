@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "O05.2",
+  "source_commit": "f81ea45efc50beb9100eda16031798cbe7256571",
+  "status": "in_progress",
+  "summary": "Use the measured replacement decision for desktop save availability and refresh it on undo. The write transaction remains authoritative. Local synthetic tests passed.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/f81ea45efc50beb9100eda16031798cbe7256571/native/storage/src/chosen_settings.rs",
+    "https://github.com/BaryonOS/Autoference/blob/f81ea45efc50beb9100eda16031798cbe7256571/tests/essential_settings_presentation.test.mjs"
+  ]
+}

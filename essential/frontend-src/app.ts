@@ -692,7 +692,7 @@ function paintChosen(): void {
     return index ? [" ", span] : [span];
   }));
   element("chosen-options").hidden = !chosen.current;
-  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || changingSetting || chosen.better === null || chosen.current;
+  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || changingSetting || !chosen.canSave;
   element("settings-undo").hidden = chosen.saved === null;
   (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
 }
@@ -703,7 +703,7 @@ function copySettings(): void {
 }
 async function chooseSettings(undo: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || referenceBusy || changingSetting || !chosen) return;
+  if (!bridge || referenceBusy || changingSetting || !chosen || (!undo && !chosen.canSave)) return;
   const before = chosen;
   changingSetting = true;
   chosenFailure = null;
