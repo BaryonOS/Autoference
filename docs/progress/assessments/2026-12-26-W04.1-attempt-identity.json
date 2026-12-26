@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.1",
+  "source_commit": "a5fbc591ecdda2e2bd14f14d077113c69130a82c",
+  "status": "in_progress",
+  "summary": "An end event must match the pending workload run. SQLite retries preserve that binding. Synthetic cross-replicate, overlapping start and transaction rollback tests passed on Linux.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/a5fbc591ecdda2e2bd14f14d077113c69130a82c/native/storage/src/experiment_record.rs"
+  ]
+}

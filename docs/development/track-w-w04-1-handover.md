@@ -50,3 +50,9 @@ export and deletion. The planner refuses inconsistent phase counts, including
 an empty history row that previously counted as steady. The catalog cache
 holds only built-in definitions. Custom questions lack a catalog manifest.
 The checks cover consistency and do not authenticate a local record.
+
+## Local recording and attempt identity
+
+At `a5fbc591ecdda2e2bd14f14d077113c69130a82c`, a recording retains the pending run after the start transaction commits. Only a matching end event can complete it. A different replicate of the same question and a second start are refused. A failed commit leaves the step retryable. The database format and export are unchanged.
+
+The 29 experiment record tests cover successful and unsuccessful mismatched outcomes, overlapping starts, reopening and rollback after a blocked commit. The Linux workspace command passed with five internally skipped paths. Verify the protected merge group before integration. This is local recording evidence only.
