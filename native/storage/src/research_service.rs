@@ -1741,11 +1741,7 @@ mod tests {
             let run = next(session.candidates, session.earlier);
             (session.observe)(Progress::Started { number: 1, run: &run })?;
             looking.state();
-            let rate = RateSummary { median: 100.0, minimum: 100.0, spread: 0.0 };
-            let measured = PhaseMeasurement { phase_index: 0, metric: Metric::CorrectWorkPerSecond, correct_units: 1,
-                repetitions: 1, rate: Some(rate), first_pass_ns: None };
-            (session.observe)(Progress::Ended { attempt: &Attempt { run, outcome: Outcome::Complete(vec![measured]),
-                used: Duration::from_millis(5) }, stop: None })?;
+            (session.observe)(Progress::Ended { attempt: &completed(run), stop: None })?;
             announced.send(looking.state()).unwrap();
             finished(session)
         }).unwrap();

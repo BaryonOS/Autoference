@@ -37,11 +37,15 @@ pub(super) fn checked_answering(phases: &[Phase], rates: &[RateSummary]) -> Opti
     Some(answer.into_values().collect())
 }
 
+pub(super) fn session_shape(phases: &[Phase], measured: &[PhaseMeasurement]) -> bool {
+    measured.len() == phases.len() && measured.iter().enumerate().all(|(index, phase)|
+        phase.phase_index == index && phase.repetitions == super::session::REPETITIONS)
+}
+
 /// Validate a complete live attempt before recording it or planning another run.
 pub fn measured_answer(phases: &[Phase], measured: &[PhaseMeasurement]) -> Option<Vec<RateSummary>> {
-    let rates = measured.iter().enumerate().map(|(index, phase)| {
-        if phase.phase_index == index { phase.rate } else { None }
-    }).collect::<Option<Vec<_>>>()?;
+    if !session_shape(phases, measured) { return None; }
+    let rates = measured.iter().map(|phase| phase.rate).collect::<Option<Vec<_>>>()?;
     checked_answering(phases, &rates)
 }
 
@@ -59,7 +63,7 @@ pub fn change(phases: &[Phase], rates: &[RateSummary]) -> Option<Change> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{reviewed, Workload};
+    use super::super::reviewed;
     use super::*;
 
     fn rate(minimum: f64, median: f64, maximum: f64) -> RateSummary {

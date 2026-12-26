@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.3",
+  "source_commit": "4df5ec1285a183bfe92eb02f1d022cbc890aaab3",
+  "status": "in_progress",
+  "summary": "Check the engine repetition count on live, stored and previewed session results. Preserve earlier protocols and recovery. Local host evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/4df5ec1285a183bfe92eb02f1d022cbc890aaab3/native/core/src/workload/session.rs",
+    "https://github.com/BaryonOS/Autoference/blob/4df5ec1285a183bfe92eb02f1d022cbc890aaab3/native/core/src/workload/change.rs",
+    "https://github.com/BaryonOS/Autoference/blob/4df5ec1285a183bfe92eb02f1d022cbc890aaab3/native/storage/src/experiment_record.rs",
+    "https://github.com/BaryonOS/Autoference/blob/4df5ec1285a183bfe92eb02f1d022cbc890aaab3/native/storage/src/contribution.rs"
+  ]
+}

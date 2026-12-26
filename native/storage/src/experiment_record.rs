@@ -12,7 +12,7 @@ use autoference_core::workload::executor::{ExecError, RateSummary};
 use autoference_core::workload::change::{answering, change, measured_answer};
 use autoference_core::workload::{identity, reviewed, Metric, ValidatedScenario};
 use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
-    GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason};
+    GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason, REPETITIONS};
 use rusqlite::{params, Connection, Params, Transaction, TransactionBehavior};
 use serde_json::{json, Value};
 
@@ -202,6 +202,9 @@ impl RecordedPhase {
 }
 
 fn complete_record(attempt: &RecordedAttempt) -> bool {
+    if attempt.engine == engine_version() && attempt.phases.iter().any(|p| p.repetitions != Some(REPETITIONS)) {
+        return false;
+    }
     let Some(rates) = attempt.phases.iter().map(|p| p.rate).collect::<Option<Vec<_>>>() else { return false };
     // Older and custom questions can still be exported. Only known questions
     // have a local manifest against which to check the stored measurements.
@@ -686,7 +689,9 @@ pub(crate) mod tests {
 
     #[test]
     fn a_result_that_cannot_be_kept_is_an_error_and_leaves_the_attempt_interrupted() {
-        for bad in [phases(f64::INFINITY), phases(-1.0), vec![], phases(100.0)[..1].to_vec()] {
+        let mut short = phases(100.0);
+        short[1].repetitions = 1;
+        for bad in [short, phases(f64::INFINITY), phases(-1.0), vec![], phases(100.0)[..1].to_vec()] {
             let dir = Dir::new();
             let mut store = open(&dir.file());
             let mut report = quiet(3, &[]);
@@ -931,8 +936,20 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn older_engines_keep_their_own_repetition_protocol() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        record(&mut store, &quiet(1, &[])).unwrap();
+        store.conn.execute_batch("UPDATE attempt SET engine='earlier'; UPDATE attempt_phase SET repetitions=3").unwrap();
+        assert_eq!(store.unreadable().unwrap(), None);
+        assert_eq!(store.earlier().unwrap()[0].engine, "earlier");
+        assert!(store.export().unwrap().contains("\"repetitions\": 3"));
+    }
+
+    #[test]
     fn damaged_phase_records_block_reuse_but_remain_deletable() {
         for damage in [
+            "UPDATE attempt_phase SET repetitions=1 WHERE phase=2",
             "UPDATE attempt_phase SET minimum=1,spread=0 WHERE phase=1",
             "UPDATE attempt_phase SET minimum=1e308,median=1e308,spread=1e308 WHERE phase=1",
             "DELETE FROM attempt_phase WHERE phase=2",

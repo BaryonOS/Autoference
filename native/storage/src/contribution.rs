@@ -5,7 +5,7 @@
 use crate::experiment_record::{RecordedAttempt, RecordedPhase};
 use crate::workload_measurement::{initialize_erasable, StoreError};
 use autoference_core::workload::executor::RateSummary;
-use autoference_core::workload::session::{engine_version, Candidate, STEADY_SPREAD};
+use autoference_core::workload::session::{engine_version, Candidate, REPETITIONS, STEADY_SPREAD};
 use autoference_core::workload::reviewed::{self, Kind};
 use autoference_core::{canonical_json, digest};
 use rusqlite::{params, Connection};
@@ -146,7 +146,7 @@ fn measured(entry: &Candidate, phases: &[RecordedPhase]) -> Result<Vec<Phase>, R
     phases.iter().enumerate().map(|(index, phase)| {
         let rate = phase.rate.ok_or(Refusal::Unmeasured)?;
         let metric = phase.declared_metric(&plan, index).ok_or(Refusal::UnknownWork)?;
-        if !rate.is_valid() { return Err(Refusal::Value); }
+        if phase.repetitions != Some(REPETITIONS) || !rate.is_valid() { return Err(Refusal::Value); }
         let RateSummary { median, spread, .. } = rate;
         Ok(Phase { metric, median: Rounded::of(median).ok_or(Refusal::Value)?,
             steady: spread / median <= STEADY_SPREAD })
@@ -342,12 +342,13 @@ mod tests {
     #[test]
     fn nothing_else_of_the_record_reaches_a_contribution() {
         let expected = changed(|_| ());
-        let edits: [fn(&mut RecordedAttempt); 12] = [
+        assert!(!expected.as_ref().unwrap().text().contains("repetitions"));
+        let edits: [fn(&mut RecordedAttempt); 11] = [
             |a| a.class = Some(Class { isa: "x86_64".into(), cores: 82, threads: 83, memory_gib: 84 }),
             |a| a.session = 77, |a| a.number = 78,
             |a| a.day = "2031-12-30".into(), |a| a.scenario = "b".repeat(64), |a| a.replicate = 79,
             |a| a.reason = "replication".into(), |a| a.reason_value = Some(80.0), |a| a.used_ms = Some(81),
-            |a| a.cause = Some("missing-cpu-temperature".into()), |a| a.phases[0].repetitions = Some(82),
+            |a| a.cause = Some("missing-cpu-temperature".into()),
             |a| a.phases[0].rate.as_mut().unwrap().minimum = 178_000_000.0];
         for (index, edit) in edits.into_iter().enumerate() {
             assert_eq!(changed(edit), expected, "edit {index}");
@@ -395,6 +396,9 @@ mod tests {
         assert_eq!(changed(|a| a.phases.push(a.phases[0].clone())), Err(Refusal::UnknownWork));
         assert_eq!(changed(|a| a.phases.clear()), Err(Refusal::UnknownWork));
         assert_eq!(changed(|a| a.phases[0].rate.as_mut().unwrap().minimum = 1.0), Err(Refusal::Value));
+        for count in [None, Some(1), Some(82)] {
+            assert_eq!(changed(|a| a.phases[0].repetitions = count), Err(Refusal::Value));
+        }
         for (median, spread) in [(f64::NAN, 1.0), (f64::INFINITY, 1.0), (0.0, 0.0), (-100.0, 1.0), (9.9, 0.0),
             (1.1e15, 0.0), (100.0, f64::NAN), (100.0, f64::INFINITY), (100.0, -1.0)] {
             assert_eq!(with_rate(median, spread), Err(Refusal::Value), "{median} {spread}");
