@@ -1,6 +1,6 @@
 //! Bounded desktop PATH inventory. Presence is not runtime compatibility.
-use std::path::Path;
-use std::ffi::OsStr;
+use rocm::Presence;
+use std::{ffi::OsStr, io, path::Path};
 
 pub mod custom;
 pub mod rocm;
@@ -19,7 +19,7 @@ const MAX_PATH_ENTRIES: usize = 64;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RuntimeHint {
     pub runtime: &'static str,
-    pub binary_found: bool,
+    pub presence: Presence,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -42,30 +42,42 @@ pub fn runtime_inventory() -> RuntimeInventory {
     }
 }
 
-fn inspect_path(path: &OsStr, present: impl Fn(&Path) -> bool) -> RuntimeInventory {
+fn inspect_path(path: &OsStr, present: impl Fn(&Path) -> io::Result<bool>) -> RuntimeInventory {
     let mut dirs = std::env::split_paths(path);
-    let entries: Vec<_> = dirs.by_ref().take(MAX_PATH_ENTRIES).filter(|p| p.is_absolute()).collect();
+    let mut entries = Vec::new();
+    let mut skipped = false;
+    for dir in dirs.by_ref().take(MAX_PATH_ENTRIES) {
+        if dir.is_absolute() { entries.push(dir); } else { skipped = true; }
+    }
     let truncated = dirs.next().is_some();
-    let hints = RUNTIMES.iter().map(|(runtime, names)| RuntimeHint {
-        runtime,
-        binary_found: entries.iter().any(|dir| names.iter().any(|name| {
+    let hints = RUNTIMES.iter().map(|(runtime, names)| {
+        let mut presence = if skipped || truncated { Presence::Unknown } else { Presence::NotObserved };
+        for name in *names {
             let filename = if cfg!(windows) { format!("{name}.exe") } else { (*name).to_owned() };
-            present(&dir.join(filename))
-        })),
+            for dir in &entries {
+                match present(&dir.join(&filename)) {
+                    Ok(true) => return RuntimeHint { runtime, presence: Presence::Found },
+                    Ok(false) => (),
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => (),
+                    Err(_) => presence = Presence::Unknown,
+                }
+            }
+        }
+        RuntimeHint { runtime, presence }
     }).collect();
     RuntimeInventory { scope: "desktop_path_only", truncated, hints }
 }
 
-fn executable(path: &Path) -> bool {
-    let Ok(meta) = path.metadata() else { return false; };
-    if !meta.is_file() { return false; }
+fn executable(path: &Path) -> io::Result<bool> {
+    let meta = path.metadata()?;
+    if !meta.is_file() { return Ok(false); }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        meta.permissions().mode() & 0o111 != 0
+        Ok(meta.permissions().mode() & 0o111 != 0)
     }
     #[cfg(not(unix))]
-    { true }
+    { Ok(true) }
 }
 
 #[cfg(test)]
@@ -77,18 +89,38 @@ mod tests {
         let paths = std::env::join_paths([root.clone(), std::path::PathBuf::from("relative")]).unwrap();
         let found = inspect_path(&paths, |p| {
             assert!(p.is_absolute());
-            p == root.join(if cfg!(windows) { "ollama.exe" } else { "ollama" })
+            Ok(p == root.join(if cfg!(windows) { "ollama.exe" } else { "ollama" }))
         });
         assert_eq!(found.scope, "desktop_path_only");
-        assert_eq!(found.hints.iter().filter(|h| h.binary_found).count(), 1);
-        assert!(found.hints.iter().any(|h| h.runtime == "ollama" && h.binary_found));
+        assert!(!found.truncated);
+        assert!(found.hints.iter().filter(|h| h.runtime != "ollama").all(|h| h.presence == Presence::Unknown));
+        let empty = inspect_path(OsStr::new(""), |_| panic!("never probe the current directory"));
+        assert!(empty.hints.iter().all(|h| h.presence == Presence::Unknown));
+        assert_eq!(found.hints.iter().filter(|h| h.presence == Presence::Found).count(), 1);
+        assert!(found.hints.iter().any(|h| h.runtime == "ollama" && h.presence == Presence::Found));
+    }
+    #[test]
+    fn denied_metadata_only_obscures_unconfirmed_programs() {
+        let root = std::env::current_dir().unwrap();
+        let paths = std::env::join_paths([root.join("first"), root.join("second")]).unwrap();
+        let result = inspect_path(&paths, |p| match p.file_stem().unwrap().to_str().unwrap() {
+            "llama-cli" => Ok(true),
+            "ollama" if p.parent() == Some(root.join("second").as_path()) => Ok(true),
+            "llama-server" | "ollama" | "jan" => Err(io::ErrorKind::PermissionDenied.into()),
+            _ => Err(io::ErrorKind::NotFound.into()),
+        });
+        let state = |name| result.hints.iter().find(|h| h.runtime == name).unwrap().presence;
+        assert_eq!(state("llama_cpp"), Presence::Found);
+        assert_eq!(state("ollama"), Presence::Found);
+        assert_eq!(state("jan"), Presence::Unknown);
+        assert_eq!(state("lm_studio"), Presence::NotObserved);
     }
     #[test]
     fn bounds_path_entries_and_reports_incomplete_scope() {
         let root = std::env::current_dir().unwrap();
         let paths = std::env::join_paths(std::iter::repeat(root).take(MAX_PATH_ENTRIES + 1)).unwrap();
-        let result = inspect_path(&paths, |_| false);
+        let result = inspect_path(&paths, |_| Ok(false));
         assert!(result.truncated);
-        assert!(result.hints.iter().all(|h| !h.binary_found));
+        assert!(result.hints.iter().all(|h| h.presence == Presence::Unknown));
     }
 }

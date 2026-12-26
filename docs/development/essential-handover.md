@@ -1,5 +1,13 @@
 # Essential application — persistent development handover
 
+## H05.1 incomplete desktop searches · 2026-12-26
+
+The desktop distinguishes a completed negative PATH check from an unknown
+result after a metadata error or truncation. A later executable match still
+counts. IPC retains `binary_found` for older readers and adds `presence`.
+Linux tests and an isolated Chromium refresh fixture covered the distinction.
+File presence alone grants no permission to run a program.
+
 ## O05.2 saved settings and undo · 2026-12-26
 
 `codex/atomic-chosen-settings` at `da65fd87` serializes writes and reads
