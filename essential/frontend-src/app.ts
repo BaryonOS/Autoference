@@ -4,7 +4,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {chosenKeys, chosenNotes, optionParts, parseChosen, remainingSeconds} from "./settings-presentation.js";
+import {chosenKeys, chosenNotes, formatRemaining, optionParts, parseChosen, remainingSeconds} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -784,9 +784,7 @@ async function runReference(compare: boolean): Promise<void> {
       if (estimate !== null) {
         const seconds = estimate - (elapsed - completedAt) / 1000;
         // Coarse updates avoid announcing a countdown every second.
-        if (seconds > 0) parts.push({key: "compare_remaining"},
-          new Intl.NumberFormat(language, {style: "unit", unit: seconds < 60 ? "second" : "minute", unitDisplay: "long"})
-            .format(seconds < 60 ? Math.ceil(seconds / 10) * 10 : Math.ceil(seconds / 60)));
+        if (seconds > 0) parts.push({key: "compare_remaining"}, formatRemaining(seconds, language));
       }
       paintReference(parts, done, planned);
     } catch { /* the run's own result reports failures */ }

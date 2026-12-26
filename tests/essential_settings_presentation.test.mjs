@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {chosenKeys, chosenNotes, optionParts, parseChosen, remainingSeconds} from "../essential/frontend/settings-presentation.js";
+import {chosenKeys, chosenNotes, formatRemaining, optionParts, parseChosen, remainingSeconds} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -95,4 +95,10 @@ test("comparison estimates require observed progress and fit the selected budget
   for (const n of [-1, 0, 1, 2.5, 9, 10, NaN]) assert.equal(remainingSeconds(n, 9, 30_000, 10), null);
   for (const ms of [NaN, Infinity, 0, -1]) assert.equal(remainingSeconds(2, 9, ms, 10), null);
   for (const catalogue of Object.values(messages)) assert.ok(catalogue.compare_remaining);
+});
+
+test("rounded estimates use one localized minute across the unit boundary", () => {
+  assert.equal(formatRemaining(50, "en"), "50 seconds");
+  for (const seconds of [50.1, 59, 60]) assert.equal(formatRemaining(seconds, "nl"), "1 minuut");
+  assert.equal(formatRemaining(61, "en"), "2 minutes");
 });

@@ -55,3 +55,9 @@ export function remainingSeconds(done: number, planned: number, elapsedMs: numbe
   const remainingMs = elapsedMs / done * (planned - done);
   return elapsedMs + remainingMs <= limitMinutes * 60_000 ? Math.ceil(remainingMs / 1000) : null;
 }
+
+export function formatRemaining(seconds: number, language: string): string {
+  const rounded = Math.ceil(seconds / 10) * 10;
+  return new Intl.NumberFormat(language, {style: "unit", unit: rounded < 60 ? "second" : "minute", unitDisplay: "long"})
+    .format(rounded < 60 ? rounded : Math.ceil(rounded / 60));
+}
