@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.3",
+  "source_commit": "e8f4dcc775dc2621dab65c648b1b980b6cf9755f",
+  "status": "in_progress",
+  "summary": "Exclude reused complete replicate ordinals from independent evidence while retaining disagreement and the next ordinal. Local planner and SQLite recovery checks.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/e8f4dcc775dc2621dab65c648b1b980b6cf9755f/native/core/src/workload/session.rs"
+  ]
+}
