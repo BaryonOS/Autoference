@@ -106,7 +106,10 @@ Owner decisions of 2026-12-17. #366 (the application reference run) is merged.
     - Hardening after the #369 security review (`codex/runtime-folder-hardening`): the offer is bound to the held folder's (st_dev, st_ino), kept open until the answer, and the import goes through that held descriptor; `settle_copy` keeps the pending-copy lock while it promotes, which closes the earlier residual of a confirmation in flight during a switch; the probe agrees with `private_folder` as root, through a dangling link and in an unwritable parent. Root is not tested (no seam; nothing runs as root).
     - ETXTBSY checked, not a risk in the application, nothing changed: `import::copy_closure` writes each file through an `O_CLOEXEC` read-write descriptor that is synced and dropped before the next file and before `import_runtime` returns; the executable is handed on through a fresh read-only descriptor. Nothing is executed until the user confirms trust and starts a measurement, and then only by the launcher in the separate supervisor process, through that read-only descriptor (`supervision::launch`). The application never forks without exec, so a child that inherited a write descriptor during the copy has dropped it at its own exec long before. The test failure came from a write followed at once by an exec while other test threads forked.
   - Imports are not reopened after a restart.
-  - Missing: adaptive repetition (early stop on reproducible evidence), profile reuse and a remaining-time estimate.
+  - The comparison panel estimates remaining time from at least two completed
+    runs. It hides expired estimates and forecasts beyond the selected budget.
+    The estimate does not change the native deadline. The new label uses
+    machine translations. Adaptive repetition and profile reuse remain open.
 
 ## Application reference run checkpoint · 2026-12-17
 
