@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.1",
+  "source_commit": "3ea8cbf019e0c6062958e48c212c7359dd80d858",
+  "status": "in_progress",
+  "summary": "Bind negative attempts to reviewed scenario and phase identities before planning or preview. SQLite recovery and Linux desktop checks passed. General qualification identity remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/3ea8cbf019e0c6062958e48c212c7359dd80d858/native/storage/src/experiment_record.rs"
+  ]
+}

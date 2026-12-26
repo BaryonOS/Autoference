@@ -1499,3 +1499,7 @@ distinct histories and 432 repeated histories. A SQLite restart probe
 retained all five rows and requested fresh ordinals 2 and 3 after 0, 1, 1.
 These checks cover local planning. Verify the protected merge group next.
 Physical model inference remains unverified.
+
+## Negative research records
+
+At `3ea8cbf019e0c6062958e48c212c7359dd80d858`, the shared reader checks the scenario reference, replicate and ordered workload phases of incomplete attempts against the reviewed catalog. A mismatched failure can no longer guide planning or produce a contribution preview. Listing, export and deletion remain available. Four local SQLite reopen cycles covered changes to the replicate, scenario reference and workload, and a missing phase. Each deletion restored service availability. Custom questions still lack a catalog manifest. No external transmission or hardware inference was exercised.
