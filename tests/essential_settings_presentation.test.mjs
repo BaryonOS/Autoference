@@ -17,9 +17,21 @@ const faster = {setting: 1, least_saving: 0.12};
 test("the panel calls a setting the faster one only when this comparison found it", () => {
   assert.deepEqual(keys(answer(faster, null)), ["compare_better", "settings_standard"]);
   assert.deepEqual(keys(answer(faster, [14, 14])), ["compare_better", "settings_saved"]);
-  assert.deepEqual(keys(answer(faster, [7, 28])), ["compare_better", null]);
-  assert.deepEqual(keys(answer(null, [7, 28])), ["compare_same", null]);
+  assert.deepEqual(keys(answer(faster, [7, 28])), ["compare_better", "settings_recalled"]);
+  assert.deepEqual(keys(answer(null, [7, 28])), ["compare_same", "settings_recalled"]);
   assert.equal(parseChosen(answer(faster, [7, 28])).current, false);
+});
+
+test("only an eligible replacement can be saved, even when the standard was slower", () => {
+  const prior = [7, 28];
+  for (const can_save of [undefined, false, "true", 1]) {
+    assert.equal(parseChosen(answer(faster, prior, {can_save})).canSave, false);
+  }
+  assert.equal(parseChosen(answer(faster, prior, {can_save: true})).canSave, true);
+  assert.equal(parseChosen(answer(faster, null, {can_save: true})).canSave, true);
+  assert.equal(parseChosen(answer(null, prior, {can_save: true})).canSave, false);
+  assert.equal(parseChosen(answer(faster, null, {can_save: true, unreadable: true})).canSave, false);
+  assert.equal(parseChosen(answer(faster, [14, 14], {can_save: true})).canSave, false);
 });
 
 test("a setting that could not be read or saved is not called the standard", () => {
