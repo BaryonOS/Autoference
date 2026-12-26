@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.3",
+  "source_commit": "da6d69c834dca2a89e1bbc66cb859f75ff67e401",
+  "status": "in_progress",
+  "summary": "Select prior evidence for a known matching computer class while retaining raw records and replicate ordinals. A restart probe with a synthetic class change verified fresh planning. Matching classes cannot identify identical hardware.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/da6d69c834dca2a89e1bbc66cb859f75ff67e401/native/storage/src/research_service.rs",
+    "https://github.com/BaryonOS/Autoference/blob/da6d69c834dca2a89e1bbc66cb859f75ff67e401/native/storage/src/experiment_record.rs",
+    "https://github.com/BaryonOS/Autoference/blob/da6d69c834dca2a89e1bbc66cb859f75ff67e401/native/core/src/workload/session.rs"
+  ]
+}

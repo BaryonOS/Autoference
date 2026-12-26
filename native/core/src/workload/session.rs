@@ -188,6 +188,7 @@ pub struct Earlier {
     pub session: u32,
     /// `engine_version` at the time. A result of another version is not
     /// comparable, so it counts for nothing but its replicate number.
+    /// Empty when no engine result applies to the current computer class.
     pub engine: String,
     pub question: String,
     pub replicate: u32,
@@ -218,7 +219,7 @@ pub fn examined(entry: &Candidate, earlier: &[Earlier]) -> Examined {
     let Some(question) = super::reviewed::question(entry) else { return Examined::NotYet };
     let engine = engine_version();
     let (mut complete, mut current) = (false, vec![]);
-    for past in earlier.iter().filter(|e| e.question == question) {
+    for past in earlier.iter().filter(|e| e.question == question && !e.engine.is_empty()) {
         if let EarlierResult::Complete(rates) = &past.result {
             complete = true;
             if past.engine == engine {
