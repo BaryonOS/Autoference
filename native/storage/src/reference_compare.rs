@@ -230,8 +230,7 @@ impl Replay {
     pub fn beats(&self, current: Threads) -> bool {
         let Some(old) = self.settings.iter().position(|&s| s == current) else { return false };
         let Some(new) = self.winner_index() else { return false };
-        let pair: Vec<_> = self.rounds.iter().map(|round| vec![round[old], round[new]]).collect();
-        matches!(thread_settings::verdict(2, &pair), Verdict::Better { .. })
+        thread_settings::beats(&self.rounds, new, old)
     }
 }
 

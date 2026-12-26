@@ -6,12 +6,8 @@
 //! precision. No process, path or stored state.
 use serde_json::Value;
 
-/// Rounds before a setting can be called better. Each round measures every
-/// setting once.
-pub const ROUNDS: usize = 3;
-/// The share of time a setting must save in every round. An engineering
-/// margin, not a statistical bound.
-pub const MARGIN: f64 = 0.05;
+pub use autoference_parameter_domain::paired::{Verdict, MARGIN, ROUNDS};
+use autoference_parameter_domain::paired;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Threads {
@@ -62,38 +58,22 @@ impl Times {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Verdict {
-    /// Not every setting was measured in every round.
-    Unfinished,
-    /// No other setting was clearly faster.
-    KeepStandard,
-    /// This setting saved at least `least_saving` of the time in every round.
-    Better { setting: usize, least_saving: f64 },
-}
-
 /// `rounds[r][s]` is what setting `s` took in round `r`. A setting is better
 /// only when it beats the standard of the same round by `MARGIN` on a new
 /// question in every round, and is never slower than it by `MARGIN` on a
 /// repeated one.
 pub fn verdict(settings: usize, rounds: &[Vec<Option<Times>>]) -> Verdict {
-    let complete: Option<Vec<Vec<Times>>> = rounds.iter()
-        .map(|round| round.iter().copied().collect::<Option<Vec<_>>>().filter(|round| round.len() == settings))
-        .collect();
-    let Some(rounds) = complete.filter(|rounds| settings > 0 && rounds.len() >= ROUNDS) else {
-        return Verdict::Unfinished;
-    };
-    let mut best = Verdict::KeepStandard;
-    let mut most = 0.0;
-    for setting in 1..settings {
-        let least = rounds.iter().map(|round| 1.0 - round[setting].cold / round[0].cold).fold(f64::INFINITY, f64::min);
-        let slower = rounds.iter().any(|round| round[setting].warm > round[0].warm * (1.0 + MARGIN));
-        if least >= MARGIN && !slower && least > most {
-            most = least;
-            best = Verdict::Better { setting, least_saving: least };
-        }
-    }
-    best
+    if rounds.iter().any(|row| row.len() != settings) { return Verdict::Unfinished; }
+    paired::verdict(settings, rounds.len(), |r, s| rounds[r][s].map(|t| (t.cold, t.warm)))
+}
+
+/// Replay a head-to-head comparison without copying the saved rounds.
+pub fn beats(rounds: &[Vec<Option<Times>>], candidate: usize, current: usize) -> bool {
+    let result = paired::verdict(2, rounds.len(), |r, s| {
+        let t = rounds[r].get([current, candidate][s])?.as_ref()?;
+        Some((t.cold, t.warm))
+    });
+    matches!(result, Verdict::Better { .. })
 }
 
 #[cfg(test)]
@@ -145,6 +125,20 @@ mod tests {
         three[1][2] = None;
         assert_eq!(verdict(3, &three), Verdict::Unfinished);
         assert_eq!(verdict(0, &[]), Verdict::Unfinished);
+    }
+
+    #[test]
+    fn every_phase_of_every_setting_needs_a_valid_time() {
+        for bad in [0.0, -1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for setting in 0..3 {
+                for invalid in [Times { cold: bad, warm: 1.0 }, Times { cold: 1.0, warm: bad }] {
+                    let one = |cold| Some(Times { cold, warm: 1.0 });
+                    let mut data = vec![vec![one(10.0), one(8.0), one(11.0)]; ROUNDS];
+                    data[1][setting] = Some(invalid);
+                    assert_eq!(verdict(3, &data), Verdict::Unfinished);
+                }
+            }
+        }
     }
 
     #[test]
