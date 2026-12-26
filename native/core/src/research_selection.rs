@@ -10,122 +10,11 @@ pub mod inference;
 
 const MAX_CANDIDATES: usize = 256;
 const MAX_ATTEMPTS: usize = 4096;
-const MAX_METRICS: usize = 16;
 
 use autoference_parameter_domain::identifier;
 pub use autoference_parameter_domain::{Bounds, Condition, Domain, Parameter, Setting, Settings};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Direction { Maximize, Minimize }
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Limit { AtLeast(f64), AtMost(f64) }
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Metric {
-    pub name: String,
-    pub unit: String,
-    pub direction: Direction,
-    /// None means this objective has no additional numerical threshold.
-    /// Independent safety and correctness constraints always remain external.
-    pub limit: Option<Limit>,
-}
-
-/// Complete comparison scope, not a measurement identity or collective key.
-/// Adapters must bind it to a verified comparable protocol and workload.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ObjectiveScope {
-    pub domain: String,
-    pub workload: String,
-    pub protocol: String,
-    pub objective: String,
-    pub metrics: Vec<Metric>,
-}
-
-impl ObjectiveScope {
-    fn valid(&self) -> bool {
-        [&self.domain, &self.workload, &self.protocol, &self.objective]
-            .iter().all(|s| identifier(s))
-            && !self.metrics.is_empty() && self.metrics.len() <= MAX_METRICS
-            && self.metrics.iter().all(|m| identifier(&m.name) && identifier(&m.unit)
-                && match m.limit {
-                    Some(Limit::AtLeast(x) | Limit::AtMost(x)) => x.is_finite(),
-                    None => true,
-                })
-            && self.metrics.iter().map(|m| &m.name).collect::<BTreeSet<_>>().len()
-                == self.metrics.len()
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Interval {
-    pub lower: f64,
-    pub estimate: f64,
-    pub upper: f64,
-}
-
-impl Interval {
-    fn valid(self) -> bool {
-        self.lower.is_finite() && self.estimate.is_finite() && self.upper.is_finite()
-            && self.lower <= self.estimate && self.estimate <= self.upper
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Prediction {
-    pub scope: ObjectiveScope,
-    /// Same ordered metrics as scope. Missing/invalid values abstain.
-    pub intervals: Vec<Interval>,
-}
-
-impl Prediction {
-    fn eligible(&self, scope: &ObjectiveScope) -> bool {
-        &self.scope == scope && intervals_eligible(scope, &self.intervals)
-    }
-}
-
-// Shared arithmetic, not shared empirical/prediction admission authority.
-fn intervals_eligible(scope: &ObjectiveScope, intervals: &[Interval]) -> bool {
-    scope.valid() && intervals.len() == scope.metrics.len()
-        && intervals.iter().zip(&scope.metrics).all(|(v, m)| {
-            v.valid() && match m.limit {
-                Some(Limit::AtLeast(x)) => v.lower >= x,
-                Some(Limit::AtMost(x)) => v.upper <= x,
-                None => true,
-            }
-        })
-}
-
-/// Conservative interval dominance: worst case of a is no worse than best
-/// case of b on every objective, strictly better on at least one.
-/// None means invalid, out-of-scope or threshold-ineligible, not a tie.
-pub fn dominates(a: &Prediction, b: &Prediction) -> Option<bool> {
-    if !a.eligible(&a.scope) || !b.eligible(&a.scope) {
-        return None;
-    }
-    Some(dominates_eligible(a, b))
-}
-
-// Internal fast path: both predictions have already been validated against
-// the same objective scope. Avoid rebuilding scope validation for each pair.
-fn dominates_eligible(a: &Prediction, b: &Prediction) -> bool {
-    dominates_intervals(&a.scope, &a.intervals, &b.intervals)
-}
-
-fn dominates_intervals(scope: &ObjectiveScope, a: &[Interval], b: &[Interval]) -> bool {
-    let mut strict = false;
-    for ((x, y), metric) in a.iter().zip(b).zip(&scope.metrics) {
-        let (worst, best) = match metric.direction {
-            Direction::Maximize => (x.lower, y.upper),
-            Direction::Minimize => (y.lower, x.upper),
-        };
-        if worst < best {
-            return false;
-        }
-        strict |= worst > best;
-    }
-    strict
-}
+pub use autoference_parameter_domain::objective::{dominates, Direction, Interval, Limit, Metric, ObjectiveScope, Prediction};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cost {
@@ -227,14 +116,14 @@ pub fn select(
     while result.len() < budget.max_choices {
         let affordable: Vec<_> = pool.iter().filter_map(|(k, c)| {
             let upper = cost(c)?;
-            let prediction = c.prediction.as_ref()?;
-            (upper <= remaining && prediction.eligible(scope)).then_some((k, upper, prediction))
+            if upper > remaining { return None; }
+            Some((k, upper, c.prediction.as_ref()?.assess(scope)?))
         }).collect();
         // Keep units separate: robust Pareto dominance followed by an explicit
         // cost-only tie-break among nondominated feasible alternatives.
         let best = affordable.iter().enumerate().filter(|(i, (_, _, p))| {
             !affordable.iter().enumerate().any(|(j, (_, _, q))|
-                *i != j && dominates_eligible(q, p))
+                *i != j && q.dominates(p) == Some(true))
         }).min_by_key(|(_, (_, upper, _))| *upper);
         let Some((_, (key, upper, _))) = best else { break; };
         let key = (*key).clone();

@@ -234,3 +234,13 @@ The BaryonOS and Autoference workstreams agreed on the shape of `autoference-kno
 - Memory means what Baryon OS really uses. Measurements of GGUF models are not settings for Baryon OS, which reads safetensors and has not chosen a runtime.
 - Expected first uses, not decided: the model variant and memory limit, later the number of threads.
 - Example files follow only when a comparing question has real numbers. The type and its validator are W03.1. No code moves between the repositories.
+
+## 2026-12-26 · Portable objective comparison (W03.1)
+
+The MIT parameter library now checks declared prediction and observation
+intervals without a host runtime. Assessments borrow one validated scope and
+its ranges. The selector and incumbent proposal use the same comparison.
+The caller still verifies workload compatibility, provenance, validity and
+revocation, enforces resource limits and authorizes any change. Local tests
+exhaust 10,000 pairs of synthetic two-metric intervals. Bare-target compilation
+provides no evidence of OS integration or hardware performance.
