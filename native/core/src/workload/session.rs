@@ -969,14 +969,20 @@ mod tests {
     }
 
     #[test]
-    fn wrong_repetition_counts_cannot_complete_a_session_measurement() {
+    fn mismatched_phase_evidence_cannot_complete_a_session_measurement() {
         let entry = candidate(0, 1000);
         let with_count = |count| {
             let mut phases = measured(0.0);
             phases[0].repetitions = count;
             phases
         };
-        for phases in [with_count(REPETITIONS - 1), with_count(REPETITIONS + 1), vec![]] {
+        let mut partial = measured(0.0);
+        partial[0].correct_units -= 1;
+        let mut bytes = measured(0.0);
+        bytes[0].metric = Metric::BytesPerSecond;
+        let mut elapsed = measured(0.0);
+        elapsed[0].metric = Metric::ElapsedNs;
+        for phases in [with_count(REPETITIONS - 1), with_count(REPETITIONS + 1), vec![], bytes, partial, elapsed] {
             let report = run_with(authorization(60_000, 1), std::slice::from_ref(&entry), &[], 0,
                 &AtomicBool::new(false), TEST_TIMING, || Some(sample()), |_, _, _, _| Ok(phases.clone()));
             assert_eq!(report.attempts[0].outcome, Outcome::Stopped(StopReason::ProtocolFault));

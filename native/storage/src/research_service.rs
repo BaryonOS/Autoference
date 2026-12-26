@@ -670,7 +670,7 @@ mod tests {
     use crate::research_choices::tests::{crash, save, Dir};
     use autoference_core::workload::executor::RateSummary;
     use autoference_core::workload::session::{engine_version, plan_next, EarlierResult};
-    use autoference_core::workload::Metric;
+    use autoference_core::workload::{Metric, Workload};
     use autoference_core::supervision::linux_limits::SwapCounters;
     use rusqlite::Connection;
     use std::sync::mpsc;
@@ -796,8 +796,8 @@ mod tests {
 
     fn completed(run: NextRun) -> Attempt {
         let phases = run.scenario.manifest().phases.iter().enumerate().map(|(phase_index, phase)|
-            PhaseMeasurement { phase_index, correct_units: 4096,
-                metric: if phase.workload == autoference_core::workload::Workload::MemoryAccess {
+            PhaseMeasurement { phase_index, correct_units: phase.max_units,
+                metric: if matches!(phase.workload, Workload::MemoryAccess | Workload::CacheAccess) {
                     Metric::BytesPerSecond
                 } else { Metric::CorrectWorkPerSecond },
                 repetitions: 5, first_pass_ns: Some(1),
