@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-26",
+  "task": "O05.2",
+  "source_commit": "7d9f0447c62781c32106b898e9e3f8a8e297b747",
+  "status": "in_progress",
+  "summary": "SQLite regression tests with two connections preserve the previous setting when its evidence is missing or the proposed winner fails a cold or warm comparison. Replayed results, idempotent saves and undo passed. Physical revalidation and qualification remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/7d9f0447c62781c32106b898e9e3f8a8e297b747/native/storage/src/chosen_settings.rs",
+    "https://github.com/BaryonOS/Autoference/blob/7d9f0447c62781c32106b898e9e3f8a8e297b747/native/storage/src/reference_compare.rs",
+    "https://github.com/BaryonOS/Autoference/blob/7d9f0447c62781c32106b898e9e3f8a8e297b747/native/storage/src/last_choice.rs"
+  ]
+}
