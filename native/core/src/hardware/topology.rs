@@ -119,7 +119,7 @@ pub fn inspect() -> CpuMemoryTopology {
 }
 
 #[cfg(any(target_os = "linux", test))]
-mod linux {
+pub(super) mod linux {
     use super::*;
     use std::collections::{BTreeMap, BTreeSet};
 
@@ -129,7 +129,7 @@ mod linux {
     const MAX_CACHE_INDEX: usize = 16;
 
     #[cfg(target_os = "linux")]
-    pub(super) fn read_attribute(relative: &str) -> Option<String> {
+    pub(in crate::hardware) fn read_attribute(relative: &str) -> Option<String> {
         use std::io::Read;
         // Only fixed system paths assembled from bounded numeric CPU/node/index values.
         let path = std::path::Path::new("/sys/devices/system").join(relative);
@@ -170,13 +170,20 @@ mod linux {
         Some(id_list(value)?.intersection(online).copied().collect())
     }
 
+    pub(in crate::hardware) fn core_groups(
+        read: &impl Fn(&str) -> Option<String>,
+        online: &BTreeSet<u32>,
+    ) -> Option<BTreeSet<BTreeSet<u32>>> {
+        topology_groups(read, online, "core_cpus_list", Some("thread_siblings_list"), "physical_package_id")
+    }
+
     fn topology_groups(
         read: &impl Fn(&str) -> Option<String>,
         online: &BTreeSet<u32>,
         attribute: &str,
         fallback: Option<&str>,
         known_id: &str,
-    ) -> Option<Vec<usize>> {
+    ) -> Option<BTreeSet<BTreeSet<u32>>> {
         let mut groups = BTreeMap::new();
         for cpu in online {
             let prefix = format!("cpu/cpu{cpu}/topology/");
@@ -196,10 +203,13 @@ mod linux {
                 return None;
             }
         }
-        let unique: BTreeSet<_> = groups.into_values().map(|(group, _)| group).collect();
+        Some(groups.into_values().map(|(group, _)| group).collect())
+    }
+
+    fn group_sizes(unique: BTreeSet<BTreeSet<u32>>) -> Vec<usize> {
         let mut sizes: Vec<_> = unique.iter().map(BTreeSet::len).collect();
         sizes.sort_unstable();
-        Some(sizes)
+        sizes
     }
 
     fn capacities(
@@ -345,11 +355,10 @@ mod linux {
         let result = CpuMemoryTopology {
             source: TopologySource::LinuxSysfsReported,
             online_logical_cpus: Some(online.len()),
-            core_thread_counts: topology_groups(&read, &online, "core_cpus_list",
-                Some("thread_siblings_list"), "physical_package_id"),
+            core_thread_counts: core_groups(&read, &online).map(group_sizes),
             package_thread_counts: topology_groups(&read, &online, "package_cpus_list",
-                Some("core_siblings_list"), "physical_package_id"),
-            die_thread_counts: topology_groups(&read, &online, "die_cpus_list", None, "die_id"),
+                Some("core_siblings_list"), "physical_package_id").map(group_sizes),
+            die_thread_counts: topology_groups(&read, &online, "die_cpus_list", None, "die_id").map(group_sizes),
             capacity_classes: capacities(&read, &online),
             numa_thread_counts: numa_nodes.as_ref().map(|nodes| nodes.iter().map(|node| node.online_threads).collect()),
             numa_nodes,
