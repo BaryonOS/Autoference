@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "W03.1",
+  "source_commit": "dce4f3d33e98b9f8c9b954a5123b2deceeb2d90c",
+  "status": "in_progress",
+  "summary": "Share the checked paired cold and warm decision across native comparisons and saved-setting replay. Linux tests and bare-target compilation only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/dce4f3d33e98b9f8c9b954a5123b2deceeb2d90c/native/parameter-domain/src/paired.rs",
+    "https://github.com/BaryonOS/Autoference/blob/dce4f3d33e98b9f8c9b954a5123b2deceeb2d90c/native/core/src/thread_settings.rs"
+  ]
+}

@@ -244,3 +244,17 @@ The caller still verifies workload compatibility, provenance, validity and
 revocation, enforces resource limits and authorizes any change. Local tests
 exhaust 10,000 pairs of synthetic two-metric intervals. Bare-target compilation
 provides no evidence of OS integration or hardware performance.
+
+## 2026-12-26 · Paired timing decisions (W03.1)
+
+Live comparisons and replacement checks use the same allocation-free
+decision in the MIT parameter library. It requires positive finite cold
+and warm times for all settings across at least three rounds. Each round
+must save at least 5% cold and lose at most 5% warm against its own
+baseline. Ties keep the earlier setting. Workload identity, input bounds,
+authorization and activation remain with the caller.
+
+The integer reference covers 15,625 combinations. A separate local comparison
+matched the previous decision on 100,000 synthetic matrices of positive or
+missing measurements. Bare-target compilation passed. Physical performance
+and execution on another OS remain unverified.
