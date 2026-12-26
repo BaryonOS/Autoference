@@ -160,6 +160,7 @@ impl Usage {
 /// Shared with the threads of one session.
 struct Shared {
     cancel: AtomicBool,
+    requested: AtomicBool,
     begin: Instant,
     allowed_ms: AtomicU64,
     // Zero between attempts or after a sampled loss, even if capacity recovers.
@@ -182,12 +183,15 @@ impl Shared {
         let available = processors();
         if *required > available {
             *required = 0;
-            self.stop();
+            self.cancel.store(true, Ordering::Release);
         }
         available
     }
 
-    fn stop(&self) { self.cancel.store(true, Ordering::Release); }
+    fn stop(&self) {
+        self.requested.store(true, Ordering::Release);
+        self.cancel.store(true, Ordering::Release);
+    }
 }
 
 impl Running {
@@ -444,7 +448,8 @@ impl ResearchService {
         let candidates: Vec<_> = tests.kinds.iter()
             .flat_map(|kind| reviewed::fitting(*kind, processors, tests.memory_ceiling_bytes)).collect();
         if candidates.is_empty() { return Err("session_unavailable"); }
-        let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin, workers: Mutex::new(0),
+        let shared = Arc::new(Shared { cancel: AtomicBool::new(false), requested: AtomicBool::new(false),
+            begin, workers: Mutex::new(0),
             allowed_ms: AtomicU64::new(granted_ms) });
         *lock(&self.latest) = Some(Arc::clone(&shared));
         let (service, session, granted) = (Arc::clone(self), Arc::clone(&shared), tests.clone());
@@ -477,16 +482,21 @@ impl ResearchService {
                     Progress::Ended { attempt, stop } => {
                         let required = std::mem::take(&mut *lock(&session.workers));
                         let lost = required == 0 || required > (service.processors)();
+                        // The executor also reports our own capacity cancellation as StoppedByPerson.
+                        let requested = session.requested.load(Ordering::Acquire);
+                        let guard = stop.filter(|end| matches!(end, End::StoppedByGuard(_)));
                         if lost && matches!(attempt.outcome,
                             Outcome::Complete(_) | Outcome::Unmeasured(_) | Outcome::Stopped(StopReason::Cancelled)) {
                             let stopped = Attempt { run: attempt.run.clone(), used: attempt.used,
                                 outcome: Outcome::Stopped(StopReason::Cancelled) };
-                            let guard = stop.filter(|end| matches!(end, End::StoppedByGuard(_)));
-                            recording.observe(Progress::Ended { attempt: &stopped, stop: guard })?;
+                            let cause = guard.or(requested.then_some(End::StoppedByPerson));
+                            recording.observe(Progress::Ended { attempt: &stopped, stop: cause })?;
                         } else {
                             recording.observe(progress)?;
                         }
-                        if lost && !matches!(stop, Some(End::StoppedByGuard(_))) { return Err(Halt::Capacity); }
+                        if lost && guard.is_none() {
+                            return Err(if requested { Halt::Changed } else { Halt::Capacity });
+                        }
                         if let Some(running) = &mut state.running { running.current = None; }
                         state.review = None;
                         choices::settle(&service.choices, today, usage.count(today, session.elapsed_ms()))?;
@@ -799,6 +809,29 @@ mod tests {
             assert_eq!(state["records"]["stopped"], 1);
             assert_eq!(state["records"]["complete"], 0);
         }
+    }
+
+    #[test]
+    fn an_explicit_stop_is_preserved_when_capacity_also_falls() {
+        use std::sync::atomic::AtomicUsize;
+        static CPUS: AtomicUsize = AtomicUsize::new(2);
+        let dir = Dir::new();
+        let service = Arc::new(ResearchService { processors: || CPUS.load(Ordering::Acquire),
+            ..Arc::into_inner(service(&dir)).unwrap() });
+        service.allow_tests(tests(&[BESIDE], 7)).unwrap();
+        let person = Arc::clone(&service);
+        service.start_with(move |session| {
+            let run = next(session.candidates, session.earlier);
+            (session.observe)(Progress::Started { number: 1, run: &run })?;
+            person.stop();
+            CPUS.store(1, Ordering::Release);
+            (session.read)();
+            let attempt = stopped_after(run, 5);
+            (session.observe)(Progress::Ended { attempt: &attempt, stop: Some(End::StoppedByPerson) })?;
+            Ok(SessionReport { attempts: vec![attempt], end: End::StoppedByPerson })
+        }).unwrap();
+        assert_eq!(wait(&service)["last"]["end"], "person");
+        assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], "person");
     }
 
     #[test]
