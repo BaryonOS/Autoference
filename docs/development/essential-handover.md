@@ -1396,3 +1396,18 @@ tests passed. The Linux fixture independently checked memory refusal before
 journal creation. The runtime success and cancellation paths need a host
 with enough available memory above the reserve. Next verify protected
 integration and exercise the supervised fixture with that headroom.
+
+### Available processors during generated research (W04.3)
+
+At `9f5487f9075b133032137fcafaaf49715f4bc017` the service checks available
+parallelism when listing and planning tests, before charging each attempt,
+during safety sampling and when recording the outcome. A change invalidates
+the cached review. Previously allowed kinds remain visible for withdrawal.
+If the required workers no longer fit, the attempt cannot supply a completed
+measurement. A simultaneous guard stop keeps its specific cause.
+
+Two regression tests reproduced stale review and false completion. A Linux
+probe changed the affinity of one disposable process from one processor to
+two and back. The same service updated its offers at each step. Sampling
+can miss a change reversed between checks. This does not identify individual
+processors or establish physical inference performance.
