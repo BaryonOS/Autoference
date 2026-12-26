@@ -224,7 +224,7 @@ pub fn examined(entry: &Candidate, earlier: &[Earlier]) -> Examined {
             complete = true;
             if past.engine == engine {
                 let Some(answer) = checked_answering(&entry.scenario.phases, rates) else { return Examined::Partly };
-                current.push((Some(past.session), answer));
+                current.push(Complete { session: Some(past.session), replicate: past.replicate, rates: answer });
             }
         }
     }
@@ -235,9 +235,13 @@ pub fn examined(entry: &Candidate, earlier: &[Earlier]) -> Examined {
     }
 }
 
-/// The session, `None` for the running one, and the rates that answer the
-/// question: what runs beside the work may vary without changing the answer.
-type Complete = (Option<u32>, Vec<RateSummary>);
+struct Complete {
+    /// None for the running session.
+    session: Option<u32>,
+    replicate: u32,
+    /// Only rates that answer the question, excluding unrelated background work.
+    rates: Vec<RateSummary>,
+}
 
 struct Judgement {
     steady: usize,
@@ -246,12 +250,16 @@ struct Judgement {
 
 fn judge(complete: &[Complete]) -> Judgement {
     let latest = &complete[complete.len().saturating_sub(ENOUGH_WINDOW)..];
-    let steady: Vec<_> = latest.iter()
-        .filter(|(_, rates)| relative_spread(rates) <= STEADY_SPREAD).map(|(session, _)| session).collect();
+    // A copied ordinal cannot establish independence. Check the full comparable
+    // history for each recent result, but keep both copies in the agreement test.
+    let steady: Vec<_> = latest.iter().filter(|result| {
+        relative_spread(&result.rates) <= STEADY_SPREAD
+            && complete.iter().filter(|other| other.replicate == result.replicate).nth(1).is_none()
+    }).map(|result| result.session).collect();
     let sessions = steady.iter().collect::<BTreeSet<_>>().len();
-    let phases = latest.iter().map(|(_, rates)| rates.len()).max().unwrap_or(0);
+    let phases = latest.iter().map(|result| result.rates.len()).max().unwrap_or(0);
     let agree = (0..phases).all(|phase| {
-        let rates = || latest.iter().map(|(_, rates)| rates.get(phase));
+        let rates = || latest.iter().map(|result| result.rates.get(phase));
         let highest_minimum = rates().flatten().map(|r| r.minimum).fold(0.0, f64::max);
         rates().all(|r| r.is_some_and(|r| r.upper_bound() >= highest_minimum))
     });
@@ -288,7 +296,8 @@ impl<'a> History<'a> {
             history.tries += 1;
             match &past.result {
                 EarlierResult::Complete(rates) => {
-                    history.complete.push((Some(past.session), checked_answering(&candidate.scenario.phases, rates)?));
+                    history.complete.push(Complete { session: Some(past.session), replicate: past.replicate,
+                        rates: checked_answering(&candidate.scenario.phases, rates)? });
                 }
                 EarlierResult::Unsuccessful => history.unsuccessful = MAX_UNSUCCESSFUL - 1,
                 EarlierResult::Cancelled => {}
@@ -300,7 +309,8 @@ impl<'a> History<'a> {
             history.tries += 1;
             if let Outcome::Complete(phases) = &attempt.outcome {
                 history.complete_now += 1;
-                history.complete.push((None, measured_answer(&candidate.scenario.phases, phases)?));
+                history.complete.push(Complete { session: None, replicate: used,
+                    rates: measured_answer(&candidate.scenario.phases, phases)? });
             } else if attempt.outcome != Outcome::Stopped(StopReason::Cancelled) {
                 history.unsuccessful += 1;
             }
@@ -312,7 +322,7 @@ impl<'a> History<'a> {
 
     /// The spread of the latest result, when it is a reason to repeat it first.
     fn noise(&self) -> Option<f64> {
-        let spread = relative_spread(&self.complete.last()?.1);
+        let spread = relative_spread(&self.complete.last()?.rates);
         (spread > STEADY_SPREAD && self.tries < NOISY_TARGET).then_some(spread)
     }
 
@@ -978,6 +988,40 @@ mod tests {
         });
         assert_eq!(attempts.len(), 1);
         assert!(History::new(&entry, &[], &attempts).is_none());
+    }
+
+    #[test]
+    fn copied_replicates_cannot_supply_a_second_session_or_a_third_result() {
+        let entry = candidate(0, 10);
+        let result = |session, n| earlier(&entry, session, n, complete(100.0, 0.0));
+        let next = |past: &[Earlier]| plan_next(std::slice::from_ref(&entry), past, &[], left(1000, 5), 0);
+        let mut past = vec![result(1, 0), result(1, 1), result(2, 1)];
+        assert_eq!(examined(&entry, &past), Examined::Partly);
+        let fresh = next(&past).unwrap();
+        assert_eq!(fresh.scenario.manifest().replicate, 2);
+        // Neither copy can count as a third independent measurement.
+        past.push(result(2, 2));
+        assert_eq!(examined(&entry, &past), Examined::Partly);
+        past.push(result(2, 3));
+        assert_eq!(examined(&entry, &past), Examined::Enough);
+        assert_eq!(next(&past), Err(NothingToRun::Finished));
+        if let EarlierResult::Complete(rates) = &mut past[1].result {
+            rates[0] = RateSummary { median: 150.0, minimum: 150.0, spread: 0.0 };
+        }
+        assert_eq!(examined(&entry, &past), Examined::Partly, "conflicting copies still count against agreement");
+        assert_eq!(next(&past).unwrap().scenario.manifest().replicate, 4);
+    }
+
+    #[test]
+    fn copies_outside_the_window_do_not_lend_a_session_to_recent_evidence() {
+        let entry = candidate(0, 10);
+        let mut past: Vec<_> = [0, 1, 2, 3, 4, 0].into_iter().enumerate()
+            .map(|(i, n)| earlier(&entry, if i == 5 { 2 } else { 1 }, n, complete(100.0, 0.0))).collect();
+        assert_eq!(examined(&entry, &past), Examined::Partly);
+        past[0].engine = "old".into();
+        assert_eq!(examined(&entry, &past), Examined::Enough);
+        past[0].engine.clear();
+        assert_eq!(examined(&entry, &past), Examined::Enough);
     }
 
     #[test]
