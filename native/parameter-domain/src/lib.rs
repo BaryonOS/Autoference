@@ -4,6 +4,7 @@
 
 extern crate alloc;
 pub mod objective;
+pub mod paired;
 use alloc::{
     collections::{BTreeMap, BTreeSet},
     string::String,
