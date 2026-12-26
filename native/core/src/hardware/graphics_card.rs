@@ -60,13 +60,18 @@ impl GraphicsCard {
     /// This card for a run that places `needed` bytes on it, when this user can
     /// reach it and there is room now.
     pub fn for_run(self, needed: u64) -> Option<Self> {
-        Some(Self { needed, ..self }).filter(|card| card.reachable() && card.has_room())
+        Some(Self { needed, ..self }).filter(Self::has_room)
     }
 
     /// Asked again right before the start: hashing a large model takes long
-    /// enough for another program to fill the card.
+    /// enough for the selected device, access or available memory to change.
     pub fn has_room(&self) -> bool {
-        self.budget_in(Path::new(SYSFS)).is_some_and(|free| self.needed <= free)
+        self.reachable() && self.has_room_in(Path::new(SYSFS))
+    }
+
+    fn has_room_in(&self, sysfs: &Path) -> bool {
+        Self::find_in(sysfs).is_some_and(|card| card.product == self.product && card.minor == self.minor)
+            && self.budget_in(sysfs).is_some_and(|free| self.needed <= free)
     }
 
     /// Memory a run may use now: the free part minus a reserve for the
@@ -160,6 +165,26 @@ mod tests {
         assert_eq!(GraphicsCard::find_in(&sysfs.0), Some(card));
         sysfs.card(131, "amdgpu", "0x3333", 16 * GIB, GIB);
         assert_eq!(GraphicsCard::find_in(&sysfs.0), None);
+    }
+
+    #[test]
+    fn recheck_requires_the_same_unambiguous_card_and_current_budget() {
+        let sysfs = Sysfs::new("recheck");
+        sysfs.card(128, "amdgpu", "0x1111", 8 * GIB, GIB);
+        let card = GraphicsCard { needed: 5 * GIB, ..GraphicsCard::find_in(&sysfs.0).unwrap() };
+        let device = sysfs.0.join("renderD128/device");
+        assert!(card.has_room_in(&sysfs.0));
+        std::fs::write(device.join("mem_info_vram_used"), (GIB + 1).to_string()).unwrap();
+        assert!(!card.has_room_in(&sysfs.0));
+        std::fs::write(device.join("mem_info_vram_used"), "0").unwrap();
+        std::fs::write(device.join("device"), "0x2222").unwrap();
+        assert!(!card.has_room_in(&sysfs.0));
+        std::fs::write(device.join("device"), "0x1111").unwrap();
+        assert!(card.has_room_in(&sysfs.0));
+        sysfs.card(129, "amdgpu", "0x1111", 8 * GIB, 0);
+        assert!(!card.has_room_in(&sysfs.0));
+        std::fs::write(device.join("device"), "0x0001").unwrap();
+        assert!(!card.has_room_in(&sysfs.0));
     }
 
     #[test]
