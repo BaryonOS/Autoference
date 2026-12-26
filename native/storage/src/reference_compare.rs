@@ -66,6 +66,20 @@ pub fn within_limit<T>(result: Result<T, &'static str>, end: Instant) -> Result<
     }
 }
 
+fn comparison_reply(result: Result<Value, &'static str>, on_card: bool, run_end: Instant, end: Instant)
+    -> Result<Value, &'static str>
+{
+    // A refused optional card contributes no measurement. Keep CPU work only
+    // while the whole comparison still has time.
+    if Instant::now() >= end || (on_card && result.as_ref().is_err_and(|reason| CARD_REFUSALS.contains(reason))) {
+        return within_limit(result, end);
+    }
+    match within_limit(result, run_end) {
+        Err("reference_deadline") if run_end < end => Err("reference_run_too_long"),
+        result => result,
+    }
+}
+
 /// Warm from the run before, a processor is often cool enough again within a minute.
 const COOL: Duration = Duration::from_secs(30);
 const COOL_DOWNS: usize = 2;
@@ -109,8 +123,7 @@ pub fn compare(
         if left.is_zero() {
             return Err("reference_deadline");
         }
-        match within_limit(measure(setting, on_card, left), run_end) {
-            Err("reference_deadline") if run_end < end => return Err("reference_run_too_long"),
+        match comparison_reply(measure(setting, on_card, left), on_card, run_end, end) {
             Err("reference_computer_busy") if repeated < REPEATS => {
                 repeated += 1;
                 std::thread::sleep(PAUSE.min(end.saturating_duration_since(Instant::now())));
@@ -382,6 +395,17 @@ mod tests {
         assert_eq!((runs.len(), last), (12, (12, 12)));
         assert_eq!((&result["better"]["setting"], &result["card_refused"]), (&json!(3), &Value::Null));
         assert_eq!((&result["settings"][3]["card"], &result["settings"][3]["threads"]), (&json!(true), &json!([14, 28])));
+    }
+
+    #[test]
+    fn only_a_card_refusal_can_survive_the_run_ceiling_with_session_time_left() {
+        let expired = Instant::now();
+        let later = expired + Duration::from_secs(60);
+        let refused = Err("reference_card_unusable");
+        assert_eq!(comparison_reply(refused.clone(), true, expired, later), refused);
+        assert_eq!(comparison_reply(refused.clone(), true, expired, expired), Err("reference_deadline"));
+        assert_eq!(comparison_reply(refused, false, expired, later), Err("reference_run_too_long"));
+        assert_eq!(comparison_reply(Ok(Value::Null), true, expired, later), Err("reference_run_too_long"));
     }
 
     #[test]
