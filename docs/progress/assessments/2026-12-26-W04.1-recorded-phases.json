@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-26",
+  "task": "W04.1",
+  "source_commit": "fed4c810b2a324df061470f2e3ea3b0541a7e365",
+  "status": "in_progress",
+  "summary": "Synthetic Rust regressions cover missing, extra and reordered phase evidence, wrong workloads, units and replicate identity, blocked reuse and retained deletion and export. Physical comparison and the full qualification contract remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/fed4c810b2a324df061470f2e3ea3b0541a7e365/native/storage/src/experiment_record.rs",
+    "https://github.com/BaryonOS/Autoference/blob/fed4c810b2a324df061470f2e3ea3b0541a7e365/native/core/src/workload/session.rs",
+    "https://github.com/BaryonOS/Autoference/blob/fed4c810b2a324df061470f2e3ea3b0541a7e365/native/core/src/workload/reviewed.rs",
+    "https://github.com/BaryonOS/Autoference/blob/fed4c810b2a324df061470f2e3ea3b0541a7e365/native/storage/src/contribution.rs"
+  ]
+}

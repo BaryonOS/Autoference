@@ -41,3 +41,12 @@ Branch pushed; [draft PR #229](https://github.com/BaryonOS/Autoference/pull/229)
 ## 2026-12-10 — W04.1 IPC correction protected integration
 
 PR #229 exact head `528c9c10719084ec987a9e4ca418561f4612b0f0` passed [native Linux/Windows/macOS](https://github.com/BaryonOS/Autoference/actions/runs/48532954251), [software](https://github.com/BaryonOS/Autoference/actions/runs/48532954390), [four-language CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48532954326), and [Debian/MSI/macOS package](https://github.com/BaryonOS/Autoference/actions/runs/48532954345) workflows. The added capacity/reserve Rust regression is reported `ok` on all three native platforms. At admission the PR was ready, mergeable, without hold labels or unresolved review threads; active main protection required nine contexts, review-thread resolution and a squash merge queue without bypass. GitHub confirmed a queue entry at position 1, then merged at 2026-12-10T11:27:13Z as `9991ea01d43a61e7b2c9eafbb001246e664e23a4`. The exact group [software](https://github.com/BaryonOS/Autoference/actions/runs/48534465957), [native](https://github.com/BaryonOS/Autoference/actions/runs/48534465535) and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48534465578) workflows succeeded. The merge commit is current observed main and all four scoped blobs match the verified PR head (`git diff --exit-code` exit 0); main ancestry check exit 0. No independent review, execution, physical result or full W04.1 acceptance is claimed. Branch `codex/w04-1-integration-evidence` carries this append-only checkpoint for separate protected integration; working tree was clean at branch creation. Exact next action: verify this evidence PR on its own head and queue, then coordinate the remaining general W04.1 parameter/objective/qualification contract with F/O/C before a further implementation slice. Formal register remains unchanged.
+
+## 2026-12-26 · Reusing recorded measurements
+
+A complete result for a catalog question must match its replicate, ordered
+phases, workloads and rate units. A damaged attempt remains available for
+export and deletion. The planner refuses inconsistent phase counts, including
+an empty history row that previously counted as steady. The catalog cache
+holds only built-in definitions. Custom questions lack a catalog manifest.
+The checks cover consistency and do not authenticate a local record.
