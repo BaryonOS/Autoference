@@ -20,7 +20,7 @@ use autoference_core::supervision::user_scope::SYSTEMD_RUN;
 use autoference_core::thread_settings::Threads;
 use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::reference_compare;
-use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs, JOURNAL_FILE};
+use autoference_storage::reference_run::{run_comparison_step, run_supervised, Handover, ReferenceInputs, JOURNAL_FILE};
 use autoference_storage::runtime_trust::{offer_import, Answer, RuntimeTrustStore, STORE_FILE};
 use autoference_storage::runtime_journal::{RecoveryStatus, RuntimeJournal};
 use serde_json::Value;
@@ -253,6 +253,20 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         skip("fewer than three allowed physical cores");
         return None;
     }
+    // prepare() can reject the estimate before opening the journal or
+    // starting a runtime. Verify that path independently of a later stop.
+    let journal = state.0.join(JOURNAL_FILE);
+    if matches!(trust, Trust::Granted | Trust::Cancelled)
+        && result == Err("reference_memory_insufficient") && !journal.try_exists().unwrap()
+    {
+        // One layer, one 32-value Q8_0 block each for keys and values.
+        let cache = u64::from(REFERENCE_CONTEXT) * 2 * 34;
+        let required = (5 << 30) + (model.metadata().unwrap().len() + cache) * 112 / 100;
+        assert!(free_above_reserve() * 91 / 100 < required, "unexpected memory refusal");
+        assert!(new.is_empty() && progress.is_empty(), "work started after a preflight refusal");
+        skip("insufficient memory before launch; runtime and cancellation were not exercised");
+        return None;
+    }
     let record = match &new[..] {
         [] => None,
         [path] => {
@@ -265,8 +279,7 @@ fn supervised(trust: Trust) -> Option<Outcome> {
     };
     // The journal was created on first use and left clean, also after a
     // cancel, so a later run is not blocked on recovery.
-    let journal = state.0.join(JOURNAL_FILE);
-    assert_eq!(journal.is_file(), matches!(trust, Trust::Granted | Trust::Cancelled), "journal");
+    assert_eq!(journal.is_file(), matches!(trust, Trust::Granted | Trust::Cancelled), "journal (refusal: {:?})", result.as_ref().err());
     if journal.is_file() {
         let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
         let connection = rusqlite::Connection::open_with_flags(&journal, flags).unwrap();
@@ -320,7 +333,7 @@ fn a_real_server_and_model_are_compared_saved_and_undone() {
     let (fixture, cancel, context) = (trial_program(), AtomicBool::new(false), 4_096);
     let result = reference_compare::compare(Duration::from_secs(3600), GraphicsCard::find().is_some(), |setting, card, deadline| {
         let handover = Handover { model: &model, runtime: &held, state: &state_folder };
-        run_supervised(&fixture, handover, &ReferenceInputs { deadline, setting, context, card }, &cancel, |_, _| ())
+        run_comparison_step(&fixture, handover, &ReferenceInputs { deadline, setting, context, card }, &cancel, |_, _| ())
     }, |done, planned| eprintln!("{done}/{planned}")).unwrap();
     eprintln!("{result:#}");
     assert_eq!((result["schema"].as_str(), result["context"].as_u64()), (Some(reference_compare::SCHEMA), Some(context.into())));

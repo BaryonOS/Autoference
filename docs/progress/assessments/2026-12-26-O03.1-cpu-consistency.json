@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "O03.1",
+  "source_commit": "cc39acec14bfec7453ef4c9eeba5149d70c7abc3",
+  "status": "in_progress",
+  "summary": "Check the same candidate plan in live comparisons and replay. Reject changed standard counts even if the selected thread pair stays constant. Physical inference remains unverified.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/cc39acec14bfec7453ef4c9eeba5149d70c7abc3/native/storage/src/reference_compare.rs",
+    "https://github.com/BaryonOS/Autoference/blob/cc39acec14bfec7453ef4c9eeba5149d70c7abc3/native/storage/tests/reference_supervisor.rs"
+  ]
+}

@@ -1380,3 +1380,19 @@ The Linux workspace, desktop and presentation suites passed. An offline
 Chromium fixture verified refusal, undo, save and undo. Physical inference
 remains unverified. Next verify the protected integration and the same sequence
 during an authorized hardware run.
+
+### CPU consistency across comparison rounds (O03.1)
+
+At `cc39acec14bfec7453ef4c9eeba5149d70c7abc3` the Linux and Windows supervisors report
+the standard thread counts to the comparison for each measured setting.
+The first measurement fixes the candidate list for both CPU and card runs.
+If either count changes or a selected pair differs from the original plan,
+the application stops the comparison without a verdict. The standalone
+measurement and stored comparison keep their previous fields. Equal counts
+cannot establish that the same physical processors remained available.
+
+The two original regressions failed before the change. The targeted storage
+tests passed. The Linux fixture independently checked memory refusal before
+journal creation. The runtime success and cancellation paths need a host
+with enough available memory above the reserve. Next verify protected
+integration and exercise the supervised fixture with that headroom.

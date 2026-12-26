@@ -82,7 +82,7 @@ impl Computer {
 
 /// Application side: run one supervised measurement and wait for it. `Ok` is
 /// the measurement; `Err` is one of `REASONS`.
-pub fn run_supervised(
+pub fn run_comparison_step(
     program: &Path, handover: Handover, inputs: &ReferenceInputs, cancel: &AtomicBool, mut progress: impl FnMut(u32, u32),
 ) -> Result<Value, &'static str> {
     if !program.is_absolute() { return Err("reference_supervisor_failed"); }
@@ -265,7 +265,8 @@ fn measure(
         ServeError::Prompt | ServeError::Completion(CompletionError::Tokens) => "reference_prompt_unavailable",
         ServeError::Completion(_) | ServeError::Repetition(_) => "reference_measurement_failed",
     })?;
-    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt], "settings": settings, "card": false,
+    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt],
+        "standard_threads": [cpus.physical, cpus.all.len()], "settings": settings, "card": false,
         "placement": "rate", "runtime_identity": observed.runtime_identity, "model_sha256": observed.model.identity.model_sha256,
         "measurement": manifest}))
 }
