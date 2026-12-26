@@ -162,6 +162,8 @@ struct Shared {
     cancel: AtomicBool,
     begin: Instant,
     allowed_ms: AtomicU64,
+    // Zero between attempts or after a sampled loss, even if capacity recovers.
+    workers: Mutex<usize>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -173,6 +175,16 @@ impl Shared {
 
     fn left_ms(&self) -> u64 {
         self.allowed_ms.load(Ordering::Acquire).saturating_sub(self.elapsed_ms())
+    }
+
+    fn sample_capacity(&self, processors: fn() -> usize) -> usize {
+        let mut required = lock(&self.workers);
+        let available = processors();
+        if *required > available {
+            *required = 0;
+            self.stop();
+        }
+        available
     }
 
     fn stop(&self) { self.cancel.store(true, Ordering::Release); }
@@ -294,7 +306,8 @@ impl ResearchService {
         // Closed: another choice that a later build stored does not hold here.
         if sharing.is_some() { chosen["sharing"] = Sharing::None.key().into(); }
 
-        let processors = (self.processors)();
+        let processors = state.running.as_ref().map_or_else(self.processors,
+            |running| running.shared.sample_capacity(self.processors));
         let recorded = self.recorded(state, processors);
         let mut records = json!({ "state": "unavailable" });
         let mut verdicts = vec![];
@@ -431,22 +444,14 @@ impl ResearchService {
         let candidates: Vec<_> = tests.kinds.iter()
             .flat_map(|kind| reviewed::fitting(*kind, processors, tests.memory_ceiling_bytes)).collect();
         if candidates.is_empty() { return Err("session_unavailable"); }
-        let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin,
+        let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin, workers: Mutex::new(0),
             allowed_ms: AtomicU64::new(granted_ms) });
         *lock(&self.latest) = Some(Arc::clone(&shared));
         let (service, session, granted) = (Arc::clone(self), Arc::clone(&shared), tests.clone());
         // The lock is held until `running` is set, so the thread cannot end before that.
         std::thread::Builder::new().name("research-session".into()).spawn(move || {
-            // Zero between attempts or after a sampled loss, even if capacity recovers.
-            let workers = Mutex::new(0);
             let mut read = || {
-                {
-                    let mut required = lock(&workers);
-                    if *required > 0 && *required > (service.processors)() {
-                        *required = 0;
-                        session.stop();
-                    }
-                }
+                session.sample_capacity(service.processors);
                 // The authorization is fixed, but the person may have lowered a limit since.
                 if session.left_ms() == 0 { session.stop(); }
                 (service.read)()
@@ -464,13 +469,13 @@ impl ResearchService {
                         let used_ms = usage.count(today, session.elapsed_ms());
                         choices::charge(&service.choices, &granted, today, used_ms, run.upper_ms)?;
                         recording.observe(progress)?;
-                        *lock(&workers) = required;
+                        *lock(&session.workers) = required;
                         if let Some(running) = &mut state.running {
                             (running.latest, running.current) = (recording.latest(), Some(run.clone()));
                         }
                     }
                     Progress::Ended { attempt, stop } => {
-                        let required = std::mem::take(&mut *lock(&workers));
+                        let required = std::mem::take(&mut *lock(&session.workers));
                         let lost = required == 0 || required > (service.processors)();
                         if lost && matches!(attempt.outcome,
                             Outcome::Complete(_) | Outcome::Unmeasured(_) | Outcome::Stopped(StopReason::Cancelled)) {
@@ -761,6 +766,41 @@ mod tests {
         assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], "cancelled");
     }
 
+    fn completed(run: NextRun) -> Attempt {
+        let phases = run.scenario.manifest().phases.iter().enumerate().map(|(phase_index, phase)|
+            PhaseMeasurement { phase_index, metric: phase.workload.definition().metrics[0], correct_units: 4096,
+                repetitions: 5, first_pass_ns: Some(1),
+                rate: Some(RateSummary { median: 100.0, minimum: 99.0, spread: 2.0 }) }).collect();
+        Attempt { run, outcome: Outcome::Complete(phases), used: Duration::from_millis(5) }
+    }
+
+    #[test]
+    fn a_sampled_shortage_survives_recovery_before_the_result() {
+        use std::sync::atomic::AtomicUsize;
+        static CPUS: AtomicUsize = AtomicUsize::new(2);
+        for refresh in [false, true] {
+            let dir = Dir::new();
+            let service = Arc::new(ResearchService { processors: || CPUS.load(Ordering::Acquire),
+                ..Arc::into_inner(service(&dir)).unwrap() });
+            service.allow_tests(tests(&[BESIDE], 7)).unwrap();
+            let looking = Arc::clone(&service);
+            service.start_with(move |session| {
+                let run = next(session.candidates, session.earlier);
+                (session.observe)(Progress::Started { number: 1, run: &run })?;
+                CPUS.store(1, Ordering::Release);
+                if refresh { looking.state(); } else { (session.read)(); }
+                CPUS.store(2, Ordering::Release);
+                let attempt = completed(run);
+                (session.observe)(Progress::Ended { attempt: &attempt, stop: None })?;
+                finished(session)
+            }).unwrap();
+            let state = wait(&service);
+            assert_eq!(state["last"]["end"], "cancelled", "refresh={refresh}");
+            assert_eq!(state["records"]["stopped"], 1);
+            assert_eq!(state["records"]["complete"], 0);
+        }
+    }
+
     #[test]
     fn a_short_run_cannot_save_a_result_after_losing_capacity_between_samples() {
         use std::sync::atomic::AtomicUsize;
@@ -776,7 +816,7 @@ mod tests {
                 let run = next(session.candidates, session.earlier);
                 (session.observe)(Progress::Started { number: 1, run: &run })?;
                 CPUS.store(1, Ordering::Release);
-                let attempt = Attempt { run, outcome: Outcome::Complete(vec![]), used: Duration::from_millis(5) };
+                let attempt = completed(run);
                 (session.observe)(Progress::Ended { attempt: &attempt, stop: guard })?;
                 Ok(SessionReport { attempts: vec![attempt], end: guard.unwrap_or(End::Planner(NothingToRun::Finished)) })
             }).unwrap();
