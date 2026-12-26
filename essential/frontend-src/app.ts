@@ -722,7 +722,7 @@ function dropRemembered(): void {
 }
 async function readRemembered(forget: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || !measures() || referenceBusy || changingSetting) return;
+  if (!bridge || !measures() || referenceBusy || (forget && changingSetting)) return;
   const turn = ++rememberedTurn;
   try {
     const value = await bridge.invoke<unknown>("remembered_choice", {forget});
