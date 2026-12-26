@@ -57,6 +57,15 @@ pub fn named(reason: &'static str, end: Instant) -> &'static str {
     if Instant::now() < end || ["reference_cancelled", "reference_teardown_failed"].contains(&reason) { reason } else { "reference_deadline" }
 }
 
+/// Check the reply after supervision, including the last successful run.
+pub fn within_limit<T>(result: Result<T, &'static str>, end: Instant) -> Result<T, &'static str> {
+    match result {
+        Ok(_) if Instant::now() >= end => Err("reference_deadline"),
+        Err(reason) => Err(named(reason, end)),
+        value => value,
+    }
+}
+
 /// Warm from the run before, a processor is often cool enough again within a minute.
 const COOL: Duration = Duration::from_secs(30);
 const COOL_DOWNS: usize = 2;
@@ -94,14 +103,14 @@ pub fn compare(
     let end = Instant::now() + limit;
     let mut repeated = 0;
     let mut run = |setting, on_card| loop {
-        let left = end.saturating_duration_since(Instant::now());
+        let start = Instant::now();
+        let run_end = end.min(start + LAUNCHER_CEILING);
+        let left = run_end.saturating_duration_since(start);
         if left.is_zero() {
             return Err("reference_deadline");
         }
-        let start = Instant::now();
-        match measure(setting, on_card, left.min(LAUNCHER_CEILING)) {
-            Err(reason) if named(reason, end) != reason => return Err("reference_deadline"),
-            Err(reason) if !on_card && named(reason, start + LAUNCHER_CEILING) != reason => return Err("reference_run_too_long"),
+        match within_limit(measure(setting, on_card, left), run_end) {
+            Err("reference_deadline") if run_end < end => return Err("reference_run_too_long"),
             Err("reference_computer_busy") if repeated < REPEATS => {
                 repeated += 1;
                 std::thread::sleep(PAUSE.min(end.saturating_duration_since(Instant::now())));
@@ -315,7 +324,8 @@ mod tests {
             assert_eq!(changed, Err("reference_changed"), "{key}");
         }
         assert_eq!(runs, 4);
-        for (reason, shown) in [("reference_runtime_not_ready", "reference_deadline"), ("reference_cancelled", "reference_cancelled")] {
+        for (reason, shown) in [("reference_runtime_not_ready", "reference_deadline"), ("reference_cancelled", "reference_cancelled"),
+                                ("reference_teardown_failed", "reference_teardown_failed")] {
             let late = compare(Duration::from_millis(5), false, |_, _, left| {
                 std::thread::sleep(left + Duration::from_millis(1));
                 Err(reason)
@@ -323,6 +333,20 @@ mod tests {
             assert_eq!(late, Err(shown));
         }
         assert_eq!(compare(Duration::ZERO, false, |_, _, _| panic!("no run without time"), |_, _| ()), Err("reference_deadline"));
+    }
+
+    #[test]
+    fn a_late_last_measurement_cannot_decide_the_winner() {
+        let mut runs = 0;
+        let result = compare(Duration::from_millis(100), false, |setting, _, left| {
+            runs += 1;
+            if runs == 3 * thread_settings::ROUNDS {
+                std::thread::sleep(left + Duration::from_millis(1));
+            }
+            Ok(measured(setting, if setting == 1 { 8.0 } else { 10.0 }))
+        }, |_, _| ());
+        assert_eq!(runs, 3 * thread_settings::ROUNDS);
+        assert_eq!(result, Err("reference_deadline"));
     }
 
     #[test]
