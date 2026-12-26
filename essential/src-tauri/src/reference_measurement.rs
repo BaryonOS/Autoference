@@ -288,21 +288,37 @@ fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
 }
 
 pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
-    let state = app.state::<Compared>();
-    let held = state.0.lock().map_err(|_| "settings_unreadable")?;
-    let comparison = held.as_ref().ok_or("settings_not_compared")?;
-    store(app)?.save_and_view(comparison)
+    let comparison = compared(app)?;
+    store(app)?.save_and_view(&comparison)
+}
+
+// A completed undo must not replace a newer measurement or a forgotten choice.
+fn switch_if_current(state: &Compared, previous: &Value, next: Value) -> Result<bool, &'static str> {
+    let mut held = state.0.lock().map_err(|_| "settings_unreadable")?;
+    if held.as_ref() != Some(previous) { return Ok(false); }
+    *held = Some(next);
+    Ok(true)
+}
+
+#[test]
+fn late_undo_only_switches_the_original_choice() {
+    let state = Compared::default();
+    let previous = json!({"context":8192});
+    let next = json!({"context":4096});
+    assert!(!switch_if_current(&state, &previous, next.clone()).unwrap());
+    *state.0.lock().unwrap() = Some(previous.clone());
+    assert!(switch_if_current(&state, &previous, next.clone()).unwrap());
+    assert!(!switch_if_current(&state, &previous, Value::Null).unwrap());
+    assert_eq!(*state.0.lock().unwrap(), Some(next));
 }
 
 pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
-    let state = app.state::<Compared>();
-    let mut held = state.0.lock().map_err(|_| "settings_unreadable")?;
-    let comparison = held.as_ref().ok_or("settings_not_compared")?;
-    let (next, view) = store(app)?.undo_and_view(comparison)?;
+    let comparison = compared(app)?;
+    let (next, view) = store(app)?.undo_and_view(&comparison)?;
     if let Some(next) = next {
-        *held = Some(next);
-        drop(held);
-        remember(app);
+        if switch_if_current(&app.state::<Compared>(), &comparison, next)? {
+            remember(app);
+        }
     }
     Ok(view)
 }
