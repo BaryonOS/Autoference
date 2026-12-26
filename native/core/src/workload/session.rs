@@ -174,12 +174,19 @@ pub struct SessionReport {
     pub end: End,
 }
 
-/// The crate and scenario-content version that produced a result, how long it
-/// measured, and that every phase had its own thread, because results that were
-/// measured in another way are not comparable. The
-/// generator version of every phase is already part of the question reference.
-pub fn engine_version() -> String {
+fn measurement_protocol() -> String {
     format!("{}+{}+{REPETITIONS}x{REPETITION_MS}ms+own-thread", env!("CARGO_PKG_VERSION"), identity::SCENARIO_CONTENT_SCHEMA)
+}
+
+/// Untagged records still require the same number of passes even though their build is unknown.
+pub fn uses_current_protocol(engine: &str) -> bool {
+    engine.split_once("+opt-").map_or(engine, |(protocol, _)| protocol) == measurement_protocol()
+}
+
+/// Compare only like builds of the in-process generators. This is not a release attestation.
+pub fn engine_version() -> String {
+    let assertions = if cfg!(debug_assertions) { "on" } else { "off" };
+    format!("{}+opt-{}+assert-{assertions}", measurement_protocol(), env!("AUTOFERENCE_CORE_OPT_LEVEL"))
 }
 
 /// An attempt of an earlier session, reduced to what later choices need.
