@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "O04.1",
+  "source_commit": "da7afb63052fa5dab64d760dbffb69dd7e854405",
+  "status": "in_progress",
+  "summary": "Planning interface only. The v6 CPU planner selects one novel protected candidate and charges the existing ledger, accounting for prior attempts, failed screens, cleanup and elapsed selection time. 34 selection tests and 516 core library tests passed on Linux. No inference execution, durable history completeness, O03.1 acceptance or physical qualification is claimed.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/da7afb63052fa5dab64d760dbffb69dd7e854405/native/core/src/research_selection/fidelity.rs",
+    "https://github.com/BaryonOS/Autoference/blob/da7afb63052fa5dab64d760dbffb69dd7e854405/native/core/src/research_selection/inference.rs"
+  ]
+}

@@ -1273,3 +1273,13 @@ provenance guarantee. Exact-new-head CI and protected integration remain pending
   checks passed. A fresh exact-source manual three-platform package run is still
   required to verify the real collector and downloads; routine PR packaging
   alone does not execute this manual-only step. No physical GPU execution.
+
+## O04.1 protected CPU reservations · 2026-12-26
+
+`codex/protected-reservation` at `da7afb63` adapts the retained reservation
+work to the shared CPU admission checks. The planning interface requires
+complete prior history and the current artifacts. Failed screens consume
+their reservation and cannot authorize final validation. All 516 core
+library tests passed on Linux with a private runtime directory. Protected
+integration is pending. Before live use, verify O03.1 and connect a complete
+attempt snapshot and independently guarded execution.
