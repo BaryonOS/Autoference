@@ -105,6 +105,8 @@ type Seen = (Totals, Option<(u32, u32)>, usize, Option<Class>);
 
 #[derive(Default)]
 struct State {
+    /// Last observation for immediate replies to stop and permission changes.
+    class: Option<Class>,
     running: Option<Running>,
     /// Set during the reference measurement, which a session would disturb.
     measuring: Option<Lock>,
@@ -232,8 +234,10 @@ fn examined_kind(kind: Kind, processors: usize, earlier: &[Earlier]) -> Examined
 
 impl ResearchService {
     pub fn new(choices: PathBuf, records: PathBuf) -> Self {
+        let class = if records.exists() { Class::read() } else { None };
         Self { available: cfg!(target_os = "linux"), memory: total_memory(), read: read_host, today, choices, records,
-            class: Class::read, processors: || std::thread::available_parallelism().map_or(1, |count| count.get()), state: Mutex::default(),
+            class: Class::read, processors: || std::thread::available_parallelism().map_or(1, |count| count.get()),
+            state: Mutex::new(State { class, ..State::default() }),
             latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
     }
 
@@ -263,8 +267,7 @@ impl ResearchService {
         let store = self.existing()?;
         let totals = store.as_ref().map(ExperimentStore::totals).transpose()?.unwrap_or_default();
         let newest = store.as_ref().map(|store| store.newest(None, 1)).transpose()?.unwrap_or_default();
-        // Only complete results contribute to the displayed review.
-        let class = if totals.complete > 0 { (self.class)() } else { None };
+        let class = state.class.clone();
         let seen = (totals, newest.first().map(|a| (a.session, a.number)), processors, class);
         if let Some((_, examined)) = state.review.as_ref().filter(|(known, _)| *known == seen) {
             return Ok((totals, Review::Examined(examined.clone())));
@@ -289,7 +292,12 @@ impl ResearchService {
         self.memory.is_some_and(|total| total <= *choices::MEMORY_FREE_BYTES.start())
     }
 
-    pub fn state(&self) -> Value { self.describe(&mut lock(&self.state)) }
+    pub fn state(&self) -> Value {
+        let class = if self.records.exists() { (self.class)() } else { None };
+        let mut state = lock(&self.state);
+        state.class = class;
+        self.describe(&mut state)
+    }
 
     fn describe(&self, state: &mut State) -> Value {
         let stored = choices::load(&self.choices);
@@ -430,6 +438,7 @@ impl ResearchService {
     fn start_with(self: &Arc<Self>, run: impl FnOnce(Session) -> Result<SessionReport, Halt>
         + Send + 'static) -> Answer {
         if !self.available || self.memory_too_small() { return Err("tests_unsupported"); }
+        let class = (self.class)();
         let mut state = lock(&self.state);
         let begin = Instant::now();
         let load = || choices::load_repaired(&self.choices).map_err(|_| "choices_unavailable");
@@ -445,8 +454,8 @@ impl ResearchService {
         let unavailable = |_| "records_unavailable";
         let mut store = self.store().map_err(unavailable)?;
         if store.unreadable().map_err(unavailable)?.is_some() { return Err("record_unreadable"); }
-        let class = (self.class)();
         let earlier = store.earlier_for(class.as_ref()).map_err(unavailable)?;
+        state.class = class.clone();
         let authorization = Authorization::new(Duration::from_millis(granted_ms), MAX_TESTS,
             tests.memory_ceiling_bytes, tests.memory_free_bytes).ok_or("choice_invalid")?;
         let processors = (self.processors)();
@@ -1708,6 +1717,23 @@ mod tests {
         let both = service.records(None, 2).unwrap();
         assert_eq!((&both["records"][0]["contribution"], &both["records"][1]["contribution"]),
             (&json!({ "refused": "no-result" }), &json!({ "text": shared })));
+    }
+
+    #[test]
+    fn class_observation_leaves_the_progress_lock_free() {
+        static SERVICE: std::sync::OnceLock<std::sync::Weak<ResearchService>> = std::sync::OnceLock::new();
+        let dir = Dir::new();
+        let service = Arc::new(ResearchService { class: || {
+            let service = SERVICE.get().unwrap().upgrade().unwrap();
+            assert!(service.state.try_lock().is_ok());
+            None
+        }, ..Arc::into_inner(service(&dir)).unwrap() });
+        SERVICE.set(Arc::downgrade(&service)).unwrap();
+        record(&service, &[Some(1)]);
+        service.state();
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        service.start_with(finished).unwrap();
+        wait(&service);
     }
 
     #[test]

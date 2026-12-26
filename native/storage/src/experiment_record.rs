@@ -437,13 +437,14 @@ impl ExperimentStore {
         self.attempts()?.into_iter().map(|a| {
             if !a.readable { return Err(StoreError::InvalidRecord); }
             let result = match (a.outcome.as_str(), a.cause.as_deref()) {
-                _ if !compatible(a.class.as_ref()) => EarlierResult::Incompatible,
                 ("complete", _) => EarlierResult::Complete(a.phases.iter().map(|p| p.rate)
                     .collect::<Option<_>>().ok_or(StoreError::InvalidRecord)?),
                 ("stopped", Some(cause)) if OUTSIDE_STOPS.contains(&cause) => EarlierResult::Cancelled,
                 _ => EarlierResult::Unsuccessful,
             };
-            Ok(Earlier { session: a.session, engine: a.engine, question: a.question,
+            // Keep the ordinal across classes, as for another engine version. The stored row is unchanged.
+            let engine = if compatible(a.class.as_ref()) { a.engine } else { String::new() };
+            Ok(Earlier { session: a.session, engine, question: a.question,
                 replicate: a.replicate, result })
         }).collect()
     }
@@ -581,11 +582,11 @@ pub(crate) mod tests {
         assert_eq!(classes, [Some(class.clone()), Some(class.clone()), None, None]);
         let matching = store.earlier_for(Some(&class)).unwrap();
         assert_eq!(examined(&candidate(0), &matching), Examined::Partly);
-        assert!(matching[2..].iter().all(|a| a.result == EarlierResult::Incompatible));
+        assert!(matching[2..].iter().all(|a| a.engine.is_empty()));
         let other = Class { threads: 32, ..class };
         for current in [None, Some(&other)] {
             let history = store.earlier_for(current).unwrap();
-            assert!(history.iter().all(|a| a.result == EarlierResult::Incompatible));
+            assert!(history.iter().all(|a| a.engine.is_empty()));
             assert_eq!(examined(&candidate(0), &history), Examined::NotYet);
             let fresh = quiet(1, &history);
             assert_eq!(fresh.attempts[0].run.scenario.manifest().replicate, 2);
@@ -860,6 +861,7 @@ pub(crate) mod tests {
             assert_eq!(store.newest(None, 9).unwrap().iter().map(|a| (a.session, a.readable)).collect::<Vec<_>>(),
                 [(2, false), (1, true)], "{change}");
             assert_eq!(store.earlier(), Err(StoreError::InvalidRecord), "{change}");
+            assert_eq!(store.earlier_for(None), Err(StoreError::InvalidRecord), "{change}");
             let document: serde_json::Value = serde_json::from_str(&store.export().unwrap()).unwrap();
             assert_eq!(document["attempts"][1]["readable"], false);
             assert_eq!(store.delete(Deletion::Attempt { session: 2, number: 1 }), Ok(1));
