@@ -326,6 +326,8 @@ pub struct Recording<'a> {
     store: &'a mut ExperimentStore,
     /// Session and number of the latest attempt; `None` before the first.
     latest: Option<(u32, u32)>,
+    // End events carry the run, but no attempt number.
+    pending: Option<NextRun>,
     class: Option<Class>,
 }
 
@@ -338,24 +340,27 @@ impl Recording<'_> {
     /// step was not kept.
     pub fn observe(&mut self, progress: Progress<'_>) -> Result<(), StoreError> {
         let tx = self.store.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let latest = match progress {
+        let (latest, pending) = match progress {
             Progress::Started { number, run } => {
+                if self.pending.is_some() { return Err(StoreError::InvalidRecord); }
                 let session = match self.latest {
-                    Some((session, last)) if number == last + 1 => session,
+                    Some((session, last)) if last.checked_add(1) == Some(number) => session,
                     Some(_) => return Err(StoreError::InvalidRecord),
                     None => tx.query_row("INSERT INTO session_counter VALUES(1,1)
                         ON CONFLICT(slot) DO UPDATE SET last=last+1 RETURNING last", [], |r| r.get(0))?,
                 };
                 start(&tx, session, number, run, self.class.as_ref())?;
-                (session, number)
+                ((session, number), Some(run.clone()))
             }
             Progress::Ended { attempt, stop } => {
+                if self.pending.as_ref() != Some(&attempt.run) { return Err(StoreError::InvalidRecord); }
                 let (session, number) = self.latest.ok_or(StoreError::InvalidRecord)?;
                 finish(&tx, session, number, attempt, stop)?;
-                (session, number)
+                ((session, number), None)
             }
         };
         tx.commit()?;
+        self.pending = pending;
         self.latest = Some(latest);
         Ok(())
     }
@@ -379,7 +384,7 @@ impl ExperimentStore {
 
     /// Record one session on a computer of this class. It takes its number at its first attempt.
     pub fn recording(&mut self, class: Option<Class>) -> Recording<'_> {
-        Recording { store: self, latest: None, class }
+        Recording { store: self, latest: None, pending: None, class }
     }
 
     /// At most `limit` attempts, newest first; with `before` (session and
@@ -753,6 +758,14 @@ pub(crate) mod tests {
         reader.execute_batch("ROLLBACK").unwrap();
         assert_eq!(recording.observe(started), Ok(()));
         assert_eq!(recording.latest, Some((1, 1)));
+
+        let ended = Progress::Ended { attempt: &report.attempts[0], stop: None };
+        reader.execute_batch("BEGIN").unwrap();
+        reader.query_row("SELECT count(*) FROM attempt", [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!(recording.observe(ended), Err(StoreError::Unavailable));
+        reader.execute_batch("ROLLBACK").unwrap();
+        assert_eq!(recording.observe(ended), Ok(()));
+        assert_eq!(store.totals().unwrap().complete, 1);
     }
 
     #[test]
@@ -801,6 +814,42 @@ pub(crate) mod tests {
         let attempts = store.attempts().unwrap();
         assert_eq!(attempts[0].outcome, "interrupted");
         assert!(attempts[0].phases.iter().all(|p| p.rate.is_none()));
+    }
+
+    #[test]
+    fn only_the_started_run_can_end_even_for_the_same_question() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let report = quiet(2, &[]);
+        let (first, next) = (&report.attempts[0], &report.attempts[1]);
+        assert_eq!(first.run.question, next.run.question);
+        assert_ne!(first.run.scenario, next.run.scenario);
+        let mut recording = store.recording(None);
+        recording.observe(Progress::Started { number: 1, run: &first.run }).unwrap();
+        let mut wrong = next.clone();
+        wrong.outcome = Outcome::Failed(ExecError::Repetitions);
+        for attempt in [next, &wrong] {
+            assert_eq!(recording.observe(Progress::Ended { attempt, stop: None }), Err(StoreError::InvalidRecord));
+        }
+        assert_eq!(recording.store.totals().unwrap().interrupted, 1);
+        recording.observe(Progress::Ended { attempt: first, stop: None }).unwrap();
+        recording.observe(Progress::Started { number: 2, run: &next.run }).unwrap();
+        recording.observe(Progress::Ended { attempt: next, stop: None }).unwrap();
+        assert_eq!(open(&dir.file()).totals().unwrap().complete, 2);
+    }
+
+    #[test]
+    fn starting_another_run_cannot_displace_a_pending_attempt() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let report = quiet(2, &[]);
+        let mut recording = store.recording(None);
+        let first = &report.attempts[0];
+        recording.observe(Progress::Started { number: 1, run: &first.run }).unwrap();
+        let next = Progress::Started { number: 2, run: &report.attempts[1].run };
+        assert_eq!(recording.observe(next), Err(StoreError::InvalidRecord));
+        recording.observe(Progress::Ended { attempt: first, stop: None }).unwrap();
+        assert_eq!(recording.observe(next), Ok(()));
     }
 
     #[test]
