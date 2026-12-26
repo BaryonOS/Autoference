@@ -64,7 +64,7 @@ def dependencies(table):
     for key, value in table.items():
         if key.endswith("dependencies") and isinstance(value, dict):
             for name, spec in value.items():
-                yield spec.get("package", name) if isinstance(spec, dict) else name
+                yield (spec.get("package", name) if isinstance(spec, dict) else name), spec
         elif isinstance(value, dict):
             yield from dependencies(value)
 
@@ -78,7 +78,9 @@ def violations(sources, manifests):
     found += [f"{name}: network code uses research records" for name, text in sources.items()
               if name in NETWORK_FILES and RESEARCH.search(text)]
     found += [f"{name}: unreviewed dependency {dependency}" for name, text in manifests.items()
-              for dependency in dependencies(tomllib.loads(text)) if dependency not in DEPENDENCIES
+              for dependency, spec in dependencies(tomllib.loads(text)) if dependency not in DEPENDENCIES
+              and not (name == "native/core/Cargo.toml" and dependency == "autoference-parameter-domain"
+                       and spec == {"path": "../parameter-domain"})
               and not (name.startswith(CLIENT_CRATE) and dependency in CLIENT_DEPENDENCIES)]
     return found
 
@@ -94,6 +96,15 @@ class NoResearchTransmissionTest(unittest.TestCase):
         self.assertLessEqual(NETWORK_FILES, self.sources.keys())
         self.assertIn("native/models/Cargo.toml", self.manifests)
         self.assertEqual(violations(self.sources, self.manifests), [])
+
+    def test_parameter_domain_is_local_and_checked_for_network_use(self):
+        source = "native/parameter-domain/src/lib.rs"
+        self.assertIn(source, self.sources)
+        self.assertIn("native/parameter-domain/Cargo.toml", self.manifests)
+        changed = {**self.sources, source: "use std::net::TcpStream;"}
+        self.assertEqual(len(violations(changed, self.manifests)), 1)
+        external = '[dependencies]\nautoference-parameter-domain = "1"'
+        self.assertEqual(len(violations(self.sources, {"native/core/Cargo.toml": external})), 1)
 
     def test_a_new_path_is_refused(self):
         outbox = "native/storage/src/collective_outbox.rs"
