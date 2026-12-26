@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "O04.2",
+  "source_commit": "c811b3812efce1567430590e5dbfde7dc7730545",
+  "status": "in_progress",
+  "summary": "Reject late successful replies before accepting a measurement or ranking settings. A synthetic late last run previously returned a winner. Linux storage and desktop tests passed. Physical validation and full adaptive scheduling remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/c811b3812efce1567430590e5dbfde7dc7730545/native/storage/src/reference_compare.rs",
+    "https://github.com/BaryonOS/Autoference/blob/c811b3812efce1567430590e5dbfde7dc7730545/essential/src-tauri/src/reference_measurement.rs"
+  ]
+}
