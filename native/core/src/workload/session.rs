@@ -5,7 +5,7 @@
 //! No storage, network, setting or admission authority; the report holds local
 //! observations only.
 
-use super::change::{checked_answering, measured_answer};
+use super::change::{checked_answering, measured_answer, session_shape};
 use super::executor::{execute, ExecError, Limits, PhaseMeasurement, RateSummary};
 use super::{identity, Scenario, ValidatedScenario};
 use crate::research_selection as selection;
@@ -532,6 +532,8 @@ fn run_with<E>(
                     .and_then(|guard| execute(&run.scenario, limits, &guard, cancel))
             } else { Err(ExecError::Stopped(StopReason::Cancelled)) };
             let outcome = match result {
+                Ok(phases) if !session_shape(&run.scenario.manifest().phases, &phases) =>
+                    Outcome::Stopped(StopReason::ProtocolFault),
                 Ok(phases) if phases.iter().all(|p| p.rate.is_some()) => Outcome::Complete(phases),
                 Ok(phases) => Outcome::Unmeasured(phases),
                 Err(ExecError::Stopped(reason)) => Outcome::Stopped(reason),
@@ -946,6 +948,23 @@ mod tests {
                 EarlierResult::Complete(vec![steady; count]))).collect();
             assert_eq!(examined(&entry, &past), Examined::Partly);
             assert!(History::new(&entry, &past, &[]).is_none());
+        }
+    }
+
+    #[test]
+    fn wrong_repetition_counts_cannot_complete_a_session_measurement() {
+        let entry = candidate(0, 1000);
+        let with_count = |count| {
+            let mut phases = measured(0.0);
+            phases[0].repetitions = count;
+            phases
+        };
+        for phases in [with_count(REPETITIONS - 1), with_count(REPETITIONS + 1), vec![]] {
+            let report = run_with(authorization(60_000, 1), std::slice::from_ref(&entry), &[], 0,
+                &AtomicBool::new(false), TEST_TIMING, || Some(sample()), |_, _, _, _| Ok(phases.clone()));
+            assert_eq!(report.attempts[0].outcome, Outcome::Stopped(StopReason::ProtocolFault));
+            let (attempts, _) = follow(std::slice::from_ref(&entry), 0, |_| Outcome::Complete(phases.clone()));
+            assert!(History::new(&entry, &[], &attempts).is_none());
         }
     }
 
