@@ -21,7 +21,6 @@ pub fn plan(allowed: &[u32], read: impl Fn(&str) -> Option<String>) -> Option<Cp
     allowed.dedup();
     // Insertion-ordered, as Python dicts are.
     let mut cores: Vec<([String; 3], Vec<u32>)> = Vec::new();
-    let mut caches: Vec<(String, Vec<u32>)> = Vec::new();
     for &cpu in &allowed {
         let field = |name: &str, default: String| read(&format!("cpu{cpu}/topology/{name}")).unwrap_or(default);
         let key = [field("physical_package_id", "0".into()), field("die_id", "0".into()), field("core_id", cpu.to_string())];
@@ -29,6 +28,24 @@ pub fn plan(allowed: &[u32], read: impl Fn(&str) -> Option<String>) -> Option<Cp
             Some((_, group)) => group.push(cpu),
             None => cores.push((key, vec![cpu])),
         }
+    }
+    with_caches(&allowed, cores.into_iter().map(|(_, members)| members).collect(), read)
+}
+
+// Live supervision must not manufacture physical cores from missing core IDs.
+#[cfg(any(target_os = "linux", test))]
+fn observed_plan(allowed: &[u32], read: impl Fn(&str) -> Option<String>) -> Option<CpuReserve> {
+    let groups = super::topology::linux::core_groups(
+        &|path| read(path.strip_prefix("cpu/")?), &allowed.iter().copied().collect(),
+    )?;
+    with_caches(allowed, groups.into_iter().map(|group| group.into_iter().collect()).collect(), read)
+}
+
+fn with_caches(
+    allowed: &[u32], cores: Vec<Vec<u32>>, read: impl Fn(&str) -> Option<String>,
+) -> Option<CpuReserve> {
+    let mut caches: Vec<(String, Vec<u32>)> = Vec::new();
+    for &cpu in allowed {
         for index in 0..CACHE_INDEXES {
             let file = |name: &str| read(&format!("cpu{cpu}/cache/index{index}/{name}"));
             if file("level").as_deref() != Some("3") {
@@ -43,8 +60,7 @@ pub fn plan(allowed: &[u32], read: impl Fn(&str) -> Option<String>) -> Option<Cp
             }
         }
     }
-    autoference_cpu_reserve::plan(&allowed,
-        cores.into_iter().map(|(_, members)| members).collect(),
+    autoference_cpu_reserve::plan(allowed, cores,
         caches.into_iter().map(|(_, members)| members).collect())
 }
 
@@ -60,17 +76,13 @@ fn cpu_list(text: &str) -> Option<Vec<(u32, u32)>> {
 /// This process's allowed CPUs and the local sysfs topology.
 #[cfg(target_os = "linux")]
 pub fn observe() -> Option<CpuReserve> {
-    use std::io::Read;
     let set = rustix::thread::sched_getaffinity(None).ok()?;
     // shortcut: CPU_SETSIZE (1024) CPUs at most; larger hosts refuse to plan
     // beyond it. Upgrade to a dynamic mask if one is supported.
     let allowed: Vec<u32> = (0..rustix::thread::CpuSet::MAX_CPU).filter(|&cpu| set.is_set(cpu))
         .filter_map(|cpu| u32::try_from(cpu).ok()).collect();
-    plan(&allowed, |relative| {
-        let mut text = String::new();
-        let file = std::fs::File::open(format!("/sys/devices/system/cpu/{relative}")).ok()?;
-        file.take(4096).read_to_string(&mut text).ok()?;
-        Some(text.trim().to_owned())
+    observed_plan(&allowed, |relative| {
+        Some(super::topology::linux::read_attribute(&format!("cpu/{relative}"))?.trim().to_owned())
     })
 }
 
@@ -105,18 +117,44 @@ mod tests {
     fn both_adapters_agree_for_every_affinity_on_four_smt_cores() {
         for mask in 0..=255u64 {
             let allowed: Vec<u32> = (0..8).filter(|cpu| mask >> cpu & 1 != 0).collect();
-            let sysfs = plan(&allowed, |path| {
+            let read = |path: &str| {
                 let (cpu, field) = path.strip_prefix("cpu")?.split_once('/')?;
                 let cpu = cpu.parse::<u32>().ok()?;
                 match field {
+                    "topology/physical_package_id" => Some("0".into()),
+                    "topology/core_cpus_list" => Some(format!("{}-{}", cpu & !1, cpu | 1)),
                     "topology/core_id" => Some((cpu / 2).to_string()),
                     "cache/index2/level" => Some("3".into()),
                     "cache/index2/shared_cpu_list" => Some(if cpu < 4 { "0-3" } else { "4-7" }.into()),
                     _ => None,
                 }
-            });
+            };
+            let sysfs = plan(&allowed, read);
+            assert_eq!(observed_plan(&allowed, read), sysfs, "{mask:#x}");
             assert_eq!(from_masks(mask, &[48, 3, 192, 12], &[240, 15]), sysfs, "{mask:#x}");
         }
+    }
+
+    #[test]
+    fn supervised_reserve_needs_consistent_siblings_even_without_core_ids() {
+        let observe = |first: Option<&str>, package: &str| observed_plan(&[0, 1, 2, 3], |path| {
+            let value = match path {
+                "cpu0/topology/physical_package_id" => package,
+                name if name.ends_with("/physical_package_id") => "0",
+                "cpu0/topology/thread_siblings_list" => first?,
+                "cpu1/topology/thread_siblings_list" => "0-1",
+                "cpu2/topology/thread_siblings_list" => "2",
+                "cpu3/topology/thread_siblings_list" => "3",
+                _ => return None,
+            };
+            Some(value.to_owned())
+        });
+        assert_eq!(observe(Some("0-1"), "0"), from_masks(15, &[3, 4, 8], &[]));
+        for first in [None, Some("bad"), Some("0"), Some("0-2")] {
+            assert_eq!(observe(first, "0"), None);
+        }
+        assert_eq!(observe(Some("0-1"), "-1"), None);
+        assert_eq!(observe(Some("0-1"), "1"), None);
     }
 
     use serde_json::Value;
