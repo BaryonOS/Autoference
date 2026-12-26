@@ -44,10 +44,14 @@ pub fn runtime_inventory() -> RuntimeInventory {
 
 fn inspect_path(path: &OsStr, present: impl Fn(&Path) -> io::Result<bool>) -> RuntimeInventory {
     let mut dirs = std::env::split_paths(path);
-    let entries: Vec<_> = dirs.by_ref().take(MAX_PATH_ENTRIES).filter(|p| p.is_absolute()).collect();
+    let mut entries = Vec::new();
+    let mut skipped = false;
+    for dir in dirs.by_ref().take(MAX_PATH_ENTRIES) {
+        if dir.is_absolute() { entries.push(dir); } else { skipped = true; }
+    }
     let truncated = dirs.next().is_some();
     let hints = RUNTIMES.iter().map(|(runtime, names)| {
-        let mut presence = if truncated { Presence::Unknown } else { Presence::NotObserved };
+        let mut presence = if skipped || truncated { Presence::Unknown } else { Presence::NotObserved };
         for name in *names {
             let filename = if cfg!(windows) { format!("{name}.exe") } else { (*name).to_owned() };
             for dir in &entries {
@@ -88,6 +92,10 @@ mod tests {
             Ok(p == root.join(if cfg!(windows) { "ollama.exe" } else { "ollama" }))
         });
         assert_eq!(found.scope, "desktop_path_only");
+        assert!(!found.truncated);
+        assert!(found.hints.iter().filter(|h| h.runtime != "ollama").all(|h| h.presence == Presence::Unknown));
+        let empty = inspect_path(OsStr::new(""), |_| panic!("never probe the current directory"));
+        assert!(empty.hints.iter().all(|h| h.presence == Presence::Unknown));
         assert_eq!(found.hints.iter().filter(|h| h.presence == Presence::Found).count(), 1);
         assert!(found.hints.iter().any(|h| h.runtime == "ollama" && h.presence == Presence::Found));
     }
