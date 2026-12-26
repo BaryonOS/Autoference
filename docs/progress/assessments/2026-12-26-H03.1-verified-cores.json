@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "H03.1",
+  "source_commit": "5f5164a0b8543c57a7d6423d4afdf3419f001676",
+  "status": "in_progress",
+  "summary": "Supervised Linux CPU reserve checks reciprocal core membership inside process affinity. Synthetic affinity and malformed topology tests, eight local affinity observations and the Rust workspace command passed. Five internal skips limit runtime evidence. Physical placement and calibration remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/5f5164a0b8543c57a7d6423d4afdf3419f001676/native/core/src/hardware/cpu_reserve.rs",
+    "https://github.com/BaryonOS/Autoference/blob/5f5164a0b8543c57a7d6423d4afdf3419f001676/native/core/src/hardware/topology.rs"
+  ]
+}
