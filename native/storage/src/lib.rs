@@ -245,6 +245,8 @@ fn inspect_profiles(conn: &Connection) -> rusqlite::Result<Inventory> {
         "WITH latest AS (SELECT context, MAX(id) AS id FROM local_profile_history GROUP BY context)
          SELECT p.objective, p.profile, p.context, p.evidence, p.lower, p.score, p.upper,
                 candidate.id IS NOT NULL AND reference.id IS NOT NULL
+                AND typeof(p.experiment_id)='integer' AND p.experiment_id>0
+                AND typeof(p.reference_id)='integer' AND p.reference_id>0
          FROM latest l JOIN local_profile_history h ON h.id=l.id
          LEFT JOIN local_profile_incumbents i ON i.context=l.context AND i.profile=h.current
          LEFT JOIN local_profiles p ON p.profile=i.profile AND p.context=i.context AND p.state='eligible'
@@ -408,6 +410,11 @@ mod tests {
         for change in [
             "UPDATE runs SET status='interrupted'",
             "DELETE FROM experiments WHERE id=2",
+            "UPDATE experiments SET id=0 WHERE id=1; UPDATE local_profiles SET experiment_id=0",
+            "UPDATE experiments SET id=-1 WHERE id=2; UPDATE local_profiles SET reference_id=-1",
+            "ALTER TABLE local_profiles RENAME COLUMN reference_id TO old_id;
+             ALTER TABLE local_profiles ADD COLUMN reference_id TEXT;
+             UPDATE local_profiles SET reference_id=old_id",
             "UPDATE experiments SET status='unsafe' WHERE id=1",
             "UPDATE experiments SET run_id='other' WHERE id=2",
             "UPDATE experiments SET phase='screen' WHERE id=1",
@@ -416,7 +423,7 @@ mod tests {
             let conn = schema();
             profiles(&conn);
             add_profile(&conn, &"a".repeat(64), "prefill");
-            conn.execute(change, []).unwrap();
+            conn.execute_batch(change).unwrap();
             assert_eq!(inspect_snapshot(&conn).unwrap(), Inventory::Unavailable, "{change}");
         }
     }
