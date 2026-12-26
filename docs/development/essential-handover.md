@@ -1303,3 +1303,10 @@ sequence and replays the cold and warm rounds with the original decision rule.
 An inconsistent comparison is dropped while independently reopened files remain
 available. A saved context without measurements stays a recall only. This check
 establishes internal consistency, not authenticity or current hardware performance.
+
+### Saved choices after restart (O05.2)
+
+When a measurement is unavailable or the last session only recalled a choice,
+the desktop looks up the current saved context for the reopened model and
+runtime in SQLite. A prior undo takes effect even if the session file is stale.
+The recalled choice offers no measured improvement or activation authority.

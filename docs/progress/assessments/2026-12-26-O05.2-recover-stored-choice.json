@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-26",
+  "task": "O05.2",
+  "source_commit": "7673576adc86dba688408ed17d687d9a2a1a6bb7",
+  "status": "in_progress",
+  "summary": "Restore saved settings from SQLite after a missing comparison, respecting undo and the reopened identities. Linux desktop library tests passed. Physical qualification and profile activation remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/7673576adc86dba688408ed17d687d9a2a1a6bb7/essential/src-tauri/src/reference_measurement.rs"
+  ]
+}
