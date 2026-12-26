@@ -64,9 +64,69 @@ pub fn verdict(
     best
 }
 
+/// A reversible timing recommendation, never authority to change settings.
+/// Use revision-bound identities when the same value can recur. The caller
+/// must recheck scope, consent and eligibility atomically at each change.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RecommendationV1<T> {
+    previous: T,
+    proposed: T,
+}
+
+impl<T: Copy + Eq> RecommendationV1<T> {
+    /// Abstain if another choice has superseded the measured baseline.
+    pub fn propose(&self, current: T) -> Option<T> {
+        (current == self.previous).then_some(self.proposed)
+    }
+
+    /// Never undo an intervening choice or restore a disallowed baseline.
+    pub fn rollback(&self, current: T, eligible: impl FnOnce(T) -> bool) -> Option<T> {
+        (current == self.proposed && eligible(self.previous)).then_some(self.previous)
+    }
+}
+
+/// Compare one candidate against the actual incumbent in the same rounds.
+/// Supply a bounded immutable snapshot of comparable cold and warm timings.
+/// No advice means leave the current setting alone.
+pub fn recommend_v1<T: Copy + Eq>(
+    current: T,
+    candidate: T,
+    rounds: usize,
+    sample: impl Fn(usize, T) -> Option<(f64, f64)>,
+) -> Option<RecommendationV1<T>> {
+    if current == candidate {
+        return None;
+    }
+    let result = verdict(2, rounds, |r, s| sample(r, [current, candidate][s]));
+    matches!(result, Verdict::Better { .. }).then_some(RecommendationV1 {
+        previous: current,
+        proposed: candidate,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn advice_is_conditional_in_both_directions() {
+        let sample = |_, setting| match setting {
+            4 => Some((100.0, 100.0)),
+            8 => Some((80.0, 105.0)),
+            9 => Some((70.0, 106.0)),
+            _ => None,
+        };
+        let advice = recommend_v1(4, 8, ROUNDS, sample).unwrap();
+        assert_eq!(advice.propose(4), Some(8));
+        assert_eq!(advice.propose(6), None);
+        assert_eq!(advice.rollback(8, |old| old == 4), Some(4));
+        assert_eq!(advice.rollback(8, |_| false), None);
+        assert_eq!(advice.rollback(6, |_| panic!("stale")), None);
+        for (old, new) in [(4, 4), (4, 9), (8, 4), (6, 8), (4, 6)] {
+            assert_eq!(recommend_v1(old, new, ROUNDS, sample), None);
+        }
+        assert_eq!(recommend_v1(4, 8, ROUNDS - 1, sample), None);
+    }
 
     #[test]
     fn only_a_complete_baseline_can_be_kept() {

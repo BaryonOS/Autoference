@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-26",
+  "task": "O05.2",
+  "source_commit": "a1db3e4275e6b81ed3947348209f3073ef1df14d",
+  "status": "in_progress",
+  "summary": "Versioned paired advice with conditional rollback is used for native incumbent comparison. Host and standalone UEFI fixture checks passed. Enforcement and full profile activation remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/a1db3e4275e6b81ed3947348209f3073ef1df14d/native/parameter-domain/src/paired.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a1db3e4275e6b81ed3947348209f3073ef1df14d/native/core/src/thread_settings.rs"
+  ]
+}
