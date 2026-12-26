@@ -1411,3 +1411,19 @@ probe changed the affinity of one disposable process from one processor to
 two and back. The same service updated its offers at each step. Sampling
 can miss a change reversed between checks. This does not identify individual
 processors or establish physical inference performance.
+
+### Reusing generated results after a hardware change (W04.3)
+
+At `da6d69c834dca2a89e1bbc66cb859f75ff67e401` the desktop planner
+uses the same computer class for selecting prior evidence and recording
+the new session. The review cache includes the class when complete results
+exist. Unknown or different classes retain their replicate ordinals and
+remain in history and export. Their rates and prior failures do not steer
+the new session. Equal coarse classes do not prove identical hardware.
+
+A Linux restart probe completed three generated attempts, reopened the
+store and substituted a different architecture in the disposable records.
+Before the change the next attempt was a replication. After the change
+the planner treated the question as new and retained all six results.
+The Linux delegated fixtures also exercised launch, cancellation and
+teardown. Physical model inference remains unverified.
