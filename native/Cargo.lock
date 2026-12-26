@@ -23,6 +23,7 @@ name = "autoference-core"
 version = "0.1.0"
 dependencies = [
  "autoference-contracts",
+ "autoference-cpu-reserve",
  "autoference-parameter-domain",
  "autoference-windows-fs",
  "getrandom",
@@ -31,6 +32,10 @@ dependencies = [
  "serde_json",
  "sysinfo",
 ]
+
+[[package]]
+name = "autoference-cpu-reserve"
+version = "0.1.0"
 
 [[package]]
 name = "autoference-models"

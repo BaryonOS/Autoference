@@ -81,6 +81,8 @@ def violations(sources, manifests):
               for dependency, spec in dependencies(tomllib.loads(text)) if dependency not in DEPENDENCIES
               and not (name == "native/core/Cargo.toml" and dependency == "autoference-parameter-domain"
                        and spec == {"path": "../parameter-domain"})
+              and not (name == "native/core/Cargo.toml" and dependency == "autoference-cpu-reserve"
+                       and spec == {"path": "../cpu-reserve"})
               and not (name.startswith(CLIENT_CRATE) and dependency in CLIENT_DEPENDENCIES)]
     return found
 
@@ -105,6 +107,16 @@ class NoResearchTransmissionTest(unittest.TestCase):
         self.assertEqual(len(violations(changed, self.manifests)), 1)
         external = '[dependencies]\nautoference-parameter-domain = "1"'
         self.assertEqual(len(violations(self.sources, {"native/core/Cargo.toml": external})), 1)
+
+    def test_cpu_reserve_is_local_and_checked_for_network_use(self):
+        source = "native/cpu-reserve/src/lib.rs"
+        self.assertIn(source, self.sources)
+        self.assertIn("native/cpu-reserve/Cargo.toml", self.manifests)
+        changed = {**self.sources, source: "use std::net::TcpStream;"}
+        self.assertEqual(len(violations(changed, self.manifests)), 1)
+        for spec in ('"1"', '{ path = "../elsewhere" }', '{ path = "../cpu-reserve", version = "1" }'):
+            external = '[dependencies]\nautoference-cpu-reserve = ' + spec
+            self.assertEqual(len(violations(self.sources, {"native/core/Cargo.toml": external})), 1)
 
     def test_a_new_path_is_refused(self):
         outbox = "native/storage/src/collective_outbox.rs"
