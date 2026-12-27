@@ -85,3 +85,10 @@ export function acceleratorReport(value: unknown) {
   if ((accel !== "not_observed") !== rows.some(row => row.label.includes("accel"))) return unavailable;
   return {rows, pairs, permissions:{kfd, render, accel}};
 }
+
+/** Native counts are observations. Never round invalid values into plausible hardware. */
+export function inventoryCount(value: unknown, format: Intl.NumberFormat, min: number,
+                               max = Number.MAX_SAFE_INTEGER): string | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= min && value <= max
+    ? format.format(value) : null;
+}

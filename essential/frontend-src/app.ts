@@ -1,5 +1,5 @@
 import { ReferenceCancel } from "./reference-cancel.js";
-import { acceleratorReport } from "./accelerator-presentation.js";
+import { acceleratorReport, inventoryCount } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
@@ -251,7 +251,7 @@ async function analyzeLearning(matchGguf=false):Promise<void>{
     if(revision===inventoryRevision&&view==="knowledge")(matchGguf?selected:button).focus();
   }
 }
-function paintProcessor(value: unknown): void {
+function paintProcessor(value: unknown, format: Intl.NumberFormat): void {
   const cpu = objectRecord(value) ? value : null;
   const arch = status?.architecture;
   const allowed = arch === "x86" || arch === "x86_64"
@@ -264,20 +264,19 @@ function paintProcessor(value: unknown): void {
 
   element("linux-cpu-groups").hidden = status?.os !== "linux";
   const groups = status?.os === "linux" && objectRecord(cpu?.linux_groups) ? cpu.linux_groups : null;
-  const count = (n: unknown, limit: number) => typeof n === "number" && Number.isInteger(n) &&
-    n > 0 && n <= limit ? String(n) : t("unknown");
+  const count = (n: unknown, limit: number) => inventoryCount(n, format, 1, limit) ?? t("unknown");
   element("cpu-packages").textContent = count(groups?.packages, 1024);
   element("numa-nodes").textContent = count(groups?.numa_nodes, 1024);
   element("cpu-l3").textContent = count(groups?.unified_l3, 1024 * 16);
 }
-function paintHardware(): void {
+function paintHardware(format: Intl.NumberFormat): void {
   const cap = hardware?.capabilities, res = hardware?.resources;
   element("hardware-state").textContent = t(hardware?.source ?? "unknown");
   element("cpu-model").textContent = cap?.cpu_models?.join(" / ") || t("unknown");
   paintProcessor(hardware?.source === "desktop_native_partial" && res?.admission === "unknown"
-    ? hardware.processor : null);
-  element("physical-cores").textContent = String(cap?.physical_cores ?? t("unknown"));
-  element("logical-cpus").textContent = String(cap?.logical_cpus ?? t("unknown"));
+    ? hardware.processor : null, format);
+  element("physical-cores").textContent = inventoryCount(cap?.physical_cores, format, 1) ?? t("unknown");
+  element("logical-cpus").textContent = inventoryCount(cap?.logical_cpus, format, 1) ?? t("unknown");
   element("ram-total").textContent = memory(cap?.ram_total_bytes);
   element("ram-available").textContent = memory(res?.ram_available_bytes);
   element("gpu-state").textContent = t(cap?.gpu_state ?? "unknown");
@@ -303,14 +302,14 @@ function paintHardware(): void {
   for (const kind of ["numa","pci","iommu"] as const) {
     const counts = pairs?.[kind];
     element("pair-" + kind).textContent = counts ?
-      [t("pair_same") + " " + counts[0], t("pair_different") + " " + counts[1],
-        t("unknown") + " " + counts[2]].join(" · ") : t("unknown");
+      [t("pair_same") + " " + format.format(counts[0]), t("pair_different") + " " + format.format(counts[1]),
+        t("unknown") + " " + format.format(counts[2])].join(" · ") : t("unknown");
   }
   element("accelerator-state").textContent = t(!interfaces ? "unknown" : interfaces.length ? "partial" : "accelerator_empty");
   const devices = element("accelerator-list");
   devices.replaceChildren();
   const link = (pair: [number,number] | null) => pair ?
-    (pair[0] / 1000).toLocaleString(language) + " GT/s ×" + pair[1] : t("unknown");
+    format.format(pair[0] / 1000) + " GT/s ×" + format.format(pair[1]) : t("unknown");
   for (const device of interfaces ?? []) {
     const item = document.createElement("article");
     item.className = "gpu-card";
@@ -332,8 +331,8 @@ function paintHardware(): void {
     if (device.sensors) {
       const inputs = document.createElement("p");
       const [temperature, power, energy] = device.sensors;
-      inputs.textContent = [t("sensor_inputs"), t("sensor_temp") + " " + temperature,
-        t("sensor_power") + " " + power, t("sensor_energy") + " " + energy].join(" · ");
+      inputs.textContent = [t("sensor_inputs"), t("sensor_temp") + " " + format.format(temperature),
+        t("sensor_power") + " " + format.format(power), t("sensor_energy") + " " + format.format(energy)].join(" · ");
       item.append(inputs);
     }
     devices.append(item);
@@ -1553,12 +1552,13 @@ function paintResearch(): void {
   paintNow(); paintParticipation(); paintRecords();
 }
 function paint(): void {
+  const format = new Intl.NumberFormat(researchLocales(language));
   document.documentElement.lang = language;
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(node => show(node, node.dataset.i18n ?? "unknown"));
   element("navigation").setAttribute("aria-label", t("navigation_label"));
   show(element("bridge"), connection);
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
-  element("threads").textContent = String(status?.available_parallelism ?? t("unknown"));
+  element("threads").textContent = inventoryCount(status?.available_parallelism, format, 1) ?? t("unknown");
   show(element("knowledge-state"), knowledge?.state === "missing" ? "knowledge_missing" : knowledge?.state ?? "unknown");
   // Unchanged while a check runs, so that nothing appears and disappears.
   if (connection !== "pending") for (const id of ["knowledge-scope", "knowledge-body"]) element(id).hidden = knowledge?.state === "missing";
@@ -1569,7 +1569,7 @@ function paint(): void {
       ? "offline_cache_" + cacheState : "unknown"
   );
   for (const key of ["gen", "prefill", "combined"] as const) {
-    element(key + "-count").textContent = String(knowledge?.counts?.[key] ?? "—");
+    element(key + "-count").textContent = inventoryCount(knowledge?.counts?.[key], format, 0) ?? "—";
   }
   // Built from several messages, so no single language mark applies.
   element("runtime-state").removeAttribute("lang");
@@ -1583,7 +1583,7 @@ function paint(): void {
         (hint.presence === undefined || hint.presence === "not_observed");
       return [runtimeNames[hint.runtime], t(found ? "found" : absent ? "not_found" : "unknown"), found];
     }));
-  paintHardware(); paintCaches(); paintLocation(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles(); paintFound();
+  paintHardware(format); paintCaches(); paintLocation(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles(); paintFound();
   chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();
