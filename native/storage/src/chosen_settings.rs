@@ -37,6 +37,27 @@ pub struct ChosenSettings {
     conn: Connection,
 }
 
+/// Keep the same connection for the lifetime of a displayed choice. SQLite's
+/// data_version is comparable only within one connection. No transaction stays open.
+pub struct Displayed {
+    store: ChosenSettings,
+    view: Value,
+    version: i64,
+}
+
+impl Displayed {
+    pub fn view(&self) -> &Value { &self.view }
+
+    /// True if undo moved the display to another recalled context.
+    pub fn undo(&mut self) -> Result<bool, &'static str> {
+        let version = self.store.version()?;
+        let (next, view) = self.store.undo_checked(&self.view["comparison"], Some(self.version))?;
+        self.view = view;
+        self.version = version;
+        Ok(next.is_some())
+    }
+}
+
 impl ChosenSettings {
     pub fn open(path: &Path) -> Result<Self, StoreError> {
         Self::from(Connection::open(path)?)
@@ -141,10 +162,15 @@ impl ChosenSettings {
         self.undo_and_view(comparison).map(|(next, _)| next)
     }
 
-    /// Undo only the setting last shown by the native desktop. If another
-    /// writer changed it, return the updated view without deleting the new choice.
-    pub fn undo_shown(&mut self, view: &Value) -> Result<(Option<Value>, Value), &'static str> {
-        self.undo_checked(&view["comparison"], Some(view))
+    fn version(&self) -> Result<i64, &'static str> {
+        self.conn.query_row("PRAGMA main.data_version", [], |row| row.get(0)).map_err(|_| "settings_unreadable")
+    }
+
+    /// Sample before reading so a racing commit can only cause an extra refresh.
+    pub fn present(mut self, comparison: &Value, save: bool) -> Result<Displayed, &'static str> {
+        let version = self.version()?;
+        let view = if save { self.save_and_view(comparison)? } else { self.view(comparison)? };
+        Ok(Displayed { store: self, view, version })
     }
 
     pub fn undo_and_view(&mut self, comparison: &Value) -> Result<(Option<Value>, Value), &'static str> {
@@ -152,18 +178,17 @@ impl ChosenSettings {
     }
 
     /// Read the whole replacement before committing, including any other context.
-    fn undo_checked(&mut self, comparison: &Value, shown: Option<&Value>) -> Result<(Option<Value>, Value), &'static str> {
+    fn undo_checked(&mut self, comparison: &Value, shown: Option<i64>) -> Result<(Option<Value>, Value), &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let unreadable = "settings_unreadable";
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)
             .map_err(|_| unreadable)?;
-        if let Some(view) = shown {
-            if let Some(current) = self.current(model, runtime, context).map_err(|_| unreadable)? {
-                if view["chosen"] != json!([current.generation, current.prompt]) || view["chosen_card"] != current.card {
-                    let fresh = Self::render(comparison, (model, runtime, context), Some(current));
-                    tx.commit().map_err(|_| unreadable)?;
-                    return Ok((None, fresh));
-                }
+        if let Some(version) = shown {
+            // Even a delete and reinsert of identical values can reuse the rowid.
+            if self.version()? != version || self.current(model, runtime, context).map_err(|_| unreadable)?.is_none() {
+                let fresh = self.view(comparison)?;
+                tx.commit().map_err(|_| unreadable)?;
+                return Ok((None, fresh));
             }
         }
         let left = self.remove_last(&tx, model, runtime, context).map_err(|_| unreadable)?;
@@ -278,25 +303,59 @@ mod tests {
         let root = std::env::temp_dir().join(format!("visible-settings-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let db = root.join("settings.sqlite3");
-        let mut reader = ChosenSettings::open(&db).unwrap();
+        let reader = ChosenSettings::open(&db).unwrap();
         let mut writer = ChosenSettings::open(&db).unwrap();
         let comparison = measured(8192, [100, 90, 95, 80], 3);
         let (model, runtime, context) = identity(&comparison).unwrap();
-        let before = reader.view(&comparison).unwrap();
+        let mut shown = reader.present(&comparison, false).unwrap();
+        let before = shown.view().clone();
         let cpu = Threads { generation: 4, prompt: 8, card: false };
         writer.choose(model, runtime, context, cpu).unwrap();
-        let first = reader.view(&comparison).unwrap();
-        assert_eq!(reader.undo_shown(&before).unwrap().1, first);
+        let first = writer.view(&comparison).unwrap();
+        shown.undo().unwrap();
+        assert_eq!(shown.view(), &first);
         for other in [Threads { card: true, ..cpu }, Threads { prompt: 16, ..cpu }] {
             writer.choose(model, runtime, context, other).unwrap();
-            let refreshed = reader.undo_shown(&first).unwrap().1;
+            shown.undo().unwrap();
             assert_eq!(writer.current(model, runtime, context), Ok(Some(other)));
-            assert_eq!(refreshed, reader.view(&comparison).unwrap());
-            assert_eq!(reader.undo_shown(&refreshed).unwrap().1, first);
+            assert_eq!(shown.view(), &writer.view(&comparison).unwrap());
+            shown.undo().unwrap();
+            assert_eq!(shown.view(), &first);
         }
-        assert_eq!(reader.undo_shown(&first).unwrap().1, before);
-        assert_eq!(reader.undo_shown(&first).unwrap().1, before);
-        drop((reader, writer));
+        shown.undo().unwrap();
+        assert_eq!(shown.view(), &before);
+        shown.undo().unwrap();
+        assert_eq!(shown.view(), &before);
+        let mut saved = writer.present(&comparison, true).unwrap();
+        assert!(saved.view()["chosen"].is_array());
+        saved.undo().unwrap();
+        assert!(saved.view()["chosen"].is_null());
+        drop((shown, saved));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn undo_refreshes_on_identical_replacement_and_on_missing_recalled_context() {
+        let root = std::env::temp_dir().join(format!("replacement-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let db = root.join("settings.sqlite3");
+        let mut writer = ChosenSettings::open(&db).unwrap();
+        let (model, runtime) = ("a".repeat(64), "b".repeat(64));
+        let cpu = Threads { generation: 4, prompt: 8, card: false };
+        writer.choose(&model, &runtime, 4096, cpu).unwrap();
+        writer.choose(&model, &runtime, 8192, cpu).unwrap();
+        let comparison = writer.recalled(&model, &runtime).unwrap().unwrap();
+        let mut shown = ChosenSettings::open(&db).unwrap().present(&comparison, false).unwrap();
+        writer.undo(&model, &runtime, 8192).unwrap();
+        writer.choose(&model, &runtime, 8192, cpu).unwrap();
+        assert!(!shown.undo().unwrap());
+        assert_eq!(writer.current(&model, &runtime, 8192), Ok(Some(cpu)));
+        writer.undo(&model, &runtime, 8192).unwrap();
+        assert!(!shown.undo().unwrap());
+        assert_eq!(shown.view()["comparison"]["context"], 8192);
+        assert!(shown.view()["chosen"].is_null());
+        assert_eq!(writer.current(&model, &runtime, 4096), Ok(Some(cpu)));
+        drop((shown, writer));
         std::fs::remove_dir_all(root).unwrap();
     }
 
