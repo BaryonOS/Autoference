@@ -9,6 +9,11 @@ use autoference_core::{
         run_guarded_stream, ColdMeasurement, Finish, GuardedStreamError, MeasurementError,
         PrefixRun, PrefixStep,
     },
+    research_selection::{
+        fidelity::{FidelityBudget, Outcome as PhaseOutcome, Reservation},
+        inference::{AttemptHistory, ScreenCandidate},
+        Budget, Cost, Direction, Metric, ObjectiveScope,
+    },
     runtime::stream::StreamError,
     supervision::{
         linux_limits::{
@@ -27,7 +32,8 @@ use autoference_contracts::qualification::{
     v6_measurement::{summarize, summarize_prefix, ColdSample, Refusal},
     v6_workload::{optional_prefix, required_requests, Phase, Request},
 };
-use serde_json::Value;
+use autoference_contracts::{canonical_json, historical_learning::compatible::CpuArtifacts, measurement_identity};
+use serde_json::{json, Value};
 use std::{
     cell::Cell,
     io::{self, Read, Write},
@@ -414,16 +420,75 @@ fn guarded_runtime_completes_only_after_checked_stream_and_reaping() {
     assert_terminal(&controller, &ticket, Outcome::Completed);
 }
 
+fn reserved_screen() -> (FidelityBudget, Reservation, Instant, Value) {
+    let config = json!({"affinity":"all","threads":2,"threads_batch":2,
+        "batch":64,"ubatch":32,"gpu_layers":0,"kv_offload":false});
+    let protocol = "native-sse-cold512-gen64-v6-evidence-log4-q8_0";
+    let mut meta = json!({
+        "version":"0.1.9","signature":"d".repeat(64),"session_id":"fixture",
+        "mode":"adaptive","protocol":protocol,"kv_cache":"q8_0","context":524288,
+        "server_sha256":"a".repeat(64),"server_version":"fixture","model":{"sha256":"b".repeat(64)},
+        "hardware":{"cpuinfo":"model name : Synthetic CPU\nflags : a b",
+            "affinity":{"all":[0,1]},"cores":[[0],[1]],"l3":[]},
+        "platform_inventory":{"kernel":"fixture","os_release":"fixture","cmake_options":{}},
+        "initial_telemetry":{"mem_total":16*GIB,"gpus":[]},"safe_gpu":null,
+        "runtime_evidence_logging":{"level":4},"numeric_bounds":{},"search_space":{}
+    });
+    for (field, value) in config.as_object().unwrap() {
+        meta["search_space"][field] = json!([value]);
+    }
+    meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
+    let observed = CpuArtifacts { model_sha256: &"b".repeat(64), binary_sha256: &"a".repeat(64),
+        context_capacity: 524288, kv_precision: "q8_0" };
+    let scope = ObjectiveScope { domain: "inference".into(), workload: "v6-cold-screen-512-64".into(),
+        protocol: protocol.into(), objective: "gen".into(),
+        metrics: vec![Metric { name: "gen".into(), unit: "tokens/s".into(),
+            direction: Direction::Maximize, limit: None }] };
+    let funds = Budget { unit: "ms".into(), total: 30_000, protected: 20_000, max_choices: 1 };
+    let candidate = ScreenCandidate { configuration: config,
+        cost: Some(Cost { unit: "ms".into(), upper: funds.protected }) };
+    let mut budget = FidelityBudget::new(&meta.to_string(), &observed, "gen", &funds, 35_000, 5_000).unwrap();
+    let start = Instant::now();
+    let (chosen, reservation) = budget.reserve_next_protected(&observed, &scope,
+        AttemptHistory::Complete(&[]), &[candidate], 1, 0).unwrap().unwrap();
+    (budget, reservation, start, chosen)
+}
+
 #[test]
 fn guarded_screen_phase_matches_python_record_and_summary_vectors() {
     let _slot = fixture_launch_slot();
     let controller = TaskController::default();
     let mut samples = Vec::new();
-    for mode in ["stream-warmup", "stream-complete"] {
-        let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
-        samples.push(run(&controller, &ticket, mode, Fault::None, 5_000).unwrap());
-        assert_terminal(&controller, &ticket, Outcome::Completed);
-    }
+    let (mut budget, reservation, start, config) = reserved_screen();
+    let mut recorded = None;
+    let mut receipt = None;
+    let outcome = budget.run_screen(&reservation, start, &AtomicBool::new(false),
+        |request, deadline| {
+            let mode = ["stream-warmup", "stream-complete"][samples.len()];
+            assert_eq!(request, required_requests(Phase::Screen)[request_index(mode)]);
+            let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+            let left = deadline.saturating_duration_since(Instant::now()).min(RUN_BUDGET);
+            let sample = run(&controller, &ticket, mode, Fault::None, left.as_millis() as u64).unwrap();
+            assert_terminal(&controller, &ticket, Outcome::Completed);
+            samples.push(sample.clone());
+            (Ok(sample), true)
+        },
+        |summary| {
+            // Simulate the store's response only. No physical evidence is created or persisted.
+            recorded = Some(summary.clone());
+            let mut data = summary.clone();
+            data["config"] = config.clone();
+            data["physical_execution_started"] = json!(true);
+            data["evidence"] = json!({"context_verified":true,"gpu_placement_verified":true,
+                "kv_precision_log_evidence":true,"kv_placement_verified":true});
+            data["guard"] = json!({"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,
+                "watchdog_returncode":0});
+            receipt = Some(json!({"id":1,"run_id":"fixture","signature":"d".repeat(64),"phase":"screen",
+                "category":"random","status":"ok","config":config,"key":canonical_json(&config).unwrap(),
+                "data":data}));
+            receipt.clone()
+        }).unwrap();
+    assert_eq!(outcome, PhaseOutcome::StructurallyEligibleScreen);
     let vector = vector();
     // Fields Python derives from the same bytes; ttft and wall are clock-bound.
     for (sample, expected) in samples.iter().zip(vector["records"].as_array().unwrap()) {
@@ -434,11 +499,26 @@ fn guarded_screen_phase_matches_python_record_and_summary_vectors() {
         assert!(0.0 < ttft && ttft <= wall && wall < RUN_BUDGET.as_secs_f64());
     }
     let summary = summarize(Phase::Screen, &samples).unwrap();
+    assert_eq!(recorded.as_ref(), Some(&summary));
     assert_eq!(summary["screen"].as_array().unwrap().len(), 1, "warm-up is excluded");
     for key in ["gen", "prefill"] {
         assert_eq!(summary["metrics"][key], vector["metrics"][key], "metric {key}");
         assert_eq!(summary["spread"][key], vector["spread"][key], "spread {key}");
     }
+    // Replay the software samples without starting additional peers.
+    let mut stale = receipt.unwrap();
+    stale["data"]["screen"][0]["token_ids_sha256"] = json!("f".repeat(64));
+    let (mut second, next, clock, _) = reserved_screen();
+    let mut replay = samples.iter().cloned();
+    assert_eq!(second.run_screen(&next, clock, &AtomicBool::new(false),
+        |_, _| (Ok(replay.next().unwrap()), true), |_| Some(stale)), Ok(PhaseOutcome::Invalid));
+
+    let (mut third, last, clock, _) = reserved_screen();
+    let cancel = AtomicBool::new(false);
+    assert_eq!(third.run_screen(&last, clock, &cancel, |_, _| {
+        cancel.store(true, std::sync::atomic::Ordering::Release);
+        (Ok(samples[0].clone()), true)
+    }, |_| panic!("cancelled before measured request")), Ok(PhaseOutcome::Aborted));
     // A phase out of order is refused rather than summarized.
     samples.reverse();
     assert!(summarize(Phase::Screen, &samples).is_err());
