@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "S02.1",
+  "source_commit": "ea716b5937199746ec7f4c1b31876b7aec848726",
+  "status": "done",
+  "summary": "Maintenance of the accepted control. The Tauri update removed chrono from the lock. All three native target graphs confirmed absence. An exact recurrence now blocks the audit. No dependency or score changes. Release inventory and independent review remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/ea716b5937199746ec7f4c1b31876b7aec848726/tools/dependency_audit.py"
+  ]
+}
