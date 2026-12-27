@@ -71,7 +71,7 @@ pub(super) fn served_body(mode: &str) -> Option<String> {
         "stream-verify-0" => (VERIFY, "/requests/0/body"),
         "stream-verify-1" => (VERIFY, "/requests/1/body"),
         "stream-verify-2" => (VERIFY, "/requests/2/body"),
-        "stream-prefix-0" => (PREFIX, "/requests/0/body"),
+        "stream-prefix-0" | "stream-final-8192" => (PREFIX, "/requests/0/body"),
         "stream-prefix-1" => (PREFIX, "/requests/1/body"),
         "stream-prefix-2" => (PREFIX, "/requests/2/body"),
         "stream-prefix-refused-0" => (PREFIX, "/refused/0/body"),
@@ -101,6 +101,8 @@ pub(super) fn serve_fixture_body(peer: &mut TcpStream, mode: &str) -> io::Result
     // Invalid observations: an omitted cold cache counter, or a generated count
     // that disagrees with the streamed token IDs.
     let body = match mode {
+        // Extend the cold 2048 fixture to the mandatory final long request.
+        "stream-final-8192" => body.replacen("\"prompt_n\":2048", "\"prompt_n\":8192", 1),
         "stream-no-cache" => body.replacen("\"cache_n\":0,", "", 1),
         "stream-miscount" => body.replacen("\"predicted_n\":64", "\"predicted_n\":63", 1),
         _ => body,
@@ -301,7 +303,7 @@ fn run(
 
 fn cold<'a>(request: Request) -> Begin<'a> {
     Box::new(move |deadline, cancel| {
-        ColdMeasurement::new(request, &[1; 512], Instant::now(), deadline, cancel)
+        ColdMeasurement::new(request, &vec![1; request.prompt_tokens() as usize], Instant::now(), deadline, cancel)
     })
 }
 
@@ -450,10 +452,10 @@ fn reserved_screen() -> (FidelityBudget, Reservation, Instant, Value) {
         protocol: protocol.into(), objective: "gen".into(),
         metrics: vec![Metric { name: "gen".into(), unit: "tokens/s".into(),
             direction: Direction::Maximize, limit: None }] };
-    let funds = Budget { unit: "ms".into(), total: 30_000, protected: 20_000, max_choices: 1 };
+    let funds = Budget { unit: "ms".into(), total: 50_000, protected: 20_000, max_choices: 1 };
     let candidate = ScreenCandidate { configuration: config,
         cost: Some(Cost { unit: "ms".into(), upper: funds.protected }) };
-    let mut budget = FidelityBudget::new(&meta.to_string(), &observed, "gen", &funds, 35_000, 5_000).unwrap();
+    let mut budget = FidelityBudget::new(&meta.to_string(), &observed, "gen", &funds, 55_000, 5_000).unwrap();
     let start = Instant::now();
     let (chosen, reservation) = budget.reserve_next_protected(&observed, &scope,
         AttemptHistory::Complete(&[]), &[candidate], 1, 0).unwrap().unwrap();
@@ -507,6 +509,7 @@ fn guarded_screen_phase_matches_python_record_and_summary_vectors() {
             receipt.clone()
         }).unwrap();
     assert_eq!(outcome, PhaseOutcome::StructurallyEligibleScreen);
+    guarded_final_requires_receipt(&controller, &mut budget, start, &config);
     let vector = vector();
     // Fields Python derives from the same bytes; ttft and wall are clock-bound.
     for (sample, expected) in samples.iter().zip(vector["records"].as_array().unwrap()) {
@@ -540,6 +543,39 @@ fn guarded_screen_phase_matches_python_record_and_summary_vectors() {
     // A phase out of order is refused rather than summarized.
     samples.reverse();
     assert!(summarize(Phase::Screen, &samples).is_err());
+}
+
+fn guarded_final_requires_receipt(controller: &TaskController, budget: &mut FidelityBudget,
+    start: Instant, config: &Value) {
+    let cost = Cost { unit: "ms".into(), upper: 30_000 };
+    let reservation = budget.reserve_final(config, &cost, start.elapsed().as_millis() as u64).unwrap();
+    let expected = required_requests(Phase::Final);
+    let modes = ["stream-verify-0", "stream-verify-1", "stream-verify-2",
+        "stream-prefix-0", "stream-final-8192"];
+    let mut count = 0;
+    let mut recorded = false;
+    let result = budget.run_final(&reservation, start, &AtomicBool::new(false),
+        |request, deadline| {
+            assert_eq!(request, expected[count]);
+            let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+            let sample = run_with(controller, &ticket, modes[count], Fault::None, Some(deadline),
+                (request, cold(request), ColdMeasurement::finish)).unwrap();
+            assert_terminal(controller, &ticket, Outcome::Completed);
+            count += 1;
+            (Ok(sample), true)
+        },
+        |summary| {
+            assert_eq!(summary["screen"].as_array().unwrap().len(), 2);
+            assert_eq!(summary["long"][0]["prompt_tokens"], 2048);
+            assert_eq!(summary["long"][1]["prompt_tokens"], 8192);
+            assert!(summary["final_metrics"]["gen"].is_number());
+            recorded = true;
+            None // No durable receipt or quality evidence for synthetic observations.
+        });
+    assert_eq!(count, modes.len());
+    assert!(recorded);
+    assert_eq!(result, Ok(PhaseOutcome::Invalid));
+    assert_eq!(budget.attempts().last().unwrap().outcome, PhaseOutcome::Invalid);
 }
 
 #[test]
