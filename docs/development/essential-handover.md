@@ -5,8 +5,10 @@
 The desktop retains the SQLite connection that displayed the choice.
 Undo checks [data_version](https://www.sqlite.org/pragma.html#pragma_data_version)
 on that same connection inside the write transaction. An intervening commit
-from another connection or a missing choice refreshes the current context
-without deletion. Even an unrelated commit can cause one extra refresh.
+from another connection or a missing choice refreshes the view without
+deletion. A measurement stays in its own context. An empty recalled context
+reveals the next saved choice, which requires a separate undo action.
+Even an unrelated commit can cause one extra refresh.
 No transaction stays open while the view is displayed. The schema and
 restart format are unchanged.
 

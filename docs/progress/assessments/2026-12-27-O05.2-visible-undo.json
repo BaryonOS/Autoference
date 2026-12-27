@@ -1,10 +1,10 @@
 {
   "date": "2026-12-27",
   "task": "O05.2",
-  "source_commit": "a7799e875b0bf604eb0b7e52e7f01c12d063e6f4",
+  "source_commit": "fc61811d458d332aa29fb607e5faf3927689e768",
   "status": "in_progress",
-  "summary": "Desktop undo uses the same SQLite connection to detect intervening commits. Tests cover identical replacement, missing choices, refresh and ordinary rollback. No physical acceptance.",
+  "summary": "Desktop undo checks the same SQLite connection for intervening writes. A stale action cannot delete a replacement. Empty recalled contexts show surviving choices. Tests also cover unchanged measurements and ordinary rollback. No physical acceptance.",
   "evidence": [
-    "https://github.com/BaryonOS/Autoference/blob/a7799e875b0bf604eb0b7e52e7f01c12d063e6f4/native/storage/src/chosen_settings.rs"
+    "https://github.com/BaryonOS/Autoference/blob/fc61811d458d332aa29fb607e5faf3927689e768/native/storage/src/chosen_settings.rs"
   ]
 }
