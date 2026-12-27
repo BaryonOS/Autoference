@@ -1,5 +1,32 @@
 # Essential target dependency evidence and chrono maintenance advisory
 
+## Follow-up on 2026-12-27
+
+The [Tauri update in #333](https://github.com/BaryonOS/Autoference/commit/64f019d4a614be557563463096440ffeaf57290d)
+removed both the `chrono` package and its dependency edge from the Essential
+lockfile. The [lock on main](https://github.com/BaryonOS/Autoference/blob/1c7a8e464f538d69db50267549e973d8f8059b98/essential/src-tauri/Cargo.lock)
+still omits it. The target dependency and feature step in the protected
+[Linux](https://github.com/BaryonOS/Autoference/actions/runs/52093768378/job/161078442985),
+[Windows](https://github.com/BaryonOS/Autoference/actions/runs/52093768378/job/161078442852)
+and [macOS](https://github.com/BaryonOS/Autoference/actions/runs/52093768378/job/161078442750)
+builds shows `serde_with 3.25.0` with only `macros` and no `chrono` entry.
+The following command reproduced each normal and build graph locally.
+
+```sh
+for target in x86_64-unknown-linux-gnu x86_64-pc-windows-msvc aarch64-apple-darwin
+do
+  cargo tree --locked --offline --manifest-path essential/src-tauri/Cargo.toml \
+    --target "$target" --edges normal,build --format '{p} features={f}'
+done
+```
+
+The audit now blocks any recurrence of the former exception, including the
+original informational record. The observations below describe the earlier
+revision. Release packages still require their own inventory and independent
+supply-chain review.
+
+## Original assessment of 2026-12-08
+
 Status: source and build-log assessment of [issue #73](https://github.com/BaryonOS/Autoference/issues/73), 2026-12-08. Reconciled source [`3c51eefd75ae6f02919b6d9c256cf3410f7eb0d4`](https://github.com/BaryonOS/Autoference/commit/3c51eefd75ae6f02919b6d9c256cf3410f7eb0d4). This is not an independent security audit or release-risk acceptance.
 
 ## Observed dependency path
