@@ -146,15 +146,29 @@ pub fn kind(scenario: &Scenario) -> Kind {
     }
 }
 
-/// The entry of this list that a recorded attempt answers.
-pub fn find(asked: &str) -> Option<Candidate> {
+fn listed(asked: &str) -> Option<&'static Candidate> {
     // Only the fixed catalog is cached, never identifiers from a local history.
     use std::{collections::BTreeMap, sync::LazyLock};
     static ENTRIES: LazyLock<BTreeMap<String, Candidate>> = LazyLock::new(|| {
         KINDS.into_iter().flat_map(candidates)
             .filter_map(|entry| Some((question(&entry)?, entry))).collect()
     });
-    ENTRIES.get(asked).cloned()
+    ENTRIES.get(asked)
+}
+
+/// The entry of this list that a recorded attempt answers.
+pub fn find(asked: &str) -> Option<Candidate> {
+    listed(asked).cloned()
+}
+
+/// The guard must use the fixed time published for this question. Custom
+/// scenarios have no catalogue deadline.
+pub fn deadline_ms(asked: &str) -> Option<u64> {
+    listed(asked).map(|entry| entry.upper_ms)
+}
+
+pub fn accepts_deadline(asked: &str, upper_ms: u64) -> bool {
+    upper_ms > 0 && deadline_ms(asked).is_none_or(|fixed| fixed == upper_ms)
 }
 
 /// What all attempts at an entry share: its content reference as replicate zero.

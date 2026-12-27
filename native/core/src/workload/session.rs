@@ -157,6 +157,18 @@ pub enum End {
     Planner(NothingToRun),
 }
 
+impl Attempt {
+    /// Recheck a returned measurement before it can guide another run or
+    /// enter history. A safety stop says nothing about the workload itself.
+    pub fn measurement_stop(&self, stop: Option<End>) -> Option<StopReason> {
+        if !matches!(self.outcome, Outcome::Complete(_) | Outcome::Unmeasured(_)) { return None; }
+        if matches!(stop, Some(End::StoppedByGuard(_) | End::RefusedBeforeFirstRun(_))) {
+            return Some(StopReason::Cancelled);
+        }
+        (self.used >= Duration::from_millis(self.run.upper_ms)).then_some(StopReason::Deadline)
+    }
+}
+
 /// What a session tells its observer.
 #[derive(Clone, Copy, Debug)]
 pub enum Progress<'a> {
@@ -224,6 +236,7 @@ pub enum Examined {
 /// also one that varies too much to count. `earlier` must be in order.
 pub fn examined(entry: &Candidate, earlier: &[Earlier]) -> Examined {
     let Some(question) = super::reviewed::question(entry) else { return Examined::NotYet };
+    if !super::reviewed::accepts_deadline(&question, entry.upper_ms) { return Examined::NotYet; }
     let engine = engine_version();
     let (mut complete, mut current) = (false, vec![]);
     for past in earlier.iter().filter(|e| e.question == question && !e.engine.is_empty()) {
@@ -293,7 +306,8 @@ struct History<'a> {
 
 impl<'a> History<'a> {
     fn new(candidate: &'a Candidate, earlier: &[Earlier], attempts: &[Attempt]) -> Option<Self> {
-        let question = identity::scenario_content_reference(&replicate(candidate, 0)?)?;
+        let question = super::reviewed::question(candidate)?;
+        if !super::reviewed::accepts_deadline(&question, candidate.upper_ms) { return None; }
         let mut history = Self { candidate, question: question.clone(), complete: vec![], complete_now: 0,
             unsuccessful: 0, tries: 0, next_replicate: 0 };
         let engine = engine_version();
@@ -311,6 +325,7 @@ impl<'a> History<'a> {
             }
         }
         for attempt in attempts.iter().filter(|a| a.run.question == question) {
+            if attempt.run.upper_ms != candidate.upper_ms || attempt.measurement_stop(None).is_some() { return None; }
             let used = attempt.run.scenario.manifest().replicate;
             history.next_replicate = history.next_replicate.max(used.checked_add(1)?);
             history.tries += 1;
@@ -363,9 +378,7 @@ pub fn plan_next(
         .collect::<Option<Vec<_>>>().ok_or(NothingToRun::InvalidCandidates)?;
     // Ties must not depend on the order in which candidates were supplied.
     histories.sort_by(|a, b| a.question.cmp(&b.question));
-    if candidates.iter().any(|c| c.upper_ms == 0)
-        || histories.windows(2).any(|pair| pair[0].question == pair[1].question)
-    {
+    if histories.windows(2).any(|pair| pair[0].question == pair[1].question) {
         return Err(NothingToRun::InvalidCandidates);
     }
     let new = never_attempted(&histories, remaining, seed).ok_or(NothingToRun::InvalidCandidates)?;
@@ -543,11 +556,12 @@ fn run_with<E>(
             // own time, or does not start.
             let begun = Instant::now();
             let fits = authorization.remaining(begun.duration_since(start), attempts.len()).time_ms >= run.upper_ms;
-            let result = if fits {
+            let result = if fits && stopped().is_none() {
                 own_deadline(run.upper_ms, begun)
                     .map_err(|_| ExecError::Stopped(StopReason::ProtocolFault))
                     .and_then(|guard| execute(&run.scenario, limits, &guard, cancel))
             } else { Err(ExecError::Stopped(StopReason::Cancelled)) };
+            let used = begun.elapsed();
             let outcome = match result {
                 Ok(phases) if !session_shape(&run.scenario.manifest().phases, &phases) =>
                     Outcome::Stopped(StopReason::ProtocolFault),
@@ -556,8 +570,11 @@ fn run_with<E>(
                 Err(ExecError::Stopped(reason)) => Outcome::Stopped(reason),
                 Err(error) => Outcome::Failed(error),
             };
-            let attempt = Attempt { run, outcome, used: begun.elapsed() };
+            let mut attempt = Attempt { run, outcome, used };
             stop = stopped().or((!fits).then_some(End::Planner(NothingToRun::TimeUsed)));
+            if let Some(reason) = attempt.measurement_stop(stop) {
+                attempt.outcome = Outcome::Stopped(reason);
+            }
             if let Err(error) = observe(Progress::Ended { attempt: &attempt, stop }) {
                 break Err(error);
             }
@@ -1314,6 +1331,51 @@ mod tests {
     }
 
     #[test]
+    fn measurement_deadline_does_not_authorize_execution_after_a_stop_during_recording() {
+        let cancel = AtomicBool::new(false);
+        let report = super::run_with(authorization(60_000, 1), &[candidate(0, 1000)], &[], 0, &cancel,
+            TEST_TIMING, |progress| {
+                if matches!(progress, Progress::Started { .. }) { cancel.store(true, Ordering::Release); }
+                Ok::<_, Infallible>(())
+            }, || Some(sample()), |_, _, _, _| panic!("started after cancellation")).unwrap();
+        assert_eq!(report.end, End::StoppedByPerson);
+        assert_eq!(report.attempts[0].outcome, Outcome::Stopped(StopReason::Cancelled));
+    }
+
+    #[test]
+    fn measurement_deadline_excludes_late_results_before_reporting_or_reuse() {
+        for complete in [true, false] {
+            let seen = RefCell::new(None);
+            let report = super::run_with(authorization(60_000, 1), &[candidate(0, 3)], &[], 0,
+                &AtomicBool::new(false), TEST_TIMING, |progress| {
+                    if let Progress::Ended { attempt, .. } = progress { seen.replace(Some(attempt.outcome.clone())); }
+                    Ok::<_, Infallible>(())
+                }, || Some(sample()), |plan, limits, guard, cancel| {
+                    assert_eq!(until_stopped(plan, limits, guard, cancel), Err(ExecError::Stopped(StopReason::Deadline)));
+                    let mut phases = measured(0.0);
+                    if !complete { phases[0].rate = None; }
+                    Ok(phases)
+                }).unwrap();
+            assert_eq!(seen.take(), Some(Outcome::Stopped(StopReason::Deadline)));
+            assert_eq!(report.attempts[0].outcome, Outcome::Stopped(StopReason::Deadline));
+            let mut late = report.attempts;
+            late[0].outcome = Outcome::Complete(measured(0.0));
+            assert_eq!(plan_next(&[candidate(0, 3)], &[], &late, left(100, 1), 0), Err(NothingToRun::InvalidCandidates));
+        }
+    }
+
+    #[test]
+    fn measurement_deadline_cannot_be_substituted_for_reviewed_work() {
+        use crate::workload::reviewed;
+        let mut entry = reviewed::candidates(reviewed::KINDS[0]).remove(0);
+        let limit = entry.upper_ms;
+        for changed in [limit - 1, limit + 1] {
+            entry.upper_ms = changed;
+            assert_eq!(plan_next(&[entry.clone()], &[], &[], left(60_000, 1), 0), Err(NothingToRun::InvalidCandidates));
+        }
+    }
+
+    #[test]
     fn an_executor_that_clears_the_flag_cannot_continue_the_session() {
         let started = AtomicBool::new(false);
         let report = run_with(authorization(60_000, 9), &[candidate(0, 6000)], &[], 0, &AtomicBool::new(false), TEST_TIMING, || {
@@ -1325,6 +1387,7 @@ mod tests {
             Ok(measured(0.0))
         });
         assert_eq!((report.attempts.len(), report.end), (1, End::StoppedByGuard(GuardStop::NoReading)));
+        assert_eq!(report.attempts[0].outcome, Outcome::Stopped(StopReason::Cancelled));
     }
 
     /// Would hang, not fail, if a guard thread outlived the panic.

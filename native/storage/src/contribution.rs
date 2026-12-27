@@ -110,11 +110,14 @@ impl Contribution {
             // Beside the rates it would make a computer easier to recognise, so it needs its own review.
             class: _ } = attempt;
         if !readable { return Err(Refusal::Unreadable); }
+        if attempt.withheld_failure().is_some() { return Err(Refusal::NotFinished); }
         if *engine != engine_version() { return Err(Refusal::OtherEngine); }
         let entry = reviewed::find(question)
             .ok_or(Refusal::UnknownWork)?;
         if !matches!(reviewed::kind(&entry.scenario), Kind::Alone(_)) { return Err(Refusal::NotReviewed); }
         let finding = match (outcome.as_str(), cause.as_deref()) {
+            ("complete", _) if attempt.used_ms.is_none() => return Err(Refusal::Unreadable),
+            ("complete", _) if !attempt.in_time() => Finding::OverTime,
             ("complete", _) => Finding::Complete(measured(&entry, phases)?),
             ("failed", Some("incorrect-output")) => Finding::WrongOutput,
             ("failed", Some("over-ceiling")) => return Err(Refusal::OwnLimit),
@@ -378,8 +381,9 @@ mod tests {
     #[test]
     fn what_is_no_finished_and_comparable_result_is_refused() {
         type Edit = fn(&mut RecordedAttempt);
-        let cases: [(Edit, Refusal, &str); 10] = [
+        let cases: [(Edit, Refusal, &str); 11] = [
             (|a| a.readable = false, Refusal::Unreadable, "unclear"),
+            (|a| a.used_ms = None, Refusal::Unreadable, "unclear"),
             (|a| a.outcome = "stopped".into(), Refusal::NotFinished, "no-result"),
             (|a| a.outcome = "interrupted".into(), Refusal::NotFinished, "no-result"),
             (|a| a.outcome = "running".into(), Refusal::NotFinished, "no-result"),
@@ -457,16 +461,11 @@ mod tests {
             rate: Some(RateSummary { median: 5000.0, minimum: 4900.0, spread: 200.0 }) }])
     }
 
-    /// With an estimate that fits in the invented session.
-    fn entries(kind: Workload) -> Vec<Candidate> {
-        reviewed::candidates(Kind::Alone(kind)).into_iter().map(|entry| Candidate { upper_ms: 10, ..entry }).collect()
-    }
-
     #[test]
     fn a_recorded_attempt_at_every_reviewed_question_has_a_preview() {
         let dir = Dir::new();
         let mut store = open(&dir.file());
-        let entries: Vec<_> = alone().into_iter().flat_map(entries).collect();
+        let entries: Vec<_> = alone().into_iter().flat_map(|kind| reviewed::candidates(Kind::Alone(kind))).collect();
         let runs = entries.len() as u32;
         record(&mut store, &session(&entries, &[], runs, DONE,
             |run| result(&run.scenario.manifest().phases[0]))).unwrap();

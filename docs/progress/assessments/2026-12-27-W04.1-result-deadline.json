@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "W04.1",
+  "source_commit": "76b87f025a6a4914a868986ab1bccd8382fbe2a3",
+  "status": "in_progress",
+  "summary": "Bind reviewed research runs to their published deadlines and recheck cancellation after reservation. Exclude results at or beyond the deadline and measurements returned after a latched guard stop. Keep failure diagnostics after loss of authorization while excluding those results from reuse and contribution. Preview historical overruns without rates. Preserve historical values for local export and deletion. Synthetic boundary checks reopened 72 SQLite rows across 24 entries. Only the 24 results strictly before the deadline qualified. No physical performance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/76b87f025a6a4914a868986ab1bccd8382fbe2a3/native/core/src/workload/session.rs"
+  ]
+}
