@@ -1,5 +1,13 @@
 # Essential application — persistent development handover
 
+## O05.2 undo after a concurrent save · 2026-12-27
+
+Undo checks the displayed thread counts and GPU choice against the current
+row inside the write transaction. A different choice refreshes the view
+without a deletion. A two-connection SQLite test covers both kinds of change
+and ordinary undo. Equal settings are treated as the same visible choice.
+The view remains in memory. Restart still reopens the raw comparison.
+
 ## R03.2 late measurement results · 2026-12-27
 
 A single measurement or comparison must still match the selected open files

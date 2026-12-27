@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O05.2",
+  "source_commit": "95e9a5e8c9a0aa2ade6413dd887e1fa09e73559f",
+  "status": "in_progress",
+  "summary": "Desktop undo refreshes instead of deleting a different setting saved by a concurrent writer. A SQLite regression covers thread and GPU changes and undo after refresh. No physical acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/95e9a5e8c9a0aa2ade6413dd887e1fa09e73559f/native/storage/src/chosen_settings.rs"
+  ]
+}
