@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "H03.1",
+  "source_commit": "7911c653235bcdb7a830ba6dd9a0e35b04b85094",
+  "status": "in_progress",
+  "summary": "Check aggregate processor load between native comparison runs using a portable integer threshold. Missing or inconsistent readings stop the comparison before the next supervised step. A standalone UEFI fixture checked threshold boundaries and a deliberately wrong expectation. No physical performance or operating system integration claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/7911c653235bcdb7a830ba6dd9a0e35b04b85094/native/cpu-reserve/src/lib.rs"
+  ]
+}
