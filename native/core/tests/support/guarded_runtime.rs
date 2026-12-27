@@ -293,10 +293,10 @@ fn run(
     ticket: &BackendTicket,
     mode: &str,
     fault: Fault,
-    timeout_ms: u64,
+    reservation_end: Option<Instant>,
 ) -> Result<ColdSample, FixtureError> {
     let request = required_requests(Phase::Screen)[request_index(mode)];
-    run_with(controller, ticket, mode, fault, timeout_ms, (request, cold(request), ColdMeasurement::finish))
+    run_with(controller, ticket, mode, fault, reservation_end, (request, cold(request), ColdMeasurement::finish))
 }
 
 fn cold<'a>(request: Request) -> Begin<'a> {
@@ -320,11 +320,17 @@ fn run_with<T: PartialEq>(
     ticket: &BackendTicket,
     mode: &str,
     fault: Fault,
-    timeout_ms: u64,
+    reservation_end: Option<Instant>,
     begin: (Request, Begin<'_>, Finish<T>),
 ) -> Result<T, FixtureError> {
     let identity = fixture_identity();
     let start = Instant::now();
+    let end = reservation_end.unwrap_or(start + RUN_BUDGET).min(start + RUN_BUDGET);
+    let timeout_ms = end.saturating_duration_since(start).as_millis() as u64;
+    if timeout_ms == 0 {
+        controller.report(ticket, BackendEvent::Admission(ResourceAdmission::Unknown)).unwrap();
+        return Err(FixtureError::Deadline);
+    }
     let guard = GuardBudget::new(timeout_ms, stop_token(), RUN_BUDGET)
         .unwrap()
         .begin(start)
@@ -408,7 +414,7 @@ fn guarded_runtime_completes_only_after_checked_stream_and_reaping() {
     let _slot = fixture_launch_slot();
     let controller = TaskController::default();
     let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
-    let sample = run(&controller, &ticket, "stream-complete", Fault::None, 5_000).unwrap();
+    let sample = run(&controller, &ticket, "stream-complete", Fault::None, None).unwrap();
     let record = sample.record();
     // adapter.py: sha256(json.dumps(list(range(64)))), the served output tokens.
     assert_eq!(
@@ -455,10 +461,23 @@ fn reserved_screen() -> (FidelityBudget, Reservation, Instant, Value) {
 }
 
 #[test]
+fn expired_screen_cannot_receive_a_new_request_budget() {
+    let _slot = fixture_launch_slot();
+    fixture_identity();
+    let controller = TaskController::default();
+    let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+    assert_eq!(run(&controller, &ticket, "stream-warmup", Fault::None, Some(Instant::now())),
+        Err(FixtureError::Deadline));
+    assert_terminal(&controller, &ticket, Outcome::Refused);
+}
+
+#[test]
 fn guarded_screen_phase_matches_python_record_and_summary_vectors() {
     let _slot = fixture_launch_slot();
     let controller = TaskController::default();
     let mut samples = Vec::new();
+    // Resolve the cached fixture identity before starting the reservation clock.
+    fixture_identity();
     let (mut budget, reservation, start, config) = reserved_screen();
     let mut recorded = None;
     let mut receipt = None;
@@ -467,8 +486,7 @@ fn guarded_screen_phase_matches_python_record_and_summary_vectors() {
             let mode = ["stream-warmup", "stream-complete"][samples.len()];
             assert_eq!(request, required_requests(Phase::Screen)[request_index(mode)]);
             let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
-            let left = deadline.saturating_duration_since(Instant::now()).min(RUN_BUDGET);
-            let sample = run(&controller, &ticket, mode, Fault::None, left.as_millis() as u64).unwrap();
+            let sample = run(&controller, &ticket, mode, Fault::None, Some(deadline)).unwrap();
             assert_terminal(&controller, &ticket, Outcome::Completed);
             samples.push(sample.clone());
             (Ok(sample), true)
@@ -533,7 +551,7 @@ fn guarded_verify_repetitions_match_python_median_and_spread() {
     for (index, request) in required_requests(Phase::Verify).into_iter().enumerate() {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
         let mode = format!("stream-verify-{index}");
-        samples.push(run_with(&controller, &ticket, &mode, Fault::None, 5_000, (request, cold(request), ColdMeasurement::finish)).unwrap());
+        samples.push(run_with(&controller, &ticket, &mode, Fault::None, None, (request, cold(request), ColdMeasurement::finish)).unwrap());
         assert_terminal(&controller, &ticket, Outcome::Completed);
     }
     for (sample, expected) in samples.iter().zip(vector["records"].as_array().unwrap()) {
@@ -566,7 +584,7 @@ fn guarded_prefix_triple_matches_python_cold_and_warm_records() {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
         let mode = format!("stream-prefix-{index}");
         let begin = (request, prefix_step(&prefix, index, &mut bodies), ColdMeasurement::finish_prefix as Finish<_>);
-        steps.push(run_with(&controller, &ticket, &mode, Fault::None, 5_000, begin).unwrap());
+        steps.push(run_with(&controller, &ticket, &mode, Fault::None, None, begin).unwrap());
         assert_terminal(&controller, &ticket, Outcome::Completed);
     }
     // Python: completion(ids2, 64), completion(ids2, 8, warm=True), completion(ids2, 64, warm=True).
@@ -606,7 +624,7 @@ fn guarded_prefix_refuses_unproven_or_misaccounted_cache_reuse() {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
         let request = optional_prefix(Phase::Final).unwrap()[step];
         let begin = (request, prefix_step(&prefix, step, &mut bodies), ColdMeasurement::finish_prefix as Finish<_>);
-        assert_eq!(run_with(&controller, &ticket, mode, Fault::None, 5_000, begin), Err(refusal), "{mode}");
+        assert_eq!(run_with(&controller, &ticket, mode, Fault::None, None, begin), Err(refusal), "{mode}");
         assert_terminal(&controller, &ticket, Outcome::Failed);
     }
 }
@@ -620,7 +638,7 @@ fn guarded_runtime_invalid_observations_fail_without_a_sample() {
         ("stream-miscount", FixtureError::Stream(StreamError::TokenMismatch)),
     ] {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
-        assert_eq!(run(&controller, &ticket, mode, Fault::None, 5_000), Err(refusal), "{mode}");
+        assert_eq!(run(&controller, &ticket, mode, Fault::None, None), Err(refusal), "{mode}");
         assert_terminal(&controller, &ticket, Outcome::Failed);
     }
 }
@@ -641,7 +659,7 @@ fn guarded_runtime_missing_or_stale_preflight_never_reaches_spawn() {
     ] {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
         assert_eq!(
-            run(&controller, &ticket, "stream-stall", fault, 5_000),
+            run(&controller, &ticket, "stream-stall", fault, None),
             Err(FixtureError::Host(error))
         );
         assert_terminal(&controller, &ticket, Outcome::Refused);
@@ -693,7 +711,7 @@ fn guarded_runtime_cancel_telemetry_and_both_deadlines_preserve_unrelated_child(
     ] {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
         assert_eq!(
-            run(&controller, &ticket, "stream-stall", fault, 5_000),
+            run(&controller, &ticket, "stream-stall", fault, None),
             Err(error)
         );
         assert_terminal(&controller, &ticket, outcome);
@@ -717,7 +735,7 @@ fn guarded_runtime_crash_reaps_and_requires_a_new_attempt() {
     let controller = TaskController::default();
     let crashed = controller.reserve(JobKind::LocalInference, 1).unwrap();
     assert_eq!(
-        run(&controller, &crashed, "stream-crash", Fault::None, 5_000),
+        run(&controller, &crashed, "stream-crash", Fault::None, None),
         Err(FixtureError::Stream(StreamError::Disconnected))
     );
     assert_terminal(&controller, &crashed, Outcome::Failed);
@@ -732,6 +750,6 @@ fn guarded_runtime_crash_reaps_and_requires_a_new_attempt() {
         controller.snapshot().unwrap().active.unwrap().phase,
         JobPhase::AwaitingAdmission
     );
-    run(&controller, &next, "stream-complete", Fault::None, 5_000).unwrap();
+    run(&controller, &next, "stream-complete", Fault::None, None).unwrap();
     assert_terminal(&controller, &next, Outcome::Completed);
 }
