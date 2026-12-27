@@ -7,6 +7,9 @@ use crate::{identity_consistent, local_exploration_key, project_configuration, q
 use serde_json::{json, Value};
 use std::time::Instant;
 
+// Original experiments use positive SQLite INTEGER PRIMARY KEY values.
+const EXPERIMENT_IDS: std::ops::RangeInclusive<u64> = 1..=i64::MAX as u64;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Refusal {
     NotSelected,
@@ -138,7 +141,7 @@ fn linked_source(current_metadata: &str, source: Source<'_>, evidence: &Evidence
         return Err(Refusal::Limit);
     }
     if source.status != "completed" || evidence.run_id != source.run_id
-        || evidence.experiment_id == 0 || row.signature != source.signature
+        || !EXPERIMENT_IDS.contains(&evidence.experiment_id) || row.signature != source.signature
         || crate::hash(&json!(source.signature)).is_none()
     {
         return Err(Refusal::InvalidEvidence);
@@ -278,7 +281,7 @@ pub fn flattened_sources(selected:Option<&str>,current_metadata:&str,
         }
         let mut ids=Vec::with_capacity(raw.len());
         for v in raw {
-            let id=v.as_u64().filter(|n|*n>0&&*n<=i64::MAX as u64)
+            let id=v.as_u64().filter(|n| EXPERIMENT_IDS.contains(n))
                 .ok_or(Refusal::InvalidEvidence)?;
             if !all_ids.insert(id){return Err(Refusal::InvalidEvidence);}
             ids.push(id);
@@ -353,7 +356,7 @@ pub fn analyze_direct_cpu_run(
     if rows.len() > MAX_ROWS || ids.len() != rows.len()
         || current_metadata.len() > MAX_FIELD || source.metadata.len() > MAX_FIELD
     { return Err(Refusal::Limit); }
-    if ids.iter().any(|id| *id == 0) || ids.windows(2).any(|p| p[0] >= p[1])
+    if ids.iter().any(|id| !EXPERIMENT_IDS.contains(id)) || ids.windows(2).any(|p| p[0] >= p[1])
         || source.status != "completed" || crate::hash(&json!(source.signature)).is_none()
     { return Err(Refusal::InvalidEvidence); }
     verify_current_cpu(current_metadata, observed)?;
@@ -616,6 +619,20 @@ mod tests {
     }
 
     #[test]
+    fn a_screen_must_identify_a_possible_sqlite_experiment() {
+        let (current, prior, row) = fixture();
+        let cell = |experiment_id| cpu_screen_cell(Some("local-run"), &current.to_string(),
+            Source {run_id:"local-run", status:"completed", signature:&row.signature, metadata:&prior.to_string()},
+            Evidence {run_id:"local-run", experiment_id, row:&row},
+            "gen", Instant::now()+Duration::from_secs(2));
+        let last = i64::MAX as u64;
+        assert_eq!(cell(last).unwrap().experiment_id, last);
+        for id in [0, last + 1] {
+            assert_eq!(cell(id), Err(Refusal::InvalidEvidence));
+        }
+    }
+
+    #[test]
     fn source_linkage_and_deadline_are_not_optional() {
         let (current, prior, row) = fixture();
         let source = || Source {run_id:"local-run", status:"completed",
@@ -801,12 +818,24 @@ mod tests {
         let (current,prior,row)=fixture();
         assert!(matches!(direct(&current,&prior,&[0],&[row]),Err(Refusal::InvalidEvidence)));
     }
+
+    #[test]
+    fn direct_lookup_checks_ids_even_for_negative_attempts() {
+        let (current, prior, row) = fixture();
+        let mut rows = [row];
+        let last = i64::MAX as u64;
+        let report = direct(&current, &prior, &[last], &rows).unwrap();
+        assert_eq!(report.cells.values().next().unwrap(), &[last]);
+        rows[0].status = "unsafe".into();
+        assert!(matches!(direct(&current, &prior, &[last + 1], &rows), Err(Refusal::InvalidEvidence)));
+    }
+
     #[test]
     fn flattened_sources_are_exact_nonrecursive_and_bound_to_original_identity() {
         let (current,mut prior,mut row)=fixture();
         prior["resume_sources"]=json!([{
             "run_id":"original","signature":"e".repeat(64),
-            "measurement_identity":current["measurement_identity"],"experiment_ids":[9,7]
+            "measurement_identity":current["measurement_identity"],"experiment_ids":[9,7,i64::MAX]
         }]);
         let current_text=current.to_string();
         let prior_text=prior.to_string();
@@ -816,7 +845,7 @@ mod tests {
             metadata:&prior_text};
         let sources=flattened_sources(Some("local-run"),&current_text,&observed(),selected,deadline).unwrap();
         assert_eq!(sources.len(),1);
-        assert_eq!(sources[0].ids(),&[7,9]);
+        assert_eq!(sources[0].ids(),&[7,9,i64::MAX as u64]);
         let mut original=current.clone();
         original["session_id"]=json!("original");
         original["signature"]=json!("e".repeat(64));
