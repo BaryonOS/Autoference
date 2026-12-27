@@ -33,8 +33,30 @@ fn keep_first_form(conn: &mut Connection) -> Result<(), StoreError> {
     Ok(tx.commit()?)
 }
 
+#[cfg(any(target_os = "linux", windows))]
+fn current_budget(card: bool) -> Option<(u32, u32)> {
+    #[cfg(target_os = "linux")]
+    let cpus = {
+        use autoference_core::hardware::{cpu_reserve, graphics_card::GraphicsCard};
+        // Check access and a nonempty budget. Only the supervisor can check model fit.
+        if card && GraphicsCard::find()?.for_run(1).is_none() { return None; }
+        cpu_reserve::observe()?
+    };
+    #[cfg(windows)]
+    let cpus = {
+        use crate::reference_run::Computer;
+        if card { return None; }
+        Computer::reserve(&(Computer::THIS.processors)()?)?
+    };
+    Some((cpus.physical, u32::try_from(cpus.all.len()).ok()?))
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
+fn current_budget(_: bool) -> Option<(u32, u32)> { None }
+
 pub struct ChosenSettings {
     conn: Connection,
+    budget: fn(bool) -> Option<(u32, u32)>,
 }
 
 /// Keep the same connection for the lifetime of a displayed choice. SQLite's
@@ -65,7 +87,7 @@ impl ChosenSettings {
     fn from(mut conn: Connection) -> Result<Self, StoreError> {
         keep_first_form(&mut conn)?;
         initialize_erasable(&mut conn, APP_ID, &[SCHEMA])?;
-        Ok(Self { conn })
+        Ok(Self { conn, budget: current_budget })
     }
 
     /// `None` is the standard.
@@ -90,11 +112,11 @@ impl ChosenSettings {
     }
 
     fn choose_if(&mut self, model: &str, runtime: &str, context: u32, threads: Threads,
-        replace: impl FnOnce(Threads) -> bool) -> Result<(), StoreError> {
+        approve: impl FnOnce(Option<Threads>) -> bool) -> Result<(), StoreError> {
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         let current = self.current(model, runtime, context)?;
+        if !approve(current) { return Err(StoreError::InvalidRecord); }
         if current != Some(threads) {
-            if current.is_some_and(|old| !replace(old)) { return Err(StoreError::InvalidRecord); }
             tx.execute("INSERT INTO chosen(model,runtime,context,generation,prompt,card) VALUES(?1,?2,?3,?4,?5,?6)",
                 params![model, runtime, context, threads.generation, threads.prompt, threads.card])?;
         }
@@ -122,18 +144,22 @@ impl ChosenSettings {
     pub fn view(&self, comparison: &Value) -> Result<Value, &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let chosen = self.current(model, runtime, context).map_err(|_| "settings_unreadable")?;
-        Ok(Self::render(comparison, (model, runtime, context), chosen))
+        Ok(self.render(comparison, (model, runtime, context), chosen))
     }
 
-    fn render(comparison: &Value, (model, runtime, context): (&str, &str, u32), chosen: Option<Threads>) -> Value {
+    fn render(&self, comparison: &Value, (model, runtime, context): (&str, &str, u32), chosen: Option<Threads>) -> Value {
         // Advisory only. A concurrent writer may change the choice before save_and_view.
-        let can_save = crate::reference_compare::replay(comparison, model, runtime)
-            .is_some_and(|checked| checked.winner().is_some() && chosen.is_none_or(|old| checked.beats(old)));
+        let mut hardware_changed = false;
+        let can_save = crate::reference_compare::replay(comparison, model, runtime).is_some_and(|checked| {
+            let Some(winner) = checked.winner() else { return false };
+            hardware_changed = !checked.matches_budget((self.budget)(winner.card));
+            !hardware_changed && chosen.is_none_or(|old| checked.beats(old))
+        });
         // All that was measured with, so the options do the same in llama.cpp itself.
         let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
             --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
             if t.card { "--device Vulkan0 --gpu-layers 9999" } else { "--device none --no-kv-offload" }));
-        json!({"schema":"essential-chosen-settings-v1", "comparison":comparison, "can_save":can_save,
+        json!({"schema":"essential-chosen-settings-v1", "comparison":comparison, "can_save":can_save, "hardware_changed":hardware_changed,
             "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false})
     }
 
@@ -148,9 +174,16 @@ impl ChosenSettings {
         if comparison["better"].is_null() { return Err("settings_none_better"); }
         let checked = crate::reference_compare::replay(comparison, model, runtime).ok_or("settings_not_saved")?;
         let threads = checked.winner().ok_or("settings_none_better")?;
-        self.choose_if(model, runtime, context, threads, |old| checked.beats(old))
-            .map_err(|_| "settings_not_saved")?;
-        let mut result = Self::render(comparison, (model, runtime, context), Some(threads));
+        let budget = self.budget;
+        let mut reason = "settings_not_saved";
+        self.choose_if(model, runtime, context, threads, |old| {
+            if !checked.matches_budget(budget(threads.card)) {
+                reason = "reference_changed";
+                return false;
+            }
+            old.is_none_or(|current| current == threads || checked.beats(current))
+        }).map_err(|_| reason)?;
+        let mut result = self.render(comparison, (model, runtime, context), Some(threads));
         result["comparison"]["better"] = checked.better;
         Ok(result)
     }
@@ -194,11 +227,16 @@ impl ChosenSettings {
         let next = if left.is_none() && comparison["recalled"] == true {
             self.recalled(model, runtime).map_err(|_| unreadable)?
         } else { None };
-        let view = match &next {
-            Some(other) => self.view(other)?,
-            None => Self::render(comparison, (model, runtime, context), left),
+        let (visible, key, selected) = if let Some(other) = &next {
+            let key = identity(other)?;
+            let selected = self.current(key.0, key.1, key.2).map_err(|_| unreadable)?;
+            (other, key, selected)
+        } else {
+            (comparison, (model, runtime, context), left)
         };
         tx.commit().map_err(|_| unreadable)?;
+        // Undo needs a consistent replacement, but hardware only affects a future save.
+        let view = self.render(visible, key, selected);
         Ok((next, view, version))
     }
 }
@@ -221,13 +259,74 @@ mod tests {
             "runtime_identity":"c".repeat(64), "settings":rows, "better":{"setting":winner}})
     }
 
+    fn fixture(path: &Path) -> ChosenSettings {
+        let mut store = ChosenSettings::open(path).unwrap();
+        store.budget = |_| Some((14, 28));
+        store
+    }
+
+    #[test]
+    fn saving_rechecks_the_whole_processor_budget_and_card_before_replacing_a_choice() {
+        let mut store = fixture(Path::new(""));
+        let cpu = measured(8192, [100, 65, 90, 85], 1);
+        let card = measured(8192, [100, 80, 95, 55], 3);
+        let (model, runtime, context) = identity(&cpu).unwrap();
+        let incumbent = Threads { generation: 7, prompt: 28, card: false };
+        assert_eq!(store.view(&cpu).unwrap()["can_save"], true);
+        // The winner still fits 14/27, but the measured standard was 14/28.
+        store.budget = |_| Some((14, 27));
+        assert_eq!(store.use_better(&cpu), Err("reference_changed"));
+        assert_eq!(store.current(model, runtime, context), Ok(None));
+        store.choose(model, runtime, context, incumbent).unwrap();
+        let unavailable = [store.budget, |_| Some((13, 28)), |_| None];
+        for budget in unavailable {
+            store.budget = budget;
+            let view = store.view(&cpu).unwrap();
+            assert_eq!(view["can_save"], false);
+            assert_eq!(view["hardware_changed"], true);
+            assert_eq!(store.use_better(&cpu), Err("reference_changed"));
+            assert_eq!(store.current(model, runtime, context), Ok(Some(incumbent)));
+        }
+        store.budget = |card| (!card).then_some((14, 28));
+        assert_eq!(store.view(&card).unwrap()["can_save"], false);
+        assert_eq!(store.use_better(&card), Err("reference_changed"));
+        assert_eq!(store.current(model, runtime, context), Ok(Some(incumbent)));
+        assert_eq!(store.view(&cpu).unwrap()["can_save"], true);
+        store.use_better(&cpu).unwrap();
+        store.budget = |_| None;
+        assert_eq!(store.undo(model, runtime, context), Ok(Some(incumbent)));
+        assert_eq!(store.undo(model, runtime, context), Ok(None));
+    }
+
+    #[test]
+    fn undo_releases_the_writer_before_probing_the_refreshed_view() {
+        fn folder() -> std::path::PathBuf {
+            std::env::temp_dir().join(format!("undo-probe-{}", std::process::id()))
+        }
+        std::fs::create_dir(folder()).unwrap();
+        let mut store = fixture(&folder().join("chosen.sqlite3"));
+        let comparison = measured(8192, [100, 65, 90, 85], 1);
+        store.use_better(&comparison).unwrap();
+        store.budget = |_| {
+            let other = Connection::open(folder().join("chosen.sqlite3")).unwrap();
+            other.busy_timeout(std::time::Duration::ZERO).unwrap();
+            other.execute_batch("BEGIN IMMEDIATE; ROLLBACK").unwrap();
+            Some((14, 28))
+        };
+        let (_, view) = store.undo_and_view(&comparison).unwrap();
+        assert!(view["chosen"].is_null());
+        assert_eq!(view["can_save"], true);
+        drop(store);
+        std::fs::remove_dir_all(folder()).unwrap();
+    }
+
     #[test]
     fn a_winner_must_also_beat_the_saved_setting() {
         let folder = std::env::temp_dir().join(format!("incumbent-settings-{}", std::process::id()));
         std::fs::create_dir(&folder).unwrap();
         let db = folder.join("chosen.sqlite3");
-        let mut store = ChosenSettings::open(&db).unwrap();
-        let mut writer = ChosenSettings::open(&db).unwrap();
+        let mut store = fixture(&db);
+        let mut writer = fixture(&db);
         let card = measured(8192, [100,90,95,80], 3);
         // An asserted winner without supporting times cannot create the first choice.
         assert!(store.use_better(&measured(8192, [100, 95, 90, 80], 1)).is_err());
@@ -267,7 +366,7 @@ mod tests {
         let [model, other, runtime] = ["a", "b", "c"].map(|c| c.repeat(64));
         let folder = std::env::temp_dir().join(format!("recalled-settings-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let mut store = ChosenSettings::open(&folder.join("chosen.sqlite3")).unwrap();
+        let mut store = fixture(&folder.join("chosen.sqlite3"));
         let mut tied = measured(8192, [100; 4], 1);
         tied["better"] = Value::Null;
         assert_eq!(store.use_better(&tied), Err("settings_none_better"));
@@ -302,8 +401,8 @@ mod tests {
         let root = std::env::temp_dir().join(format!("visible-settings-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let db = root.join("settings.sqlite3");
-        let reader = ChosenSettings::open(&db).unwrap();
-        let mut writer = ChosenSettings::open(&db).unwrap();
+        let reader = fixture(&db);
+        let mut writer = fixture(&db);
         let comparison = measured(8192, [100, 90, 95, 80], 3);
         let (model, runtime, context) = identity(&comparison).unwrap();
         let mut shown = reader.present(&comparison, false).unwrap();
@@ -446,7 +545,7 @@ mod tests {
         // Two rows with the digest twice, and no copy in released pages.
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(String::from_utf8_lossy(&bytes).matches(&digest).count(), 4);
-        let mut store = ChosenSettings { conn };
+        let mut store = ChosenSettings { conn, budget: current_budget };
         assert_eq!(store.current(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 28, card: false })));
         assert_eq!(store.undo(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 14, card: false })));
         drop(store);

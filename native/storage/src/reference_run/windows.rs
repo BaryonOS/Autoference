@@ -61,6 +61,10 @@ pub struct Computer {
 impl Computer {
     pub const THIS: Self = Self { folder: || program::local_data().ok().map(|data| crate::runtime_trust::runtime_root(&data)), on_mains: readings::on_mains, memory: readings::memory, processors: readings::processors };
 
+    pub(crate) fn reserve(processors: &Processors) -> Option<cpu_reserve::CpuReserve> {
+        cpu_reserve::from_masks(processors.allowed, &processors.cores, &processors.caches)
+    }
+
     fn ram(&self) -> Option<Timed<ByteCapacity>> {
         let observed_at = Instant::now();
         let Memory { total, available } = (self.memory)()?;
@@ -219,7 +223,7 @@ fn measure(
     let processors = (computer.processors)().ok_or("reference_cpu_reserve_unavailable")?;
     let host = Host {
         ram: &|| computer.ram(), card: &|_| Ok(None),
-        cpus: &|| cpu_reserve::from_masks(processors.allowed, &processors.cores, &processors.caches),
+        cpus: &|| Computer::reserve(&processors),
     };
     let Prepared { plan, estimate, policy: _, cpus, threads, settings, workload, planned_units } =
         prepare(runtime, runtime_identity, selection, inputs, host, deadline, halt)?;

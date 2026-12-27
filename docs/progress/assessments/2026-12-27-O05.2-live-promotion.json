@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O05.2",
+  "source_commit": "6513431dd790efb4a57bb5a91622302ab7835a2b",
+  "status": "in_progress",
+  "summary": "Essential checks the measured standard against current usable processor counts and checks card eligibility for a card winner before offering or saving a comparison. SQLite retains the incumbent and undo history on refusal. A Linux process affinity change with synthetic times reproduced refusal, recovery and undo. Counts cannot establish hardware identity or model fit. Automatic activation and physical performance remain unverified.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/6513431dd790efb4a57bb5a91622302ab7835a2b/native/storage/src/chosen_settings.rs"
+  ]
+}

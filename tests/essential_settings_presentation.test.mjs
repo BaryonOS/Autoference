@@ -34,6 +34,17 @@ test("only an eligible replacement can be saved, even when the standard was slow
   assert.equal(parseChosen(answer(faster, [14, 14], {can_save: true})).canSave, false);
 });
 
+test("a hardware change keeps the saved choice available for undo but blocks promotion and copying", () => {
+  const view = answer(faster, [14, 14], {hardware_changed: true, can_save: true});
+  const chosen = parseChosen(view);
+  assert.equal(chosen.canSave, false);
+  assert.equal(chosen.saved, "--threads");
+  assert.equal(chosen.current, false);
+  assert.deepEqual(chosenNotes(chosen), ["reference_changed"]);
+  assert.ok(messages.en.reference_changed);
+  assert.equal(parseChosen({...view, chosen: null, flags: null}).canSave, false);
+});
+
 test("a setting that could not be read or saved is not called the standard", () => {
   assert.deepEqual(keys(answer(faster, null, {unreadable: true})), ["compare_better", "settings_unreadable"]);
   assert.deepEqual(keys(answer(faster, null), "settings_not_saved"), ["compare_better", "settings_not_saved"]);
