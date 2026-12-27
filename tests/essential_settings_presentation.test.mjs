@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {chosenKeys, chosenNotes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds} from "../essential/frontend/settings-presentation.js";
+import {chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -154,4 +154,29 @@ test("rounded estimates use one localized minute across the unit boundary", () =
   assert.equal(formatRemaining(50, "en"), "50 seconds");
   for (const seconds of [50.1, 59, 60]) assert.equal(formatRemaining(seconds, "nl"), "1 minuut");
   assert.equal(formatRemaining(61, "en"), "2 minutes");
+});
+
+test("retry advice uses observed progress and suggests only a longer allowed limit", () => {
+  assert.equal(retryMinutes(2, 9, 60_000, 5, 7), 7);
+  assert.equal(retryMinutes(2, 9, 60_000, 5, 6), null);
+  assert.equal(retryMinutes(2, 9, 60_000, 7, 9), null);
+  assert.equal(retryMinutes(1, 1, 60_000.5, 1, 2), 2);
+  assert.equal(retryMinutes(3, 2, 60_000, 1, 5), null);
+  for (const bad of [false, null, "1", 0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    for (const index of [0, 1, 3, 4]) {
+      const args = [1, 1, 60_000, 1, 2];
+      args[index] = bad;
+      assert.equal(retryMinutes(...args), null);
+    }
+  }
+  for (const ms of [NaN, Infinity, 0, -1, Number.MAX_VALUE]) assert.equal(retryMinutes(1, 1, ms, 1, 2), null);
+});
+
+test("retry advice localizes the whole duration with the research fallback", () => {
+  assert.equal(formatMinutes(1, "nl"), "1 minuut");
+  assert.equal(formatMinutes(2, "nl"), "2 minuten");
+  assert.equal(formatMinutes(2, "pl"), "2 minuty");
+  assert.equal(formatMinutes(5, "pl"), "5 minut");
+  assert.equal(formatMinutes(2, "zz"), "2 minutes");
+  assert.equal(formatRemaining(10, "zz"), "10 seconds");
 });
