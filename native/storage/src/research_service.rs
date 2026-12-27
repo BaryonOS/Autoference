@@ -201,8 +201,9 @@ impl Shared {
         self.stop();
     }
 
-    fn permission_unreadable(&self) -> bool {
-        self.revoked.load(Ordering::Acquire) && !self.requested.load(Ordering::Acquire)
+    // Capacity loss and unreadable permission set cancel without a user request.
+    fn cancelled_internally(&self) -> bool {
+        self.cancel.load(Ordering::Acquire) && !self.requested.load(Ordering::Acquire)
     }
 
     fn check(&self, choices: Option<&Choices>) {
@@ -564,7 +565,7 @@ impl ResearchService {
                         // Unreadable choices cannot authorize a result. The separate
                         // records database can still keep the actual stop reason.
                         if !checked {
-                            record(true, stop.filter(|end| *end != End::StoppedByPerson || !session.permission_unreadable()))?;
+                            record(true, stop.filter(|end| *end != End::StoppedByPerson || !session.cancelled_internally()))?;
                         }
                         settled?;
                         if let Some(running) = &mut state.running { running.current = None; }
@@ -580,7 +581,7 @@ impl ResearchService {
             let settled = choices::settle(&service.choices, today, usage.count(today, session.elapsed_ms()));
             let (end, saved) = match report.map(|report| settled.map_err(Halt::Store).and(report)) {
                 Ok(Err(Halt::Changed)) | Ok(Ok(SessionReport { end: End::StoppedByPerson, .. }))
-                    if session.permission_unreadable() => ("cancelled", true),
+                    if session.cancelled_internally() => ("cancelled", true),
                 Ok(Ok(report)) => (end_key(report.end), true),
                 Ok(Err(Halt::Changed)) => (end_key(End::StoppedByPerson), true),
                 Ok(Err(Halt::Capacity)) => ("cancelled", true),
@@ -896,23 +897,28 @@ mod tests {
     fn an_explicit_stop_is_preserved_when_capacity_also_falls() {
         use std::sync::atomic::AtomicUsize;
         static CPUS: AtomicUsize = AtomicUsize::new(2);
-        let dir = Dir::new();
-        let service = Arc::new(ResearchService { processors: || CPUS.load(Ordering::Acquire),
-            ..Arc::into_inner(service(&dir)).unwrap() });
-        service.allow_tests(tests(&[BESIDE], 7)).unwrap();
-        let person = Arc::clone(&service);
-        service.start_with(move |session| {
-            let run = next(session.candidates, session.earlier);
-            (session.observe)(Progress::Started { number: 1, run: &run })?;
-            person.stop();
-            CPUS.store(1, Ordering::Release);
-            (session.read)();
-            let attempt = stopped_after(run, 5);
-            (session.observe)(Progress::Ended { attempt: &attempt, stop: Some(End::StoppedByPerson) })?;
-            Ok(SessionReport { attempts: vec![attempt], end: End::StoppedByPerson })
-        }).unwrap();
-        assert_eq!(wait(&service)["last"]["end"], "person");
-        assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], "person");
+        for (explicit, damaged) in [(true, false), (true, true), (false, true), (false, false)] {
+            CPUS.store(2, Ordering::Release);
+            let dir = Dir::new();
+            let service = Arc::new(ResearchService { processors: || CPUS.load(Ordering::Acquire),
+                ..Arc::into_inner(service(&dir)).unwrap() });
+            service.allow_tests(tests(&[BESIDE], 7)).unwrap();
+            let person = Arc::clone(&service);
+            service.start_with(move |session| {
+                let run = next(session.candidates, session.earlier);
+                (session.observe)(Progress::Started { number: 1, run: &run })?;
+                if explicit { person.stop(); }
+                CPUS.store(1, Ordering::Release);
+                (session.read)();
+                if damaged { std::fs::write(&person.choices, b"damaged").unwrap(); }
+                let attempt = stopped_after(run, 5);
+                (session.observe)(Progress::Ended { attempt: &attempt, stop: Some(End::StoppedByPerson) })?;
+                Ok(SessionReport { attempts: vec![attempt], end: End::StoppedByPerson })
+            }).unwrap();
+            let cause = if explicit { "person" } else { "cancelled" };
+            assert_eq!(wait(&service)["last"]["end"], if damaged { "not-recorded" } else { cause });
+            assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], cause);
+        }
     }
 
     #[test]
