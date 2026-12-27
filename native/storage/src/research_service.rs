@@ -162,6 +162,7 @@ struct Shared {
     used_before_ms: u64,
     cancel: AtomicBool,
     requested: AtomicBool,
+    revoked: AtomicBool,
     begin: Instant,
     allowed_ms: AtomicU64,
     // Zero between attempts or after a sampled loss, even if capacity recovers.
@@ -194,11 +195,17 @@ impl Shared {
         self.cancel.store(true, Ordering::Release);
     }
 
+    // A normal stop can keep a finished measurement. Withdrawal cannot.
+    fn revoke(&self) {
+        self.revoked.store(true, Ordering::Release);
+        self.stop();
+    }
+
     fn check(&self, choices: &Choices) {
         if choices.tests_allowed == Some(true) {
             self.restrict(&choices.tests);
         } else {
-            self.stop();
+            self.revoke();
         }
     }
 
@@ -208,7 +215,7 @@ impl Shared {
         // An older sample must never undo a tighter limit.
         self.allowed_ms.fetch_min(left, Ordering::AcqRel);
         if !tests.covers(&self.granted) || self.left_ms() == 0 {
-            self.stop();
+            self.revoke();
         }
     }
 }
@@ -417,7 +424,7 @@ impl ResearchService {
 
     pub fn refuse_tests(&self) -> Answer {
         let mut state = lock(&self.state);
-        if let Some(running) = &state.running { running.shared.stop(); }
+        if let Some(running) = &state.running { running.shared.revoke(); }
         choices::refuse(&self.choices).or_else(|error| {
             // Only what is no database at all; one of a later build may be fine.
             if error != StoreError::Damaged { return Err(error); }
@@ -472,6 +479,7 @@ impl ResearchService {
             .flat_map(|kind| reviewed::fitting(*kind, processors, tests.memory_ceiling_bytes)).collect();
         if candidates.is_empty() { return Err("session_unavailable"); }
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), requested: AtomicBool::new(false),
+            revoked: AtomicBool::new(false),
             granted: tests, used_before_ms, begin, workers: Mutex::new(0),
             allowed_ms: AtomicU64::new(granted_ms) });
         *lock(&self.latest) = Some(Arc::clone(&shared));
@@ -503,30 +511,39 @@ impl ResearchService {
                         }
                     }
                     Progress::Ended { attempt, stop } => {
+                        let mut record = |discard: bool, cause| {
+                            if discard && matches!(attempt.outcome,
+                                Outcome::Complete(_) | Outcome::Unmeasured(_) | Outcome::Stopped(StopReason::Cancelled)) {
+                                let stopped = Attempt { run: attempt.run.clone(), used: attempt.used,
+                                    outcome: Outcome::Stopped(StopReason::Cancelled) };
+                                recording.observe(Progress::Ended { attempt: &stopped, stop: cause })
+                            } else {
+                                recording.observe(progress)
+                            }
+                        };
                         // Serialize the last permission check with withdrawal until the
                         // result is committed. A short test can finish between samples.
-                        choices::change(&service.choices, |choices| {
+                        let mut checked = false;
+                        let settled = choices::change(&service.choices, |choices| {
+                            checked = true;
                             session.check(choices);
                             let required = std::mem::take(&mut *lock(&session.workers));
                             let lost = required == 0 || required > (service.processors)();
                             // The executor also reports our own capacity cancellation as StoppedByPerson.
-                            let requested = session.requested.load(Ordering::Acquire);
+                            let revoked = session.revoked.load(Ordering::Acquire);
+                            let requested = revoked || session.requested.load(Ordering::Acquire);
                             let guard = stop.filter(|end| matches!(end, End::StoppedByGuard(_)));
-                            if (lost || requested) && matches!(attempt.outcome,
-                                Outcome::Complete(_) | Outcome::Unmeasured(_) | Outcome::Stopped(StopReason::Cancelled)) {
-                                let stopped = Attempt { run: attempt.run.clone(), used: attempt.used,
-                                    outcome: Outcome::Stopped(StopReason::Cancelled) };
-                                let cause = guard.or(requested.then_some(End::StoppedByPerson));
-                                recording.observe(Progress::Ended { attempt: &stopped, stop: cause })?;
-                            } else {
-                                recording.observe(progress)?;
-                            }
+                            record(lost || revoked, guard.or(requested.then_some(End::StoppedByPerson)))?;
                             if (lost || requested) && guard.is_none() {
                                 return Err(if requested { Halt::Changed } else { Halt::Capacity });
                             }
                             (choices.used_day, choices.used_ms) = (today, usage.count(today, session.elapsed_ms()));
                             Ok::<_, Halt>(())
-                        })?;
+                        });
+                        // Unreadable choices cannot authorize a result. The separate
+                        // records database can still keep the actual stop reason.
+                        if !checked { record(true, stop)?; }
+                        settled?;
                         if let Some(running) = &mut state.running { running.current = None; }
                         state.review = None;
                     }
@@ -1543,6 +1560,60 @@ mod tests {
                 assert_eq!(state["records"]["complete"], 0);
                 assert_eq!(first.records(None, 1).unwrap()["records"][0]["cause"], cause);
             }
+        }
+    }
+
+    #[test]
+    fn stop_preserves_finished_work_but_withdrawal_invalidates_it() {
+        for withdraw in [false, true] {
+            let dir = Dir::new();
+            let first = service(&dir);
+            first.allow_tests(tests(&[CPU], 7)).unwrap();
+            let person = Arc::clone(&first);
+            first.start_with(move |session| {
+                let run = next(session.candidates, session.earlier);
+                (session.observe)(Progress::Started { number: 1, run: &run })?;
+                let attempt = completed(run);
+                if withdraw {
+                    person.refuse_tests().unwrap();
+                    person.allow_tests(tests(&[CPU], 7)).unwrap();
+                } else {
+                    person.stop();
+                }
+                (session.observe)(Progress::Ended { attempt: &attempt, stop: Some(End::StoppedByPerson) })?;
+                finished(session)
+            }).unwrap();
+            let state = wait(&first);
+            assert_eq!(state["last"]["end"], "person");
+            assert_eq!(state["records"]["complete"], u32::from(!withdraw));
+            assert_eq!(state["records"]["stopped"], u32::from(withdraw));
+        }
+    }
+
+    #[test]
+    fn unreadable_permission_preserves_the_stop_in_the_separate_records() {
+        use autoference_core::workload::session::GuardStop;
+        for (stop, cause) in [(None, "cancelled"), (Some(End::StoppedByPerson), "person"),
+            (Some(End::StoppedByGuard(GuardStop::NoReading)), "no-reading")] {
+            let dir = Dir::new();
+            let first = service(&dir);
+            first.allow_tests(tests(&[CPU], 7)).unwrap();
+            let path = first.choices.clone();
+            first.start_with(move |session| {
+                let run = next(session.candidates, session.earlier);
+                (session.observe)(Progress::Started { number: 1, run: &run })?;
+                std::fs::write(path, b"damaged").unwrap();
+                let attempt = if stop.is_some() { stopped_after(run, 5) } else { completed(run) };
+                (session.observe)(Progress::Ended { attempt: &attempt, stop })?;
+                finished(session)
+            }).unwrap();
+            assert_eq!(wait(&first)["last"]["end"], "not-recorded");
+            let reopened = service(&dir);
+            let records = reopened.state()["records"].clone();
+            assert_eq!(records["interrupted"], 0);
+            assert_eq!(records["complete"], 0);
+            assert_eq!(records["stopped"], 1);
+            assert_eq!(reopened.records(None, 1).unwrap()["records"][0]["cause"], cause);
         }
     }
 
