@@ -8,6 +8,25 @@ use autoference_core::{
 use serde_json::{json, Value};
 use std::{sync::{Arc, atomic::{AtomicBool, Ordering}}, time::Instant};
 
+pub(super) fn manifest() -> Value {
+    let mut meta = json!({
+        "version":"0.1.9","signature":"d".repeat(64),"session_id":"fixture",
+        "mode":"adaptive","protocol":"native-sse-cold512-gen64-v6-evidence-log4-q8_0",
+        "kv_cache":"q8_0","context":524288,"server_sha256":"a".repeat(64),
+        "server_version":"fixture-engine","model":{"sha256":"b".repeat(64)},
+        "hardware":{"cpuinfo":"model name : Synthetic CPU\nflags : a b",
+            "affinity":{"all":[0,1,2]},"cores":[[0],[1],[2]],"l3":[]},
+        "platform_inventory":{"kernel":"fixture","os_release":"fixture","cmake_options":{}},
+        "initial_telemetry":{"mem_total":68719476736u64,"gpus":[]},
+        "safe_gpu":null,"runtime_evidence_logging":{"level":4},
+        "search_space":{"affinity":["all"],"threads":[2],"threads_batch":[2],
+            "batch":[64,128,256],"ubatch":[32],"gpu_layers":[0],"kv_offload":[false]},
+        "numeric_bounds":{}
+    });
+    meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
+    meta
+}
+
 #[test]
 fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
     let guard_cases = ["valid", "missing", "guard", "unsafe", "cleanup", "watchdog"];
@@ -16,21 +35,7 @@ fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
     for (negative, case) in guard_cases.into_iter().chain(success_cases).map(|c| (false, c))
         .chain(guard_cases.into_iter().map(|c| (true, c))) {
         let (mut db, _, config) = fixture();
-        let mut meta = json!({
-            "version":"0.1.9","signature":"d".repeat(64),"session_id":"fixture",
-            "mode":"adaptive","protocol":"native-sse-cold512-gen64-v6-evidence-log4-q8_0",
-            "kv_cache":"q8_0","context":524288,"server_sha256":"a".repeat(64),
-            "server_version":"fixture-engine","model":{"sha256":"b".repeat(64)},
-            "hardware":{"cpuinfo":"model name : Synthetic CPU\nflags : a b",
-                "affinity":{"all":[0,1,2]},"cores":[[0],[1],[2]],"l3":[]},
-            "platform_inventory":{"kernel":"fixture","os_release":"fixture","cmake_options":{}},
-            "initial_telemetry":{"mem_total":68719476736u64,"gpus":[]},
-            "safe_gpu":null,"runtime_evidence_logging":{"level":4},
-            "search_space":{"affinity":["all"],"threads":[2],"threads_batch":[2],
-                "batch":[64,128,256],"ubatch":[32],"gpu_layers":[0],"kv_offload":[false]},
-            "numeric_bounds":{}
-        });
-        meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
+        let meta = manifest();
         let text = meta.to_string();
         db.execute("UPDATE runs SET metadata=?1", [&text]).unwrap();
         let fresh_budget = || FidelityBudget::new(&text, &CpuArtifacts {

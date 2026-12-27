@@ -1,5 +1,6 @@
 //! Engine-side transitions in the existing v1 database. The engine supplies
-//! its dedicated writable connection. No path discovery, migration or recovery.
+//! its dedicated writable connection. No database discovery or migration.
+pub mod session;
 use autoference_core::{research_selection::fidelity::{
     guard_valid, valid_screen_observation, ColdSample, FidelityBudget, Outcome, RequestFailure, Reservation,
 }, v6_workload::Request};
@@ -23,7 +24,16 @@ fn now() -> Result<f64, StoreError> {
         .map_err(|_| StoreError::Unavailable)
 }
 
-fn check_run(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
+fn check_table(tx: &Connection, name: &str, expected: &str) -> Result<(), StoreError> {
+    let sql: String = tx.query_row("SELECT sql FROM main.sqlite_schema WHERE type='table' AND name=?",
+        [name], |r| r.get(0)).map_err(|_| StoreError::WrongSchema)?;
+    if sql.split_ascii_whitespace().ne(expected.split_ascii_whitespace()) {
+        return Err(StoreError::WrongSchema);
+    }
+    Ok(())
+}
+
+fn check_schema(tx: &Connection) -> Result<(), StoreError> {
     let version: i64 = tx.query_row("PRAGMA main.user_version", [], |r| r.get(0))?;
     let trusted: i64 = tx.query_row("PRAGMA trusted_schema", [], |r| r.get(0))?;
     let sync: i64 = tx.query_row("PRAGMA main.synchronous", [], |r| r.get(0))?;
@@ -34,19 +44,20 @@ fn check_run(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
     }
     let triggers: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM main.sqlite_schema WHERE type='trigger'
-            AND lower(tbl_name) IN ('runs','experiments'))
+            AND lower(tbl_name) IN ('runs','experiments','research_campaigns','campaign_sessions'))
          OR EXISTS(SELECT 1 FROM temp.sqlite_schema WHERE type='trigger')", [], |r| r.get(0))?;
     if triggers { return Err(StoreError::WrongSchema); }
     for (name, expected) in [
         ("runs", "CREATE TABLE runs(id TEXT PRIMARY KEY, signature TEXT, started REAL, ended REAL, status TEXT, metadata TEXT)"),
         ("experiments", "CREATE TABLE experiments(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, signature TEXT, phase TEXT, category TEXT, config_key TEXT, config TEXT, started REAL, ended REAL, status TEXT, data TEXT)"),
     ] {
-        let sql: String = tx.query_row("SELECT sql FROM main.sqlite_schema WHERE type='table' AND name=?",
-            [name], |r| r.get(0)).map_err(|_| StoreError::WrongSchema)?;
-        if sql.split_ascii_whitespace().ne(expected.split_ascii_whitespace()) {
-            return Err(StoreError::WrongSchema);
-        }
+        check_table(tx, name, expected)?;
     }
+    Ok(())
+}
+
+fn check_run(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
+    check_schema(tx)?;
     let stored: String = tx.query_row(
         "SELECT metadata FROM main.runs WHERE id=? AND signature=? AND status='running'
          AND ended IS NULL AND length(CAST(metadata AS BLOB))<=?",
