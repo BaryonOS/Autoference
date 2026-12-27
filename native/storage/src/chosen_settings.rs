@@ -227,11 +227,16 @@ impl ChosenSettings {
         let next = if left.is_none() && comparison["recalled"] == true {
             self.recalled(model, runtime).map_err(|_| unreadable)?
         } else { None };
-        let view = match &next {
-            Some(other) => self.view(other)?,
-            None => self.render(comparison, (model, runtime, context), left),
+        let (visible, key, selected) = if let Some(other) = &next {
+            let key = identity(other)?;
+            let selected = self.current(key.0, key.1, key.2).map_err(|_| unreadable)?;
+            (other, key, selected)
+        } else {
+            (comparison, (model, runtime, context), left)
         };
         tx.commit().map_err(|_| unreadable)?;
+        // Undo needs a consistent replacement, but hardware only affects a future save.
+        let view = self.render(visible, key, selected);
         Ok((next, view, version))
     }
 }
@@ -291,6 +296,28 @@ mod tests {
         store.budget = |_| None;
         assert_eq!(store.undo(model, runtime, context), Ok(Some(incumbent)));
         assert_eq!(store.undo(model, runtime, context), Ok(None));
+    }
+
+    #[test]
+    fn undo_releases_the_writer_before_probing_the_refreshed_view() {
+        fn folder() -> std::path::PathBuf {
+            std::env::temp_dir().join(format!("undo-probe-{}", std::process::id()))
+        }
+        std::fs::create_dir(folder()).unwrap();
+        let mut store = fixture(&folder().join("chosen.sqlite3"));
+        let comparison = measured(8192, [100, 65, 90, 85], 1);
+        store.use_better(&comparison).unwrap();
+        store.budget = |_| {
+            let other = Connection::open(folder().join("chosen.sqlite3")).unwrap();
+            other.busy_timeout(std::time::Duration::ZERO).unwrap();
+            other.execute_batch("BEGIN IMMEDIATE; ROLLBACK").unwrap();
+            Some((14, 28))
+        };
+        let (_, view) = store.undo_and_view(&comparison).unwrap();
+        assert!(view["chosen"].is_null());
+        assert_eq!(view["can_save"], true);
+        drop(store);
+        std::fs::remove_dir_all(folder()).unwrap();
     }
 
     #[test]
