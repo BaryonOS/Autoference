@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-26",
+  "task": "P03.1",
+  "source_commit": "86725bd807f01461530e351366aa3df963b4cbb6",
+  "status": "in_progress",
+  "summary": "Runtime import cleanup covers failed inspection. The Windows adapter requires a newly created private directory and closes inspection handles before cleanup. Linux tests covered repeated deadlines and unusual names across restart. Windows execution requires hosted verification.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/86725bd807f01461530e351366aa3df963b4cbb6/native/storage/src/runtime_trust.rs",
+    "https://github.com/BaryonOS/Autoference/blob/86725bd807f01461530e351366aa3df963b4cbb6/native/storage/src/last_choice.rs",
+    "https://github.com/BaryonOS/Autoference/blob/86725bd807f01461530e351366aa3df963b4cbb6/native/core/src/runtime/import.rs",
+    "https://github.com/BaryonOS/Autoference/blob/86725bd807f01461530e351366aa3df963b4cbb6/native/core/src/runtime/import_windows.rs",
+    "https://github.com/BaryonOS/Autoference/blob/86725bd807f01461530e351366aa3df963b4cbb6/native/windows-fs/src/native/provision.rs"
+  ]
+}

@@ -172,12 +172,17 @@ pub fn probe_private_folder(path: &std::path::Path) -> Result<(), RuntimeError> 
 /// delete it, and the path read back from it.
 #[cfg(windows)]
 pub fn private_folder_at(path: &std::path::Path) -> Result<(File, std::path::PathBuf), RuntimeError> {
+    autoference_windows_fs::private_folder(path).map_err(private_folder_error)
+}
+
+#[cfg(windows)]
+pub(super) fn private_folder_error(error: autoference_windows_fs::InspectError) -> RuntimeError {
     use autoference_windows_fs::InspectError;
-    autoference_windows_fs::private_folder(path).map_err(|error| RuntimeError::Closure(match error {
+    RuntimeError::Closure(match error {
         InspectError::NonPrivate => ClosureError::NotPrivate,
         InspectError::UnsupportedVolume => ClosureError::Unsupported,
         _ => ClosureError::Io,
-    }))
+    })
 }
 
 /// A recorded decision. `claimed_revision` is what the user declared when

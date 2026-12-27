@@ -1515,3 +1515,9 @@ A local SQLite probe reopened three synthetic results with a different package o
 At `606c7c47ebf588900e2e0c5b9b59fcf7abb83990`, each measured phase must report the planned units of verified work and the registered rate metric used by the executor. A mismatched live response marks the attempt as stopped with a protocol fault. Further attempts remain subject to the session limits. Recording an inconsistent completion leaves the started attempt interrupted. The database format is unchanged.
 
 A local synthetic check stored and reopened all 24 reviewed scenarios. Across 160 phases the admission check rejected 640 variants with too few or too many units, elapsed time in place of a rate, or the wrong rate dimension. The unit count is checked before storage. Earlier records cannot independently establish the original count. Verify the protected merge group next.
+
+## Runtime import and restart
+
+After #487–#489 reached main at `4543aa15e6eb47efe2432fe1784505c2e731093e`, branch `codex/runtime-copy` addresses #457 at `86725bd807f01461530e351366aa3df963b4cbb6`. The copy remains provisional through inspection. On failure each adapter attempts to remove only the files it created. Windows requires a newly created private directory. Linux restores literal colons and backslashes in names. A saved choice grants no trust.
+
+The Linux regression tests failed before the change and passed afterwards. A separate process restored the same identity after ten expired inspections with one copy left. Workspace, desktop and offline startup checks passed with five internal workspace skips. Verify the Windows deadline and existing-directory tests in hosted CI and confirm the protected merge. Filesystem failures can still prevent cleanup. No physical inference was attempted.
