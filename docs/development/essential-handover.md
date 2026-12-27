@@ -1,5 +1,14 @@
 # Essential application — persistent development handover
 
+## R03.2 late measurement results · 2026-12-27
+
+A single measurement or comparison must still match the selected open files
+and measured identities when it returns. A forgotten or reopened choice
+cannot inherit a late comparison. Linux tests covered replacement and missing
+trust. Native onboarding restored Dutch and saved preferences after restart.
+One earlier timeout awaiting translated text remains unexplained. No physical
+model or acceleration test was performed.
+
 ## R02.3 runtime confirmation · 2026-12-27
 
 Both pickers keep the inspected copy with its one-shot trust offer. Confirmation,
