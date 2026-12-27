@@ -37,10 +37,14 @@ pub fn save(folder: &File, choice: &LastChoice) -> std::io::Result<()> {
     let runtime = choice.runtime.as_ref().and_then(|copy| Some(json!(
         [name(&copy.directory)?, name(&copy.executable)?, stamp(&copy.directory)?, stamp(&copy.executable)?])));
     let value = json!({"schema": SCHEMA, "model": model, "runtime": runtime, "identity": choice.identity, "comparison": choice.comparison});
+    let bytes = value.to_string();
+    if bytes.len() as u64 > MAX_BYTES {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
     let staged = below(folder, &format!("{FILE}.new"))?;
     let _ = std::fs::remove_file(&staged);
     let mut file = create(&staged)?;
-    file.write_all(value.to_string().as_bytes())?;
+    file.write_all(bytes.as_bytes())?;
     file.sync_all()?;
     std::fs::rename(&staged, below(folder, FILE)?)
 }
@@ -48,7 +52,9 @@ pub fn save(folder: &File, choice: &LastChoice) -> std::io::Result<()> {
 /// What is remembered and still there; anything missing or changed is left out.
 pub fn load(folder: &File) -> LastChoice {
     let mut text = String::new();
-    let read = open(folder, FILE).and_then(|file| file.take(MAX_BYTES).read_to_string(&mut text).ok());
+    // A valid JSON prefix at the limit is not proof of EOF.
+    let read = open(folder, FILE).and_then(|file| file.take(MAX_BYTES + 1).read_to_string(&mut text).ok())
+        .filter(|&size| size as u64 <= MAX_BYTES);
     let Some(value) = read.and_then(|_| serde_json::from_str::<Value>(&text).ok()).filter(|v| v["schema"] == SCHEMA) else {
         return LastChoice::default();
     };
@@ -234,6 +240,42 @@ mod tests {
         assert_eq!(found.runtime.and_then(|copy| name(&copy.executable)).as_deref(), Some(unusual));
         assert_eq!(found.identity, choice.identity);
         assert_eq!(found.comparison, choice.comparison);
+    }
+
+    #[test]
+    fn a_restart_refuses_an_oversized_file_even_with_a_valid_prefix() {
+        let (root, open) = folder("prefix");
+        save(&open, &chosen(&root.0)).unwrap();
+        let path = root.0.join(FILE);
+        let mut bytes = std::fs::read(&path).unwrap();
+        bytes.resize(MAX_BYTES as usize, b' ');
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(load(&open).comparison.is_some());
+        for extra in [b'!', b' '] {
+            bytes.push(extra);
+            std::fs::write(&path, &bytes).unwrap();
+            let none = load(&open);
+            assert!(none.model.is_none() && none.runtime.is_none() && none.comparison.is_none());
+            bytes.pop();
+        }
+    }
+
+    #[test]
+    fn an_oversized_save_preserves_the_previous_choice_at_the_limit() {
+        let (root, open) = folder("limit");
+        let mut choice = chosen(&root.0);
+        let path = root.0.join(FILE);
+        choice.comparison.as_mut().unwrap()["padding"] = json!("");
+        save(&open, &choice).unwrap();
+        let room = MAX_BYTES - std::fs::metadata(&path).unwrap().len();
+        choice.comparison.as_mut().unwrap()["padding"] = json!("x".repeat(room as usize));
+        save(&open, &choice).unwrap();
+        let previous = std::fs::read(&path).unwrap();
+        assert_eq!(previous.len() as u64, MAX_BYTES);
+        choice.comparison.as_mut().unwrap()["padding"] = json!("x".repeat(room as usize + 1));
+        assert_eq!(save(&open, &choice).unwrap_err().kind(), std::io::ErrorKind::InvalidInput);
+        assert!(std::fs::read(path).unwrap() == previous);
+        assert!(load(&open).comparison.is_some());
     }
 
     #[test]
