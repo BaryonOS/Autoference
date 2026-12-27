@@ -2,11 +2,13 @@
 
 ## O05.2 undo after a concurrent save · 2026-12-27
 
-Undo checks the displayed thread counts and GPU choice against the current
-row inside the write transaction. A different choice refreshes the view
-without a deletion. A two-connection SQLite test covers both kinds of change
-and ordinary undo. Equal settings are treated as the same visible choice.
-The view remains in memory. Restart still reopens the raw comparison.
+The desktop retains the SQLite connection that displayed the choice.
+Undo checks [data_version](https://www.sqlite.org/pragma.html#pragma_data_version)
+on that same connection inside the write transaction. An intervening commit
+from another connection or a missing choice refreshes the current context
+without deletion. Even an unrelated commit can cause one extra refresh.
+No transaction stays open while the view is displayed. The schema and
+restart format are unchanged.
 
 ## R03.2 late measurement results · 2026-12-27
 
