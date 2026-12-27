@@ -124,9 +124,6 @@ enum Review {
 
 struct Running {
     shared: Arc<Shared>,
-    granted: Tests,
-    granted_ms: u64,
-    used_before_ms: u64,
     started_at_ms: u64,
     /// Session and number of the latest test.
     latest: Option<(u32, u32)>,
@@ -161,6 +158,8 @@ impl Usage {
 
 /// Shared with the threads of one session.
 struct Shared {
+    granted: Tests,
+    used_before_ms: u64,
     cancel: AtomicBool,
     requested: AtomicBool,
     begin: Instant,
@@ -194,18 +193,27 @@ impl Shared {
         self.requested.store(true, Ordering::Release);
         self.cancel.store(true, Ordering::Release);
     }
-}
 
-impl Running {
-    /// Keep the session within a new choice, or stop it.
-    fn restrict(&self, tests: &Tests) {
-        let left = tests.day_ms().saturating_sub(self.used_before_ms);
-        self.shared.allowed_ms.store(self.granted_ms.min(left), Ordering::Release);
-        if !tests.covers(&self.granted) || self.shared.left_ms() == 0 {
-            self.shared.stop();
+    fn check(&self, choices: &Choices) {
+        if choices.tests_allowed == Some(true) {
+            self.restrict(&choices.tests);
+        } else {
+            self.stop();
         }
     }
 
+    /// Keep the session within a new choice, or stop it.
+    fn restrict(&self, tests: &Tests) {
+        let left = tests.day_ms().saturating_sub(self.used_before_ms);
+        // An older sample must never undo a tighter limit.
+        self.allowed_ms.fetch_min(left, Ordering::AcqRel);
+        if !tests.covers(&self.granted) || self.left_ms() == 0 {
+            self.stop();
+        }
+    }
+}
+
+impl Running {
     fn unfinished(&self) -> Option<(u32, u32)> { self.current.as_ref().and(self.latest) }
 
     fn describe(&self) -> Value {
@@ -302,6 +310,7 @@ impl ResearchService {
         let stored = choices::load(&self.choices);
         let readable = stored.is_ok();
         let mut choices = stored.unwrap_or_default();
+        if let Some(running) = &state.running { running.shared.check(&choices); }
         let levels = self.memory.map(choices::levels);
         // Nobody chose limits yet: the middle level is where the person starts.
         if let Some([_, (_, middle), _]) = levels.as_ref().filter(|_| choices.tests == Tests::default()) {
@@ -402,7 +411,7 @@ impl ResearchService {
         let tests = tests.filter(|tests| !tests.kinds.is_empty()).ok_or("choice_invalid")?;
         // Before the choice is stored: a failing store must not keep a session running.
         let mut state = lock(&self.state);
-        if let Some(running) = &state.running { running.restrict(&tests); }
+        if let Some(running) = &state.running { running.shared.restrict(&tests); }
         self.change(&mut state, |choices| (choices.tests_allowed, choices.tests) = (Some(true), tests))
     }
 
@@ -463,16 +472,16 @@ impl ResearchService {
             .flat_map(|kind| reviewed::fitting(*kind, processors, tests.memory_ceiling_bytes)).collect();
         if candidates.is_empty() { return Err("session_unavailable"); }
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), requested: AtomicBool::new(false),
-            begin, workers: Mutex::new(0),
+            granted: tests, used_before_ms, begin, workers: Mutex::new(0),
             allowed_ms: AtomicU64::new(granted_ms) });
         *lock(&self.latest) = Some(Arc::clone(&shared));
-        let (service, session, granted) = (Arc::clone(self), Arc::clone(&shared), tests.clone());
+        let (service, session) = (Arc::clone(self), Arc::clone(&shared));
         // The lock is held until `running` is set, so the thread cannot end before that.
         std::thread::Builder::new().name("research-session".into()).spawn(move || {
             let mut read = || {
                 session.sample_capacity(service.processors);
-                // The authorization is fixed, but the person may have lowered a limit since.
-                if session.left_ms() == 0 { session.stop(); }
+                // A second instance can withdraw permission during the test.
+                session.check(&choices::load(&service.choices).unwrap_or_default());
                 (service.read)()
             };
             let mut recording = store.recording(class);
@@ -486,7 +495,7 @@ impl ResearchService {
                         let required = usize::from(run.scenario.manifest().envelope.max_workers);
                         if required > (service.processors)() { return Err(Halt::Capacity); }
                         let used_ms = usage.count(today, session.elapsed_ms());
-                        choices::charge(&service.choices, &granted, today, used_ms, run.upper_ms)?;
+                        choices::charge(&service.choices, &session.granted, today, used_ms, run.upper_ms)?;
                         recording.observe(progress)?;
                         *lock(&session.workers) = required;
                         if let Some(running) = &mut state.running {
@@ -494,26 +503,32 @@ impl ResearchService {
                         }
                     }
                     Progress::Ended { attempt, stop } => {
-                        let required = std::mem::take(&mut *lock(&session.workers));
-                        let lost = required == 0 || required > (service.processors)();
-                        // The executor also reports our own capacity cancellation as StoppedByPerson.
-                        let requested = session.requested.load(Ordering::Acquire);
-                        let guard = stop.filter(|end| matches!(end, End::StoppedByGuard(_)));
-                        if lost && matches!(attempt.outcome,
-                            Outcome::Complete(_) | Outcome::Unmeasured(_) | Outcome::Stopped(StopReason::Cancelled)) {
-                            let stopped = Attempt { run: attempt.run.clone(), used: attempt.used,
-                                outcome: Outcome::Stopped(StopReason::Cancelled) };
-                            let cause = guard.or(requested.then_some(End::StoppedByPerson));
-                            recording.observe(Progress::Ended { attempt: &stopped, stop: cause })?;
-                        } else {
-                            recording.observe(progress)?;
-                        }
-                        if lost && guard.is_none() {
-                            return Err(if requested { Halt::Changed } else { Halt::Capacity });
-                        }
+                        // Serialize the last permission check with withdrawal until the
+                        // result is committed. A short test can finish between samples.
+                        choices::change(&service.choices, |choices| {
+                            session.check(choices);
+                            let required = std::mem::take(&mut *lock(&session.workers));
+                            let lost = required == 0 || required > (service.processors)();
+                            // The executor also reports our own capacity cancellation as StoppedByPerson.
+                            let requested = session.requested.load(Ordering::Acquire);
+                            let guard = stop.filter(|end| matches!(end, End::StoppedByGuard(_)));
+                            if (lost || requested) && matches!(attempt.outcome,
+                                Outcome::Complete(_) | Outcome::Unmeasured(_) | Outcome::Stopped(StopReason::Cancelled)) {
+                                let stopped = Attempt { run: attempt.run.clone(), used: attempt.used,
+                                    outcome: Outcome::Stopped(StopReason::Cancelled) };
+                                let cause = guard.or(requested.then_some(End::StoppedByPerson));
+                                recording.observe(Progress::Ended { attempt: &stopped, stop: cause })?;
+                            } else {
+                                recording.observe(progress)?;
+                            }
+                            if (lost || requested) && guard.is_none() {
+                                return Err(if requested { Halt::Changed } else { Halt::Capacity });
+                            }
+                            (choices.used_day, choices.used_ms) = (today, usage.count(today, session.elapsed_ms()));
+                            Ok::<_, Halt>(())
+                        })?;
                         if let Some(running) = &mut state.running { running.current = None; }
                         state.review = None;
-                        choices::settle(&service.choices, today, usage.count(today, session.elapsed_ms()))?;
                     }
                 }
                 Ok(())
@@ -535,7 +550,7 @@ impl ResearchService {
             (state.running, state.review) = (None, None);
             service.ended.notify_all();
         }).map_err(|_| "session_unavailable")?;
-        state.running = Some(Running { shared, granted: tests, granted_ms, used_before_ms, latest: None,
+        state.running = Some(Running { shared, latest: None,
             current: None, _alone: alone,
             started_at_ms: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 });
         Ok(self.describe(&mut state))
@@ -1488,6 +1503,68 @@ mod tests {
         assert!(used >= 30, "{used}");
         service.delete(Deletion::Everything).unwrap();
         assert_eq!(service.state()["today"]["used_ms"], used);
+    }
+
+    #[test]
+    fn permission_in_a_second_copy_applies_during_the_attempt_and_before_saving() {
+        use autoference_core::workload::session::GuardStop;
+        for change in ["sample", "refresh", "refuse", "narrow", "guard", "widen"] {
+            let dir = Dir::new();
+            let (first, second) = (service(&dir), service(&dir));
+            first.allow_tests(tests(&[CPU, "office-layout"], 7)).unwrap();
+            let guard = (change == "guard").then_some(End::StoppedByGuard(GuardStop::NoReading));
+            let looking = Arc::clone(&first);
+            first.start_with(move |session| {
+                let run = next(session.candidates, session.earlier);
+                (session.observe)(Progress::Started { number: 1, run: &run })?;
+                let wider = || second.allow_tests(tests(&[CPU, "office-layout"], 8)).unwrap();
+                match change {
+                    "narrow" => { second.allow_tests(tests(&[CPU], 7)).unwrap(); }
+                    "widen" => { wider(); }
+                    _ => {
+                        second.refuse_tests().unwrap();
+                        if change == "sample" { (session.read)(); }
+                        if change == "refresh" { looking.state(); }
+                        if matches!(change, "sample" | "refresh") {
+                            assert!(session.cancel.load(Ordering::Acquire));
+                            wider();
+                        }
+                    }
+                }
+                (session.observe)(Progress::Ended { attempt: &completed(run), stop: guard })?;
+                Ok(SessionReport { attempts: vec![], end: guard.unwrap_or(End::Planner(NothingToRun::Finished)) })
+            }).unwrap();
+            let state = wait(&first);
+            if change == "widen" {
+                assert_eq!(state["records"]["complete"], 1);
+            } else {
+                let cause = if guard.is_some() { "no-reading" } else { "person" };
+                assert_eq!(state["last"]["end"], cause, "{change}");
+                assert_eq!(state["records"]["complete"], 0);
+                assert_eq!(first.records(None, 1).unwrap()["records"][0]["cause"], cause);
+            }
+        }
+    }
+
+    #[test]
+    fn a_later_increase_never_extends_a_session_after_a_reduction() {
+        let dir = Dir::new();
+        let (first, second) = (service(&dir), service(&dir));
+        first.allow_tests(tests(&[CPU], 7)).unwrap();
+        use_time(&first, 30_000);
+        let looking = Arc::clone(&first);
+        first.start_with(move |session| {
+            second.allow_tests(tests(&[CPU], 1)).unwrap();
+            (session.read)();
+            second.allow_tests(tests(&[CPU], 7)).unwrap();
+            (session.read)();
+            let state = lock(&looking.state);
+            let shared = &state.running.as_ref().unwrap().shared;
+            assert_eq!(shared.allowed_ms.load(Ordering::Acquire), 30_000);
+            assert!(!session.cancel.load(Ordering::Acquire));
+            finished(session)
+        }).unwrap();
+        assert_eq!(wait(&first)["last"]["end"], "finished");
     }
 
     #[test]
