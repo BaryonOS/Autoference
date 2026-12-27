@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O04.3",
+  "source_commit": "e4eaffaa00d77e4bcb49025881f07138f11bc823",
+  "status": "in_progress",
+  "summary": "Use the active native CPU reservation to bind a screen to its caller-owned v1 SQLite run. Persist the start before launch, validate the terminal row, refuse stale or unsupported history and retract late acknowledgements. Synthetic SQLite, cancellation, contention and interrupted-process checks cover the storage path. Live engine integration, resume authorization, final qualification and activation remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/e4eaffaa00d77e4bcb49025881f07138f11bc823/native/storage/src/screen_record.rs"
+  ]
+}
