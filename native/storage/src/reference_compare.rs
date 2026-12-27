@@ -43,8 +43,13 @@ fn busy(before: Option<(u64, u64)>, after: Option<(u64, u64)>) -> Result<bool, &
         .ok_or("reference_sensor_missing")
 }
 
+/// Treat unknown load as busy. Use `checked_others_busy` to distinguish a missing reading.
+pub fn others_busy() -> bool {
+    checked_others_busy().unwrap_or(true)
+}
+
 /// Sample between runs, when no model runs. Missing load cannot establish a quiet comparison.
-pub fn others_busy() -> Result<bool, &'static str> {
+pub fn checked_others_busy() -> Result<bool, &'static str> {
     #[cfg(not(windows))]
     let read = || stat(&std::fs::read_to_string("/proc/stat").ok()?);
     #[cfg(windows)]
@@ -390,6 +395,7 @@ mod tests {
 
     #[test]
     fn other_work_before_any_run_is_reported() {
+        let _: fn() -> bool = others_busy;
         for (busy_run, busy) in [(0, false), (1, true), (9, true)] {
             let mut runs = 0;
             let result = compare(Duration::from_secs(60), false, |setting, _, _| {
