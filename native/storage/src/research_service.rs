@@ -1490,9 +1490,23 @@ mod tests {
         let with = |read| Arc::new(ResearchService { read, ..Arc::into_inner(service(&dir)).unwrap() });
         let ready = with(cool_and_idle);
         ready.allow_tests(tests(&[CPU], 7)).unwrap();
-        ready.start_executing(|_, limits, _, _| {
-            assert_eq!(limits.memory_ceiling_bytes, 1 << 30);
-            Err(ExecError::Repetitions)
+        // This fixture checks planning and persistence. A synthetic host
+        // reading must not queue behind the same SQLite commit it monitors.
+        // Keep admission through the service and sample it again on each run.
+        ready.start_with(|s| {
+            let mut first = Some((s.read)());
+            run_session_with(s.authorization, s.candidates, s.earlier, 0, s.cancel,
+                |progress| {
+                    let started = matches!(progress, Progress::Started { .. });
+                    (s.observe)(progress)?;
+                    if started { assert!((s.read)().is_some()); }
+                    Ok(())
+                },
+                || first.take().unwrap_or_else(cool_and_idle),
+                |_, limits, _, _| {
+                    assert_eq!(limits.memory_ceiling_bytes, 1 << 30);
+                    Err(ExecError::Repetitions)
+                })
         }).unwrap();
         let state = wait(&ready);
         let tests = state["last"]["tests"].as_u64().unwrap();

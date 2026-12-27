@@ -56,7 +56,7 @@ impl Platform {
         match self {
             Self::Linux => [
                 &["libamdhip64.so", "libamdhip64.so.6", "libamdhip64.so.7"],
-                &["rocminfo"], &["hipconfig"], &["amd-smi"], &["libggml-hip.so"],
+                &["rocminfo"], &["hipconfig"], &["amd-smi"], &["libggml-hip.so", "libggml-hip.so.0"],
             ],
             Self::Windows => [
                 &["amdhip64.dll", "amdhip64_6.dll", "amdhip64_7.dll"],
@@ -121,7 +121,8 @@ impl Inspector {
     fn hip_library_variants(&mut self, directory: &Path, platform: Platform) {
         // Common sonames above are cheap direct observations. ABI numbers do
         // not identify a ROCm release: inspect other numeric sonames as well.
-        if self.found[0] { return; }
+        let complete = |found: &[bool; 5]| found[0] && (matches!(platform, Platform::Windows) || found[4]);
+        if complete(&self.found) { return; }
         if self.probes == MAX_METADATA_PROBES {
             self.hip_incomplete = true;
             self.truncated = true;
@@ -134,7 +135,6 @@ impl Inspector {
         };
         for (index, entry) in entries.enumerate() {
             if index == MAX_LIBRARY_ENTRIES {
-                // A truncated scan leaves an unobserved HIP runtime unknown.
                 self.hip_incomplete = true;
                 self.truncated = true;
                 break;
@@ -144,10 +144,10 @@ impl Inspector {
                 Err(_) => { self.hip_incomplete = true; continue; },
             };
             let name = entry.file_name();
-            if name.to_str().is_some_and(|name| hip_runtime_filename(name, platform))
-                && self.observe_file(&entry.path()) {
-                self.found[0] = true;
-                break;
+            let Some(slot) = name.to_str().and_then(|name| hip_library_slot(name, platform)) else { continue; };
+            if !self.found[slot] && self.observe_file(&entry.path()) {
+                self.found[slot] = true;
+                if complete(&self.found) { break; }
             }
         }
     }
@@ -183,8 +183,9 @@ impl Inspector {
     }
 
     fn finish(self, platform: Platform) -> RocmInventory {
+        let versioned = |index| index == 0 || index == 4 && matches!(platform, Platform::Linux);
         let state = |index| if self.found[index] { Presence::Found }
-            else if self.incomplete || index == 0 && self.hip_incomplete { Presence::Unknown }
+            else if self.incomplete || versioned(index) && self.hip_incomplete { Presence::Unknown }
             else { Presence::NotObserved };
         RocmInventory { platform: platform.name(), scope: "bounded_desktop_locations",
             truncated: self.truncated, hip_runtime: state(0),
@@ -199,19 +200,25 @@ fn version_directory(value: &str) -> bool {
         && value.split('.').all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
 }
 
-fn hip_runtime_filename(name: &str, platform: Platform) -> bool {
-    if name.len() > 96 || !name.is_ascii() { return false; }
+/// Index in `Platform::names` for libraries with numeric ABI variants.
+fn hip_library_slot(name: &str, platform: Platform) -> Option<usize> {
+    if name.len() > 96 || !name.is_ascii() { return None; }
     match platform {
-        Platform::Linux => name.strip_prefix("libamdhip64.so").is_some_and(|suffix| {
-            suffix.is_empty() || suffix.strip_prefix('.').is_some_and(|version|
-                !version.is_empty() && version.split('.').all(|part|
-                    !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit())))
-        }),
+        Platform::Linux => {
+            let (slot, suffix) = if let Some(rest) = name.strip_prefix("libamdhip64.so") {
+                (0, rest)
+            } else {
+                (4, name.strip_prefix("libggml-hip.so")?)
+            };
+            (suffix.is_empty() || suffix.strip_prefix('.').is_some_and(|version|
+                version.split('.').all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))))
+                .then_some(slot)
+        }
         Platform::Windows => {
             let lower = name.to_ascii_lowercase();
-            lower.strip_suffix(".dll").is_some_and(|base|
-                base == "amdhip64" || base.strip_prefix("amdhip64_").is_some_and(|abi|
-                    !abi.is_empty() && abi.bytes().all(|byte| byte.is_ascii_digit())))
+            let base = lower.strip_suffix(".dll")?;
+            (base == "amdhip64" || base.strip_prefix("amdhip64_").is_some_and(|abi|
+                !abi.is_empty() && abi.bytes().all(|byte| byte.is_ascii_digit()))).then_some(0)
         }
     }
 }
@@ -399,11 +406,27 @@ mod tests {
         assert_eq!(windows.inspect(Platform::Windows).hip_runtime, Presence::Found);
         for name in ["libamdhip64.so.", "libamdhip64.so.7..1", "libamdhip64.so.7.old",
             "libamdhip64.so.7x", "libamdhip64.so.backup", "other-libamdhip64.so.12"] {
-            assert!(!hip_runtime_filename(name, Platform::Linux), "{name}");
+            assert!(hip_library_slot(name, Platform::Linux).is_none(), "{name}");
         }
         for name in ["amdhip64_.dll", "amdhip64_7.1.dll", "amdhip64_7.dll.bak",
             "amdhip64_7x.dll", "other-amdhip64_12.dll", "amdhip64.dll.old"] {
-            assert!(!hip_runtime_filename(name, Platform::Windows), "{name}");
+            assert!(hip_library_slot(name, Platform::Windows).is_none(), "{name}");
+        }
+    }
+
+    #[test]
+    fn versioned_backend_and_runtime_are_independent_linux_hints() {
+        for runtime in [None, Some("libamdhip64.so.7"), Some("libamdhip64.so.12.3")] {
+            let fixture = Fixture::new();
+            if let Some(name) = runtime { fixture.file(&format!("bin/{name}")); }
+            fixture.file("bin/libggml-hip.so.0.9.4");
+            let result = fixture.inspect(Platform::Linux);
+            assert_eq!(result.llama_hip_backend, Presence::Found);
+            assert_eq!(result.hip_runtime, if runtime.is_some() { Presence::Found } else { Presence::NotObserved });
+            assert_eq!(fixture.inspect(Platform::Windows).llama_hip_backend, Presence::NotObserved);
+        }
+        for suffix in [".", ".0.", ".0..4", ".0rc", ".0.old", ".0.９"] {
+            assert_eq!(hip_library_slot(&format!("libggml-hip.so{suffix}"), Platform::Linux), None);
         }
     }
 
@@ -414,8 +437,17 @@ mod tests {
         let result = fixture.inspect(Platform::Linux);
         assert!(result.truncated);
         assert_eq!(result.hip_runtime, Presence::Unknown);
-        assert_eq!(result.llama_hip_backend, Presence::NotObserved);
+        assert_eq!(result.llama_hip_backend, Presence::Unknown);
         assert!(result.tools.iter().all(|tool| tool.presence == Presence::NotObserved));
+        assert_eq!(fixture.inspect(Platform::Windows).llama_hip_backend, Presence::NotObserved);
+        fixture.file("bin/libamdhip64.so");
+        let runtime_only = fixture.inspect(Platform::Linux);
+        assert_eq!(runtime_only.hip_runtime, Presence::Found);
+        assert_eq!(runtime_only.llama_hip_backend, Presence::Unknown);
+        fixture.file("bin/libggml-hip.so.0");
+        let both = fixture.inspect(Platform::Linux);
+        assert_eq!(both.llama_hip_backend, Presence::Found);
+        assert!(!both.truncated);
     }
 
     #[test]
@@ -477,7 +509,7 @@ mod tests {
         let fixture = Fixture::new();
         let parent = fixture.0.join("system");
         fs::create_dir(&parent).unwrap();
-        fs::set_permissions(&parent, fs::Permissions::from_mode(0)).unwrap();
+        fs::set_permissions(&parent, fs::Permissions::from_mode(0o000)).unwrap();
         let denied = matches!(parent.read_dir(), Err(error) if error.kind() == io::ErrorKind::PermissionDenied);
         let result = fixture.inspect(Platform::Linux);
         fs::set_permissions(&parent, fs::Permissions::from_mode(0o700)).unwrap();
