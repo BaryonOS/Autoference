@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "W04.1",
+  "source_commit": "e99e9bd2e04d8e39e31f55f31b13e195b5944a5b",
+  "status": "in_progress",
+  "summary": "Require numbering from one and compare the stored interrupted attempt and its ordered phases with their start snapshot inside the completion transaction. Two SQLite connections demonstrated refusal after a changed engine, replicate, missing phase or moved index, with export and deletion intact. Deleting a different session still permits completion. Synthetic consistency evidence only. No source authentication or physical qualification.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/e99e9bd2e04d8e39e31f55f31b13e195b5944a5b/native/storage/src/experiment_record.rs"
+  ]
+}
