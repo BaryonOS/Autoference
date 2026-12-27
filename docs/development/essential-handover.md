@@ -1,5 +1,16 @@
 # Essential application — persistent development handover
 
+## O04.3 stopping between measurements · 2026-12-27
+
+On `codex/stop-waits` (dfd82a00), the desktop wakes a waiting comparison
+on cancellation during CPU sampling, resource retries, cooling or rest.
+A cancelled wait ends the comparison before another run. Callers without
+a cancellation signal keep the original waits.
+
+Linux checks passed for 21 comparison tests, 32 desktop library tests
+and a separate software fixture using the production wait callbacks.
+Actual inference and hardware qualification remain open.
+
 ## O04.2 comparison time and progress · 2026-12-27
 
 On `codex/time-display` (20d71de5), language changes preserve progress

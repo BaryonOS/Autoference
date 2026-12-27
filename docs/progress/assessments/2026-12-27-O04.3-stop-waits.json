@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O04.3",
+  "source_commit": "dfd82a00e6522b2148e1289f204c88ccf6e631b4",
+  "status": "in_progress",
+  "summary": "Use the native cancellation signal during processor sampling, resource retries, cooling and rest. Preserve the remaining deadline and prevent another measurement after cancellation. Linux software tests include a real waiting thread and synthetic comparison responses. No physical or performance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/dfd82a00e6522b2148e1289f204c88ccf6e631b4/essential/src-tauri/src/reference_measurement.rs"
+  ]
+}
