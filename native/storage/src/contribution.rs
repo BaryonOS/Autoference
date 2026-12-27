@@ -115,6 +115,7 @@ impl Contribution {
             .ok_or(Refusal::UnknownWork)?;
         if !matches!(reviewed::kind(&entry.scenario), Kind::Alone(_)) { return Err(Refusal::NotReviewed); }
         let finding = match (outcome.as_str(), cause.as_deref()) {
+            ("complete", _) if !attempt.in_time() => return Err(Refusal::Unreadable),
             ("complete", _) => Finding::Complete(measured(&entry, phases)?),
             ("failed", Some("incorrect-output")) => Finding::WrongOutput,
             ("failed", Some("over-ceiling")) => return Err(Refusal::OwnLimit),
@@ -457,16 +458,11 @@ mod tests {
             rate: Some(RateSummary { median: 5000.0, minimum: 4900.0, spread: 200.0 }) }])
     }
 
-    /// With an estimate that fits in the invented session.
-    fn entries(kind: Workload) -> Vec<Candidate> {
-        reviewed::candidates(Kind::Alone(kind)).into_iter().map(|entry| Candidate { upper_ms: 10, ..entry }).collect()
-    }
-
     #[test]
     fn a_recorded_attempt_at_every_reviewed_question_has_a_preview() {
         let dir = Dir::new();
         let mut store = open(&dir.file());
-        let entries: Vec<_> = alone().into_iter().flat_map(entries).collect();
+        let entries: Vec<_> = alone().into_iter().flat_map(|kind| reviewed::candidates(Kind::Alone(kind))).collect();
         let runs = entries.len() as u32;
         record(&mut store, &session(&entries, &[], runs, DONE,
             |run| result(&run.scenario.manifest().phases[0]))).unwrap();
