@@ -201,11 +201,19 @@ impl Shared {
         self.stop();
     }
 
-    fn check(&self, choices: &Choices) {
-        if choices.tests_allowed == Some(true) {
-            self.restrict(&choices.tests);
-        } else {
-            self.revoke();
+    fn permission_unreadable(&self) -> bool {
+        self.revoked.load(Ordering::Acquire) && !self.requested.load(Ordering::Acquire)
+    }
+
+    fn check(&self, choices: Option<&Choices>) {
+        match choices {
+            Some(c) if c.tests_allowed == Some(true) => self.restrict(&c.tests),
+            Some(_) => self.revoke(),
+            // An unreadable grant invalidates the run without implying a user request.
+            None => {
+                self.revoked.store(true, Ordering::Release);
+                self.cancel.store(true, Ordering::Release);
+            }
         }
     }
 
@@ -316,8 +324,8 @@ impl ResearchService {
     fn describe(&self, state: &mut State) -> Value {
         let stored = choices::load(&self.choices);
         let readable = stored.is_ok();
+        if let Some(running) = &state.running { running.shared.check(stored.as_ref().ok()); }
         let mut choices = stored.unwrap_or_default();
-        if let Some(running) = &state.running { running.shared.check(&choices); }
         let levels = self.memory.map(choices::levels);
         // Nobody chose limits yet: the middle level is where the person starts.
         if let Some([_, (_, middle), _]) = levels.as_ref().filter(|_| choices.tests == Tests::default()) {
@@ -508,7 +516,7 @@ impl ResearchService {
                 // Serialize with our own commits. A busy read would look like withdrawal.
                 {
                     let _state = lock(&service.state);
-                    session.check(&choices::load(&service.choices).unwrap_or_default());
+                    session.check(choices::load(&service.choices).ok().as_ref());
                 }
                 (service.read)()
             };
@@ -539,23 +547,25 @@ impl ResearchService {
                         let mut checked = false;
                         let settled = choices::change(&service.choices, |choices| {
                             checked = true;
-                            session.check(choices);
+                            session.check(Some(choices));
                             let required = std::mem::take(&mut *lock(&session.workers));
                             let lost = required == 0 || required > (service.processors)();
                             // The executor also reports our own capacity cancellation as StoppedByPerson.
                             let revoked = session.revoked.load(Ordering::Acquire);
-                            let requested = revoked || session.requested.load(Ordering::Acquire);
+                            let requested = session.requested.load(Ordering::Acquire);
                             let guard = stop.filter(|end| matches!(end, End::StoppedByGuard(_)));
                             record(lost || revoked, guard.or(requested.then_some(End::StoppedByPerson)))?;
-                            if (lost || requested) && guard.is_none() {
-                                return Err(if requested { Halt::Changed } else { Halt::Capacity });
+                            if (lost || revoked || requested) && guard.is_none() {
+                                return Err(if revoked || requested { Halt::Changed } else { Halt::Capacity });
                             }
                             (choices.used_day, choices.used_ms) = (today, usage.count(today, session.elapsed_ms()));
                             Ok::<_, Halt>(())
                         });
                         // Unreadable choices cannot authorize a result. The separate
                         // records database can still keep the actual stop reason.
-                        if !checked { record(true, stop)?; }
+                        if !checked {
+                            record(true, stop.filter(|end| *end != End::StoppedByPerson || !session.permission_unreadable()))?;
+                        }
                         settled?;
                         if let Some(running) = &mut state.running { running.current = None; }
                         state.review = None;
@@ -569,6 +579,8 @@ impl ResearchService {
             let today = (service.today)();
             let settled = choices::settle(&service.choices, today, usage.count(today, session.elapsed_ms()));
             let (end, saved) = match report.map(|report| settled.map_err(Halt::Store).and(report)) {
+                Ok(Err(Halt::Changed)) | Ok(Ok(SessionReport { end: End::StoppedByPerson, .. }))
+                    if session.permission_unreadable() => ("cancelled", true),
                 Ok(Ok(report)) => (end_key(report.end), true),
                 Ok(Err(Halt::Changed)) => (end_key(End::StoppedByPerson), true),
                 Ok(Err(Halt::Capacity)) => ("cancelled", true),
@@ -1186,6 +1198,36 @@ mod tests {
         let between = service.state()["today"]["used_ms"].as_u64().unwrap();
         go.send(()).unwrap();
         assert!(between >= used && wait(&service)["today"]["used_ms"].as_u64().unwrap() >= between);
+    }
+
+    #[test]
+    fn a_busy_foreign_commit_cancels_without_claiming_a_person_stopped_the_run() {
+        for from_status in [false, true] {
+            let dir = Dir::new();
+            let service = service(&dir);
+            service.allow_tests(tests(&[CPU], 7)).unwrap();
+            let reader = Arc::clone(&service);
+            service.start_with(move |session| {
+                let run = next(session.candidates, session.earlier);
+                (session.observe)(Progress::Started { number: 1, run: &run })?;
+                let conn = Connection::open(&reader.choices).unwrap();
+                conn.execute_batch("BEGIN EXCLUSIVE").unwrap();
+                if from_status {
+                    assert_eq!(reader.state()["choices"]["readable"], false);
+                } else {
+                    (session.read)();
+                }
+                assert!(session.cancel.load(Ordering::Acquire));
+                conn.execute_batch("COMMIT").unwrap();
+                // The grant is readable again. The interrupted result is still unusable.
+                (session.observe)(Progress::Ended { attempt: &completed(run), stop: Some(End::StoppedByPerson) })?;
+                finished(session)
+            }).unwrap();
+            let state = wait(&service);
+            assert_eq!(state["last"]["end"], "cancelled");
+            assert_eq!(state["records"]["complete"], 0);
+            assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], "cancelled");
+        }
     }
 
     #[test]
