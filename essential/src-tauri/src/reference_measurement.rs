@@ -39,7 +39,23 @@ pub(crate) struct ReferenceRun {
 /// The last finished comparison. Only a setting it found better can be chosen,
 /// so the WebView names a place in it and never a number of threads.
 #[derive(Default)]
-struct Compared(Mutex<Option<Value>>);
+struct Compared(Mutex<Option<Comparison>>);
+
+// Only the raw comparison is persisted. Undo needs the actual native view
+// returned to this window, including the setting observed at that time.
+enum Comparison {
+    Pending(Value),
+    Shown(Value),
+}
+
+impl Comparison {
+    fn result(&self) -> &Value {
+        match self {
+            Self::Pending(result) => result,
+            Self::Shown(view) => &view["comparison"],
+        }
+    }
+}
 /// The identity under which the held copy was trusted, so trust can be revoked after a restart.
 #[derive(Default)]
 struct HeldIdentity(Mutex<Option<(super::FolderId, String)>>);
@@ -90,7 +106,7 @@ fn recall(app: &tauri::AppHandle) {
     let Ok(mut compared) = held.0.lock() else { return };
     let digest = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.1.clone());
     let runtime = app.state::<HeldIdentity>().identity();
-    *compared = digest.zip(runtime).and_then(|(model, runtime)| store(app).ok()?.recalled(&model, &runtime).ok()?);
+    *compared = digest.zip(runtime).and_then(|(model, runtime)| store(app).ok()?.recalled(&model, &runtime).ok()?).map(Comparison::Pending);
 }
 
 pub(crate) fn manage(app: &tauri::AppHandle) {
@@ -231,7 +247,7 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime.map(Arc::new), forget);
     if runtime { fill(&app.state::<HeldIdentity>().0, trusted, true); }
     // A result belongs to its own model and copy, never to one held already.
-    if model && runtime { fill(&app.state::<Compared>().0, found.comparison, forget); }
+    if model && runtime { fill(&app.state::<Compared>().0, found.comparison.map(Comparison::Pending), forget); }
     // Another folder brought its own copy beside the model held already.
     else if runtime { recall(app); }
     let now = held(app);
@@ -327,7 +343,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
             check_result(&model, &runtime, &result, &worker.state::<HeldModel>(),
                 &worker.state::<HeldRuntime>(), &worker.state::<HeldIdentity>())?;
             if !compare { return Ok(result); }
-            *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result.clone());
+            *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(Comparison::Pending(result.clone()));
             remember_locked(&worker);
             // Show the comparison even if the saved setting cannot be read.
             settings(&worker).or_else(|_| Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":result,
@@ -395,26 +411,27 @@ fn store(app: &tauri::AppHandle) -> Result<ChosenSettings, &'static str> {
 }
 
 fn compared(app: &tauri::AppHandle) -> Result<Value, &'static str> {
-    app.state::<Compared>().0.lock().ok().and_then(|held| held.clone()).ok_or("settings_not_compared")
+    app.state::<Compared>().0.lock().ok().and_then(|held| Some(held.as_ref()?.result().clone())).ok_or("settings_not_compared")
 }
 
-/// The comparison, and the setting now in use for its model and AI software.
+// The caller holds the folder switch through reading, changing and displaying
+// the choice. A completed undo must never replace a different comparison.
+fn show_for(state: &Compared, previous: &Value, view: Value) -> Result<Value, &'static str> {
+    let mut held = state.0.lock().map_err(|_| "settings_unreadable")?;
+    if held.as_ref().map(Comparison::result) != Some(previous) { return Err("settings_not_compared"); }
+    *held = Some(Comparison::Shown(view.clone()));
+    Ok(view)
+}
+
 fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
-    store(app)?.view(&comparison)
+    show_for(&app.state::<Compared>(), &comparison, store(app)?.view(&comparison)?)
 }
 
 pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
+    let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
     let comparison = compared(app)?;
-    store(app)?.save_and_view(&comparison)
-}
-
-// A completed undo must not replace a newer measurement or a forgotten choice.
-fn switch_if_current(state: &Compared, previous: &Value, next: Value) -> Result<bool, &'static str> {
-    let mut held = state.0.lock().map_err(|_| "settings_unreadable")?;
-    if held.as_ref() != Some(previous) { return Ok(false); }
-    *held = Some(next);
-    Ok(true)
+    show_for(&app.state::<Compared>(), &comparison, store(app)?.save_and_view(&comparison)?)
 }
 
 #[test]
@@ -422,21 +439,26 @@ fn late_undo_only_switches_the_original_choice() {
     let state = Compared::default();
     let previous = json!({"context":8192});
     let next = json!({"context":4096});
-    assert!(!switch_if_current(&state, &previous, next.clone()).unwrap());
-    *state.0.lock().unwrap() = Some(previous.clone());
-    assert!(switch_if_current(&state, &previous, next.clone()).unwrap());
-    assert!(!switch_if_current(&state, &previous, Value::Null).unwrap());
-    assert_eq!(*state.0.lock().unwrap(), Some(next));
+    let view = json!({"comparison":next, "chosen":[4,8]});
+    assert_eq!(show_for(&state, &previous, view.clone()), Err("settings_not_compared"));
+    *state.0.lock().unwrap() = Some(Comparison::Pending(previous.clone()));
+    assert_eq!(show_for(&state, &previous, view.clone()), Ok(view.clone()));
+    assert_eq!(show_for(&state, &previous, Value::Null), Err("settings_not_compared"));
+    let held = state.0.lock().unwrap();
+    assert_eq!(held.as_ref().unwrap().result(), &next);
+    assert!(matches!(held.as_ref(), Some(Comparison::Shown(shown)) if shown == &view));
 }
 
 pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
-    let comparison = compared(app)?;
-    let (next, view) = store(app)?.undo_and_view(&comparison)?;
-    if let Some(next) = next {
-        if switch_if_current(&app.state::<Compared>(), &comparison, next)? {
-            remember(app);
-        }
-    }
+    let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+    let state = app.state::<Compared>();
+    let shown = match state.0.lock().map_err(|_| "settings_unreadable")?.as_ref() {
+        Some(Comparison::Shown(view)) => view.clone(),
+        _ => return Err("settings_not_compared"),
+    };
+    let (next, view) = store(app)?.undo_shown(&shown)?;
+    let view = show_for(&state, &shown["comparison"], view)?;
+    if next.is_some() { remember_locked(app); }
     Ok(view)
 }
 

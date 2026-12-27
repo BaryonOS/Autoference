@@ -141,12 +141,31 @@ impl ChosenSettings {
         self.undo_and_view(comparison).map(|(next, _)| next)
     }
 
-    /// Read the whole replacement before committing, including any other context.
+    /// Undo only the setting last shown by the native desktop. If another
+    /// writer changed it, return the updated view without deleting the new choice.
+    pub fn undo_shown(&mut self, view: &Value) -> Result<(Option<Value>, Value), &'static str> {
+        self.undo_checked(&view["comparison"], Some(view))
+    }
+
     pub fn undo_and_view(&mut self, comparison: &Value) -> Result<(Option<Value>, Value), &'static str> {
+        self.undo_checked(comparison, None)
+    }
+
+    /// Read the whole replacement before committing, including any other context.
+    fn undo_checked(&mut self, comparison: &Value, shown: Option<&Value>) -> Result<(Option<Value>, Value), &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let unreadable = "settings_unreadable";
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)
             .map_err(|_| unreadable)?;
+        if let Some(view) = shown {
+            if let Some(current) = self.current(model, runtime, context).map_err(|_| unreadable)? {
+                if view["chosen"] != json!([current.generation, current.prompt]) || view["chosen_card"] != current.card {
+                    let fresh = Self::render(comparison, (model, runtime, context), Some(current));
+                    tx.commit().map_err(|_| unreadable)?;
+                    return Ok((None, fresh));
+                }
+            }
+        }
         let left = self.remove_last(&tx, model, runtime, context).map_err(|_| unreadable)?;
         let next = if left.is_none() && comparison["recalled"] == true {
             self.recalled(model, runtime).map_err(|_| unreadable)?
@@ -252,6 +271,33 @@ mod tests {
         assert_eq!(store.recalled(&model, &runtime).unwrap(), None);
         drop(store); // Windows refuses to delete an open file.
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn undo_cannot_remove_a_different_choice_saved_by_another_writer() {
+        let root = std::env::temp_dir().join(format!("visible-settings-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let db = root.join("settings.sqlite3");
+        let mut reader = ChosenSettings::open(&db).unwrap();
+        let mut writer = ChosenSettings::open(&db).unwrap();
+        let comparison = measured(8192, [100, 90, 95, 80], 3);
+        let (model, runtime, context) = identity(&comparison).unwrap();
+        let before = reader.view(&comparison).unwrap();
+        let cpu = Threads { generation: 4, prompt: 8, card: false };
+        writer.choose(model, runtime, context, cpu).unwrap();
+        let first = reader.view(&comparison).unwrap();
+        assert_eq!(reader.undo_shown(&before).unwrap().1, first);
+        for other in [Threads { card: true, ..cpu }, Threads { prompt: 16, ..cpu }] {
+            writer.choose(model, runtime, context, other).unwrap();
+            let refreshed = reader.undo_shown(&first).unwrap().1;
+            assert_eq!(writer.current(model, runtime, context), Ok(Some(other)));
+            assert_eq!(refreshed, reader.view(&comparison).unwrap());
+            assert_eq!(reader.undo_shown(&refreshed).unwrap().1, first);
+        }
+        assert_eq!(reader.undo_shown(&first).unwrap().1, before);
+        assert_eq!(reader.undo_shown(&first).unwrap().1, before);
+        drop((reader, writer));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
