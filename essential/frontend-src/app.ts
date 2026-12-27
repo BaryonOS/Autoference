@@ -786,7 +786,9 @@ async function runReference(compare: boolean): Promise<void> {
   if (limit === "manual" && !minutesInput.reportValidity()) return;
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
   const context = Number((element("reference-context") as HTMLSelectElement).value);
-  const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement"));
+  // Correlate delayed stop requests with this measurement only, including across reloads.
+  const runId = Array.from(crypto.getRandomValues(new Uint32Array(2)));
+  const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement", {runId}));
   referenceCancel = stop;
   referenceBusy = true;
   paintReference([{key: "pending"}]);
@@ -801,7 +803,9 @@ async function runReference(compare: boolean): Promise<void> {
     try {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress");
       // A late reply cannot replace cancellation or another run's progress.
-      if (stop.requested || !objectRecord(progress) || progress.running !== true) return;
+      if (!objectRecord(progress) || progress.running !== true) return;
+      stop.started();
+      if (stop.requested) return;
       const done = Number(progress.completed), planned = Number(progress.planned);
       if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || planned < 1) return;
       const parts: Part[] = [{key: compare ? "compare_running" : "reference_running"}, `${done} / ${planned}`];
@@ -820,7 +824,7 @@ async function runReference(compare: boolean): Promise<void> {
   try {
     let result: unknown;
     try {
-      result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, context, compare});
+      result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, context, compare, runId});
     } finally {
       window.clearInterval(timer);
       referenceCancel = undefined;

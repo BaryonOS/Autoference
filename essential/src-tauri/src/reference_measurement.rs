@@ -31,7 +31,8 @@ pub(crate) struct HeldRuntime(Mutex<Option<Arc<ImportedRuntime>>>);
 enum Phase {
     #[default]
     Idle,
-    Measuring,
+    // The WebView's transient ID keeps a delayed cancel from stopping a later run.
+    Measuring([u32; 2]),
     Publishing,
 }
 
@@ -318,7 +319,7 @@ fn late_result_requires_the_original_selection_and_measured_identities() {
 
 /// One measurement of the standard setting, or with `compare` a comparison of
 /// every setting within the same single limit.
-pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool) -> Result<Value, &'static str> {
+pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool, run_id: [u32; 2]) -> Result<Value, &'static str> {
     let inputs = ReferenceInputs::for_limit(TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")?, context)?;
     let program = std::env::current_exe().map_err(|_| "unavailable")?;
     // A research session would disturb the measurement, and the other way round.
@@ -336,7 +337,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let mut phase = run.phase.lock().map_err(|_| "unavailable")?;
         run.cancel.store(false, Ordering::Release);
         run.progress.store(0, Ordering::Release);
-        *phase = Phase::Measuring;
+        *phase = Phase::Measuring(run_id);
         (model, runtime, folder)
     };
     let worker = app.clone();
@@ -349,7 +350,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
             let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
             check_result(&model, &runtime, &result, &worker.state::<HeldModel>(),
                 &worker.state::<HeldRuntime>(), &worker.state::<HeldIdentity>())?;
-            run.begin_publication(end)?;
+            run.begin_publication(run_id, end)?;
             if !compare { return Ok(result); }
             *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(Comparison::Pending(result.clone()));
             remember_locked(&worker);
@@ -518,23 +519,23 @@ pub fn progress(app: &tauri::AppHandle) -> Value {
 }
 
 /// The supervisor sees its stdin close and tears the run down itself.
-pub fn cancel(app: &tauri::AppHandle) -> Value {
-    app.state::<ReferenceRun>().request_cancel()
+pub fn cancel(app: &tauri::AppHandle, run_id: [u32; 2]) -> Value {
+    app.state::<ReferenceRun>().request_cancel(run_id)
 }
 
 impl ReferenceRun {
-    fn request_cancel(&self) -> Value {
+    fn request_cancel(&self, run_id: [u32; 2]) -> Value {
         let phase = self.phase.lock().unwrap_or_else(|e| e.into_inner());
-        let requested = *phase == Phase::Measuring;
+        let requested = *phase == Phase::Measuring(run_id);
         if requested {
             self.cancel.store(true, Ordering::Release);
         }
         json!({"schema":"essential-reference-progress-v1", "running":*phase != Phase::Idle, "cancel_requested":requested})
     }
 
-    fn begin_publication(&self, end: Instant) -> Result<(), &'static str> {
+    fn begin_publication(&self, run_id: [u32; 2], end: Instant) -> Result<(), &'static str> {
         let mut phase = self.phase.lock().map_err(|_| "unavailable")?;
-        if *phase != Phase::Measuring || self.cancel.load(Ordering::Acquire) {
+        if *phase != Phase::Measuring(run_id) || self.cancel.load(Ordering::Acquire) {
             return Err("reference_cancelled");
         }
         reference_compare::within_limit(Ok(()), end)?;
@@ -544,19 +545,35 @@ impl ReferenceRun {
 }
 
 #[test]
+fn a_delayed_cancel_cannot_stop_a_later_measurement() {
+    let run = ReferenceRun::default();
+    let current = [2, 4];
+    *run.phase.lock().unwrap() = Phase::Measuring(current);
+    for stale in [[1, 4], [2, 3]] {
+        let reply = run.request_cancel(stale);
+        assert_eq!(reply["running"], true);
+        assert_eq!(reply["cancel_requested"], false);
+        assert!(!run.cancel.load(Ordering::Acquire));
+    }
+    assert_eq!(run.request_cancel(current)["cancel_requested"], true);
+    assert!(run.cancel.load(Ordering::Acquire));
+}
+
+#[test]
 fn cancellation_and_publication_are_mutually_exclusive() {
+    let run_id = [1, 3];
     let run = ReferenceRun::default();
     let end = Instant::now() + std::time::Duration::from_secs(60);
-    assert_eq!(run.request_cancel()["cancel_requested"], false);
-    *run.phase.lock().unwrap() = Phase::Measuring;
-    assert_eq!(run.request_cancel()["cancel_requested"], true);
-    assert_eq!(run.begin_publication(end), Err("reference_cancelled"));
+    assert_eq!(run.request_cancel(run_id)["cancel_requested"], false);
+    *run.phase.lock().unwrap() = Phase::Measuring(run_id);
+    assert_eq!(run.request_cancel(run_id)["cancel_requested"], true);
+    assert_eq!(run.begin_publication(run_id, end), Err("reference_cancelled"));
 
     let run = ReferenceRun::default();
-    *run.phase.lock().unwrap() = Phase::Measuring;
-    assert_eq!(run.begin_publication(Instant::now()), Err("reference_deadline"));
-    assert_eq!(run.begin_publication(end), Ok(()));
-    let late = run.request_cancel();
+    *run.phase.lock().unwrap() = Phase::Measuring(run_id);
+    assert_eq!(run.begin_publication(run_id, Instant::now()), Err("reference_deadline"));
+    assert_eq!(run.begin_publication(run_id, end), Ok(()));
+    let late = run.request_cancel(run_id);
     assert_eq!(late["running"], true);
     assert_eq!(late["cancel_requested"], false);
     assert!(!run.cancel.load(Ordering::Acquire));

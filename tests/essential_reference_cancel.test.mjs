@@ -4,23 +4,41 @@ import {ReferenceCancel} from "../essential/frontend/reference-cancel.js";
 
 const early = {running: false, cancel_requested: false};
 
-test("a stop ahead of startup retries on the existing tick until accepted or publishing", async () => {
-  for (const accepted of [true, false]) {
+test("an early stop waits for a running measurement and retries at most once", async () => {
+  for (const reply of [early, {running: true, cancel_requested: true}, {running: true, cancel_requested: false}]) {
     let calls = 0;
-    const run = new ReferenceCancel(async () =>
-      ++calls === 1 ? early : {running: true, cancel_requested: accepted});
+    const run = new ReferenceCancel(async () => ++calls === 1 ? early : reply);
     assert.equal(run.poll(), false);
     run.request();
     run.request();
     assert.equal(run.poll(), true);
+    await Promise.resolve();
+    assert.equal(run.requested, true);
+    assert.equal(run.poll(), false);
+    assert.equal(run.poll(), false);
     assert.equal(calls, 1);
+    run.started();
     await Promise.resolve();
-    assert.equal(run.poll(), true);
-    await Promise.resolve();
+    run.started();
+    run.request();
     assert.equal(run.poll(), true);
     assert.equal(calls, 2);
     await run.finish();
   }
+});
+
+test("publication refusal does not warrant another stop", async () => {
+  let calls = 0;
+  const run = new ReferenceCancel(async () => {
+    calls++;
+    return {running: true, cancel_requested: false};
+  });
+  run.request();
+  await Promise.resolve();
+  run.started();
+  assert.equal(run.poll(), true);
+  await run.finish();
+  assert.equal(calls, 1);
 });
 
 test("a failed stop permits progress and an explicit retry", async () => {
@@ -54,4 +72,22 @@ test("finish drains a late stop without sending another one to the next run", as
   assert.equal(next.poll(), false);
   assert.equal(calls, 1);
   await next.finish();
+});
+
+test("an unresponsive stop cannot block completion for more than one second", async t => {
+  t.mock.timers.enable({apis: ["setTimeout"]});
+  let calls = 0;
+  const run = new ReferenceCancel(() => {
+    calls++;
+    return new Promise(() => {});
+  });
+  run.request();
+  const finished = run.finish();
+  t.mock.timers.tick(1000);
+  const settled = await Promise.race([finished.then(() => true), new Promise(resolve => setImmediate(() => resolve(false)))]);
+  assert.equal(settled, true);
+  run.started();
+  run.request();
+  assert.equal(run.poll(), true);
+  assert.equal(calls, 1);
 });
