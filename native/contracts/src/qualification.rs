@@ -50,7 +50,8 @@ pub fn valid_cold_request(sample:&Value,n:u64)->bool {
         && METRICS.iter().all(|k|positive(&sample[*k]).is_some())
 }
 
-fn guard_valid(g:&Value)->bool {
+/// Terminal supervision evidence, required independently of request success.
+pub fn guard_valid(g:&Value)->bool {
     g["state"].as_str()==Some("stopped") && g["supervisor_valid"]==Value::Bool(true)
         && g["cleanup_confirmed"]==Value::Bool(true) && g["watchdog_returncode"].as_i64()==Some(0)
 }

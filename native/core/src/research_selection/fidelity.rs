@@ -8,7 +8,7 @@ use autoference_contracts::{
     qualification::{v6_measurement::summarize, v6_workload::{required_requests, Phase, Request}},
 };
 pub use autoference_contracts::{measurement_identity, qualification::{
-    valid_screen_observation, v6_measurement::{ColdSample, Timing},
+    guard_valid, valid_screen_observation, v6_measurement::{ColdSample, Timing},
 }};
 use serde_json::Value;
 use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
@@ -279,7 +279,11 @@ impl FidelityBudget {
     pub fn screen_metadata(&self, reservation: &Reservation, config: &Value) -> Result<&Value, Refusal> {
         self.check_active(reservation)?;
         if self.halted { return Err(Refusal::Halted); }
-        if reservation.phase != Phase::Screen || self.key(config)? != reservation.key {
+        // The engine persists only the selector's projected representation.
+        // Neutral aliases remain valid for planning, never as new stored keys.
+        let (key, projected) = inference::effective(&self.meta, config, &self.objective)
+            .map_err(|_| Refusal::Scope)?;
+        if reservation.phase != Phase::Screen || key != reservation.key || &projected != config {
             return Err(Refusal::Scope);
         }
         Ok(&self.meta)

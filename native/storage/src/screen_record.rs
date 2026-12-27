@@ -1,7 +1,7 @@
 //! Engine-side transitions in the existing v1 database. The engine supplies
 //! its dedicated writable connection. No path discovery, migration or recovery.
 use autoference_core::{research_selection::fidelity::{
-    valid_screen_observation, ColdSample, FidelityBudget, Outcome, RequestFailure, Reservation,
+    guard_valid, valid_screen_observation, ColdSample, FidelityBudget, Outcome, RequestFailure, Reservation,
 }, v6_workload::Request};
 use std::{sync::atomic::{AtomicBool, Ordering}, time::{Duration, Instant}};
 use crate::workload_measurement::StoreError;
@@ -28,8 +28,8 @@ fn check_run(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
     let trusted: i64 = tx.query_row("PRAGMA trusted_schema", [], |r| r.get(0))?;
     let sync: i64 = tx.query_row("PRAGMA main.synchronous", [], |r| r.get(0))?;
     let journal: String = tx.query_row("PRAGMA main.journal_mode", [], |r| r.get(0))?;
-    if version != 1 || trusted != 0 || sync < 2 || journal == "off"
-        || (journal == "memory" && !tx.path().unwrap_or("").is_empty()) {
+    if version != 1 || trusted != 0 || sync < 2 || matches!(journal.as_str(), "off" | "memory")
+        || tx.path().is_none_or(str::is_empty) {
         return Err(StoreError::WrongSchema);
     }
     let triggers: bool = tx.query_row(
@@ -157,10 +157,17 @@ impl Screen<'_> {
         let mut committed = None;
         let mut write_error = None;
         let mut proof_missing = false;
-        let result = budget.run_screen(self.reservation, self.session_start, self.cancel, measure,
+        let mut attempted = false;
+        let mut measure = measure;
+        let mut proof = Some(proof);
+        let result = budget.run_screen(self.reservation, self.session_start, self.cancel,
+            |request, deadline| {
+                attempted = true;
+                measure(request, deadline)
+            },
             |summary| {
                 proof_missing = true;
-                let report = proof()?;
+                let report = (proof.take()?)()?;
                 if report["physical_execution_started"] != true || report["synthetic"] != false
                     || report["source"] != "autoference" { return None; }
                 let mut data = summary.clone();
@@ -180,22 +187,31 @@ impl Screen<'_> {
                     Err(error) => { write_error = Some(error); None }
                 }
             });
+        // A failed request skips summarization but still needs a stopped
+        // supervisor. A reaped process alone cannot establish that fact.
+        if attempted {
+            if let Some(terminal) = proof {
+                proof_missing = !terminal().is_some_and(|report| guard_valid(&report["guard"]));
+            }
+        }
         if result != Ok(Outcome::StructurallyEligibleScreen) {
             let (status, reason) = match result {
                 Ok(Outcome::CleanupUnconfirmed) => ("unsafe", "cleanup_unconfirmed"),
+                _ if proof_missing => ("unsafe", "unverified_execution"),
                 Ok(Outcome::Aborted) => ("interrupted", "aborted"),
                 Ok(Outcome::DeadlineExceeded) => ("timeout", "deadline"),
                 Ok(Outcome::Negative) => ("error", "negative"),
-                _ if proof_missing => ("unsafe", "unverified_execution"),
                 _ => ("error", "invalid"),
             };
             if let Some(data) = committed {
                 record.retract(conn, &data, status, reason)?;
             } else {
-                record.finish(conn, status, &json!({"config":self.config,"reason":reason}), || true)?;
+                let fallback = record.finish(conn, status,
+                    &json!({"config":self.config,"reason":reason}), || true);
+                if let Some(error) = write_error { return Err(error); }
+                fallback?;
             }
         }
-        if let Some(error) = write_error { return Err(error); }
         if proof_missing { return Err(StoreError::InvalidRecord); }
         result.map(|outcome| (outcome, budget)).map_err(|_| StoreError::InvalidRecord)
     }

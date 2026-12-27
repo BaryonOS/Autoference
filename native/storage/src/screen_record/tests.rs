@@ -3,8 +3,26 @@ use autoference_core::canonical_json;
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 
-pub(super) fn fixture() -> (Connection, Value, Value) {
-    let db = Connection::open_in_memory().unwrap();
+// Close SQLite before removing the directory, including on Windows.
+pub(super) struct Database(Connection, crate::experiment_record::tests::Dir);
+
+impl std::ops::Deref for Database {
+    type Target = Connection;
+    fn deref(&self) -> &Connection { &self.0 }
+}
+
+impl std::ops::DerefMut for Database {
+    fn deref_mut(&mut self) -> &mut Connection { &mut self.0 }
+}
+
+pub(super) fn fixture() -> (Database, Value, Value) {
+    let dir = crate::experiment_record::tests::Dir::new();
+    let db = Database(Connection::open(dir.file()).unwrap(), dir);
+    let (meta, config) = populate(&db);
+    (db, meta, config)
+}
+
+fn populate(db: &Connection) -> (Value, Value) {
     // database.py version 1, including its experiment indexes.
     db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;
         CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, signature TEXT, started REAL, ended REAL, status TEXT, metadata TEXT);
@@ -18,7 +36,17 @@ pub(super) fn fixture() -> (Connection, Value, Value) {
         params![signature, meta.to_string()]).unwrap();
     let config = json!({"affinity":"all","threads":2,"threads_batch":2,
         "batch":64,"ubatch":32,"gpu_layers":0,"kv_offload":false});
-    (db, meta, config)
+    (meta, config)
+}
+
+#[test]
+fn memory_and_temporary_databases_cannot_reserve_a_screen() {
+    for mut db in [Connection::open_in_memory().unwrap(), Connection::open("").unwrap()] {
+        let (meta, config) = populate(&db);
+        assert!(ScreenRecord::begin(&mut db, &meta, &config, "random").is_err());
+        let rows: i64 = db.query_row("SELECT count(*) FROM experiments", [], |r| r.get(0)).unwrap();
+        assert_eq!(rows, 0);
+    }
 }
 
 #[test]
@@ -26,6 +54,9 @@ fn an_interruption_leaves_a_committed_running_experiment() {
     let (mut db, meta, config) = fixture();
     let id = ScreenRecord::begin(&mut db, &meta, &config, "random").unwrap().id;
     assert!(db.is_autocommit());
+    let Database(connection, dir) = db;
+    drop(connection);
+    let db = Connection::open(dir.file()).unwrap();
     let key: String = db.query_row("SELECT config_key FROM experiments WHERE id=?1
         AND run_id='fixture' AND status='running' AND ended IS NULL AND phase='screen'
         AND category='random'", [id], |r| r.get(0)).unwrap();
@@ -86,6 +117,7 @@ fn an_untrusted_connection_or_temporary_trigger_cannot_change_history() {
     for statement in [
         "PRAGMA trusted_schema=ON",
         "PRAGMA synchronous=OFF",
+        "PRAGMA journal_mode=MEMORY",
         "PRAGMA user_version=2",
         "ALTER TABLE experiments ADD COLUMN extra TEXT",
         "CREATE TEMP TRIGGER changed AFTER UPDATE ON main.experiments
