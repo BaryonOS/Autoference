@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O04.2",
+  "source_commit": "20d71de58c9977e849c4fade4a3efebb63b09b3c",
+  "status": "in_progress",
+  "summary": "Retain measured progress and render durations in the selected language. Only suggest a longer supported limit from valid observations. Verify cancellation and language switches with isolated WebKitGTK and synthetic replies in 24 languages. No physical timing or human translation claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/20d71de58c9977e849c4fade4a3efebb63b09b3c/essential/frontend-src/app.ts"
+  ]
+}
