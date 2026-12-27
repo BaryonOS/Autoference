@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "R03.2",
+  "source_commit": "91fb121cdce1fa5899f8ba97375770c97d0df181",
+  "status": "in_progress",
+  "summary": "The desktop refuses late measurements after replacement or removal of the original selection, even after reopening identical files. Linux library tests covered missing trust, wrong digests and restoration without a prior digest. No physical acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/91fb121cdce1fa5899f8ba97375770c97d0df181/essential/src-tauri/src/reference_measurement.rs"
+  ]
+}

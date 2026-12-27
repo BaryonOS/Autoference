@@ -22,9 +22,9 @@ use tauri::Manager;
 
 // Both are restored after a restart by `remembered`. The digest of the model is missing after a restart without a result.
 #[derive(Default)]
-struct HeldModel(Mutex<Option<(File, Option<String>)>>);
+struct HeldModel(Mutex<Option<(Arc<File>, Option<String>)>>);
 #[derive(Default)]
-pub(crate) struct HeldRuntime(Mutex<Option<ImportedRuntime>>);
+pub(crate) struct HeldRuntime(Mutex<Option<Arc<ImportedRuntime>>>);
 
 #[derive(Default)]
 pub(crate) struct ReferenceRun {
@@ -69,15 +69,17 @@ pub(crate) fn release_model(app: &tauri::AppHandle) -> Result<(), &'static str> 
     let run = app.state::<ReferenceRun>();
     let _gate = run.gate.lock().map_err(|_| "unavailable")?;
     if run.running.load(Ordering::Acquire) { return Err("reference_busy"); }
+    let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
     if let Ok(mut model) = app.state::<HeldModel>().0.lock() { *model = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
-    remember(app);
+    remember_locked(app);
     Ok(())
 }
 
 /// The model just checked, with what was saved for it earlier.
 pub(crate) fn hold_model(app: &tauri::AppHandle, model: File, digest: String) {
-    if let Ok(mut slot) = app.state::<HeldModel>().0.lock() { *slot = Some((model, Some(digest))); }
+    let Ok(_switch) = super::RUNTIME_FOLDER_SWITCH.lock() else { return };
+    if let Ok(mut slot) = app.state::<HeldModel>().0.lock() { *slot = Some((Arc::new(model), Some(digest))); }
     recall(app);
 }
 
@@ -107,7 +109,7 @@ pub(crate) fn settle_copy(app: &tauri::AppHandle, copy: ImportedRuntime, folder:
         let identity = app.state::<HeldIdentity>();
         let mut held = runtime.0.lock().map_err(|_| "unavailable")?;
         let mut trusted = identity.0.lock().map_err(|_| "unavailable")?;
-        *held = Some(copy);
+        *held = Some(Arc::new(copy));
         *trusted = Some((folder, granted.to_owned()));
     }
     recall(app);
@@ -225,8 +227,8 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
         (Some(identity), Ok(dir)) => Some((super::folder_id(dir)?, identity)),
         _ => None,
     };
-    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, found.digest)), forget);
-    let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
+    let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (Arc::new(model), found.digest)), forget);
+    let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime.map(Arc::new), forget);
     if runtime { fill(&app.state::<HeldIdentity>().0, trusted, true); }
     // A result belongs to its own model and copy, never to one held already.
     if model && runtime { fill(&app.state::<Compared>().0, found.comparison, forget); }
@@ -249,44 +251,94 @@ fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
     Some(ImportedRuntime { directory: runtime.directory.try_clone().ok()?, executable: runtime.executable.try_clone().ok()? })
 }
 
+// A choice can be forgotten and reopened with identical digests during a run.
+// Keep the original handles alive and require the very same selection at publication.
+fn check_result(model: &Arc<File>, runtime: &Arc<ImportedRuntime>, result: &Value,
+    models: &HeldModel, runtimes: &HeldRuntime, identity: &HeldIdentity) -> Result<(), &'static str>
+{
+    let same_model = models.0.lock().map_err(|_| "unavailable")?.as_ref().is_some_and(|(file, digest)| {
+        Arc::ptr_eq(file, model) && digest.as_ref().is_none_or(|digest| result["model_sha256"] == **digest)
+    });
+    let same_copy = runtimes.0.lock().map_err(|_| "unavailable")?.as_ref().is_some_and(|copy| Arc::ptr_eq(copy, runtime));
+    let trusted = identity.0.lock().map_err(|_| "unavailable")?.as_ref().is_some_and(|(_, id)| result["runtime_identity"] == **id);
+    if same_model && same_copy && trusted { Ok(()) } else { Err("reference_changed") }
+}
+
+#[test]
+fn late_result_requires_the_original_selection_and_measured_identities() {
+    let open = || File::open(std::env::current_exe().unwrap()).unwrap();
+    let model = Arc::new(open());
+    let runtime = Arc::new(ImportedRuntime { directory: open(), executable: open() });
+    let models = HeldModel(Mutex::new(Some((model.clone(), Some("model".into())))));
+    let runtimes = HeldRuntime(Mutex::new(Some(runtime.clone())));
+    let identity = HeldIdentity(Mutex::new(Some((Default::default(), "runtime".into()))));
+    let check = |digest: &str, id: &str| check_result(&model, &runtime,
+        &json!({"model_sha256":digest, "runtime_identity":id}), &models, &runtimes, &identity);
+    let changed = Err("reference_changed");
+    assert_eq!(check("model", "runtime"), Ok(()));
+    assert_eq!(check("other", "runtime"), changed);
+    assert_eq!(check("model", "other"), changed);
+    *identity.0.lock().unwrap() = None;
+    assert_eq!(check("model", "runtime"), changed);
+    *identity.0.lock().unwrap() = Some((Default::default(), "runtime".into()));
+    *models.0.lock().unwrap() = Some((model.clone(), None)); // Restored without a prior digest.
+    assert_eq!(check("model", "runtime"), Ok(()));
+    *models.0.lock().unwrap() = Some((Arc::new(open()), Some("model".into())));
+    assert_eq!(check("model", "runtime"), changed);
+    *models.0.lock().unwrap() = Some((model.clone(), Some("model".into())));
+    *runtimes.0.lock().unwrap() = None;
+    assert_eq!(check("model", "runtime"), changed);
+    *runtimes.0.lock().unwrap() = Some(Arc::new(duplicate(&runtime).unwrap()));
+    assert_eq!(check("model", "runtime"), changed);
+}
+
 /// One measurement of the standard setting, or with `compare` a comparison of
 /// every setting within the same single limit.
 pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool) -> Result<Value, &'static str> {
-    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref().and_then(|(file, digest)| Some((file.try_clone().ok()?, digest.clone()))));
-    let (model, digest) = model.ok_or("reference_model_not_selected")?;
-    let runtime = app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?));
-    let runtime = runtime.ok_or("reference_runtime_not_selected")?;
     let inputs = ReferenceInputs::for_limit(TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")?, context)?;
-    // The runtime folder, holding the trust store and run journal; the supervisor checks it again.
-    let folder = super::runtime_root(&app)?;
     let program = std::env::current_exe().map_err(|_| "unavailable")?;
     // A research session would disturb the measurement, and the other way round.
     let research = app.try_state::<Arc<ResearchService>>().map(|service| service.measure()).transpose()
         .map_err(|refusal| if refusal == "session_unavailable" { "unavailable" } else { "reference_busy" })?;
-    {
+    let (model, runtime, folder) = {
         let run = app.state::<ReferenceRun>();
         let _gate = run.gate.lock().map_err(|_| "unavailable")?;
         if run.running.load(Ordering::Acquire) {
             return Err("reference_busy");
         }
+        let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+        let model = app.state::<HeldModel>().0.lock().map_err(|_| "unavailable")?.as_ref()
+            .map(|(model, _)| Arc::clone(model)).ok_or("reference_model_not_selected")?;
+        let runtime = app.state::<HeldRuntime>().0.lock().map_err(|_| "unavailable")?.clone().ok_or("reference_runtime_not_selected")?;
+        let folder = super::runtime_root(&app)?;
         run.cancel.store(false, Ordering::Release);
         run.progress.store(0, Ordering::Release);
         run.running.store(true, Ordering::Release);
-    }
+        (model, runtime, folder)
+    };
     let worker = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let _research = research;
         let run = worker.state::<ReferenceRun>();
         #[cfg(target_os = "linux")]
         let state = File::open(&folder).map_err(|_| "unavailable")?;
-        // Another file may have taken the place of the model that was checked.
-        let same = |value: Value| if digest.as_ref().is_none_or(|digest| value["model_sha256"] == **digest) { Ok(value) } else { Err("reference_changed") };
+        let finish = |result: Value| {
+            let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+            check_result(&model, &runtime, &result, &worker.state::<HeldModel>(),
+                &worker.state::<HeldRuntime>(), &worker.state::<HeldIdentity>())?;
+            if !compare { return Ok(result); }
+            *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result.clone());
+            remember_locked(&worker);
+            // Show the comparison even if the saved setting cannot be read.
+            settings(&worker).or_else(|_| Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":result,
+                "chosen":null, "chosen_card":false, "flags":null, "unreadable":true})))
+        };
         let handover = || Handover { model: &model, runtime: &runtime, #[cfg(target_os = "linux")] state: &state };
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
         if !compare {
             let end = std::time::Instant::now() + inputs.deadline.min(LAUNCHER_CEILING);
             let result = run_supervised(&program, handover(), &inputs, &run.cancel, show);
-            return reference_compare::within_limit(result, end).and_then(same).map_err(|reason| match reason {
+            return reference_compare::within_limit(result, end).and_then(finish).map_err(|reason| match reason {
                 "reference_deadline" if inputs.deadline > LAUNCHER_CEILING => "reference_run_too_long",
                 other => other,
             });
@@ -322,16 +374,11 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                     true
                 })
             },
-            |done, planned| show(count(done), count(planned))).and_then(same).map_err(|reason| match reason {
+            |done, planned| show(count(done), count(planned))).map_err(|reason| match reason {
                 "reference_too_slow" | "reference_deadline" if limit < inputs.deadline => "reference_total_used",
                 reason => reason,
             })?;
-        *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result.clone());
-        drop(run);
-        remember(&worker);
-        // The comparison is done and held, so it is shown even when the saved setting cannot be read.
-        settings(&worker).or_else(|_| Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":result,
-            "chosen":null, "chosen_card":false, "flags":null, "unreadable":true})))
+        finish(result)
     })
     .await
     .unwrap_or(Err("unavailable"));
