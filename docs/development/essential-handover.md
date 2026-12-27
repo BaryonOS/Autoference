@@ -1,5 +1,13 @@
 # Essential application — persistent development handover
 
+## R02.3 runtime confirmation · 2026-12-27
+
+Both pickers keep the inspected copy with its one-shot trust offer. Confirmation,
+revocation and folder changes serialize through the same lock. Linux exercised
+a second pick during confirmation, four refusal paths and WebView startup.
+The supervisor still verifies identity at launch. Physical execution and the
+full resource admission gate remain separate.
+
 ## H05.1 incomplete desktop searches · 2026-12-26
 
 The desktop distinguishes a completed negative PATH check from an unknown
