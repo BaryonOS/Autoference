@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O05.2",
+  "source_commit": "e34e3c0b6d80bde1a8b214c3e5bd57611f0f0dcf",
+  "status": "in_progress",
+  "summary": "Enforce the existing 64 KiB limit on write and read. Refuse oversized records even with a complete JSON prefix. Preserve the previous record when a new one exceeds the limit. Synthetic restart tests only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/e34e3c0b6d80bde1a8b214c3e5bd57611f0f0dcf/native/storage/src/last_choice.rs"
+  ]
+}
