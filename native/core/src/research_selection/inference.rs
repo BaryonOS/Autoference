@@ -53,7 +53,12 @@ fn supported(field: &str) -> bool {
     CORE.contains(&field) || NEUTRAL.contains(&field)
 }
 
-fn effective(meta: &Value, config: &Value, objective: &str)
+pub(super) fn supported_space(meta: &Value) -> bool {
+    meta["search_space"].as_object().is_some_and(|space|
+        CORE.iter().all(|k| space.contains_key(*k)) && space.keys().all(|k| supported(k)))
+}
+
+pub(super) fn effective(meta: &Value, config: &Value, objective: &str)
     -> Result<(String, Value), Refusal>
 {
     let fields = config.as_object().ok_or(Refusal::InvalidConfiguration)?;
@@ -103,9 +108,7 @@ pub(super) fn admit(
     }
     verify_current_cpu(metadata, observed).map_err(|_| Refusal::Incompatible)?;
     let meta: Value = serde_json::from_str(metadata).map_err(|_| Refusal::Incompatible)?;
-    let space = meta["search_space"].as_object().ok_or(Refusal::Incompatible)?;
-    if !CORE.iter().all(|k| space.contains_key(*k))
-        || space.keys().any(|k| !supported(k))
+    if !supported_space(&meta)
         || scope.domain != "inference"
         || scope.workload != "v6-cold-screen-512-64"
         || meta["protocol"].as_str() != Some(scope.protocol.as_str())
@@ -442,6 +445,10 @@ mod tests {
             Err(Refusal::Deadline));
         // A zero count isolates the search-space check from the draws.
         assert_eq!(pool(&meta, AttemptHistory::Complete(&[]), 0, 17), Ok(vec![]));
+        let mut missing = meta["search_space"].clone();
+        missing.as_object_mut().unwrap().remove("affinity");
+        assert_eq!(pool(&domain(missing, json!({})), AttemptHistory::Complete(&[]), 0, 17),
+            Err(Refusal::Incompatible));
         let mut space = meta["search_space"].clone();
         space["flash"] = json!(["on"]);
         assert_eq!(pool(&domain(space, json!({})), AttemptHistory::Complete(&[]), 0, 17),

@@ -5,7 +5,6 @@ use super::{inference::{self, AttemptHistory, ScreenCandidate}, Budget, Cost, Ob
     SelectionKind, MAX_CANDIDATES};
 use autoference_contracts::{
     historical_learning::compatible::{verify_current_cpu, CpuArtifacts},
-    local_exploration_key, project_configuration,
     qualification::{valid_screen_observation, v6_workload::{required_requests, Phase, Request}},
 };
 use serde_json::Value;
@@ -107,7 +106,8 @@ impl FidelityBudget {
     ) -> Result<Self, Refusal> {
         verify_current_cpu(metadata, observed).map_err(|_| Refusal::Scope)?;
         let meta: Value = serde_json::from_str(metadata).map_err(|_| Refusal::Scope)?;
-        if !matches!(objective, "gen" | "prefill" | "combined")
+        if !inference::supported_space(&meta)
+            || !matches!(objective, "gen" | "prefill" | "combined")
             || !meta["session_id"].as_str().is_some_and(|s| !s.is_empty()
                 && s.len() <= 128 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b)))
             || !meta["signature"].as_str().is_some_and(|s| s.len() == 64
@@ -173,14 +173,8 @@ impl FidelityBudget {
     }
 
     fn key(&self, config: &Value) -> Result<String, Refusal> {
-        let c = project_configuration(config, &self.meta["search_space"],
-            &self.meta["numeric_bounds"], &self.meta["hardware"]).ok_or(Refusal::Scope)?;
-        if c["gpu_layers"].as_i64() != Some(0) || c["kv_offload"].as_bool() != Some(false) {
-            return Err(Refusal::Scope);
-        }
-        local_exploration_key(&self.meta, &c, &self.meta["search_space"],
-            &self.meta["numeric_bounds"], &self.meta["hardware"], &self.objective)
-            .ok_or(Refusal::Scope)
+        inference::effective(&self.meta, config, &self.objective)
+            .map(|(key, _)| key).map_err(|_| Refusal::Scope)
     }
 
     fn tick(&mut self, elapsed_ms: u64) -> Result<(), Refusal> {
@@ -320,7 +314,9 @@ mod tests {
             "batch":batch,"ubatch":32,"gpu_layers":0,"kv_offload":false})
     }
 
-    fn ledger() -> FidelityBudget {
+    fn ledger() -> FidelityBudget { with_space(|_| ()).unwrap() }
+
+    fn with_space(change: impl FnOnce(&mut Value)) -> Result<FidelityBudget, Refusal> {
         let mut meta = json!({
             "version":"0.1.9","signature":"d".repeat(64),"session_id":"local-run",
             "mode":"adaptive","protocol":"native-sse-cold512-gen64-v6-evidence-log4-q8_0",
@@ -335,12 +331,13 @@ mod tests {
                 "batch":[64,128,256],"ubatch":[32],"gpu_layers":[0],"kv_offload":[false]},
             "numeric_bounds":{}
         });
+        change(&mut meta["search_space"]);
         meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
         FidelityBudget::new(&meta.to_string(), &CpuArtifacts {
             model_sha256: &"b".repeat(64), binary_sha256: &"a".repeat(64),
             context_capacity: 524288, kv_precision: "q8_0",
         }, "combined", &Budget { unit: "ms".into(), total: 100, protected: 30,
-            max_choices: 3 }, 110, 10).unwrap()
+            max_choices: 3 }, 110, 10)
     }
 
     fn cost(upper: u64) -> Cost { Cost { unit: "ms".into(), upper } }
@@ -357,6 +354,29 @@ mod tests {
                     "kv_precision_log_evidence":true,"kv_placement_verified":true},
                 "guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,
                     "watchdog_returncode":0}}})
+    }
+
+    #[test]
+    fn direct_reservations_cannot_bypass_the_cpu_screen_domain() {
+        let extra = with_space(|space| space["flash"] = json!(["on"]));
+        assert!(matches!(extra, Err(Refusal::Scope)));
+    }
+
+    #[test]
+    fn direct_screen_rejects_empty_batches_without_spending_protected_time() {
+        let mut l = with_space(|space| space["ubatch"] = json!([0, 32])).unwrap();
+        let mut invalid = config(64);
+        invalid["ubatch"] = json!(0);
+        let protected = SelectionKind::ProtectedExploration;
+        assert!(matches!(l.reserve_screen(&invalid, protected, &cost(30), 0), Err(Refusal::Scope)));
+        assert!(matches!(l.reserve_final(&invalid, &cost(1), 0), Err(Refusal::Scope)));
+        let mut alias = config(64);
+        alias["cpu_moe"] = json!(false);
+        let r = l.reserve_screen(&alias, protected, &cost(30), 0).unwrap();
+        let evidence = row(&config(64));
+        assert_eq!(l.finish(&r, 1, Observation::ScreenRow(&evidence), true),
+            Ok(Outcome::StructurallyEligibleScreen));
+        assert!(l.reserve_final(&config(64), &cost(1), 1).is_ok());
     }
 
     #[test]
