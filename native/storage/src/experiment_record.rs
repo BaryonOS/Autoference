@@ -335,8 +335,8 @@ pub struct Recording<'a> {
     store: &'a mut ExperimentStore,
     /// Session and number of the latest attempt; `None` before the first.
     latest: Option<(u32, u32)>,
-    // End events carry the run, but no attempt number.
-    pending: Option<NextRun>,
+    // Bind the end event to both the run and its committed attempt and phases.
+    pending: Option<(NextRun, RecordedAttempt)>,
     class: Option<Class>,
 }
 
@@ -355,15 +355,20 @@ impl Recording<'_> {
                 let session = match self.latest {
                     Some((session, last)) if last.checked_add(1) == Some(number) => session,
                     Some(_) => return Err(StoreError::InvalidRecord),
+                    None if number != 1 => return Err(StoreError::InvalidRecord),
                     None => tx.query_row("INSERT INTO session_counter VALUES(1,1)
                         ON CONFLICT(slot) DO UPDATE SET last=last+1 RETURNING last", [], |r| r.get(0))?,
                 };
                 start(&tx, session, number, run, self.class.as_ref())?;
-                ((session, number), Some(run.clone()))
+                let saved = ExperimentStore::pending(&tx, session, number)?;
+                ((session, number), Some((run.clone(), saved)))
             }
             Progress::Ended { attempt, stop } => {
-                if self.pending.as_ref() != Some(&attempt.run) { return Err(StoreError::InvalidRecord); }
-                let (session, number) = self.latest.ok_or(StoreError::InvalidRecord)?;
+                let (run, saved) = self.pending.as_ref().ok_or(StoreError::InvalidRecord)?;
+                let (session, number) = (saved.session, saved.number);
+                if run != &attempt.run || *saved != ExperimentStore::pending(&tx, session, number)? {
+                    return Err(StoreError::InvalidRecord);
+                }
                 finish(&tx, session, number, attempt, stop)?;
                 ((session, number), None)
             }
@@ -412,6 +417,16 @@ impl ExperimentStore {
     fn select(&self, clause: &str, values: impl Params) -> Result<Vec<RecordedAttempt>, StoreError> {
         // One snapshot for both tables.
         let tx = self.conn.unchecked_transaction()?;
+        Self::select_in(&tx, clause, values)
+    }
+
+    // A different attempt may legitimately be deleted while this one runs.
+    fn pending(tx: &Transaction, session: u32, number: u32) -> Result<RecordedAttempt, StoreError> {
+        Self::select_in(tx, "WHERE session=?1 AND number=?2", [session, number])?
+            .pop().filter(|a| a.readable).ok_or(StoreError::InvalidRecord)
+    }
+
+    fn select_in(tx: &Transaction, clause: &str, values: impl Params) -> Result<Vec<RecordedAttempt>, StoreError> {
         let mut attempts = tx.prepare(&format!("SELECT session,number,day,engine,question,scenario,replicate,
             reason,reason_value,outcome,cause,used_ms,isa,cores,threads,memory_gib FROM attempt {clause}"))?
             .query_map(values, |r| Ok(RecordedAttempt { session: r.get(0)?, number: r.get(1)?,
@@ -845,6 +860,58 @@ pub(crate) mod tests {
         recording.observe(Progress::Started { number: 2, run: &next.run }).unwrap();
         recording.observe(Progress::Ended { attempt: next, stop: None }).unwrap();
         assert_eq!(open(&dir.file()).totals().unwrap().complete, 2);
+    }
+
+    #[test]
+    fn pending_recording_requires_a_first_attempt_before_a_second() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let report = quiet(1, &[]);
+        let run = &report.attempts[0].run;
+        let mut recording = store.recording(None);
+        assert_eq!(recording.observe(Progress::Started { number: 2, run }), Err(StoreError::InvalidRecord));
+        recording.observe(Progress::Started { number: 1, run }).unwrap();
+        assert_eq!(recording.latest(), Some((1, 1)));
+    }
+
+    #[test]
+    fn pending_recording_refuses_changes_to_the_attempt_or_its_phases() {
+        let report = quiet(1, &[]);
+        let attempt = &report.attempts[0];
+        for change in [
+            "UPDATE attempt SET engine='another'",
+            "DELETE FROM attempt_phase WHERE phase=0",
+            "UPDATE attempt_phase SET phase=9 WHERE phase=1",
+            "UPDATE attempt SET replicate=replicate+1",
+        ] {
+            let dir = Dir::new();
+            let mut store = open(&dir.file());
+            let mut recording = store.recording(None);
+            recording.observe(Progress::Started { number: 1, run: &attempt.run }).unwrap();
+            let mut other = open(&dir.file());
+            other.conn.execute_batch(change).unwrap();
+            let before = other.export().unwrap();
+            let ended = Progress::Ended { attempt, stop: None };
+            assert_eq!(recording.observe(ended), Err(StoreError::InvalidRecord), "{change}");
+            assert_eq!(recording.observe(ended), Err(StoreError::InvalidRecord));
+            assert_eq!(other.export().unwrap(), before);
+            assert_eq!(other.totals().unwrap().interrupted, 1);
+            assert_eq!(other.delete(Deletion::Everything), Ok(1));
+        }
+    }
+
+    #[test]
+    fn pending_recording_allows_the_deletion_of_a_different_attempt() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let report = quiet(1, &[]);
+        record(&mut store, &report).unwrap();
+        let attempt = &report.attempts[0];
+        let mut recording = store.recording(None);
+        recording.observe(Progress::Started { number: 1, run: &attempt.run }).unwrap();
+        assert_eq!(open(&dir.file()).delete(Deletion::Session(1)), Ok(1));
+        recording.observe(Progress::Ended { attempt, stop: None }).unwrap();
+        assert_eq!(store.totals().unwrap().complete, 1);
     }
 
     #[test]
