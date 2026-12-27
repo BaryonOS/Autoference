@@ -11,7 +11,7 @@ use autoference_core::{
     },
     supervision::linux_limits::CpuReferenceSafety,
     thread_settings::{self, Threads},
-    v6_repetition::{Plan, MANIFEST_SCHEMA, MIN_REPETITIONS},
+    v6_repetition::{Plan, MIN_REPETITIONS},
 };
 use crate::reference_limit::TimeLimit;
 use serde_json::{json, Value};
@@ -125,6 +125,12 @@ impl ReferenceInputs {
         json!({"deadline_ms": u64::try_from(self.deadline.as_millis()).unwrap_or(u64::MAX), "setting": self.setting, "context": self.context, "card": self.card})
     }
 
+    // shortcut: the smallest count with a median and spread, not a Python
+    // value (v6 runs the triple once); upgrade with a reviewed budget model.
+    fn workload(&self) -> Option<Plan> {
+        Plan::new(MIN_REPETITIONS, KV.1)?.in_context(self.context.into())
+    }
+
     fn from_json(value: &Value) -> Option<Self> {
         Some(Self { deadline: Duration::from_millis(value.get("deadline_ms")?.as_u64()?),
             setting: usize::try_from(value.get("setting")?.as_u64()?).ok()?,
@@ -145,7 +151,8 @@ fn drive(
         return (Some(Err("reference_supervisor_failed")), false);
     };
     // A write failure means the supervisor already ended; its output says why.
-    let _ = stdin.write_all(format!("{inputs}\n").as_bytes());
+    let request = stdin.write_all(format!("{inputs}\n").as_bytes()).ok()
+        .and_then(|_| ReferenceInputs::from_json(inputs));
     let done = AtomicBool::new(false);
     let outcome = std::thread::scope(|scope| {
         scope.spawn(|| {
@@ -154,49 +161,70 @@ fn drive(
             }
             drop(stdin);
         });
-        let outcome = read_outcome(BufReader::new(stdout), progress);
+        let outcome = read_outcome(BufReader::new(stdout), request.as_ref(), progress);
         done.store(true, Ordering::Release);
         outcome
     });
-    (outcome, child.wait().is_ok_and(|status| status.success()))
+    let clean = child.wait().is_ok_and(|status| status.success());
+    if !clean && matches!(outcome, Some(Ok(_))) {
+        return (Some(Err("reference_supervisor_failed")), false);
+    }
+    (outcome, clean)
 }
 
-fn read_outcome(mut reader: impl BufRead, progress: &mut impl FnMut(u32, u32)) -> Option<Result<Value, &'static str>> {
+// A complete JSON prefix at the byte limit or EOF is not a complete protocol line.
+fn read_line(reader: impl BufRead, line: &mut String) -> Option<Value> {
+    line.clear();
+    reader.take(MAX_LINE).read_line(line).ok()?;
+    if !line.ends_with('\n') { return None; }
+    serde_json::from_str(line).ok()
+}
+
+fn read_outcome(mut reader: impl BufRead, request: Option<&ReferenceInputs>, progress: &mut impl FnMut(u32, u32))
+    -> Option<Result<Value, &'static str>>
+{
     let mut line = String::new();
     loop {
-        line.clear();
-        if (&mut reader).take(MAX_LINE).read_line(&mut line).ok()? == 0 {
-            return None;
-        }
-        let value: Value = serde_json::from_str(&line).ok()?;
+        let value = read_line(&mut reader, &mut line)?;
         if let Some([done, planned]) = value.get("progress").and_then(Value::as_array).map(Vec::as_slice) {
             let unit = |v: &Value| v.as_u64().and_then(|n| u32::try_from(n).ok());
             progress(unit(done)?, unit(planned)?);
         } else if let Some(reason) = value.get("refused").and_then(Value::as_str) {
             return Some(Err(REASONS.iter().find(|known| **known == reason).copied().unwrap_or("reference_supervisor_failed")));
         } else {
-            return Some(project(value.get("result")?).ok_or("reference_supervisor_failed"));
+            let result = value.get("result")?;
+            return Some(request.and_then(|sent| project(result, sent)).ok_or("reference_supervisor_failed"));
         }
     }
 }
 
 /// Only the fixed fields leave the supervisor's result.
-fn project(result: &Value) -> Option<Value> {
+fn project(result: &Value, request: &ReferenceInputs) -> Option<Value> {
     let hex = |key: &str| result.get(key)?.as_str().filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
     let placement = result.get("placement")?.as_str().filter(|p| matches!(*p, "cpuset" | "affinity" | "rate"))?;
-    let count = |value: &Value| value.as_u64().filter(|n| (1..=1 << 16).contains(n));
+    let count = |value: &Value| value.as_u64().filter(|n| (1..=1 << 16).contains(n)).map(|n| n as u32);
     let threads = result.get("threads")?.as_array().filter(|t| t.len() == 2)?;
     let standard = result.get("standard_threads")?.as_array().filter(|t| t.len() == 2)?;
     let (physical, logical) = (count(&standard[0])?, count(&standard[1])?);
     if physical > logical { return None; }
+    let settings = thread_settings::candidates(physical, logical);
+    let expected = settings.get(request.setting)?;
+    let workload = request.workload()?;
+    let measurement = result.get("measurement")?;
+    if result["context"] != request.context || result["card"] != request.card
+        || result["settings"] != settings.len() || threads[0] != expected.generation || threads[1] != expected.prompt
+        || !workload.accepts_manifest(measurement)
+    {
+        return None;
+    }
     Some(json!({"schema":"essential-reference-measurement-v3", "placement":placement,
         "standard_threads":[physical, logical],
-        "threads":[count(&threads[0])?, count(&threads[1])?], "settings":count(result.get("settings")?)?, "card":result.get("card")?.as_bool()?,
-        "context":result.get("context")?.as_u64().filter(|n| CONTEXTS.iter().any(|c| u64::from(*c) == *n))?,
+        "threads":[expected.generation, expected.prompt], "settings":settings.len(), "card":request.card,
+        "context":request.context,
         // ADR-007: only a cpuset keeps the processors apart; the evidence must say so.
         "isolation_weaker":placement != "cpuset",
         "runtime_identity":hex("runtime_identity")?, "model_sha256":hex("model_sha256")?,
-        "measurement":result.get("measurement").filter(|m| m["schema"] == MANIFEST_SCHEMA)?.clone()}))
+        "measurement":measurement}))
 }
 
 /// Supervisor role entry, after the binary closed every inherited
@@ -226,9 +254,7 @@ fn emit(line: &Value) -> std::io::Result<()> {
 }
 
 fn read_request() -> Result<(ReferenceInputs, Value), &'static str> {
-    let mut line = String::new();
-    std::io::stdin().lock().take(MAX_LINE).read_line(&mut line).map_err(|_| "reference_request_invalid")?;
-    let value: Value = serde_json::from_str(&line).map_err(|_| "reference_request_invalid")?;
+    let value = read_line(std::io::stdin().lock(), &mut String::new()).ok_or("reference_request_invalid")?;
     Ok((ReferenceInputs::from_json(&value).ok_or("reference_request_invalid")?, value))
 }
 
@@ -291,9 +317,7 @@ fn prepare(
     // catalog.norm caps both thread counts at the affinity's CPUs (catalog.py:379).
     let plan = runtime.plan_cpu(selection()?, config, all).map_err(runtime_code)?;
     let estimate = CpuAllocationEstimate { model_sha256: None, runtime_sha256: runtime_identity, config, required_host_bytes };
-    // shortcut: the smallest count with a median and spread, not a Python
-    // value (v6 runs the triple once); upgrade with a reviewed budget model.
-    let workload = Plan::new(MIN_REPETITIONS, KV.1).and_then(|plan| plan.in_context(inputs.context.into())).ok_or("reference_request_invalid")?;
+    let workload = inputs.workload().ok_or("reference_request_invalid")?;
     let planned_units = workload.steps().iter().map(|(_, request)| request.generated_tokens()).sum();
     Ok(Prepared { plan, estimate, policy, cpus, threads, settings: settings.len(), workload, planned_units })
 }
@@ -343,11 +367,106 @@ mod tests {
         assert!(REASONS.contains(&"reference_inference_disabled"));
     }
 
+    fn measurement(context: u32) -> Value {
+        use autoference_core::{v6_repetition::{Observation, Run, Timing}, v6_workload::{Cache, Counters}};
+        let plan = Plan::new(2, "q8_0").unwrap().in_context(context.into()).unwrap();
+        let mut run = Run::new(plan);
+        while let Some((round, request)) = run.expected() {
+            let prompt = u64::from(request.prompt_tokens());
+            let cached = if request.cache() == Cache::Warm { prompt - 8 } else { 0 };
+            let generated = Some(u64::from(request.generated_tokens()));
+            let counts = Counters { evaluated_prompt: Some(prompt - cached), cached_prompt: Some(cached),
+                generated, streamed: generated, truncated: Some(false), ..Counters::default() };
+            let timing = Timing { native_prompt_ms: 100.0, native_generation_ms: 200.0,
+                first_chunk_seconds: 0.1, wall_seconds: f64::from(round + 1) };
+            let ids = (0..request.generated_tokens()).collect();
+            run.accept(&Observation::new(request, counts, ids, timing)).unwrap();
+        }
+        run.manifest().unwrap()
+    }
+
+    pub(super) fn answer() -> Value {
+        let hex = "a".repeat(64);
+        json!({"result":{"placement":"affinity","threads":[14,28],"standard_threads":[14,28],"settings":3,"card":false,"context":8192,"runtime_identity":hex,"model_sha256":hex,
+            "measurement":measurement(8192),"path":"/var/lib/someone/model.gguf"}})
+    }
+
+    #[test]
+    fn incomplete_or_extended_measurements_cannot_leave_the_supervisor() {
+        let request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0, context: 8192, card: false };
+        let mut incomplete = answer();
+        incomplete["result"]["measurement"]["results"]["cold"]["metrics"] = Value::Null;
+        let mut extended = answer();
+        extended["result"]["measurement"]["path"] = json!("/var/lib/someone/model.gguf");
+        for reply in [incomplete, extended] {
+            assert_eq!(read_outcome(format!("{reply}\n").as_bytes(), Some(&request), &mut |_, _| ()),
+                Some(Err("reference_supervisor_failed")));
+        }
+    }
+
+    #[test]
+    fn the_measurement_protocol_and_its_identity_must_match_the_request() {
+        for context in CONTEXTS {
+            let request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0, context, card: false };
+            let read = |reply: &Value| read_outcome(format!("{reply}\n").as_bytes(), Some(&request), &mut |_, _| ());
+            let mut reply = answer();
+            reply["result"]["context"] = json!(context);
+            reply["result"]["measurement"] = measurement(context);
+            assert!(matches!(read(&reply), Some(Ok(_))));
+            let other = measurement(if context == 4096 { 8192 } else { 4096 });
+            for field in ["protocol", "protocol_id"] {
+                let mut wrong = reply.clone();
+                wrong["result"]["measurement"][field] = other[field].clone();
+                assert_eq!(read(&wrong), Some(Err("reference_supervisor_failed")), "{field}");
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_result_bound_to_the_sent_request_can_succeed() {
+        let request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 1, context: 4096, card: true };
+        let read = |reply: &Value, sent: Option<&ReferenceInputs>| {
+            read_outcome(format!("{reply}\n").as_bytes(), sent, &mut |_, _| ())
+        };
+        let mut reply = answer();
+        reply["result"]["threads"] = json!([14, 14]);
+        reply["result"]["context"] = json!(4096);
+        reply["result"]["measurement"] = measurement(4096);
+        reply["result"]["card"] = json!(true);
+        assert!(matches!(read(&reply, Some(&request)), Some(Ok(_))));
+        let failed = Some(Err("reference_supervisor_failed"));
+        for (field, wrong) in [("context", json!(8192)), ("card", json!(false)),
+            ("threads", json!([14, 28])), ("threads", json!([7, 14])), ("settings", json!(2))]
+        {
+            let mut other = reply.clone();
+            other["result"][field] = wrong;
+            assert_eq!(read(&other, Some(&request)), failed, "{field}");
+        }
+        let outside = ReferenceInputs { setting: 3, ..request };
+        assert_eq!(read(&reply, Some(&outside)), failed);
+        assert_eq!(read(&reply, None), failed);
+        assert_eq!(read(&json!({"refused":"reference_card_unusable"}), None), Some(Err("reference_card_unusable")));
+    }
+
+    #[test]
+    fn a_truncated_result_is_not_a_complete_line() {
+        let request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0, context: 8192, card: false };
+        let read = |line: &str| read_outcome(line.as_bytes(), Some(&request), &mut |_, _| ());
+        let mut text = answer().to_string();
+        assert_eq!(read(&text), None);
+        text.push_str(&" ".repeat(MAX_LINE as usize - text.len() - 1));
+        text.push('\n');
+        assert!(matches!(read(&text), Some(Ok(_))));
+        text.insert(0, ' ');
+        assert_eq!(read(&text), None);
+    }
+
     #[test]
     fn only_known_reasons_and_fixed_result_fields_leave_the_supervisor() {
+        let request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0, context: 8192, card: false };
         let read = |text: &str| {
             let mut seen = Vec::new();
-            (read_outcome(text.as_bytes(), &mut |done, planned| seen.push((done, planned))), seen)
+            (read_outcome(text.as_bytes(), Some(&request), &mut |done, planned| seen.push((done, planned))), seen)
         };
         assert_eq!(read("{\"progress\":[1,4]}\n{\"refused\":\"reference_cancelled\"}\n"),
             (Some(Err("reference_cancelled")), vec![(1, 4)]));
@@ -355,9 +474,7 @@ mod tests {
         assert_eq!(read("{\"refused\":\"/var/lib/someone\"}\n").0, Some(Err("reference_supervisor_failed")));
         assert_eq!(read("").0, None);
         assert_eq!(read("not json\n").0, None);
-        let hex = "a".repeat(64);
-        let result = json!({"result":{"placement":"affinity","threads":[14,28],"standard_threads":[14,28],"settings":3,"card":false,"context":8192,"runtime_identity":hex,"model_sha256":hex,
-            "measurement":{"schema":MANIFEST_SCHEMA},"path":"/var/lib/someone/model.gguf"}});
+        let result = answer();
         let (Some(Ok(projected)), _) = read(&format!("{result}\n")) else { panic!() };
         assert_eq!(projected["isolation_weaker"], true);
         assert!(projected.get("path").is_none() && !projected.to_string().contains("/var/"));

@@ -204,13 +204,19 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         self.assertLess(revoke.index("RUNTIME_FOLDER_SWITCH.lock()"), revoke.index("store.revoke("))
         self.assertIn("reference_measurement::revoked(&app, &_from, &identity)", revoke)
         self.assertIn("app.state::<HeldIdentity>().matches(folder, identity)", measurement)
-        # Start, cancel and end share one gate, and the cancel flag is reset only
+        # Start, cancel, publication and end share one gate, and the cancel flag is reset only
         # when a run starts, never in the worker: a cancel just after start counts.
         self.assertEqual(measurement.count("run.cancel.store(false"), 1)
         start = measurement.split("pub async fn run(", 1)[1].split("spawn_blocking", 1)[0]
         self.assertIn("run.cancel.store(false", start)
-        self.assertIn("let _gate = run.gate.lock()", start)
-        self.assertIn("let _gate = run.gate.lock();", measurement.split("pub fn cancel(", 1)[1].split("\n}\n", 1)[0])
+        self.assertLess(start.index("let mut phase = run.phase.lock()"), start.index("run.cancel.store(false"))
+        self.assertLess(start.index("run.cancel.store(false"), start.index("*phase = Phase::Measuring"))
+        for method in ("request_cancel", "begin_publication"):
+            self.assertIn("self.phase.lock()", measurement.split(f"fn {method}(", 1)[1].split("\n    }", 1)[0])
+        finish = measurement.split("let finish = ", 1)[1].split("let handover =", 1)[0]
+        self.assertLess(finish.index("check_result("), finish.index("run.begin_publication(end)?"))
+        self.assertLess(finish.index("run.begin_publication(end)?"), finish.index("Comparison::Pending"))
+        self.assertIn('*run.phase.lock().map_err(|_| "unavailable")? = Phase::Idle;', measurement)
 
     def test_research_commands_take_choices_and_never_a_path(self):
         expected = {

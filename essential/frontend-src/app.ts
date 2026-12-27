@@ -1,3 +1,4 @@
+import { ReferenceCancel } from "./reference-cancel.js";
 import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
@@ -606,11 +607,7 @@ async function revokeTrust(): Promise<void> {
 // One supervised CPU measurement. The model and the trusted copy are held
 // natively; the WebView only starts, polls and cancels.
 let referenceBusy = false;
-let referenceTimer: number | undefined;
-function stopReferencePoll(): void {
-  window.clearInterval(referenceTimer);
-  referenceTimer = undefined;
-}
+let referenceCancel: ReferenceCancel | undefined;
 function referenceReason(reason: unknown): string {
   if (typeof reason !== "string") return "reference_failed";
   if (reason === "reference_busy" && research?.session.state === "running") return refusalKey("session_running");
@@ -789,6 +786,8 @@ async function runReference(compare: boolean): Promise<void> {
   if (limit === "manual" && !minutesInput.reportValidity()) return;
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
   const context = Number((element("reference-context") as HTMLSelectElement).value);
+  const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement"));
+  referenceCancel = stop;
   referenceBusy = true;
   paintReference([{key: "pending"}]);
   element("reference-cancel").focus();
@@ -797,12 +796,12 @@ async function runReference(compare: boolean): Promise<void> {
   let lastDone = -1, completedAt = 0;
   let polling = false;
   const timer = window.setInterval(async () => {
-    if (polling || referenceTimer !== timer) return;
+    if (stop.poll() || polling) return;
     polling = true;
     try {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress");
       // A late reply cannot replace cancellation or another run's progress.
-      if (referenceTimer !== timer || !objectRecord(progress) || progress.running !== true) return;
+      if (stop.requested || !objectRecord(progress) || progress.running !== true) return;
       const done = Number(progress.completed), planned = Number(progress.planned);
       if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || planned < 1) return;
       const parts: Part[] = [{key: compare ? "compare_running" : "reference_running"}, `${done} / ${planned}`];
@@ -818,9 +817,15 @@ async function runReference(compare: boolean): Promise<void> {
     } catch { /* the run's own result reports failures */ }
     finally { polling = false; }
   }, 1000);
-  referenceTimer = timer;
   try {
-    const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, context, compare});
+    let result: unknown;
+    try {
+      result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, context, compare});
+    } finally {
+      window.clearInterval(timer);
+      referenceCancel = undefined;
+      await stop.finish();
+    }
     if (compare) {
       const parsed = parseChosen(result);
       if (!parsed) throw "reference_failed";
@@ -835,7 +840,6 @@ async function runReference(compare: boolean): Promise<void> {
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
   } catch (reason) {
-    stopReferencePoll();
     const elapsed = performance.now() - started;
     const parts: Part[] = [{key: referenceReason(reason)}];
     if (compare && (reason === "reference_too_slow" || reason === "reference_deadline")) {
@@ -849,19 +853,16 @@ async function runReference(compare: boolean): Promise<void> {
     referenceBusy = false;
     paintReference(parts);
   } finally {
-    stopReferencePoll();
     referenceBusy = false;
     paintReference();
     // The result of a comparison stays in view.
     element(compare ? "compare-run" : "reference-run").focus({preventScroll: compare});
   }
 }
-async function cancelReference(): Promise<void> {
-  const bridge = window.__TAURI__?.core;
-  if (!bridge || !referenceBusy) return;
-  stopReferencePoll();
+function cancelReference(): void {
+  if (!referenceCancel || referenceCancel.requested) return;
+  referenceCancel.request();
   paintReference([{key: "reference_cancelling"}]);
-  try { await bridge.invoke<unknown>("cancel_reference_measurement"); } catch { /* the run reports the outcome */ }
 }
 
 let locationBusy = false;

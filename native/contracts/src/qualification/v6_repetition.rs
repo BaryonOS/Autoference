@@ -6,7 +6,8 @@
 //! the v6 request shapes, sampling, context minimum and KV precision labels.
 //! Software arithmetic only; no runtime, guard or quality authority.
 use super::{median, positive, METRICS};
-use super::v6_measurement::{valid_timing, ColdSample, Refusal, Timing, WarmSample};
+pub use super::v6_measurement::Timing;
+use super::v6_measurement::{valid_timing, ColdSample, Refusal, WarmSample};
 use super::v6_workload::{optional_prefix, Cache, Counters, Phase, Request,
     MIN_CONTEXT_CAPACITY, SAMPLING_SEED, TOP_K};
 use serde_json::{json, Map, Value};
@@ -145,6 +146,49 @@ impl Plan {
         crate::digest(&json!({"protocol": self.protocol_id()?, "phase": phase_name(cache),
             "metric": metric, "unit": unit}))
     }
+
+    fn phases(self) -> Option<Value> {
+        let mut phases = Vec::new();
+        for cache in [Cache::Cold, Cache::Populate, Cache::Warm] {
+            phases.push(json!({"name": phase_name(cache), "id": self.phase_id(cache)?,
+                "measured": cache != Cache::Populate}));
+        }
+        Some(Value::Array(phases))
+    }
+
+    /// Check the plan and the closed set of aggregate fields after transport.
+    /// This does not authenticate the observations behind the reported statistics.
+    pub fn accepts_manifest(self, value: &Value) -> bool {
+        let fields = |v: &Value, n| v.as_object().is_some_and(|object| object.len() == n);
+        if !fields(value, 5) || value["schema"] != MANIFEST_SCHEMA || value["protocol"] != self.protocol()
+            || !self.protocol_id().is_some_and(|id| value["protocol_id"] == id)
+            || !self.phases().is_some_and(|phases| value["phases"] == phases)
+            || !fields(&value["results"], 2)
+        {
+            return false;
+        }
+        for cache in [Cache::Cold, Cache::Warm] {
+            let result = &value["results"][phase_name(cache)];
+            if !fields(result, 2) || result["samples"] != self.repetitions || !fields(&result["metrics"], UNITS.len()) {
+                return false;
+            }
+            for (key, unit) in UNITS {
+                let metric = &result["metrics"][key];
+                if !fields(metric, 4) || metric["unit"] != unit
+                    || !self.metric_id(cache, key).is_some_and(|id| metric["id"] == id)
+                {
+                    return false;
+                }
+                let Some([lo, hi]) = metric["spread"].as_array().map(Vec::as_slice) else { return false; };
+                let (Some(lo), Some(mid), Some(hi)) = (positive(lo), positive(&metric["median"]), positive(hi))
+                    else { return false; };
+                if mid < lo || mid > hi { return false; }
+                // For two samples the extrema determine the median, up to JSON rounding.
+                if self.repetitions == 2 && !super::close(mid, (lo + hi) / 2.0) { return false; }
+            }
+        }
+        true
+    }
 }
 
 /// Accumulates one plan's observations strictly in order. Any fault ends the
@@ -193,11 +237,7 @@ impl Run {
         if self.failed || self.expected().is_some() { return Err(Fault::Plan); }
         let p = self.plan;
         let protocol_id = p.protocol_id().ok_or(Fault::Plan)?;
-        let mut phases = Vec::new();
-        for cache in [Cache::Cold, Cache::Populate, Cache::Warm] {
-            phases.push(json!({"name": phase_name(cache), "id": p.phase_id(cache).ok_or(Fault::Plan)?,
-                "measured": cache != Cache::Populate}));
-        }
+        let phases = p.phases().ok_or(Fault::Plan)?;
         let cold: Vec<_> = self.cold.iter().map(ColdSample::record).collect();
         let warm: Vec<_> = self.warm.iter().map(WarmSample::record).collect();
         let mut results = Map::new();
@@ -242,6 +282,42 @@ mod tests {
         let mut run = Run::new(plan);
         while let Some((r, q)) = run.expected() { run.accept(&observe(q, f64::from(r + 1))).unwrap(); }
         run.manifest().unwrap()
+    }
+
+    #[test]
+    fn manifest_matches_only_its_plan_after_json_round_trip() {
+        let plan = Plan::new(2, "q8_0").unwrap().in_context(4096).unwrap();
+        let other = Plan::new(3, "f16").unwrap();
+        for p in [plan, other] {
+            let bytes = serde_json::to_vec(&complete(p)).unwrap();
+            let wire = serde_json::from_slice(&bytes).unwrap();
+            assert!(p.accepts_manifest(&wire));
+        }
+        let good = complete(plan);
+        assert!(!plan.in_context(8192).unwrap().accepts_manifest(&good));
+        for (path, replacement) in [
+            ("/schema", json!(SCHEMA)), ("/protocol_id", json!(other.protocol_id())),
+            ("/protocol/context_capacity", json!(8192)), ("/phases/1/measured", json!(true)),
+            ("/results/cold/samples", json!(3)), ("/results/warm/metrics/wall/unit", json!("ms")),
+            ("/results/cold/metrics/gen/id", json!(plan.metric_id(Cache::Warm, "gen"))),
+            ("/results/cold/metrics/gen/median", json!(0)),
+            ("/results/cold/metrics/gen/median", json!(40.0)),
+            ("/results/warm/metrics/prefill/median", json!(1e100)),
+            ("/results/cold/metrics/gen/spread", json!([0, 64])),
+            ("/results/cold/metrics/gen/spread", json!([64, 32])),
+            ("/results/cold/metrics/gen/spread", json!([32, 64, 96])),
+        ] {
+            let mut changed = good.clone();
+            *changed.pointer_mut(path).unwrap() = replacement;
+            assert!(!plan.accepts_manifest(&changed), "{path}");
+        }
+        for path in ["", "/protocol", "/phases/2", "/results", "/results/warm",
+            "/results/cold/metrics", "/results/warm/metrics/ttft"]
+        {
+            let mut changed = good.clone();
+            changed.pointer_mut(path).unwrap()["extra"] = json!("private");
+            assert!(!plan.accepts_manifest(&changed), "{path}");
+        }
     }
 
     #[test]
