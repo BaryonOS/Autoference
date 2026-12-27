@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O05.2",
+  "source_commit": "3f24810ba94142ec4c7cc85fcae757d62a5e11ac",
+  "status": "in_progress",
+  "summary": "Check the displayed choice against the held database, measurement and current capacity before copying. Ignore stale responses after a selection change. Verify delayed replies with a private WebKit clipboard and synthetic native responses. No physical performance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/3f24810ba94142ec4c7cc85fcae757d62a5e11ac/native/storage/src/chosen_settings.rs"
+  ]
+}
