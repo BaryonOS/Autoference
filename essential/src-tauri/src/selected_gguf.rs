@@ -299,10 +299,7 @@ async fn choose(
             autoference_core::runtime::RuntimeError::Closure(reason) => reason.code(),
             _ => "unavailable",
         })?;
-        let reply = super::trust_offer_json(&offer);
-        *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some((held, pinned, offer));
-        *app.state::<super::reference_measurement::PendingCopy>().0.lock().map_err(|_| "unavailable")? = Some(copy);
-        return Ok(reply);
+        return app.state::<super::PendingTrust>().publish(super::RuntimeOffer { from: held, _pinned: pinned, offer, copy });
     }
     if purpose != Purpose::Gguf {
         let path = paths.pop().ok_or("location")?;

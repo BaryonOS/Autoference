@@ -78,9 +78,6 @@ pub async fn offer_runtime(window: tauri::WebviewWindow, language: &str) -> Repl
                 RuntimeError::Closure(reason) => reason.code(),
                 _ => "unavailable",
             })?;
-        let reply = super::trust_offer_json(&offer);
-        *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some((held, folder, offer));
-        *app.state::<super::reference_measurement::PendingCopy>().0.lock().map_err(|_| "unavailable")? = Some(copy);
-        Ok(reply)
+        app.state::<super::PendingTrust>().publish(super::RuntimeOffer { from: held, _pinned: folder, offer, copy })
     }).await
 }

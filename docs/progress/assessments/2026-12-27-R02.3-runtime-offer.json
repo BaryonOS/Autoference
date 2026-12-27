@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "R02.3",
+  "source_commit": "bdaa0fcf993e648ce136b9b5575055a422beeb36",
+  "status": "in_progress",
+  "summary": "Runtime confirmation promotes only the copy belonging to the inspected offer. Linux software tests cover a later pick, cancellation, wrong identity, changed folder and revocation. No physical acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/bdaa0fcf993e648ce136b9b5575055a422beeb36/essential/src-tauri/src/lib.rs"
+  ]
+}
