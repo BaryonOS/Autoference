@@ -34,29 +34,29 @@ fn keep_first_form(conn: &mut Connection) -> Result<(), StoreError> {
 }
 
 #[cfg(any(target_os = "linux", windows))]
-fn current_budget(card: bool) -> Option<(u32, u32)> {
+fn current_budget(card: Option<u64>) -> Option<(u32, u32)> {
     #[cfg(target_os = "linux")]
     let cpus = {
         use autoference_core::hardware::{cpu_reserve, graphics_card::GraphicsCard};
-        // Check access and a nonempty budget. Only the supervisor can check model fit.
-        if card && GraphicsCard::find()?.for_run(1).is_none() { return None; }
+        if let Some(needed) = card { GraphicsCard::find()?.for_run(needed)?; }
         cpu_reserve::observe()?
     };
     #[cfg(windows)]
     let cpus = {
         use crate::reference_run::Computer;
-        if card { return None; }
+        if card.is_some() { return None; }
         Computer::reserve(&(Computer::THIS.processors)()?)?
     };
     Some((cpus.physical, u32::try_from(cpus.all.len()).ok()?))
 }
 
 #[cfg(not(any(target_os = "linux", windows)))]
-fn current_budget(_: bool) -> Option<(u32, u32)> { None }
+fn current_budget(_: Option<u64>) -> Option<(u32, u32)> { None }
 
 pub struct ChosenSettings {
     conn: Connection,
-    budget: fn(bool) -> Option<(u32, u32)>,
+    budget: fn(Option<u64>) -> Option<(u32, u32)>,
+    card_bytes: Box<dyn Fn(&str, u32) -> Option<u64> + Send + Sync>,
 }
 
 /// Keep the same connection for the lifetime of a displayed choice. SQLite's
@@ -87,7 +87,32 @@ impl ChosenSettings {
     fn from(mut conn: Connection) -> Result<Self, StoreError> {
         keep_first_form(&mut conn)?;
         initialize_erasable(&mut conn, APP_ID, &[SCHEMA])?;
-        Ok(Self { conn, budget: current_budget })
+        Ok(Self { conn, budget: current_budget, card_bytes: Box::new(|_, _| None) })
+    }
+
+    /// Bind the native picker's held file to this view, including undo into
+    /// another context. Metadata estimates cannot replace supervisor admission.
+    #[cfg(target_os = "linux")]
+    pub fn with_model(mut self, file: std::sync::Arc<std::fs::File>, digest: String) -> Self {
+        use crate::reference_run::{model_memory, model_selection};
+        use std::{sync::atomic::AtomicBool, time::{Duration, Instant}};
+        self.card_bytes = Box::new(move |model, context| {
+            if model != digest { return None; }
+            let deadline = Instant::now() + Duration::from_secs(2);
+            model_memory(model_selection(&file).ok()?, context, deadline, &AtomicBool::new(false)).ok()?.card_bytes
+        });
+        self
+    }
+
+    // Read metadata outside the write transaction. Probe live capacity at the
+    // decision itself. CPU choices need no model access.
+    fn required_card_bytes(&self, card: bool, model: &str, context: u32) -> Result<Option<u64>, &'static str> {
+        if !card { return Ok(None); }
+        (self.card_bytes)(model, context).filter(|bytes| *bytes > 0).map(Some).ok_or("reference_changed")
+    }
+
+    fn capacity(&self, card: bool, model: &str, context: u32) -> Option<(u32, u32)> {
+        (self.budget)(self.required_card_bytes(card, model, context).ok()?)
     }
 
     /// `None` is the standard.
@@ -152,9 +177,17 @@ impl ChosenSettings {
         let mut hardware_changed = false;
         let can_save = crate::reference_compare::replay(comparison, model, runtime).is_some_and(|checked| {
             let Some(winner) = checked.winner() else { return false };
-            hardware_changed = !checked.matches_budget((self.budget)(winner.card));
+            hardware_changed = !checked.matches_budget(self.capacity(winner.card, model, context));
             !hardware_changed && chosen.is_none_or(|old| checked.beats(old))
         });
+        // A recalled choice has no comparison to replay. Check only whether its
+        // options still fit, without asserting a speedup or a matching device.
+        if comparison["recalled"] == true {
+            hardware_changed = chosen.is_some_and(|t| {
+                !autoference_core::runtime::CONTEXTS.contains(&context)
+                    || self.capacity(t.card, model, context).is_none_or(|(physical, all)| t.generation > physical || t.prompt > all)
+            });
+        }
         // All that was measured with, so the options do the same in llama.cpp itself.
         let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
             --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
@@ -174,10 +207,11 @@ impl ChosenSettings {
         if comparison["better"].is_null() { return Err("settings_none_better"); }
         let checked = crate::reference_compare::replay(comparison, model, runtime).ok_or("settings_not_saved")?;
         let threads = checked.winner().ok_or("settings_none_better")?;
+        let needed = self.required_card_bytes(threads.card, model, context)?;
         let budget = self.budget;
         let mut reason = "settings_not_saved";
         self.choose_if(model, runtime, context, threads, |old| {
-            if !checked.matches_budget(budget(threads.card)) {
+            if !checked.matches_budget(budget(needed)) {
                 reason = "reference_changed";
                 return false;
             }
@@ -235,7 +269,7 @@ impl ChosenSettings {
             (comparison, (model, runtime, context), left)
         };
         tx.commit().map_err(|_| unreadable)?;
-        // Undo needs a consistent replacement, but hardware only affects a future save.
+        // Undo needs a consistent replacement, but hardware only affects the options shown afterwards.
         let view = self.render(visible, key, selected);
         Ok((next, view, version))
     }
@@ -262,6 +296,7 @@ mod tests {
     fn fixture(path: &Path) -> ChosenSettings {
         let mut store = ChosenSettings::open(path).unwrap();
         store.budget = |_| Some((14, 28));
+        store.card_bytes = Box::new(|_, _| Some(1024));
         store
     }
 
@@ -287,7 +322,7 @@ mod tests {
             assert_eq!(store.use_better(&cpu), Err("reference_changed"));
             assert_eq!(store.current(model, runtime, context), Ok(Some(incumbent)));
         }
-        store.budget = |card| (!card).then_some((14, 28));
+        store.budget = |card| card.is_none().then_some((14, 28));
         assert_eq!(store.view(&card).unwrap()["can_save"], false);
         assert_eq!(store.use_better(&card), Err("reference_changed"));
         assert_eq!(store.current(model, runtime, context), Ok(Some(incumbent)));
@@ -359,6 +394,56 @@ mod tests {
         assert_eq!(standard["can_save"], true);
         drop((store, writer));
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn card_options_need_the_model_estimate_for_the_displayed_context() {
+        let mut store = ChosenSettings::open(Path::new("")).unwrap();
+        store.budget = |needed| (needed? <= 1024).then_some((14, 28));
+        let card = measured(8192, [100, 80, 95, 55], 3);
+        let (model, runtime, context) = identity(&card).unwrap();
+        assert_eq!(store.use_better(&card), Err("reference_changed"));
+        store.choose(model, runtime, context, Threads { generation: 14, prompt: 28, card: true }).unwrap();
+        let recalled = store.recalled(model, runtime).unwrap().unwrap();
+        assert_eq!(store.view(&recalled).unwrap()["hardware_changed"], true);
+        store.card_bytes = Box::new(|_, _| Some(1025));
+        assert_eq!(store.view(&recalled).unwrap()["hardware_changed"], true);
+        assert_eq!(store.use_better(&card), Err("reference_changed"));
+        store.card_bytes = Box::new(|digest, context| (digest == "a".repeat(64) && context == 8192).then_some(1024));
+        assert_eq!(store.view(&recalled).unwrap()["hardware_changed"], false);
+        store.use_better(&card).unwrap();
+    }
+
+    #[test]
+    fn recalled_options_need_a_current_budget_but_undo_does_not() {
+        let mut store = fixture(Path::new(""));
+        let (model, runtime) = (&"a".repeat(64), &"c".repeat(64));
+        let cpu = Threads { generation: 7, prompt: 28, card: false };
+        store.choose(model, runtime, 8192, cpu).unwrap();
+        let recalled = store.recalled(model, runtime).unwrap().unwrap();
+        for budget in [|_| None, |_| Some((6, 28)), |_| Some((14, 27))] {
+            store.budget = budget;
+            let view = store.view(&recalled).unwrap();
+            assert_eq!(view["hardware_changed"], true);
+            assert_eq!(view["chosen"], json!([7, 28]));
+        }
+        store.budget = |card| card.is_none().then_some((7, 28));
+        assert_eq!(store.view(&recalled).unwrap()["hardware_changed"], false);
+        store.choose(model, runtime, 8192, Threads { card: true, ..cpu }).unwrap();
+        assert_eq!(store.view(&recalled).unwrap()["hardware_changed"], true);
+        let (_, restored) = store.undo_and_view(&recalled).unwrap();
+        assert_eq!(restored["hardware_changed"], false);
+        assert_eq!(restored["chosen_card"], false);
+        assert_eq!(store.current(model, runtime, 8192), Ok(Some(cpu)));
+        store.choose(model, runtime, 1, cpu).unwrap();
+        let unsupported = store.recalled(model, runtime).unwrap().unwrap();
+        assert_eq!(store.view(&unsupported).unwrap()["hardware_changed"], true);
+        store.budget = |_| None;
+        let (_, restored) = store.undo_and_view(&unsupported).unwrap();
+        assert_eq!(restored["hardware_changed"], true);
+        assert_eq!(restored["chosen"], json!([7, 28]));
+        assert_eq!(store.go_back(&recalled), Ok(None));
+        assert_eq!(store.view(&recalled).unwrap()["hardware_changed"], false);
     }
 
     #[test]
@@ -545,7 +630,7 @@ mod tests {
         // Two rows with the digest twice, and no copy in released pages.
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(String::from_utf8_lossy(&bytes).matches(&digest).count(), 4);
-        let mut store = ChosenSettings { conn, budget: current_budget };
+        let mut store = ChosenSettings { conn, budget: current_budget, card_bytes: Box::new(|_, _| None) };
         assert_eq!(store.current(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 28, card: false })));
         assert_eq!(store.undo(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 14, card: false })));
         drop(store);

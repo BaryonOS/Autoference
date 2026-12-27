@@ -35,6 +35,25 @@ pub use windows::{run_comparison_step, run_supervisor_on, Computer, Handover, LO
 #[cfg(windows)]
 use windows::supervise;
 
+// A separate file position for every metadata read and supervised run.
+#[cfg(target_os = "linux")]
+pub(crate) fn model_selection(model: &std::fs::File) -> Result<AuthorizedLocalSelection, &'static str> {
+    use std::{fs::File, os::fd::AsRawFd};
+    let file = File::open(format!("/proc/self/fd/{}", model.as_raw_fd())).map_err(|_| "reference_model_invalid")?;
+    let bytes = file.metadata().map_err(|_| "reference_model_invalid")?.len();
+    AuthorizedLocalSelection::from_open_files(true, vec![file], bytes).map_err(|_| "reference_model_invalid")
+}
+
+pub(crate) fn model_memory(selection: AuthorizedLocalSelection, context: u32, deadline: Instant, cancel: &AtomicBool)
+    -> Result<CpuMemoryEstimate, &'static str>
+{
+    let (declared, memory) = selection.memory_at(context, deadline, cancel).map_err(|_| "reference_model_invalid")?;
+    if declared.is_some() && !declares_context(declared, context) {
+        return Err("reference_context_too_large");
+    }
+    memory.ok_or("reference_estimate_unavailable")
+}
+
 /// A standalone measurement retains its fixed result fields. Only a comparison
 /// needs the standard counts alongside a nonstandard thread choice.
 pub fn run_supervised(
@@ -251,11 +270,7 @@ fn prepare(
     // (`reference_host_bytes`) for the catalog.baseline geometry, Q8_0 with
     // batch 256 and microbatch 64, from the metadata only. The start hashes
     // the whole model, derives the peak again and refuses a lower estimate.
-    let (declared, memory) = selection()?.memory_at(inputs.context, deadline, cancel).map_err(|_| "reference_model_invalid")?;
-    if declared.is_some() && !declares_context(declared, inputs.context) {
-        return Err("reference_context_too_large");
-    }
-    let memory = memory.ok_or("reference_estimate_unavailable")?;
+    let memory = model_memory(selection()?, inputs.context, deadline, cancel)?;
     let card = (host.card)(&memory)?;
     let required_host_bytes = memory.required_host(card.is_some()).ok_or("reference_estimate_unavailable")?;
     // No extra RAM or disk reserve (autotune.py:52 `--extra-reserve-gib` 0);

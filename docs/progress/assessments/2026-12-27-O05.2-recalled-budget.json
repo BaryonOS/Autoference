@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O05.2",
+  "source_commit": "e232ed31725dc78429dbdba7a7c7541f18da92e3",
+  "status": "in_progress",
+  "summary": "On recall and after undo, recheck whether saved options fit the current processor allowance, graphics access and supported contexts. Check the estimated full card allocation for the selected model before copy presentation and saving. Preserve the choice for undo while withholding incompatible options from copying. A Linux process with synthetic settings reopened its database under restricted, restored and restricted CPU affinity and verified undo. No device equivalence, model fit or physical performance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/e232ed31725dc78429dbdba7a7c7541f18da92e3/native/storage/src/chosen_settings.rs"
+  ]
+}

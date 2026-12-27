@@ -25,7 +25,7 @@ use autoference_core::{
     hardware::resources::{linux_memory, CapacityComparison},
     hardware::{cpu_reserve::{self, CpuReserve}, graphics_card::GraphicsCard},
     inference_measurement::GuardedStreamError,
-    local_model::{AuthorizedLocalSelection, CpuMemoryEstimate},
+    local_model::CpuMemoryEstimate,
     runtime::{
         import::ImportedRuntime, loopback::ReadyError, owned_session::{CompletionError, Ownership}, trust::RuntimeClosure,
         ObservedRuntime, RuntimePin,
@@ -150,11 +150,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     drop(store);
     let pin = RuntimePin::reviewed_reference().map_err(runtime_code)?;
     let runtime = ObservedRuntime::inspect(trusted, pin, deadline, cancel).map_err(runtime_code)?;
-    let selection = || {
-        let file = File::open(format!("/proc/self/fd/{}", model.as_raw_fd())).map_err(|_| "reference_model_invalid")?;
-        let bytes = file.metadata().map_err(|_| "reference_model_invalid")?.len();
-        AuthorizedLocalSelection::from_open_files(true, vec![file], bytes).map_err(|_| "reference_model_invalid")
-    };
+    let selection = || super::model_selection(&model);
     let host = Host {
         ram: &|| linux_memory::observe(deadline, cancel), cpus: &cpu_reserve::observe,
         card: &|memory| if inputs.card { usable_card(memory).map(Some) } else { Ok(None) },

@@ -408,7 +408,14 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
 fn store(app: &tauri::AppHandle) -> Result<ChosenSettings, &'static str> {
     let folder = app.path().app_config_dir().map_err(|_| "settings_unreadable")?;
     std::fs::create_dir_all(&folder).map_err(|_| "settings_unreadable")?;
-    ChosenSettings::open(&folder.join("chosen-settings-v1.sqlite3")).map_err(|_| "settings_unreadable")
+    let store = ChosenSettings::open(&folder.join("chosen-settings-v1.sqlite3")).map_err(|_| "settings_unreadable")?;
+    #[cfg(target_os = "linux")]
+    if let Ok(held) = app.state::<HeldModel>().0.lock() {
+        if let Some((file, Some(digest))) = held.as_ref() {
+            return Ok(store.with_model(Arc::clone(file), digest.clone()));
+        }
+    }
+    Ok(store)
 }
 
 fn compared(app: &tauri::AppHandle) -> Result<Value, &'static str> {
