@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O02.2",
+  "source_commit": "82bb111eef9fb18bad3ba66a4c578c09e1515d3f",
+  "status": "in_progress",
+  "summary": "Require positive signed SQLite experiment IDs in individual, direct and inherited CPU evidence, including negative attempts. Synthetic contract tests only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/82bb111eef9fb18bad3ba66a4c578c09e1515d3f/native/contracts/src/historical_learning/compatible.rs"
+  ]
+}
