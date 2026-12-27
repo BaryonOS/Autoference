@@ -136,7 +136,7 @@ pub fn provision_private_quarantine(
     check_protected_directory(parent, &user)?;
     let descriptor = private_creation_descriptor(&user)?;
 
-    let child = open_relative(
+    let (child, _) = open_relative(
         parent,
         QUARANTINE_DIRECTORY,
         RelativeOpen::PrivateDirectory(&descriptor),
@@ -203,20 +203,18 @@ fn private_folder_impl(
     let (parent_id, parent_relative) = observe_object(&parent, ObjectKind::Directory)?;
     let user = user_sid()?;
     let descriptor = private_creation_descriptor(&user)?;
-    let operation = if require_new {
-        RelativeOpen::NewPrivateDirectory(&descriptor)
-    } else {
-        RelativeOpen::PrivateDirectory(&descriptor)
-    };
-    let folder = open_relative(&parent, name, operation)?
+    let (folder, created) = open_relative(&parent, name, RelativeOpen::PrivateDirectory(&descriptor))?
         .ok_or(InspectError::Unavailable)?;
+    if require_new && !created {
+        return Err(InspectError::UnsafeObject);
+    }
     let verified = observe_object(&folder, ObjectKind::Directory)
         .and_then(|identity| check(&folder, &user).map(|()| identity));
     let (own, relative) = match verified {
         Ok(identity) => identity,
         Err(error) => {
             drop(folder);
-            if require_new {
+            if created {
                 // The parent remains pinned. Remove only an empty directory created by this call.
                 let base = PathBuf::from(format!(r"\\?\Volume{{{}}}\{parent_relative}", parent_id.volume_guid));
                 let _ = std::fs::remove_dir(base.join(name));
@@ -231,30 +229,33 @@ fn private_folder_impl(
 fn failed_private_check_removes_only_a_fresh_folder() {
     let path = std::env::temp_dir().join(format!("autoference-private-check-{}", std::process::id()));
     let reject = |_: &File, _: &[u8]| Err(InspectError::NonPrivate);
-    assert_eq!(private_folder_impl(&path, true, reject).err(), Some(InspectError::NonPrivate));
-    assert!(!path.try_exists().unwrap());
+    for require_new in [false, true] {
+        assert_eq!(private_folder_impl(&path, require_new, reject).err(), Some(InspectError::NonPrivate));
+        assert!(!path.try_exists().unwrap());
+    }
     let (folder, _) = create_private_folder(&path).unwrap();
     drop(folder);
+    assert_eq!(create_private_folder(&path).err(), Some(InspectError::UnsafeObject));
     assert_eq!(private_folder_impl(&path, false, reject).err(), Some(InspectError::NonPrivate));
     std::fs::remove_dir(path).unwrap();
 }
 
 enum RelativeOpen<'a> {
     PrivateDirectory(&'a LocalAllocation),
-    NewPrivateDirectory(&'a LocalAllocation),
     JournalMember,
 }
 
+/// The second return value reports creation by this call, including open-or-create.
 fn open_relative(
     parent: &File,
     name: &str,
     operation: RelativeOpen<'_>,
-) -> Result<Option<File>, InspectError> {
+) -> Result<Option<(File, bool)>, InspectError> {
     // Callers supply one checked name without a separator. Journal member handles
     // request data-read access to participate in sharing, but read no bytes.
     // They deny write and delete sharing for the observation's lifetime.
     let (access, sharing, disposition, kind, security_descriptor) = match operation {
-        RelativeOpen::PrivateDirectory(descriptor) | RelativeOpen::NewPrivateDirectory(descriptor) => (
+        RelativeOpen::PrivateDirectory(descriptor) => (
             FILE_LIST_DIRECTORY,
             FILE_SHARE_READ | FILE_SHARE_WRITE,
             FILE_OPEN_IF,
@@ -328,16 +329,12 @@ fn open_relative(
     }
     // SAFETY: successful NtCreateFile returned a new owned handle.
     let child = File::from(unsafe { OwnedHandle::from_raw_handle(handle) });
-    if matches!(operation, RelativeOpen::NewPrivateDirectory(_)) && io_status.information != FILE_CREATED {
-        return Err(InspectError::UnsafeObject);
-    }
-    if io_status.information != FILE_OPENED
-        && !(disposition == FILE_OPEN_IF && io_status.information == FILE_CREATED)
-    {
-        return Err(InspectError::UnsafeObject);
-    }
-
-    Ok(Some(child))
+    let created = match io_status.information {
+        FILE_OPENED => false,
+        FILE_CREATED if disposition == FILE_OPEN_IF => true,
+        _ => return Err(InspectError::UnsafeObject),
+    };
+    Ok(Some((child, created)))
 }
 
 // Fixed AUMJ database and SQLite sidecar names shared with Unix quarantine.
@@ -435,7 +432,7 @@ fn open_journal_member(
     user: &[u8],
     leaf: &str,
 ) -> Result<Option<(File, ObjectIdentity)>, InspectError> {
-    let Some(file) = open_relative(root, leaf, RelativeOpen::JournalMember)? else {
+    let Some((file, _)) = open_relative(root, leaf, RelativeOpen::JournalMember)? else {
         return Ok(None);
     };
     let (identity, relative) = observe_object(&file, ObjectKind::StageFile)?;

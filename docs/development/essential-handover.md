@@ -1521,3 +1521,9 @@ A local synthetic check stored and reopened all 24 reviewed scenarios. Across 16
 After #487–#489 reached main at `4543aa15e6eb47efe2432fe1784505c2e731093e`, branch `codex/runtime-copy` addresses #457 at `86725bd807f01461530e351366aa3df963b4cbb6`. The copy remains provisional through inspection. On failure each adapter attempts to remove only the files it created. Windows requires a newly created private directory. Linux restores literal colons and backslashes in names. A saved choice grants no trust.
 
 The Linux regression tests failed before the change and passed afterwards. A separate process restored the same identity after ten expired inspections with one copy left. Workspace, desktop and offline startup checks passed with five internal workspace skips. Verify the Windows deadline and existing-directory tests in hosted CI and confirm the protected merge. Filesystem failures can still prevent cleanup. No physical inference was attempted.
+
+## Windows private folder creation outcome
+
+The protected merge of #490 at `54c35b9a5281731f907257094f1228d294b5270f` closed #457 after #491. The Windows merge-group job passed the failed-import tests. A later review identified the same cleanup requirement for folders opened with permission to create them when missing.
+
+On `codex/create-outcome`, `57f9a747d28aa334382f427bbd53578613e51d84` preserves the creation result returned by Windows. A failed check attempts non-recursive removal only for a newly created folder. Existing directories remain in place. Eight portable tests passed on Linux. Verify both modes in the Windows job and confirm protected integration. Filesystem errors can prevent cleanup.
