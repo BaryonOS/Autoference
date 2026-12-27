@@ -1,5 +1,24 @@
 # Essential application — persistent development handover
 
+## O04.3 supervised results · 2026-12-27
+
+On `codex/supervised-result` (26dacab3), both desktop platforms require
+a clean supervisor exit and a complete manifest for the requested
+workload, context, card and thread setting. A stop accepted before
+publication preserves the previous result. Publication rechecks the
+deadline after the selection check. A stop during publication returns
+`running=true` and `cancel_requested=false`. Start and stop carry the same
+transient `runId` (two unsigned 32-bit integers). A late stop with a
+different ID has no effect. After an early stop, the desktop waits for
+running progress before one retry. It waits at most one second for a
+pending stop reply after measurement ends.
+
+The locked Linux workspace, three delegated fixtures, 31 desktop library
+tests, 54 JavaScript tests and WebKitGTK interactions passed locally.
+The interactions used delayed synthetic replies. No live model or physical
+performance evidence. The general search session still needs its own
+qualification and transactional experiment integration before activation.
+
 ## O05.2 check before copying · 2026-12-27
 
 On main, #499 (c9e3d2ea) checks capacity on save and #503 (241f69df)

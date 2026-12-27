@@ -405,6 +405,25 @@ mod tests {
     use autoference_core::advisor::preflight::PreflightCapacity;
 
     #[test]
+    fn a_result_requires_a_successful_supervisor_exit_but_refusals_survive() {
+        let run = |line: Value, status: &str| {
+            // Return a complete answer before failing, as a supervisor can do during exit.
+            let mut child = std::process::Command::new("/bin/sh").env_clear()
+                .args(["-c", r#"read -r request && printf '%s\n' "$1"; exit "$2""#, "fixture"])
+                .arg(line.to_string()).arg(status)
+                .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+            let request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0, context: 8192, card: false };
+            drive(&mut child, &request.to_json(), &AtomicBool::new(false), &mut |_, _| ())
+        };
+        let result = super::super::tests::answer();
+        assert!(matches!(run(result.clone(), "0"), (Some(Ok(_)), true)));
+        assert_eq!(run(result, "1"), (Some(Err("reference_supervisor_failed")), false));
+        for reason in ["reference_cancelled", "reference_teardown_failed"] {
+            assert_eq!(run(json!({"refused":reason}), "1"), (Some(Err(reason)), false));
+        }
+    }
+
+    #[test]
     fn an_interrupted_run_is_cleared_only_when_it_has_certainly_ended() {
         let folder = std::env::temp_dir().join(format!("reference-recovery-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();

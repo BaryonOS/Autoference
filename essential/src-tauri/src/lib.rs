@@ -409,12 +409,12 @@ fn reference_time_limits() -> Value {
 /// trusted runtime copy, bounded by the user's chosen limit. Takes no path.
 /// Refused while this build has inference switched off.
 #[tauri::command]
-async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool) -> Result<Value, &'static str> {
+async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool, run_id: [u32; 2]) -> Result<Value, &'static str> {
     #[cfg(any(target_os = "linux", windows))]
-    { reference_measurement::run(app, limit, minutes, context, compare).await }
+    { reference_measurement::run(app, limit, minutes, context, compare, run_id).await }
     #[cfg(not(any(target_os = "linux", windows)))]
     {
-        let _ = (app, limit, minutes, context, compare);
+        let _ = (app, limit, minutes, context, compare, run_id);
         Err("unsupported")
     }
 }
@@ -472,12 +472,12 @@ fn reference_measurement_progress(app: tauri::AppHandle) -> Value {
 }
 
 #[tauri::command]
-fn cancel_reference_measurement(app: tauri::AppHandle) -> Value {
+fn cancel_reference_measurement(app: tauri::AppHandle, run_id: [u32; 2]) -> Value {
     #[cfg(any(target_os = "linux", windows))]
-    { reference_measurement::cancel(&app) }
+    { reference_measurement::cancel(&app, run_id) }
     #[cfg(not(any(target_os = "linux", windows)))]
     {
-        let _ = app;
+        let _ = (app, run_id);
         json!({"schema":"essential-reference-progress-v1", "running":false, "cancel_requested":false})
     }
 }

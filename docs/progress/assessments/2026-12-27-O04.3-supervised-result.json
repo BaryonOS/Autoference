@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O04.3",
+  "source_commit": "26dacab3d8403565f213a472b492528f108c3067",
+  "status": "in_progress",
+  "summary": "Require a clean supervisor exit and a complete response matching the requested settings and repeated workload. Serialize accepted cancellation and the publication deadline with the final model and runtime check. Test local synthetic replies, rejection paths, delegated Linux fixtures and the desktop controls. No model execution, performance result or activation claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/26dacab3d8403565f213a472b492528f108c3067/native/storage/src/reference_run.rs"
+  ]
+}

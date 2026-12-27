@@ -18,6 +18,7 @@ use serde_json::{json, Value};
 use std::fs::File;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 use tauri::Manager;
 
 // Both are restored after a restart by `remembered`. The digest of the model is missing after a restart without a result.
@@ -26,11 +27,19 @@ struct HeldModel(Mutex<Option<(Arc<File>, Option<String>)>>);
 #[derive(Default)]
 pub(crate) struct HeldRuntime(Mutex<Option<Arc<ImportedRuntime>>>);
 
+#[derive(Default, PartialEq)]
+enum Phase {
+    #[default]
+    Idle,
+    // The WebView's transient ID keeps a delayed cancel from stopping a later run.
+    Measuring([u32; 2]),
+    Publishing,
+}
+
 #[derive(Default)]
 pub(crate) struct ReferenceRun {
-    /// Serializes start, cancel and end, so a cancel is never lost or left for the next run.
-    gate: Mutex<()>,
-    running: AtomicBool,
+    /// When both locks are needed, take the runtime folder switch first.
+    phase: Mutex<Phase>,
     cancel: AtomicBool,
     /// Completed units in the high half, planned units in the low half.
     progress: AtomicU64,
@@ -83,9 +92,8 @@ fn revocation_matches_the_held_store_even_if_the_path_is_unavailable() {
 /// never measure another model than the one last checked.
 pub(crate) fn release_model(app: &tauri::AppHandle) -> Result<(), &'static str> {
     let run = app.state::<ReferenceRun>();
-    let _gate = run.gate.lock().map_err(|_| "unavailable")?;
-    if run.running.load(Ordering::Acquire) { return Err("reference_busy"); }
     let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+    if *run.phase.lock().map_err(|_| "unavailable")? != Phase::Idle { return Err("reference_busy"); }
     if let Ok(mut model) = app.state::<HeldModel>().0.lock() { *model = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
     remember_locked(app);
@@ -311,7 +319,7 @@ fn late_result_requires_the_original_selection_and_measured_identities() {
 
 /// One measurement of the standard setting, or with `compare` a comparison of
 /// every setting within the same single limit.
-pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool) -> Result<Value, &'static str> {
+pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool, run_id: [u32; 2]) -> Result<Value, &'static str> {
     let inputs = ReferenceInputs::for_limit(TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")?, context)?;
     let program = std::env::current_exe().map_err(|_| "unavailable")?;
     // A research session would disturb the measurement, and the other way round.
@@ -319,18 +327,17 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         .map_err(|refusal| if refusal == "session_unavailable" { "unavailable" } else { "reference_busy" })?;
     let (model, runtime, folder) = {
         let run = app.state::<ReferenceRun>();
-        let _gate = run.gate.lock().map_err(|_| "unavailable")?;
-        if run.running.load(Ordering::Acquire) {
-            return Err("reference_busy");
-        }
         let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+        if *run.phase.lock().map_err(|_| "unavailable")? != Phase::Idle { return Err("reference_busy"); }
         let model = app.state::<HeldModel>().0.lock().map_err(|_| "unavailable")?.as_ref()
             .map(|(model, _)| Arc::clone(model)).ok_or("reference_model_not_selected")?;
         let runtime = app.state::<HeldRuntime>().0.lock().map_err(|_| "unavailable")?.clone().ok_or("reference_runtime_not_selected")?;
         let folder = super::runtime_root(&app)?;
+        // The switch excludes other starts. Keep progress responsive during folder I/O.
+        let mut phase = run.phase.lock().map_err(|_| "unavailable")?;
         run.cancel.store(false, Ordering::Release);
         run.progress.store(0, Ordering::Release);
-        run.running.store(true, Ordering::Release);
+        *phase = Phase::Measuring(run_id);
         (model, runtime, folder)
     };
     let worker = app.clone();
@@ -339,10 +346,11 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let run = worker.state::<ReferenceRun>();
         #[cfg(target_os = "linux")]
         let state = File::open(&folder).map_err(|_| "unavailable")?;
-        let finish = |result: Value| {
+        let finish = |result: Value, end: Instant| {
             let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
             check_result(&model, &runtime, &result, &worker.state::<HeldModel>(),
                 &worker.state::<HeldRuntime>(), &worker.state::<HeldIdentity>())?;
+            run.begin_publication(run_id, end)?;
             if !compare { return Ok(result); }
             *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(Comparison::Pending(result.clone()));
             remember_locked(&worker);
@@ -353,9 +361,9 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let handover = || Handover { model: &model, runtime: &runtime, #[cfg(target_os = "linux")] state: &state };
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
         if !compare {
-            let end = std::time::Instant::now() + inputs.deadline.min(LAUNCHER_CEILING);
+            let end = Instant::now() + inputs.deadline.min(LAUNCHER_CEILING);
             let result = run_supervised(&program, handover(), &inputs, &run.cancel, show);
-            return reference_compare::within_limit(result, end).and_then(finish).map_err(|reason| match reason {
+            return reference_compare::within_limit(result, end).and_then(|value| finish(value, end)).map_err(|reason| match reason {
                 "reference_deadline" if inputs.deadline > LAUNCHER_CEILING => "reference_run_too_long",
                 other => other,
             });
@@ -366,12 +374,13 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         // The total time without a temperature reading may end before the chosen time.
         #[cfg(windows)]
         let (limit, card) = (inputs.deadline.min(run_limits::comparison_time(&folder, autoference_windows_fs::readings::uptime())), false);
-        let result = reference_compare::compare(limit, card,
+        let end = Instant::now() + limit;
+        reference_compare::compare(limit, card,
             |setting, card, deadline| {
-                let end = std::time::Instant::now() + deadline;
-                let left = || end.saturating_duration_since(std::time::Instant::now());
+                let end = Instant::now() + deadline;
+                let left = || end.saturating_duration_since(Instant::now());
                 reference_compare::cooled(|| {
-                    let start = std::time::Instant::now();
+                    let start = Instant::now();
                     if run.cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
                     let busy = reference_compare::checked_others_busy();
                     if run.cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
@@ -387,24 +396,23 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                     Ok(value)
                 }, |pause| {
                     if left() <= pause { return false; }
-                    let resume = std::time::Instant::now() + pause;
-                    while std::time::Instant::now() < resume && !run.cancel.load(Ordering::Acquire) {
+                    let resume = Instant::now() + pause;
+                    while Instant::now() < resume && !run.cancel.load(Ordering::Acquire) {
                         std::thread::sleep(std::time::Duration::from_millis(200));
                     }
                     true
                 })
             },
-            |done, planned| show(count(done), count(planned))).map_err(|reason| match reason {
+            |done, planned| show(count(done), count(planned)))
+            .and_then(|value| finish(value, end)).map_err(|reason| match reason {
                 "reference_too_slow" | "reference_deadline" if limit < inputs.deadline => "reference_total_used",
                 reason => reason,
-            })?;
-        finish(result)
+            })
     })
     .await
     .unwrap_or(Err("unavailable"));
     let run = app.state::<ReferenceRun>();
-    let _gate = run.gate.lock();
-    run.running.store(false, Ordering::Release);
+    *run.phase.lock().map_err(|_| "unavailable")? = Phase::Idle;
     result
 }
 
@@ -504,18 +512,69 @@ pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
 
 pub fn progress(app: &tauri::AppHandle) -> Value {
     let run = app.state::<ReferenceRun>();
+    let phase = run.phase.lock().unwrap_or_else(|e| e.into_inner());
     let packed = run.progress.load(Ordering::Acquire);
-    json!({"schema":"essential-reference-progress-v1", "running":run.running.load(Ordering::Acquire),
+    json!({"schema":"essential-reference-progress-v1", "running":*phase != Phase::Idle,
         "completed":packed >> 32, "planned":packed & 0xffff_ffff})
 }
 
 /// The supervisor sees its stdin close and tears the run down itself.
-pub fn cancel(app: &tauri::AppHandle) -> Value {
-    let run = app.state::<ReferenceRun>();
-    let _gate = run.gate.lock();
-    let running = run.running.load(Ordering::Acquire);
-    if running {
-        run.cancel.store(true, Ordering::Release);
+pub fn cancel(app: &tauri::AppHandle, run_id: [u32; 2]) -> Value {
+    app.state::<ReferenceRun>().request_cancel(run_id)
+}
+
+impl ReferenceRun {
+    fn request_cancel(&self, run_id: [u32; 2]) -> Value {
+        let phase = self.phase.lock().unwrap_or_else(|e| e.into_inner());
+        let requested = *phase == Phase::Measuring(run_id);
+        if requested {
+            self.cancel.store(true, Ordering::Release);
+        }
+        json!({"schema":"essential-reference-progress-v1", "running":*phase != Phase::Idle, "cancel_requested":requested})
     }
-    json!({"schema":"essential-reference-progress-v1", "running":running, "cancel_requested":running})
+
+    fn begin_publication(&self, run_id: [u32; 2], end: Instant) -> Result<(), &'static str> {
+        let mut phase = self.phase.lock().map_err(|_| "unavailable")?;
+        if *phase != Phase::Measuring(run_id) || self.cancel.load(Ordering::Acquire) {
+            return Err("reference_cancelled");
+        }
+        reference_compare::within_limit(Ok(()), end)?;
+        *phase = Phase::Publishing;
+        Ok(())
+    }
+}
+
+#[test]
+fn a_delayed_cancel_cannot_stop_a_later_measurement() {
+    let run = ReferenceRun::default();
+    let current = [2, 4];
+    *run.phase.lock().unwrap() = Phase::Measuring(current);
+    for stale in [[1, 4], [2, 3]] {
+        let reply = run.request_cancel(stale);
+        assert_eq!(reply["running"], true);
+        assert_eq!(reply["cancel_requested"], false);
+        assert!(!run.cancel.load(Ordering::Acquire));
+    }
+    assert_eq!(run.request_cancel(current)["cancel_requested"], true);
+    assert!(run.cancel.load(Ordering::Acquire));
+}
+
+#[test]
+fn cancellation_and_publication_are_mutually_exclusive() {
+    let run_id = [1, 3];
+    let run = ReferenceRun::default();
+    let end = Instant::now() + std::time::Duration::from_secs(60);
+    assert_eq!(run.request_cancel(run_id)["cancel_requested"], false);
+    *run.phase.lock().unwrap() = Phase::Measuring(run_id);
+    assert_eq!(run.request_cancel(run_id)["cancel_requested"], true);
+    assert_eq!(run.begin_publication(run_id, end), Err("reference_cancelled"));
+
+    let run = ReferenceRun::default();
+    *run.phase.lock().unwrap() = Phase::Measuring(run_id);
+    assert_eq!(run.begin_publication(run_id, Instant::now()), Err("reference_deadline"));
+    assert_eq!(run.begin_publication(run_id, end), Ok(()));
+    let late = run.request_cancel(run_id);
+    assert_eq!(late["running"], true);
+    assert_eq!(late["cancel_requested"], false);
+    assert!(!run.cancel.load(Ordering::Acquire));
 }

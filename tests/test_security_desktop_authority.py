@@ -158,17 +158,16 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         self.assertEqual(self.handler.count(".grant("), 1)
 
     def test_reference_measurement_commands_take_nothing_but_the_app(self):
-        # The model and the trusted runtime copy are held natively; the WebView
-        # cannot name a path, a descriptor or a runtime. It names only the
-        # user's time limit: a preset name and, for manual, a minute count,
-        # both parsed and bounded natively (`TimeLimit::parse`).
+        # Native code holds the model and runtime. A transient pair of integers
+        # binds cancellation to one run without naming a path or a descriptor.
         expected = {
-            "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>,context:u32,compare:bool",
+            "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>,"
+                                         "context:u32,compare:bool,run_id:[u32;2]",
             "choose_settings": "app:tauri::AppHandle,undo:bool",
             "check_settings": "app:tauri::AppHandle",
             "remembered_choice": "app:tauri::AppHandle,forget:bool",
             "reference_measurement_progress": "app:tauri::AppHandle",
-            "cancel_reference_measurement": "app:tauri::AppHandle",
+            "cancel_reference_measurement": "app:tauri::AppHandle,run_id:[u32;2]",
             "reference_time_limits": "",
         }
         for name, signature in expected.items():
@@ -204,13 +203,19 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         self.assertLess(revoke.index("RUNTIME_FOLDER_SWITCH.lock()"), revoke.index("store.revoke("))
         self.assertIn("reference_measurement::revoked(&app, &_from, &identity)", revoke)
         self.assertIn("app.state::<HeldIdentity>().matches(folder, identity)", measurement)
-        # Start, cancel and end share one gate, and the cancel flag is reset only
+        # Start, cancel, publication and end share one gate, and the cancel flag is reset only
         # when a run starts, never in the worker: a cancel just after start counts.
         self.assertEqual(measurement.count("run.cancel.store(false"), 1)
         start = measurement.split("pub async fn run(", 1)[1].split("spawn_blocking", 1)[0]
         self.assertIn("run.cancel.store(false", start)
-        self.assertIn("let _gate = run.gate.lock()", start)
-        self.assertIn("let _gate = run.gate.lock();", measurement.split("pub fn cancel(", 1)[1].split("\n}\n", 1)[0])
+        self.assertLess(start.index("let mut phase = run.phase.lock()"), start.index("run.cancel.store(false"))
+        self.assertLess(start.index("run.cancel.store(false"), start.index("*phase = Phase::Measuring(run_id)"))
+        for method in ("request_cancel", "begin_publication"):
+            self.assertIn("self.phase.lock()", measurement.split(f"fn {method}(", 1)[1].split("\n    }", 1)[0])
+        finish = measurement.split("let finish = ", 1)[1].split("let handover =", 1)[0]
+        self.assertLess(finish.index("check_result("), finish.index("run.begin_publication(run_id, end)?"))
+        self.assertLess(finish.index("run.begin_publication(run_id, end)?"), finish.index("Comparison::Pending"))
+        self.assertIn('*run.phase.lock().map_err(|_| "unavailable")? = Phase::Idle;', measurement)
 
     def test_research_commands_take_choices_and_never_a_path(self):
         expected = {
