@@ -1,5 +1,16 @@
 # Essential application — persistent development handover
 
+## O04.2 comparison time and progress · 2026-12-27
+
+On `codex/time-display` (20d71de5), language changes preserve progress
+and reformat the remaining time and retry advice. The suggestion must
+fit the manual range and exceed the selected limit. Waiting for a delayed
+stop reply adds no measurement time.
+
+All 56 JavaScript tests passed. WebKitGTK exercised 192 language changes
+across four states and two widths with synthetic time and replies.
+Physical timing calibration and human translation review remain open.
+
 ## O04.3 supervised results · 2026-12-27
 
 On `codex/supervised-result` (26dacab3), both desktop platforms require

@@ -1,3 +1,5 @@
+import {researchLocales} from "./research-presentation.js";
+
 /** The last comparison, with what is saved for its model, AI software and context. */
 export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
@@ -65,16 +67,34 @@ export function optionParts(flags: string | null): string[] {
   return flags === null ? [] : flags.split(/ (?=--)/);
 }
 
+const positiveInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+
 /** Approximate only a comparison with observed throughput, never extend its budget. */
 export function remainingSeconds(done: number, planned: number, elapsedMs: number, limitMinutes: number): number | null {
-  if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 2 || done >= planned ||
-      !Number.isFinite(elapsedMs) || elapsedMs <= 0 || !Number.isSafeInteger(limitMinutes) || limitMinutes < 1) return null;
+  if (!positiveInteger(done) || !positiveInteger(planned) || done < 2 || done >= planned ||
+      !Number.isFinite(elapsedMs) || elapsedMs <= 0 || !positiveInteger(limitMinutes)) return null;
   const remainingMs = elapsedMs / done * (planned - done);
   return elapsedMs + remainingMs <= limitMinutes * 60_000 ? Math.ceil(remainingMs / 1000) : null;
 }
 
+export function retryMinutes(done: unknown, planned: unknown, elapsedMs: number, limitMinutes: number, maxMinutes: number): number | null {
+  if (!positiveInteger(done) || !positiveInteger(planned) || done > planned || !Number.isFinite(elapsedMs) ||
+      elapsedMs <= 0 || !positiveInteger(limitMinutes) || !positiveInteger(maxMinutes)) return null;
+  // Allow half as much again because the completed runs may have been the fastest.
+  const needed = Math.ceil(elapsedMs * (planned / done) * 1.5 / 60_000);
+  return needed > limitMinutes && needed <= maxMinutes ? needed : null;
+}
+
+function duration(value: number, unit: "second" | "minute", language: string): string {
+  return new Intl.NumberFormat(researchLocales(language), {style: "unit", unit, unitDisplay: "long"}).format(value);
+}
+
+export function formatMinutes(minutes: number, language: string): string {
+  return duration(minutes, "minute", language);
+}
+
 export function formatRemaining(seconds: number, language: string): string {
   const rounded = Math.ceil(seconds / 10) * 10;
-  return new Intl.NumberFormat(language, {style: "unit", unit: rounded < 60 ? "second" : "minute", unitDisplay: "long"})
-    .format(rounded < 60 ? rounded : Math.ceil(rounded / 60));
+  return rounded < 60 ? duration(rounded, "second", language) : formatMinutes(Math.ceil(rounded / 60), language);
 }

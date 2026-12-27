@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {chosenKeys, chosenNotes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds} from "./settings-presentation.js";
+import {chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -630,7 +630,7 @@ function paintReferenceLimits(): void {
     const chosen = select.value || referenceLimits?.recommended || "standard";
     const option = (value: string, label: string) => { const item = document.createElement("option"); item.value = value; item.textContent = label; return item; };
     select.replaceChildren(...(referenceLimits?.presets ?? []).map(preset => option(preset.name,
-      `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${preset.minutes} ${t("reference_minutes_unit")}`)),
+      `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${formatMinutes(preset.minutes, language)}`)),
       option("manual", t("reference_limit_manual")));
     select.value = chosen;
     const size = context.value || "8192";
@@ -647,8 +647,10 @@ function paintReferenceLimits(): void {
   select.disabled = referenceBusy;
   minutes.disabled = referenceBusy;
 }
-let referenceParts: Part[] = [];
-function paintReference(parts?: Part[], done = 0, planned = 0): void {
+// Keep values until rendering so a language change also updates the current result.
+type ReferencePart = {key: string} | {done: number; planned: number} | {seconds: number} | {minutes: number};
+let referenceParts: ReferencePart[] = [];
+function paintReference(parts?: ReferencePart[]): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
   for (const id of ["reference-run", "compare-run"]) {
@@ -661,9 +663,18 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   element("reference-cancel").hidden = !referenceBusy;
   const bar = element("reference-progress") as HTMLProgressElement;
   bar.hidden = !referenceBusy;
-  bar.max = Math.max(planned, 1);
-  bar.value = Math.min(done, bar.max);
-  showParts(element("reference-state"), referenceParts);
+  const progress = referenceParts.find(part => "done" in part);
+  if (progress || !referenceBusy) {
+    bar.max = progress?.planned ?? 1;
+    bar.value = progress?.done ?? 0;
+  }
+  showParts(element("reference-state"), referenceParts.map(part => {
+    if ("key" in part) return part;
+    if ("minutes" in part) return formatMinutes(part.minutes, language);
+    if ("seconds" in part) return formatRemaining(part.seconds, language);
+    const count = new Intl.NumberFormat(researchLocales(language));
+    return `${count.format(part.done)} / ${count.format(part.planned)}`;
+  }));
   element("remembered").hidden = rememberedNames.length === 0;
   element("remembered-names").textContent = rememberedNames.join(" · ");
   (element("remembered-forget") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
@@ -806,26 +817,29 @@ async function runReference(compare: boolean): Promise<void> {
       if (!objectRecord(progress) || progress.running !== true) return;
       stop.started();
       if (stop.requested) return;
-      const done = Number(progress.completed), planned = Number(progress.planned);
-      if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || planned < 1) return;
-      const parts: Part[] = [{key: compare ? "compare_running" : "reference_running"}, `${done} / ${planned}`];
+      const {completed: done, planned} = progress;
+      if (typeof done !== "number" || typeof planned !== "number" ||
+          !Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || planned < 1) return;
+      const parts: ReferencePart[] = [{key: compare ? "compare_running" : "reference_running"}, {done, planned}];
       const elapsed = performance.now() - started;
       if (done !== lastDone) { lastDone = done; completedAt = elapsed; }
       const estimate = compare ? remainingSeconds(done, planned, completedAt, budget) : null;
       if (estimate !== null) {
         const seconds = estimate - (elapsed - completedAt) / 1000;
         // Coarse updates avoid announcing a countdown every second.
-        if (seconds > 0) parts.push({key: "compare_remaining"}, formatRemaining(seconds, language));
+        if (seconds > 0) parts.push({key: "compare_remaining"}, {seconds});
       }
-      paintReference(parts, done, planned);
+      paintReference(parts);
     } catch { /* the run's own result reports failures */ }
     finally { polling = false; }
   }, 1000);
+  let measuredMs = 0;
   try {
     let result: unknown;
     try {
       result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, context, compare, runId});
     } finally {
+      measuredMs = performance.now() - started;
       window.clearInterval(timer);
       referenceCancel = undefined;
       await stop.finish();
@@ -844,15 +858,12 @@ async function runReference(compare: boolean): Promise<void> {
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
   } catch (reason) {
-    const elapsed = performance.now() - started;
-    const parts: Part[] = [{key: referenceReason(reason)}];
+    const parts: ReferencePart[] = [{key: referenceReason(reason)}];
     if (compare && (reason === "reference_too_slow" || reason === "reference_deadline")) {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress").catch(() => null);
-      const runs = objectRecord(progress) ? Number(progress.planned) / Number(progress.completed) : NaN;
-      // Half as much again: the time is a limit, and the runs so far may be the fast ones.
-      const needed = Math.ceil(elapsed * runs * 1.5 / 60_000);
-      if (needed <= (referenceLimits?.manual_minutes[1] ?? 0)) parts.push({key: "reference_time_needed"},
-        `${new Intl.NumberFormat(language).format(needed)} ${t("reference_minutes_unit")}`);
+      const needed = objectRecord(progress) ? retryMinutes(progress.completed, progress.planned,
+        measuredMs, budget, referenceLimits?.manual_minutes[1] ?? 0) : null;
+      if (needed !== null) parts.push({key: "reference_time_needed"}, {minutes: needed});
     }
     referenceBusy = false;
     paintReference(parts);
