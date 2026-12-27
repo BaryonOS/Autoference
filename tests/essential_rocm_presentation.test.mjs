@@ -1,7 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {parseInterfaces, acceleratorReport} from "../essential/frontend/accelerator-presentation.js";
+import {parseInterfaces, acceleratorReport, inventoryCount} from "../essential/frontend/accelerator-presentation.js";
+import {offeredLanguages} from "../essential/frontend/messages.js";
 import {computeInspection, parseComputeFiles, parseRocmInventory, rocmInspectionState, wasFound} from "../essential/frontend/rocm-presentation.js";
+
+test("inventory counts follow the selected language and respect profile and CPU limits", () => {
+  for (const language of offeredLanguages) {
+    const format = new Intl.NumberFormat(language);
+    for (const count of [0, 12345, Number.MAX_SAFE_INTEGER]) {
+      assert.equal(inventoryCount(count, format, 0), format.format(count), language);
+    }
+    assert.equal(inventoryCount(0, format, 1), null);
+    assert.equal(inventoryCount(1, format, 1), format.format(1));
+    assert.equal(inventoryCount(64, format, 1, 64), format.format(64));
+    assert.equal(inventoryCount(65, format, 1, 64), null);
+  }
+  const format = new Intl.NumberFormat("en");
+  for (const invalid of [null, undefined, "3", true, [3], {}, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal(inventoryCount(invalid, format, 0), null);
+  }
+});
 
 function fixture(presence = "found") {
   return {

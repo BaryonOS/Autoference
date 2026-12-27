@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "H02.1",
+  "source_commit": "76255252c505d2fadacc724193e1f5951371364c",
+  "status": "in_progress",
+  "summary": "Require safe integers for inventory counts and show unknown states for malformed values. Format processor, accelerator and knowledge counts in the selected locale. WebKitGTK exercised six fields in 24 languages at two widths with ten synthetic reply sets. No physical inventory or human translation claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/76255252c505d2fadacc724193e1f5951371364c/essential/frontend-src/app.ts"
+  ]
+}
