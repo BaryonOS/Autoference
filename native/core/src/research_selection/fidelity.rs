@@ -5,8 +5,11 @@ use super::{inference::{self, AttemptHistory, ScreenCandidate}, Budget, Cost, Ob
     SelectionKind, MAX_CANDIDATES};
 use autoference_contracts::{
     historical_learning::compatible::{verify_current_cpu, CpuArtifacts},
-    qualification::{valid_screen_observation, v6_measurement::{summarize, ColdSample}, v6_workload::{required_requests, Phase, Request}},
+    qualification::{v6_measurement::summarize, v6_workload::{required_requests, Phase, Request}},
 };
+pub use autoference_contracts::{measurement_identity, qualification::{
+    valid_screen_observation, v6_measurement::{ColdSample, Timing},
+}};
 use serde_json::Value;
 use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -270,6 +273,16 @@ impl FidelityBudget {
             && valid_screen_observation(row)
             // A stored experiment identifies one observation in this session.
             && self.accepted_screen_ids.insert(id)
+    }
+
+    /// Bind an engine transaction to this ledger's active CPU configuration.
+    pub fn screen_metadata(&self, reservation: &Reservation, config: &Value) -> Result<&Value, Refusal> {
+        self.check_active(reservation)?;
+        if self.halted { return Err(Refusal::Halted); }
+        if reservation.phase != Phase::Screen || self.key(config)? != reservation.key {
+            return Err(Refusal::Scope);
+        }
+        Ok(&self.meta)
     }
 
     /// Drive one reserved screen through a trusted, independently guarded adapter.
