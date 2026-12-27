@@ -155,6 +155,14 @@ impl ChosenSettings {
             hardware_changed = !checked.matches_budget((self.budget)(winner.card));
             !hardware_changed && chosen.is_none_or(|old| checked.beats(old))
         });
+        // A recalled choice has no comparison to replay. Check only whether its
+        // options still fit, without asserting a speedup or a matching device.
+        if comparison["recalled"] == true {
+            hardware_changed = chosen.is_some_and(|t| {
+                !autoference_core::runtime::CONTEXTS.contains(&context)
+                    || (self.budget)(t.card).is_none_or(|(physical, all)| t.generation > physical || t.prompt > all)
+            });
+        }
         // All that was measured with, so the options do the same in llama.cpp itself.
         let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
             --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
@@ -235,7 +243,7 @@ impl ChosenSettings {
             (comparison, (model, runtime, context), left)
         };
         tx.commit().map_err(|_| unreadable)?;
-        // Undo needs a consistent replacement, but hardware only affects a future save.
+        // Undo needs a consistent replacement, but hardware only affects the options shown afterwards.
         let view = self.render(visible, key, selected);
         Ok((next, view, version))
     }
@@ -359,6 +367,38 @@ mod tests {
         assert_eq!(standard["can_save"], true);
         drop((store, writer));
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn recalled_options_need_a_current_budget_but_undo_does_not() {
+        let mut store = fixture(Path::new(""));
+        let (model, runtime) = (&"a".repeat(64), &"c".repeat(64));
+        let cpu = Threads { generation: 7, prompt: 28, card: false };
+        store.choose(model, runtime, 8192, cpu).unwrap();
+        let recalled = store.recalled(model, runtime).unwrap().unwrap();
+        for budget in [|_| None, |_| Some((6, 28)), |_| Some((14, 27))] {
+            store.budget = budget;
+            let view = store.view(&recalled).unwrap();
+            assert_eq!(view["hardware_changed"], true);
+            assert_eq!(view["chosen"], json!([7, 28]));
+        }
+        store.budget = |card| (!card).then_some((7, 28));
+        assert_eq!(store.view(&recalled).unwrap()["hardware_changed"], false);
+        store.choose(model, runtime, 8192, Threads { card: true, ..cpu }).unwrap();
+        assert_eq!(store.view(&recalled).unwrap()["hardware_changed"], true);
+        let (_, restored) = store.undo_and_view(&recalled).unwrap();
+        assert_eq!(restored["hardware_changed"], false);
+        assert_eq!(restored["chosen_card"], false);
+        assert_eq!(store.current(model, runtime, 8192), Ok(Some(cpu)));
+        store.choose(model, runtime, 1, cpu).unwrap();
+        let unsupported = store.recalled(model, runtime).unwrap().unwrap();
+        assert_eq!(store.view(&unsupported).unwrap()["hardware_changed"], true);
+        store.budget = |_| None;
+        let (_, restored) = store.undo_and_view(&unsupported).unwrap();
+        assert_eq!(restored["hardware_changed"], true);
+        assert_eq!(restored["chosen"], json!([7, 28]));
+        assert_eq!(store.go_back(&recalled), Ok(None));
+        assert_eq!(store.view(&recalled).unwrap()["hardware_changed"], false);
     }
 
     #[test]

@@ -109,6 +109,10 @@ test("a setting saved earlier is shown without claiming a new result", () => {
   assert.equal(parseChosen(recalled([14, 14])).current, true);
   assert.deepEqual(keys(recalled(null)), ["settings_standard", null]);
   assert.deepEqual(chosenNotes(parseChosen(recalled([14, 28], true))), []);
+  const changed = parseChosen({...recalled([14, 28], true), hardware_changed: true});
+  assert.equal(changed.current, false);
+  assert.equal(changed.saved, "--threads");
+  assert.deepEqual(chosenNotes(changed), ["reference_changed"]);
 });
 
 test("comparison estimates require observed progress and fit the selected budget", () => {
