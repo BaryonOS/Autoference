@@ -104,7 +104,8 @@ impl<'a> Session<'a> {
             WHERE run_id=? AND ended IS NOT NULL AND status!='running'", [id], |r| r.get(0))?;
         if count != ledger.attempts().len() as i64 { return Err(StoreError::InvalidRecord); }
         // Only a negative or validated screen permits another attempt.
-        let status = match ledger.attempts().last().ok_or(StoreError::InvalidRecord)?.outcome {
+        let Some(last) = ledger.attempts().last() else { return end(tx, id, "not_run"); };
+        let status = match last.outcome {
             Outcome::StructurallyEligibleScreen | Outcome::Negative => "completed",
             Outcome::Aborted => "interrupted",
             _ => "safety_stop",

@@ -119,3 +119,16 @@ fn changed_evidence_prevents_session_completion() {
     recover(&mut db, &home, "fixture").unwrap();
     assert_eq!(statuses(&db), ("abandoned".into(), "interrupted".into()));
 }
+
+#[test]
+fn empty_search_releases_the_run_without_claiming_measurements() {
+    let (mut db, home, _) = database();
+    let mut session = start(&mut db, &home).unwrap();
+    assert_eq!(session.next(&observed(), &[], 1, &AtomicBool::new(false),
+        |_, _, _| panic!("empty pool"), || panic!("never launched")).unwrap(), None);
+    session.finish().unwrap();
+    let empty: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM runs
+        WHERE status='not_run' AND ended IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM experiments)",
+        [], |r| r.get(0)).unwrap();
+    assert!(empty);
+}
