@@ -61,9 +61,11 @@ withholds used memory without a total before sending a device row to the UI.
 - Recognize the Linux names `libamdhip64.so` and numeric ABI suffixes, and the
   Windows names `amdhip64.dll` and `amdhip64_<digits>.dll`. ABI suffixes are not
   interpreted as ROCm release versions. Malformed suffixes and backup names are
-  excluded. `libggml-hip.so` / `ggml-hip.dll` are separate backend observations.
-- A partial fallback library enumeration affects missing HIP runtime evidence;
-  it does not erase otherwise completed observations of fixed tool filenames.
+  excluded. Linux backend detection accepts `libggml-hip.so` and numeric ABI
+  suffixes such as `libggml-hip.so.0.9.4`. Windows retains `ggml-hip.dll`.
+  Backend and HIP runtime observations are independent.
+- A partial fallback library enumeration leaves missing HIP runtime and Linux
+  backend observations unknown. Fixed tool observations remain independent.
   The 128-entry limit can leave an uncommon numeric soname outside the inspected
   subset of a large library directory. That deliberately remains unknown; this
   bounded inventory does not promise exhaustive installed-library discovery.
