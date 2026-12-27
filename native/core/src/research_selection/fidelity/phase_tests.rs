@@ -71,3 +71,26 @@ fn submillisecond_overrun_halts_without_changing_the_inclusive_ledger_boundary()
         Ok(Outcome::Negative));
     assert!(!exact.halted());
 }
+
+#[test]
+fn the_largest_budget_never_leaves_a_busy_reservation() {
+    let mut budget = ledger();
+    budget.deadline_ms = u64::MAX;
+    budget.protected_left = 0;
+    budget.ordinary_left = u64::MAX - budget.cleanup_ms;
+    let reservation = budget.reserve_screen(&config(64), SelectionKind::Guided,
+        &cost(budget.ordinary_left), 0).unwrap();
+    let start = Instant::now();
+    let deadline = start.checked_add(Duration::from_millis(reservation.not_after_ms()));
+    let mut launched = false;
+    let outcome = budget.run_screen(&reservation, start, &AtomicBool::new(false),
+        |_, limit| {
+            assert_eq!(deadline, Some(limit));
+            launched = true;
+            (Err(RequestFailure::Aborted), true)
+        }, |_| panic!("no samples"));
+    assert_eq!(outcome, Ok(Outcome::Aborted));
+    assert_eq!(launched, deadline.is_some());
+    assert!(budget.active.is_none());
+    assert_eq!(budget.attempts().len(), 1);
+}

@@ -288,8 +288,10 @@ impl FidelityBudget {
             return Err(Refusal::Clock);
         }
         self.tick(session_start.elapsed().as_millis().try_into().unwrap_or(u64::MAX))?;
-        let deadline = session_start.checked_add(Duration::from_millis(reservation.not_after_ms))
-            .ok_or(Refusal::Clock)?;
+        let Some(deadline) = session_start.checked_add(Duration::from_millis(reservation.not_after_ms))
+        else {
+            return self.finish_at(reservation, session_start.elapsed(), Observation::Aborted, true);
+        };
         let stopped = || cancel.load(Ordering::Acquire) || Instant::now() >= deadline;
         let mut samples = Vec::with_capacity(reservation.requests.len());
         for &request in reservation.requests() {
