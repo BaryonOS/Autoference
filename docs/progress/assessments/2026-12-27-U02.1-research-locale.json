@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "U02.1",
+  "source_commit": "64814c9b9121614d228e327ecf6e6b42d03bf32f",
+  "status": "in_progress",
+  "summary": "Issue #392. Display recorded UTC days and localise research counts and deletion confirmations. Use British English where the selected locale is missing from the WebView. An offline Chromium fixture exercised all 24 language options against a leap day in a western time zone, including cancellation of the deletion dialog. No change to stored identifiers, permissions, review status or language support claims.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/64814c9b9121614d228e327ecf6e6b42d03bf32f/essential/frontend-src/app.ts"
+  ]
+}

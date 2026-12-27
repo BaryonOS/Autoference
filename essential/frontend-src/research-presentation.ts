@@ -227,12 +227,24 @@ export function sharingView(state: ResearchState | null): {way: SharingWay; chos
 
 export type Deletion = {what: "attempt"; session: number; number: number} | {what: "session"; session: number} | {what: "everything"};
 type Named = string | {key: string};
+
+// Some WebViews lack locale data for a listed language. Prefer the source
+// language over the computer's default in that case.
+export const researchLocales = (language: string): string[] => language === "en" ? ["en-GB"] : [language, "en-GB"];
+
+/** A record stores a UTC calendar day. Invalid dates must not roll into a different day. */
+export function recordDay(day: string, language: string): Named {
+  const utc = new Date(day + "T00:00:00Z");
+  if (!Number.isFinite(utc.getTime()) || utc.toISOString().slice(0, 10) !== day) return {key: "unknown"};
+  return utc.toLocaleDateString(researchLocales(language), {dateStyle: "medium", timeZone: "UTC"});
+}
+
 /** Names what is deleted. */
-export function deletionParts(what: Deletion): Named[] {
+export function deletionParts(what: Deletion, language = "en"): Named[] {
   if (what.what === "everything") return [{key: "research_delete_everything"}];
-  return [{key: "research_session"}, String(what.session),
-    ...(what.what === "attempt" ? [{key: "research_test"}, String(what.number)] : [])];
+  return [{key: "research_session"}, what.session.toLocaleString(researchLocales(language)),
+    ...(what.what === "attempt" ? [{key: "research_test"}, what.number.toLocaleString(researchLocales(language))] : [])];
 }
 /** The service answers 0 when it replaced a file that it could not read. */
-export const deletedParts = (what: Deletion, removed: number): Named[] =>
-  what.what === "everything" && !removed ? [{key: "research_deleted_all"}] : [{key: "research_deleted"}, String(removed)];
+export const deletedParts = (what: Deletion, removed: number, language = "en"): Named[] =>
+  what.what === "everything" && !removed ? [{key: "research_deleted_all"}] : [{key: "research_deleted"}, removed.toLocaleString(researchLocales(language))];
