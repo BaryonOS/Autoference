@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "H02.2",
+  "source_commit": "5e719528a7a7890258a116082bcab203780174ac",
+  "status": "in_progress",
+  "summary": "Check the runtime and versioned backend independently within the existing directory and metadata limits. Preserve uncertainty when library enumeration is incomplete. Linux host fixtures exercise separate versioned files, truncated scans and malformed suffixes. Presence alone cannot establish driver compatibility or authorize execution.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/5e719528a7a7890258a116082bcab203780174ac/native/core/src/discovery/rocm.rs"
+  ]
+}
