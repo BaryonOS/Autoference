@@ -505,8 +505,11 @@ impl ResearchService {
         std::thread::Builder::new().name("research-session".into()).spawn(move || {
             let mut read = || {
                 session.sample_capacity(service.processors);
-                // A second instance can withdraw permission during the test.
-                session.check(&choices::load(&service.choices).unwrap_or_default());
+                // Serialize with our own commits. A busy read would look like withdrawal.
+                {
+                    let _state = lock(&service.state);
+                    session.check(&choices::load(&service.choices).unwrap_or_default());
+                }
                 (service.read)()
             };
             let mut recording = store.recording(class);
@@ -1183,6 +1186,33 @@ mod tests {
         let between = service.state()["today"]["used_ms"].as_u64().unwrap();
         go.send(()).unwrap();
         assert!(between >= used && wait(&service)["today"]["used_ms"].as_u64().unwrap() >= between);
+    }
+
+    #[test]
+    fn sampling_waits_for_a_local_choice_commit_without_revoking_the_session() {
+        let dir = Dir::new();
+        let service = Arc::new(ResearchService { read: cool_and_idle, ..Arc::into_inner(service(&dir)).unwrap() });
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        let (go, begin) = mpsc::sync_channel(0);
+        let (done, sampled) = mpsc::channel();
+        service.start_with(move |session| {
+            begin.recv().unwrap();
+            (session.read)();
+            done.send(session.cancel.load(Ordering::Acquire)).unwrap();
+            finished(session)
+        }).unwrap();
+
+        // Hold the commit phase past SQLite's 250 ms read timeout.
+        let state = lock(&service.state);
+        let conn = Connection::open(&service.choices).unwrap();
+        conn.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        go.send(()).unwrap();
+        let early = sampled.recv_timeout(Duration::from_millis(500));
+        conn.execute_batch("COMMIT").unwrap();
+        drop(state);
+        assert_eq!(early, Err(mpsc::RecvTimeoutError::Timeout));
+        assert!(!sampled.recv().unwrap());
+        assert_eq!(wait(&service)["last"]["end"], "finished");
     }
 
     #[test]
