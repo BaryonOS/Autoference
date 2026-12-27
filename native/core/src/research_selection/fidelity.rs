@@ -89,6 +89,7 @@ pub struct FidelityBudget {
     max_screens: usize,
     elapsed_ms: u64,
     screens: BTreeMap<String, Option<Outcome>>,
+    accepted_screen_ids: BTreeSet<i64>,
     finals: BTreeSet<String>,
     active: Option<Reservation>,
     attempts: Vec<Attempt>,
@@ -121,7 +122,8 @@ impl FidelityBudget {
             meta, objective: objective.into(), deadline_ms, cleanup_ms,
             protected_left: budget.protected, ordinary_left: budget.total - budget.protected,
             max_screens: budget.max_choices, elapsed_ms: 0, screens: BTreeMap::new(),
-            finals: BTreeSet::new(), active: None, attempts: Vec::new(), halted: false,
+            accepted_screen_ids: BTreeSet::new(), finals: BTreeSet::new(),
+            active: None, attempts: Vec::new(), halted: false,
         })
     }
 
@@ -251,7 +253,8 @@ impl FidelityBudget {
         Ok(r)
     }
 
-    fn eligible_screen(&self, key: &str, row: &Value) -> bool {
+    fn accept_screen(&mut self, key: &str, row: &Value) -> bool {
+        let Some(id) = row["id"].as_i64().filter(|&id| id > 0) else { return false; };
         let data = &row["data"];
         let origin = |v: &Value| v.is_object()
             && (matches!(v.get("source"), None | Some(Value::Null))
@@ -259,7 +262,6 @@ impl FidelityBudget {
         row["phase"].as_str() == Some("screen")
             && row["run_id"] == self.meta["session_id"]
             && row["signature"] == self.meta["signature"]
-            && row["id"].as_u64().is_some_and(|id| id > 0 && id <= i64::MAX as u64)
             && matches!(row["category"].as_str(), Some("exploit" | "interaction" | "novelty" | "random"))
             && origin(row) && origin(data)
             && [row, data].iter().all(|v| matches!(v.get("synthetic"), None | Some(Value::Null) | Some(Value::Bool(false))))
@@ -267,6 +269,8 @@ impl FidelityBudget {
             && data["screen"].as_array().is_some_and(|s| s.len() == 1)
             && self.key(&row["config"]).is_ok_and(|k| k == key)
             && valid_screen_observation(row)
+            // A stored experiment identifies one observation in this session.
+            && self.accepted_screen_ids.insert(id)
     }
 
     /// Accept only the exact current reservation's trusted observation. An
@@ -289,7 +293,7 @@ impl FidelityBudget {
         } else {
             match observation {
                 Observation::ScreenRow(row) if active.phase == Phase::Screen
-                    && self.eligible_screen(&active.key, row) => Outcome::StructurallyEligibleScreen,
+                    && self.accept_screen(&active.key, row) => Outcome::StructurallyEligibleScreen,
                 Observation::FinalFinished if active.phase == Phase::Final => Outcome::FinalUnqualified,
                 Observation::Negative => Outcome::Negative,
                 Observation::Aborted => Outcome::Aborted,
@@ -424,8 +428,26 @@ mod tests {
     }
 
     #[test]
+    fn one_experiment_cannot_qualify_two_screen_cells_for_final_work() {
+        let mut l = ledger();
+        for (start, batch, id, expected) in [
+            (0, 64, 1, Outcome::StructurallyEligibleScreen),
+            (10, 128, 1, Outcome::Invalid),
+            (20, 256, 2, Outcome::StructurallyEligibleScreen),
+        ] {
+            let c = config(batch);
+            let r = l.reserve_screen(&c, SelectionKind::ProtectedExploration, &cost(10), start).unwrap();
+            let mut observed = row(&c);
+            observed["id"] = json!(id);
+            assert_eq!(l.finish(&r, start + 10, Observation::ScreenRow(&observed), true), Ok(expected));
+        }
+        assert_eq!(l.reserve_final(&config(128), &cost(10), 30).unwrap_err(), Refusal::ScreenRequired);
+        assert!(l.reserve_final(&config(256), &cost(10), 30).is_ok());
+    }
+
+    #[test]
     fn invalid_or_foreign_screen_cannot_trigger_long_validation() {
-        for marker in ["synthetic", "foreign", "negative", "wrong-cell"] {
+        for marker in ["synthetic", "foreign", "negative", "wrong-cell", "zero-id", "oversized-id"] {
             let mut l = ledger();
             let r = l.reserve_screen(&config(64), SelectionKind::ProtectedExploration, &cost(20), 0).unwrap();
             let mut observed = row(&config(if marker == "wrong-cell" {128} else {64}));
@@ -433,6 +455,8 @@ mod tests {
                 "synthetic" => observed["data"]["synthetic"] = json!(true),
                 "foreign" => observed["run_id"] = json!("foreign"),
                 "negative" => observed["status"] = json!("unsafe"),
+                "zero-id" => observed["id"] = json!(0),
+                "oversized-id" => observed["id"] = json!(u64::MAX),
                 _ => (),
             }
             assert_eq!(l.finish(&r, 10, Observation::ScreenRow(&observed), true).unwrap(), Outcome::Invalid);

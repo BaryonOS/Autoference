@@ -201,11 +201,20 @@ impl Shared {
         self.stop();
     }
 
-    fn check(&self, choices: &Choices) {
-        if choices.tests_allowed == Some(true) {
-            self.restrict(&choices.tests);
-        } else {
-            self.revoke();
+    // Capacity loss and unreadable permission set cancel without a user request.
+    fn cancelled_internally(&self) -> bool {
+        self.cancel.load(Ordering::Acquire) && !self.requested.load(Ordering::Acquire)
+    }
+
+    fn check(&self, choices: Option<&Choices>) {
+        match choices {
+            Some(c) if c.tests_allowed == Some(true) => self.restrict(&c.tests),
+            Some(_) => self.revoke(),
+            // An unreadable grant invalidates the run without implying a user request.
+            None => {
+                self.revoked.store(true, Ordering::Release);
+                self.cancel.store(true, Ordering::Release);
+            }
         }
     }
 
@@ -316,8 +325,8 @@ impl ResearchService {
     fn describe(&self, state: &mut State) -> Value {
         let stored = choices::load(&self.choices);
         let readable = stored.is_ok();
+        if let Some(running) = &state.running { running.shared.check(stored.as_ref().ok()); }
         let mut choices = stored.unwrap_or_default();
-        if let Some(running) = &state.running { running.shared.check(&choices); }
         let levels = self.memory.map(choices::levels);
         // Nobody chose limits yet: the middle level is where the person starts.
         if let Some([_, (_, middle), _]) = levels.as_ref().filter(|_| choices.tests == Tests::default()) {
@@ -505,8 +514,11 @@ impl ResearchService {
         std::thread::Builder::new().name("research-session".into()).spawn(move || {
             let mut read = || {
                 session.sample_capacity(service.processors);
-                // A second instance can withdraw permission during the test.
-                session.check(&choices::load(&service.choices).unwrap_or_default());
+                // Serialize with our own commits. A busy read would look like withdrawal.
+                {
+                    let _state = lock(&service.state);
+                    session.check(choices::load(&service.choices).ok().as_ref());
+                }
                 (service.read)()
             };
             let mut recording = store.recording(class);
@@ -536,23 +548,25 @@ impl ResearchService {
                         let mut checked = false;
                         let settled = choices::change(&service.choices, |choices| {
                             checked = true;
-                            session.check(choices);
+                            session.check(Some(choices));
                             let required = std::mem::take(&mut *lock(&session.workers));
                             let lost = required == 0 || required > (service.processors)();
                             // The executor also reports our own capacity cancellation as StoppedByPerson.
                             let revoked = session.revoked.load(Ordering::Acquire);
-                            let requested = revoked || session.requested.load(Ordering::Acquire);
+                            let requested = session.requested.load(Ordering::Acquire);
                             let guard = stop.filter(|end| matches!(end, End::StoppedByGuard(_)));
                             record(lost || revoked, guard.or(requested.then_some(End::StoppedByPerson)))?;
-                            if (lost || requested) && guard.is_none() {
-                                return Err(if requested { Halt::Changed } else { Halt::Capacity });
+                            if (lost || revoked || requested) && guard.is_none() {
+                                return Err(if revoked || requested { Halt::Changed } else { Halt::Capacity });
                             }
                             (choices.used_day, choices.used_ms) = (today, usage.count(today, session.elapsed_ms()));
                             Ok::<_, Halt>(())
                         });
                         // Unreadable choices cannot authorize a result. The separate
                         // records database can still keep the actual stop reason.
-                        if !checked { record(true, stop)?; }
+                        if !checked {
+                            record(true, stop.filter(|end| *end != End::StoppedByPerson || !session.cancelled_internally()))?;
+                        }
                         settled?;
                         if let Some(running) = &mut state.running { running.current = None; }
                         state.review = None;
@@ -566,6 +580,8 @@ impl ResearchService {
             let today = (service.today)();
             let settled = choices::settle(&service.choices, today, usage.count(today, session.elapsed_ms()));
             let (end, saved) = match report.map(|report| settled.map_err(Halt::Store).and(report)) {
+                Ok(Err(Halt::Changed)) | Ok(Ok(SessionReport { end: End::StoppedByPerson, .. }))
+                    if session.cancelled_internally() => ("cancelled", true),
                 Ok(Ok(report)) => (end_key(report.end), true),
                 Ok(Err(Halt::Changed)) => (end_key(End::StoppedByPerson), true),
                 Ok(Err(Halt::Capacity)) => ("cancelled", true),
@@ -881,23 +897,28 @@ mod tests {
     fn an_explicit_stop_is_preserved_when_capacity_also_falls() {
         use std::sync::atomic::AtomicUsize;
         static CPUS: AtomicUsize = AtomicUsize::new(2);
-        let dir = Dir::new();
-        let service = Arc::new(ResearchService { processors: || CPUS.load(Ordering::Acquire),
-            ..Arc::into_inner(service(&dir)).unwrap() });
-        service.allow_tests(tests(&[BESIDE], 7)).unwrap();
-        let person = Arc::clone(&service);
-        service.start_with(move |session| {
-            let run = next(session.candidates, session.earlier);
-            (session.observe)(Progress::Started { number: 1, run: &run })?;
-            person.stop();
-            CPUS.store(1, Ordering::Release);
-            (session.read)();
-            let attempt = stopped_after(run, 5);
-            (session.observe)(Progress::Ended { attempt: &attempt, stop: Some(End::StoppedByPerson) })?;
-            Ok(SessionReport { attempts: vec![attempt], end: End::StoppedByPerson })
-        }).unwrap();
-        assert_eq!(wait(&service)["last"]["end"], "person");
-        assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], "person");
+        for (explicit, damaged) in [(true, false), (true, true), (false, true), (false, false)] {
+            CPUS.store(2, Ordering::Release);
+            let dir = Dir::new();
+            let service = Arc::new(ResearchService { processors: || CPUS.load(Ordering::Acquire),
+                ..Arc::into_inner(service(&dir)).unwrap() });
+            service.allow_tests(tests(&[BESIDE], 7)).unwrap();
+            let person = Arc::clone(&service);
+            service.start_with(move |session| {
+                let run = next(session.candidates, session.earlier);
+                (session.observe)(Progress::Started { number: 1, run: &run })?;
+                if explicit { person.stop(); }
+                CPUS.store(1, Ordering::Release);
+                (session.read)();
+                if damaged { std::fs::write(&person.choices, b"damaged").unwrap(); }
+                let attempt = stopped_after(run, 5);
+                (session.observe)(Progress::Ended { attempt: &attempt, stop: Some(End::StoppedByPerson) })?;
+                Ok(SessionReport { attempts: vec![attempt], end: End::StoppedByPerson })
+            }).unwrap();
+            let cause = if explicit { "person" } else { "cancelled" };
+            assert_eq!(wait(&service)["last"]["end"], if damaged { "not-recorded" } else { cause });
+            assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], cause);
+        }
     }
 
     #[test]
@@ -1186,6 +1207,63 @@ mod tests {
     }
 
     #[test]
+    fn a_busy_foreign_commit_cancels_without_claiming_a_person_stopped_the_run() {
+        for from_status in [false, true] {
+            let dir = Dir::new();
+            let service = service(&dir);
+            service.allow_tests(tests(&[CPU], 7)).unwrap();
+            let reader = Arc::clone(&service);
+            service.start_with(move |session| {
+                let run = next(session.candidates, session.earlier);
+                (session.observe)(Progress::Started { number: 1, run: &run })?;
+                let conn = Connection::open(&reader.choices).unwrap();
+                conn.execute_batch("BEGIN EXCLUSIVE").unwrap();
+                if from_status {
+                    assert_eq!(reader.state()["choices"]["readable"], false);
+                } else {
+                    (session.read)();
+                }
+                assert!(session.cancel.load(Ordering::Acquire));
+                conn.execute_batch("COMMIT").unwrap();
+                // The grant is readable again. The interrupted result is still unusable.
+                (session.observe)(Progress::Ended { attempt: &completed(run), stop: Some(End::StoppedByPerson) })?;
+                finished(session)
+            }).unwrap();
+            let state = wait(&service);
+            assert_eq!(state["last"]["end"], "cancelled");
+            assert_eq!(state["records"]["complete"], 0);
+            assert_eq!(service.records(None, 1).unwrap()["records"][0]["cause"], "cancelled");
+        }
+    }
+
+    #[test]
+    fn sampling_waits_for_a_local_choice_commit_without_revoking_the_session() {
+        let dir = Dir::new();
+        let service = Arc::new(ResearchService { read: cool_and_idle, ..Arc::into_inner(service(&dir)).unwrap() });
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        let (go, begin) = mpsc::sync_channel(0);
+        let (done, sampled) = mpsc::channel();
+        service.start_with(move |session| {
+            begin.recv().unwrap();
+            (session.read)();
+            done.send(session.cancel.load(Ordering::Acquire)).unwrap();
+            finished(session)
+        }).unwrap();
+
+        // Hold the commit phase past SQLite's 250 ms read timeout.
+        let state = lock(&service.state);
+        let conn = Connection::open(&service.choices).unwrap();
+        conn.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        go.send(()).unwrap();
+        let early = sampled.recv_timeout(Duration::from_millis(500));
+        conn.execute_batch("COMMIT").unwrap();
+        drop(state);
+        assert_eq!(early, Err(mpsc::RecvTimeoutError::Timeout));
+        assert!(!sampled.recv_timeout(Duration::from_secs(10)).unwrap());
+        assert_eq!(wait(&service)["last"]["end"], "finished");
+    }
+
+    #[test]
     fn a_choice_that_no_longer_covers_the_session_stops_it() {
         let change = |used_ms: u64, change: &dyn Fn(&ResearchService) -> bool| {
             let dir = Dir::new();
@@ -1213,7 +1291,12 @@ mod tests {
         change(0, &|s| { s.allow_tests(new(&["cache-access", both[0], both[1]], 9, 2 << 30, 8 << 30)).unwrap(); true });
         // A choice that cannot be stored still stops the session.
         change(0, &|s| {
-            std::fs::write(&s.choices, b"damaged").unwrap();
+            // Keep the sampler from seeing the empty file between truncate and write.
+            {
+                let _state = lock(&s.state);
+                std::fs::write(&s.choices, b"damaged").unwrap();
+                assert!(choices::load(&s.choices).is_err());
+            }
             assert_eq!(s.allow_tests(new(&[CPU], 5, 1 << 30, 9 << 30)), Err("choices_unavailable"));
             false
         });

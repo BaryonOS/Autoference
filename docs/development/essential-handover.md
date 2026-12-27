@@ -1359,6 +1359,17 @@ An inconsistent comparison is dropped while independently reopened files remain
 available. A saved context without measurements stays a recall only. This check
 establishes internal consistency, not authenticity or current hardware performance.
 
+### Storage bounds on restart (O05.2 and O02.2, 2026-12-27)
+
+On `codex/remembered-limit`, e34e3c0b checks the same 64 KiB limit before
+saving and while restoring. An oversized save leaves the prior file intact.
+The direct historical CPU contracts in 82bb111e now use the same positive
+signed experiment IDs as SQLite. The combined Linux run passed 242 storage
+and 65 contract tests with four ignored. Synthetic boundary tests cover the
+last accepted value and the first rejected value. Next, verify the protected
+package and native checks, including Windows file replacement. These checks
+do not establish live inference performance.
+
 ### Saved choices after restart (O05.2)
 
 When a measurement is unavailable or the last session only recalled a choice,
