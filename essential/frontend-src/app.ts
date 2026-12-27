@@ -1,7 +1,7 @@
 import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
-import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
+import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
 import {chosenKeys, chosenNotes, formatRemaining, optionParts, parseChosen, remainingSeconds} from "./settings-presentation.js";
@@ -1270,7 +1270,7 @@ async function toggleJson(): Promise<void> {
 function askDeletion(what: Deletion): void {
   deletion = what;
   changed.set("delete-confirm", performance.now());
-  showParts(element("delete-what"), deletionParts(what));
+  showParts(element("delete-what"), deletionParts(what, language));
   element("delete-running").hidden = research?.session.state !== "running" || what.what === "attempt" &&
     !attempts.some(a => a.session === what.session && a.number === what.number && a.outcome === "running");
   (element("delete-dialog") as HTMLDialogElement).showModal();
@@ -1282,7 +1282,7 @@ async function deleteRecords(): Promise<void> {
   try {
     const answer = await callResearch("delete_research_records", {...what});
     if (!objectRecord(answer) || !Number.isSafeInteger(answer.removed)) throw "research_unavailable";
-    researchMessage = deletedParts(what, Number(answer.removed));
+    researchMessage = deletedParts(what, Number(answer.removed), language);
     showJson("");
   } catch (reason) { researchMessage = [{key: refusalKey(reason)}]; }
   await Promise.all([readResearch(), loadRecords()]);
@@ -1314,16 +1314,16 @@ function setHidden(id: string, hidden: boolean, next: string): void {
 function duration(ms: number | undefined): Part {
   if (ms === undefined) return {key: "research_unknown_yet"};
   const [unit, size] = ms < 60000 ? ["second", 1000] as const : ["minute", 60000] as const;
-  return new Intl.NumberFormat(language, {style: "unit", unit, unitDisplay: "long"}).format(Math.floor(ms / size));
+  return new Intl.NumberFormat(researchLocales(language), {style: "unit", unit, unitDisplay: "long"}).format(Math.floor(ms / size));
 }
 const amount = (value: number | undefined): Part => value === undefined ? {key: "research_unknown_yet"} :
-  new Intl.NumberFormat(language).format(value);
+  new Intl.NumberFormat(researchLocales(language)).format(value);
 function paintNow(): void {
   const work = workView(research, researchFailed), session = research?.session;
   const running = session?.state === "running";
   put("now-work-title", work.heading);
   put("now-lead", work.lead);
-  const newDay = new Intl.DateTimeFormat(language, {timeStyle: "short"}).format(nextDay(Date.now()));
+  const newDay = new Intl.DateTimeFormat(researchLocales(language), {timeStyle: "short"}).format(nextDay(Date.now()));
   showParts(element("now-note"), work.note ? [{key: work.note}, ...(work.action === "limits" ? [newDay] : [])] : []);
   element("now-run").hidden = !running;
   if (research && running) {
@@ -1404,7 +1404,7 @@ function paintParticipation(): void {
       showParts(question as HTMLElement, [{key: questionKey(box.value)},
         ...(entry?.processor_limited ? [{key: "research_state_unavailable"}] : []),
         ...(needed > draft.tests.memory_ceiling_bytes ? [{key: "research_kind_needs_memory"},
-          new Intl.NumberFormat(language).format(Math.ceil(needed / limitUnits.memory_ceiling_bytes)) + " MiB"] : [])]);
+          new Intl.NumberFormat(researchLocales(language)).format(Math.ceil(needed / limitUnits.memory_ceiling_bytes)) + " MiB"] : [])]);
     }
     showParts(element("kinds-none"), draft.open && !draft.tests.kinds.length ? [{key: "research_kinds_none"}] : []);
     const level = levelOf(research, draft.tests);
@@ -1485,15 +1485,15 @@ function paintRecords(): void {
     const head = document.createElement("div"), rows = document.createElement("ul");
     head.className = "record-row";
     const heading = make("h4", title, []);
-    showParts(heading, [{key: "research_session"}, String(session)]);
+    showParts(heading, [{key: "research_session"}, amount(session)]);
     head.append(heading, remover(`delete-${title}`, "research_delete_session", title, {what: "session", session}));
     rows.append(...own.map(attempt => {
       const {number} = attempt, id = `attempt-${session}-${number}`, row = document.createElement("li"), words = document.createElement("div");
       row.className = "record-row";
       const name = make("p", id, []);
-      showParts(name, [{key: "research_test"}, String(number)]);
+      showParts(name, [{key: "research_test"}, amount(number)]);
       words.append(name, make("p", id + "-result", (attempt.kind ? [attempt.kind] : [...new Set(attempt.phases.map(phase => phase.workload))])
-        .map((kind): Part => ({key: kindKey(kind)})).concat({key: outcomeKey(attempt)}, attempt.day)));
+        .map((kind): Part => ({key: kindKey(kind)})).concat({key: outcomeKey(attempt)}, recordDay(attempt.day, language))));
       if (attempt.readable && attempt.cause) words.append(make("p", id + "-cause", [{key: endKey(attempt.cause)}]));
       if (attempt.contribution) words.append(contributionOf(attempt.contribution, id, `${title} ${id}`));
       row.append(words, remover(`delete-${id}`, "research_delete", `${title} ${id}`, {what: "attempt", session, number}));

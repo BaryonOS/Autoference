@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, linuxOnly, nextDay, outcomeKey, parseRecords, parseResearchState,
+import {allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, linuxOnly, nextDay, recordDay, outcomeKey, parseRecords, parseResearchState,
   questionKey, refusalKey, sharingView, topLine, unavailableKey, unshared, whyKey, workView} from "../essential/frontend/research-presentation.js";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
@@ -214,6 +214,18 @@ test("every reason and every kind of work has words", () => {
   }
   assert.equal(english(questionKey("later-kind")), "research_question_unknown");
 });
+test("history keeps the UTC calendar day and names the same record in the selected language", () => {
+  assert.equal(recordDay("2024-02-29", "en"), "29 Feb 2024");
+  assert.equal(recordDay("2024-02-29", "zz"), "29 Feb 2024");
+  assert.equal(recordDay("2024-02-29", "nl"), "29 feb 2024");
+  for (const invalid of ["2023-02-29", "2024-04-31", "2024-00-01", "2024-3-9", "", "2024-01-01T22:00:00Z"])
+    assert.deepEqual(recordDay(invalid, "de"), {key: english("unknown")});
+  const target = Object.freeze({what: "attempt", session: 12345, number: 6789});
+  assert.deepEqual(deletionParts(target, "nl"), [{key: "research_session"}, "12.345", {key: "research_test"}, "6.789"]);
+  assert.deepEqual(deletionParts(target, "en"), [{key: "research_session"}, "12,345", {key: "research_test"}, "6,789"]);
+  assert.deepEqual(deletedParts(target, 12345, "de"), [{key: "research_deleted"}, "12.345"]);
+});
+
 test("records keep their outcome, and a deletion names what goes", () => {
   const attempt = {session: 3, number: 2, day: "2026-12-23", outcome: "stopped", cause: "person", readable: true, phases: [{workload: "cpu-integer"}],
   contribution: {refused: "no-result"}};
