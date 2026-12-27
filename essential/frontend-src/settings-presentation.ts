@@ -17,12 +17,13 @@ export function parseChosen(value: unknown): Chosen | null {
   if (!record(value) || value.schema !== "essential-chosen-settings-v1" || !record(value.comparison)) return null;
   const {better, context, settings} = value.comparison;
   const {chosen, flags, unreadable} = value;
-  if (typeof context !== "number" || !Array.isArray(settings) || !(flags === null || typeof flags === "string") || typeof unreadable !== "boolean") return null;
+  if (typeof context !== "number" || !Array.isArray(settings) || !(flags === null || typeof flags === "string" && flags.trim().length > 0) || typeof unreadable !== "boolean") return null;
   const {model_sha256, runtime_identity} = value.comparison;
   const digest = (id: unknown) => typeof id === "string" && /^[0-9a-f]{64}$/i.test(id);
+  // Model and runtime are exact SQLite keys, including case.
   const copyIdentity = digest(model_sha256) && digest(runtime_identity) && value.hardware_changed === false &&
     Array.isArray(chosen) && chosen.length === 2 && chosen.every(n => Number.isSafeInteger(n) && n > 0) &&
-    typeof value.chosen_card === "boolean" && !unreadable && flags
+    typeof value.chosen_card === "boolean" && !unreadable && flags !== null
     ? JSON.stringify([model_sha256, runtime_identity, context, chosen, value.chosen_card]) : null;
   const busy = value.comparison.busy === true;
   const cardRefused = typeof value.comparison.card_refused === "string";
@@ -43,7 +44,7 @@ export function parseChosen(value: unknown): Chosen | null {
 export function matchingOptions(before: Chosen, value: unknown): boolean {
   const fresh = parseChosen(value);
   return before.current && before.copyIdentity !== null && fresh?.current === true &&
-    fresh.copyIdentity === before.copyIdentity && fresh.saved === before.saved;
+    fresh.recalled === before.recalled && fresh.copyIdentity === before.copyIdentity && fresh.saved === before.saved;
 }
 
 /** What was found, and what is saved. An earlier saved setting is never called the faster one. */

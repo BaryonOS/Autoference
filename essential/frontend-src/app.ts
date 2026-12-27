@@ -535,6 +535,7 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
 let trustState = "";
 function paintTrust(state = trustState): void {
   trustState = state;
+  paintCopyButton();
   paintRuntimeFolder();
   (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || !measures();
   element("trust-revoke").hidden = trustedCopy === null;
@@ -677,7 +678,15 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
 let chosen: Chosen | null = null;
 let chosenFailure: string | null = null;
 let changingSetting = false;
+function canCopySettings(): boolean {
+  return !!window.__TAURI__?.core && !!chosen?.current && !!chosen.copyIdentity &&
+    !referenceBusy && !changingSetting && !trustBusy && ggufState !== "gguf_pending";
+}
+function paintCopyButton(): void {
+  (element("settings-copy") as HTMLButtonElement).disabled = !canCopySettings();
+}
 function paintChosen(): void {
+  paintCopyButton();
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
@@ -695,7 +704,6 @@ function paintChosen(): void {
     return index ? [" ", span] : [span];
   }));
   element("chosen-options").hidden = !chosen.current;
-  (element("settings-copy") as HTMLButtonElement).disabled = referenceBusy || changingSetting || !chosen.copyIdentity;
   (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || changingSetting || !chosen.canSave;
   element("settings-undo").hidden = chosen.saved === null;
   (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
@@ -703,7 +711,7 @@ function paintChosen(): void {
 async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || referenceBusy || changingSetting || !chosen || (action === "save" && !chosen.canSave)) return;
-  if (action === "copy" && (!chosen.current || !chosen.copyIdentity || trustBusy || ggufState === "gguf_pending")) return;
+  if (action === "copy" && !canCopySettings()) return;
   const before = chosen;
   const turn = rememberedTurn, revision = inventoryRevision;
   changingSetting = true;
@@ -934,6 +942,7 @@ type RamResult = "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown" | "gguf
 type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressure_unknown";
 let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
+  paintCopyButton();
   element("gguf").hidden = !measures();
   const windows = status?.os === "windows";
   element("gguf-intro").hidden = windows;

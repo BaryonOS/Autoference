@@ -59,6 +59,12 @@ test("copy needs the same current options for the same model, runtime and contex
     assert.equal(matchingOptions(before, {...view, ...fields}), false);
   }
   const recalled = {...view, comparison: {...view.comparison, better: null, settings: [], recalled: true}};
+  assert.equal(matchingOptions(before, recalled), false);
+  assert.equal(matchingOptions(parseChosen(recalled), view), false);
+  assert.equal(parseChosen({...view, flags: ""}), null);
+  const upper = {...view, comparison: {...view.comparison, model_sha256: "A".repeat(64)}};
+  assert.ok(matchingOptions(parseChosen(upper), upper));
+  assert.equal(matchingOptions(before, upper), false);
   assert.ok(matchingOptions(parseChosen(recalled), recalled));
   assert.equal(matchingOptions(parseChosen(recalled), {...recalled, chosen_card: true}), false);
   assert.equal(matchingOptions(parseChosen({...view, hardware_changed: true}), view), false);
