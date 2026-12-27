@@ -50,8 +50,7 @@ impl Displayed {
 
     /// True if undo moved the display to another recalled context.
     pub fn undo(&mut self) -> Result<bool, &'static str> {
-        let version = self.store.version()?;
-        let (next, view) = self.store.undo_checked(&self.view["comparison"], Some(self.version))?;
+        let (next, view, version) = self.store.undo_checked(&self.view["comparison"], Some(self.version))?;
         self.view = view;
         self.version = version;
         Ok(next.is_some())
@@ -174,18 +173,20 @@ impl ChosenSettings {
     }
 
     pub fn undo_and_view(&mut self, comparison: &Value) -> Result<(Option<Value>, Value), &'static str> {
-        self.undo_checked(comparison, None)
+        self.undo_checked(comparison, None).map(|(next, view, _)| (next, view))
     }
 
     /// Read the whole replacement before committing, including any other context.
-    fn undo_checked(&mut self, comparison: &Value, shown: Option<i64>) -> Result<(Option<Value>, Value), &'static str> {
+    fn undo_checked(&mut self, comparison: &Value, shown: Option<i64>) -> Result<(Option<Value>, Value, i64), &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let unreadable = "settings_unreadable";
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)
             .map_err(|_| unreadable)?;
         // Even a delete and reinsert of identical values can reuse the rowid.
         let current = self.current(model, runtime, context).map_err(|_| unreadable)?;
-        let left = if current.is_none() || (shown.is_some() && shown != Some(self.version()?)) {
+        // The refreshed view and the version for its next undo share this transaction.
+        let version = self.version()?;
+        let left = if current.is_none() || shown.is_some_and(|previous| previous != version) {
             current
         } else {
             self.remove_last(&tx, model, runtime, context).map_err(|_| unreadable)?
@@ -198,7 +199,7 @@ impl ChosenSettings {
             None => Self::render(comparison, (model, runtime, context), left),
         };
         tx.commit().map_err(|_| unreadable)?;
-        Ok((next, view))
+        Ok((next, view, version))
     }
 }
 
@@ -310,7 +311,10 @@ mod tests {
         let cpu = Threads { generation: 4, prompt: 8, card: false };
         writer.choose(model, runtime, context, cpu).unwrap();
         let first = writer.view(&comparison).unwrap();
+        let stale = shown.version;
         shown.undo().unwrap();
+        assert_ne!(shown.version, stale);
+        assert_eq!(shown.version, shown.store.version().unwrap());
         assert_eq!(shown.view(), &first);
         for other in [Threads { card: true, ..cpu }, Threads { prompt: 16, ..cpu }] {
             writer.choose(model, runtime, context, other).unwrap();
