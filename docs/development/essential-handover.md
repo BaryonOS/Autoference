@@ -1,5 +1,28 @@
 # Essential application — persistent development handover
 
+## O05.2 check before copying · 2026-12-27
+
+On main, #499 (c9e3d2ea) checks capacity on save and #503 (241f69df)
+checks recalled options on display. In #507 (`codex/displayed-settings`,
+3f24810b), Copy also checks the held choice, measurement and live capacity.
+The application compares the database version before and after the check.
+Only the same visible selection can be copied. A stale response cannot
+replace the clipboard. Undo remains available.
+
+Local checks passed for 16 storage tests, 29 desktop library tests, 49
+JavaScript tests, nine authority tests and Linux startup. An isolated
+WebKitGTK clipboard test used delayed synthetic replies, including a stale
+response and simulated copy refusal. This establishes neither a physical
+model run nor a complete native clipboard trial. Next, verify #507 through
+the protected queue, then repeat Copy with a saved local choice after
+restart and a competing writer using the packaged application.
+
+Related review checkpoints on this baseline are #504 (`codex/reference-load`,
+013c0067), #505 (`codex/policy-scope`, 1781dc9c) and #506
+(`codex/research-choice`, a3c02b55). The local comparison, screen identity
+and permission tests passed. Integrate the permission fix from #506 before
+rechecking the failed Linux storage job in #504. No hardware run is implied.
+
 ## O05.2 undo after a concurrent save · 2026-12-27
 
 The desktop retains the SQLite connection that displayed the choice.
