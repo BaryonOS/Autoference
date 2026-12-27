@@ -1211,7 +1211,7 @@ mod tests {
         conn.execute_batch("COMMIT").unwrap();
         drop(state);
         assert_eq!(early, Err(mpsc::RecvTimeoutError::Timeout));
-        assert!(!sampled.recv().unwrap());
+        assert!(!sampled.recv_timeout(Duration::from_secs(10)).unwrap());
         assert_eq!(wait(&service)["last"]["end"], "finished");
     }
 
@@ -1243,7 +1243,12 @@ mod tests {
         change(0, &|s| { s.allow_tests(new(&["cache-access", both[0], both[1]], 9, 2 << 30, 8 << 30)).unwrap(); true });
         // A choice that cannot be stored still stops the session.
         change(0, &|s| {
-            std::fs::write(&s.choices, b"damaged").unwrap();
+            // Keep the sampler from seeing the empty file between truncate and write.
+            {
+                let _state = lock(&s.state);
+                std::fs::write(&s.choices, b"damaged").unwrap();
+                assert!(choices::load(&s.choices).is_err());
+            }
             assert_eq!(s.allow_tests(new(&[CPU], 5, 1 << 30, 9 << 30)), Err("choices_unavailable"));
             false
         });
