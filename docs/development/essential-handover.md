@@ -1,5 +1,13 @@
 # Essential application — persistent development handover
 
+## H02.1 inventory counts · 2026-12-27
+
+At `76255252`, processor counts require positive safe integers, while local
+knowledge totals can be zero. Existing unknown and missing states remain
+distinct. WebKitGTK checked six fields with ten synthetic reply sets in all
+24 languages at two widths. This covers rendering only. Physical topology and
+independent translation review remain open.
+
 ## O04.3 stopping between measurements · 2026-12-27
 
 On `codex/stop-waits` (dfd82a00), the desktop wakes a waiting comparison
