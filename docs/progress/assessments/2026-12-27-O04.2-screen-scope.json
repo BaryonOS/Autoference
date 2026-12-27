@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O04.2",
+  "source_commit": "c6915b9e2ce3a73b105336da513e28fc84690d9f",
+  "status": "in_progress",
+  "summary": "Use the same CPU search fields and effective configuration checks in candidate selection and direct reservations. Reject an unsupported search dimension and a zero microbatch before spending protected capacity. Preserve neutral CPU aliases and valid eligibility for a separate final measurement. Synthetic planner checks only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/c6915b9e2ce3a73b105336da513e28fc84690d9f/native/core/src/research_selection/fidelity.rs"
+  ]
+}
