@@ -23,33 +23,35 @@ const REPEATS: usize = 3;
 const PAUSE: Duration = if cfg!(test) { Duration::ZERO } else { Duration::from_secs(5) };
 
 /// shortcut: one fixed share of all processors, until measured what other work changes a verdict.
-const BUSY: f64 = 0.1;
+const BUSY_PERMILLE: u16 = 100;
 
 /// All processor time and the unused part of it, from the text of `/proc/stat`.
 #[cfg(any(not(windows), test))]
 fn stat(text: &str) -> Option<(u64, u64)> {
-    let times = text.lines().next()?.strip_prefix("cpu ")?.split_whitespace().take(8)
-        .map(|n| n.parse().ok()).collect::<Option<Vec<u64>>>()?;
+    let mut fields = text.lines().next()?.strip_prefix("cpu ")?.split_whitespace();
+    // Guest time is already counted in the first eight fields.
+    let mut times = [0u64; 8];
+    for time in &mut times { *time = fields.next()?.parse().ok()?; }
+    let total = times.iter().copied().try_fold(0u64, u64::checked_add)?;
     // Waiting for a disk (the fifth) leaves the processor free.
-    (times.len() == 8).then(|| (times.iter().sum::<u64>(), times[3] + times[4]))
+    Some((total, times[3].checked_add(times[4])?))
 }
 
-/// The part of all processor time between two readings that was used.
-fn used(before: Option<(u64, u64)>, after: Option<(u64, u64)>) -> Option<f64> {
-    let ((all, free), (all_after, free_after)) = (before?, after?);
-    let passed = all_after.checked_sub(all).filter(|n| *n > 0)?;
-    Some(1.0 - (free_after.saturating_sub(free) as f64 / passed as f64).min(1.0))
+fn busy(before: Option<(u64, u64)>, after: Option<(u64, u64)>) -> Result<bool, &'static str> {
+    use autoference_core::hardware::cpu_reserve::load_above_v1;
+    before.zip(after).and_then(|(a, b)| load_above_v1(a, b, BUSY_PERMILLE))
+        .ok_or("reference_sensor_missing")
 }
 
-/// Whether other programs use the processor now; ask it between the runs, when no model runs.
-pub fn others_busy() -> bool {
+/// Sample between runs, when no model runs. Missing load cannot establish a quiet comparison.
+pub fn others_busy() -> Result<bool, &'static str> {
     #[cfg(not(windows))]
     let read = || stat(&std::fs::read_to_string("/proc/stat").ok()?);
     #[cfg(windows)]
     let read = || autoference_windows_fs::readings::processor_times().map(|times| (times.all, times.free));
     let before = read();
     std::thread::sleep(Duration::from_millis(500));
-    used(before, read()).is_some_and(|share| share > BUSY)
+    busy(before, read())
 }
 
 /// Out of time inside a run shows up as whatever the run was doing then.
@@ -399,11 +401,42 @@ mod tests {
             assert_eq!(result["busy"], busy);
         }
         let text = |user: u64, idle: u64, wait: u64| format!("cpu  {user} 0 0 {idle} {wait} 0 0 0 0 0\ncpu0 1 1 1 1 1 1 1 1 0 0\n");
-        assert_eq!(used(stat(&text(100, 100, 0)), stat(&text(125, 150, 25))), Some(0.25));
+        assert_eq!(stat(&text(125, 150, 25)), Some((300, 175)));
+        assert_eq!(busy(stat(&text(100, 100, 0)), stat(&text(125, 150, 25))), Ok(true));
+        assert_eq!(busy(stat(&text(100, 100, 0)), stat(&text(110, 150, 40))), Ok(false));
         for after in [text(100, 100, 0), text(1, 1, 0), "cpu 1 2".into(), String::new()] {
-            assert_eq!(used(stat(&text(100, 100, 0)), stat(&after)), None, "{after}");
+            assert_eq!(busy(stat(&text(100, 100, 0)), stat(&after)), Err("reference_sensor_missing"), "{after}");
         }
     }
+    #[test]
+    fn inconsistent_cpu_samples_cannot_establish_a_quiet_interval() {
+        for after in [(110, 39), (110, 51), (110, 111)] {
+            assert_eq!(busy(Some((100, 40)), Some(after)), Err("reference_sensor_missing"));
+        }
+    }
+
+    #[test]
+    fn unknown_load_ends_the_comparison_even_on_the_optional_card() {
+        for missing in [0, 3] {
+            let mut calls = 0;
+            let result = compare(Duration::from_secs(60), true, |setting, card, _| {
+                let sample = Some((100, 40));
+                let before = (calls != missing).then_some((90, 35));
+                if calls == missing { assert_eq!(card, missing == 3); }
+                busy(before, sample)?;
+                calls += 1;
+                Ok(measured(setting, 10.0))
+            }, |_, _| ());
+            assert_eq!(result, Err("reference_sensor_missing"));
+            assert_eq!(calls, missing);
+        }
+    }
+
+    #[test]
+    fn aggregate_processor_time_cannot_wrap() {
+        assert_eq!(stat(&format!("cpu  {} 1 0 0 0 0 0 0", u64::MAX)), None);
+    }
+
     #[test]
     fn no_clear_difference_keeps_the_standard() {
         let result = compare(Duration::from_secs(60), false, |setting, _, _| Ok(measured(setting, 10.0)), |_, _| ()).unwrap();
