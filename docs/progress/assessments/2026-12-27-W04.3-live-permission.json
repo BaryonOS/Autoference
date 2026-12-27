@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "W04.3",
+  "source_commit": "3167ce06a153ed325a9c1baa761ad98a0dc80844",
+  "status": "in_progress",
+  "summary": "Research rechecks permission during a session and serializes the final check with saving. A second Linux process withdrew permission during generated work. One stop, no completed attempt and refusal persisted on reopen. No physical target acceptance or external transmission.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/3167ce06a153ed325a9c1baa761ad98a0dc80844/native/storage/src/research_service.rs"
+  ]
+}
