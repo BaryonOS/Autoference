@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O04.2",
+  "source_commit": "1781dc9c324c27447f80321c7bf6aba78752a8c6",
+  "status": "in_progress",
+  "summary": "One experiment ID can qualify at most one screen for final measurement in a session. Distinct valid screens remain eligible. Synthetic ledger and core tests only, without inference performance or final qualification claims.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/1781dc9c324c27447f80321c7bf6aba78752a8c6/native/core/src/research_selection/fidelity.rs"
+  ]
+}
