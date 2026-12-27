@@ -1,14 +1,15 @@
-//! Prospective v6 fidelity planning and conservative time reservations.
-//! No executor, independent deadline enforcement, quality qualification,
+//! Conservative v6 reservations and guarded screen orchestration.
+//! No independent deadline enforcement, quality qualification,
 //! durable experiment record, profile activation or OS control.
 use super::{inference::{self, AttemptHistory, ScreenCandidate}, Budget, Cost, ObjectiveScope,
     SelectionKind, MAX_CANDIDATES};
 use autoference_contracts::{
     historical_learning::compatible::{verify_current_cpu, CpuArtifacts},
-    qualification::{valid_screen_observation, v6_workload::{required_requests, Phase, Request}},
+    qualification::{valid_screen_observation, v6_measurement::{summarize, ColdSample}, v6_workload::{required_requests, Phase, Request}},
 };
 use serde_json::Value;
 use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -33,6 +34,10 @@ pub enum Outcome {
     DeadlineExceeded,
     CleanupUnconfirmed,
 }
+
+/// Terminal failures a guarded request can report without a sample.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RequestFailure { Negative, Aborted, Invalid }
 
 /// In-process planning correlation only. No constructor, serialization,
 /// process ownership or safety admission capability.
@@ -267,21 +272,92 @@ impl FidelityBudget {
             && self.accepted_screen_ids.insert(id)
     }
 
+    /// Drive one reserved screen through a trusted, independently guarded adapter.
+    /// Use the session clock that supplied elapsed_ms. The adapter must enforce the
+    /// absolute deadline and cancellation during I/O and report cleanup on every
+    /// return. The recorder returns the committed row, including independent
+    /// runtime evidence. A failed or late acknowledgement never admits a final.
+    pub fn run_screen(&mut self, reservation: &Reservation, session_start: Instant,
+        cancel: &AtomicBool, mut measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
+        record: impl FnOnce(&Value) -> Option<Value>) -> Result<Outcome, Refusal>
+    {
+        self.check_active(reservation)?;
+        if reservation.phase != Phase::Screen { return Err(Refusal::Scope); }
+        if session_start > Instant::now() {
+            self.halted = true;
+            return Err(Refusal::Clock);
+        }
+        self.tick(session_start.elapsed().as_millis().try_into().unwrap_or(u64::MAX))?;
+        let Some(deadline) = session_start.checked_add(Duration::from_millis(reservation.not_after_ms))
+        else {
+            return self.finish_at(reservation, session_start.elapsed(), Observation::Aborted, true);
+        };
+        let stopped = || cancel.load(Ordering::Acquire) || Instant::now() >= deadline;
+        let mut samples = Vec::with_capacity(reservation.requests.len());
+        for &request in reservation.requests() {
+            if stopped() { return self.finish_at(reservation, session_start.elapsed(), Observation::Aborted, true); }
+            // A caught adapter panic leaves the ledger unusable until discarded.
+            self.halted = true;
+            let (sample, cleaned) = measure(request, deadline);
+            self.halted = false;
+            if !cleaned || stopped() {
+                return self.finish_at(reservation, session_start.elapsed(), Observation::Aborted, cleaned);
+            }
+            match sample {
+                Ok(sample) if sample.request() == request => samples.push(sample),
+                other => {
+                    let failure = match other {
+                        Err(RequestFailure::Negative) => Observation::Negative,
+                        Err(RequestFailure::Aborted) => Observation::Aborted,
+                        _ => Observation::Invalid,
+                    };
+                    return self.finish_at(reservation, session_start.elapsed(), failure, true);
+                }
+            }
+        }
+        let Ok(summary) = summarize(reservation.phase, &samples) else {
+            return self.finish_at(reservation, session_start.elapsed(), Observation::Invalid, true);
+        };
+        if stopped() { return self.finish_at(reservation, session_start.elapsed(), Observation::Aborted, true); }
+        self.halted = true;
+        let stored = record(&summary);
+        self.halted = false;
+        let observation = match stored.as_ref() {
+            _ if stopped() => Observation::Aborted,
+            Some(row) if summary.as_object().is_some_and(|fields|
+                fields.iter().all(|(key, value)| row["data"].get(key) == Some(value)))
+                => Observation::ScreenRow(row),
+            _ => Observation::Invalid,
+        };
+        self.finish_at(reservation, session_start.elapsed(), observation, true)
+    }
+
+    fn check_active(&self, reservation: &Reservation) -> Result<(), Refusal> {
+        if self.active.as_ref().is_some_and(|a| Arc::ptr_eq(&a.marker, &reservation.marker)) {
+            Ok(())
+        } else { Err(Refusal::StaleReservation) }
+    }
+
     /// Accept only the exact current reservation's trusted observation. An
     /// overrun or unconfirmed cleanup halts further planning. This does not
     /// itself terminate a process or guarantee the actual runtime deadline.
     pub fn finish(&mut self, reservation: &Reservation, elapsed_ms: u64,
         observation: Observation<'_>, cleanup_confirmed: bool) -> Result<Outcome, Refusal>
     {
-        if !self.active.as_ref().is_some_and(|a| Arc::ptr_eq(&a.marker, &reservation.marker)) {
-            return Err(Refusal::StaleReservation);
-        }
+        self.finish_at(reservation, Duration::from_millis(elapsed_ms), observation, cleanup_confirmed)
+    }
+
+    fn finish_at(&mut self, reservation: &Reservation, elapsed: Duration,
+        observation: Observation<'_>, cleanup_confirmed: bool) -> Result<Outcome, Refusal>
+    {
+        self.check_active(reservation)?;
+        let elapsed_ms = elapsed.as_millis().try_into().unwrap_or(u64::MAX);
         self.tick(elapsed_ms)?;
         let active = self.active.take().ok_or(Refusal::StaleReservation)?;
         let outcome = if !cleanup_confirmed {
             self.halted = true;
             Outcome::CleanupUnconfirmed
-        } else if elapsed_ms > active.not_after_ms {
+        } else if elapsed > Duration::from_millis(active.not_after_ms) {
             self.halted = true;
             Outcome::DeadlineExceeded
         } else {
@@ -309,12 +385,12 @@ mod tests {
     use autoference_contracts::{canonical_json, measurement_identity};
     use serde_json::json;
 
-    fn config(batch: i64) -> Value {
+    pub(super) fn config(batch: i64) -> Value {
         json!({"affinity":"all","threads":2,"threads_batch":2,
             "batch":batch,"ubatch":32,"gpu_layers":0,"kv_offload":false})
     }
 
-    fn ledger() -> FidelityBudget { with_space(|_| ()).unwrap() }
+    pub(super) fn ledger() -> FidelityBudget { with_space(|_| ()).unwrap() }
 
     fn with_space(change: impl FnOnce(&mut Value)) -> Result<FidelityBudget, Refusal> {
         let mut meta = json!({
@@ -340,7 +416,7 @@ mod tests {
             max_choices: 3 }, 110, 10)
     }
 
-    fn cost(upper: u64) -> Cost { Cost { unit: "ms".into(), upper } }
+    pub(super) fn cost(upper: u64) -> Cost { Cost { unit: "ms".into(), upper } }
 
     fn row(config: &Value) -> Value {
         json!({"id":1,"run_id":"local-run","signature":"d".repeat(64),"phase":"screen",
@@ -503,3 +579,6 @@ mod tests {
         assert!(backward.halted());
     }
 }
+
+#[cfg(test)]
+mod phase_tests;

@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O04.3",
+  "source_commit": "7d145fb8b47783946703055a61100d4ecb8e76fd",
+  "status": "in_progress",
+  "summary": "Drive the reserved warm-up and measurement under one monotonic deadline. Require confirmed cleanup and a matching returned summary before admitting a screen for later validation. A guarded software fixture exercises the native stream and a simulated storage receipt. Transactional recording, physical qualification and activation remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/7d145fb8b47783946703055a61100d4ecb8e76fd/native/core/src/research_selection/fidelity.rs"
+  ]
+}
