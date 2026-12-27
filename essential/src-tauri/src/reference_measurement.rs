@@ -42,7 +42,26 @@ pub(crate) struct ReferenceRun {
 struct Compared(Mutex<Option<Value>>);
 /// The identity under which the held copy was trusted, so trust can be revoked after a restart.
 #[derive(Default)]
-struct HeldIdentity(Mutex<Option<String>>);
+struct HeldIdentity(Mutex<Option<(super::FolderId, String)>>);
+
+impl HeldIdentity {
+    fn identity(&self) -> Option<String> {
+        self.0.lock().ok()?.as_ref().map(|(_, id)| id.clone())
+    }
+
+    fn matches(&self, folder: &super::FolderId, identity: &str) -> bool {
+        self.0.lock().is_ok_and(|held| held.as_ref().is_some_and(|(from, id)| from == folder && id == identity))
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn revocation_matches_the_held_store_even_if_the_path_is_unavailable() {
+    let choice = HeldIdentity(Mutex::new(Some(((1, 2), "runtime".into()))));
+    assert!(!choice.matches(&(1, 3), "runtime"));
+    assert!(!choice.matches(&(1, 2), "other"));
+    assert!(choice.matches(&(1, 2), "runtime"));
+}
 
 /// A new model check releases the earlier model and its result, so a run can
 /// never measure another model than the one last checked.
@@ -68,7 +87,7 @@ fn recall(app: &tauri::AppHandle) {
     let held = app.state::<Compared>();
     let Ok(mut compared) = held.0.lock() else { return };
     let digest = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.1.clone());
-    let runtime = app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone());
+    let runtime = app.state::<HeldIdentity>().identity();
     *compared = digest.zip(runtime).and_then(|(model, runtime)| store(app).ok()?.recalled(&model, &runtime).ok()?);
 }
 
@@ -82,14 +101,14 @@ pub(crate) fn manage(app: &tauri::AppHandle) {
 }
 
 /// The caller holds RUNTIME_FOLDER_SWITCH from the grant through promotion.
-pub(crate) fn settle_copy(app: &tauri::AppHandle, copy: ImportedRuntime, granted: &str) -> Result<(), &'static str> {
+pub(crate) fn settle_copy(app: &tauri::AppHandle, copy: ImportedRuntime, folder: super::FolderId, granted: &str) -> Result<(), &'static str> {
     {
         let runtime = app.state::<HeldRuntime>();
         let identity = app.state::<HeldIdentity>();
         let mut held = runtime.0.lock().map_err(|_| "unavailable")?;
         let mut trusted = identity.0.lock().map_err(|_| "unavailable")?;
         *held = Some(copy);
-        *trusted = Some(granted.to_owned());
+        *trusted = Some((folder, granted.to_owned()));
     }
     recall(app);
     remember_locked(app);
@@ -97,8 +116,8 @@ pub(crate) fn settle_copy(app: &tauri::AppHandle, copy: ImportedRuntime, granted
 }
 
 /// A copy that is no longer trusted is no longer chosen either.
-pub(crate) fn revoked(app: &tauri::AppHandle, identity: &str) {
-    if app.state::<HeldIdentity>().0.lock().is_ok_and(|held| held.as_deref() == Some(identity)) {
+pub(crate) fn revoked(app: &tauri::AppHandle, folder: &super::FolderId, identity: &str) {
+    if app.state::<HeldIdentity>().matches(folder, identity) {
         forget(app);
         remember_locked(app);
     }
@@ -124,7 +143,7 @@ fn held(app: &tauri::AppHandle) -> LastChoice {
         model,
         digest,
         runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
-        identity: app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone()),
+        identity: app.state::<HeldIdentity>().identity(),
         comparison: compared(app).ok(),
     }
 }
@@ -202,9 +221,13 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
             empty
         })
     }
+    let trusted = match (found.identity, &folder) {
+        (Some(identity), Ok(dir)) => Some((super::folder_id(dir)?, identity)),
+        _ => None,
+    };
     let model = fill(&app.state::<HeldModel>().0, found.model.map(|model| (model, found.digest)), forget);
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
-    if runtime { fill(&app.state::<HeldIdentity>().0, found.identity, true); }
+    if runtime { fill(&app.state::<HeldIdentity>().0, trusted, true); }
     // A result belongs to its own model and copy, never to one held already.
     if model && runtime { fill(&app.state::<Compared>().0, found.comparison, forget); }
     // Another folder brought its own copy beside the model held already.

@@ -298,12 +298,12 @@ impl PendingTrust {
 
 #[cfg(any(target_os = "linux", windows))]
 impl RuntimeOffer {
-    fn grant_copy(self, here: FolderId, store: &autoference_storage::runtime_trust::RuntimeTrustStore,
+    fn grant_copy(self, here: &FolderId, store: &autoference_storage::runtime_trust::RuntimeTrustStore,
         identity: &str, confirmed: bool) -> Result<autoference_core::runtime::import::ImportedRuntime, &'static str>
     {
         use autoference_storage::runtime_trust::{Answer, GrantError, TrustStoreError};
         let Self { from, _pinned, offer, copy } = self;
-        store.grant((from == here).then_some(offer), Answer { identity, confirmed }).map_err(|error| match error {
+        store.grant((&from == here).then_some(offer), Answer { identity, confirmed }).map_err(|error| match error {
             GrantError::Unknown => "trust_unknown",
             GrantError::NotConfirmed => "cancelled",
             GrantError::Store(TrustStoreError::Revoked) => "trust_revoked",
@@ -319,9 +319,10 @@ fn confirmation_promotes_only_its_own_import_even_after_another_pick() {
     use autoference_storage::runtime_trust::{offer_import, RuntimeTrustStore, STORE_FILE};
     use std::{fs, os::unix::fs::DirBuilderExt, sync::atomic::AtomicBool, time::{Duration, Instant}};
 
-    let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|dir| dir.is_dir())
-        .unwrap_or_else(|| std::env::current_exe().unwrap().parent().unwrap().to_owned());
-    let root = base.join(format!("runtime-offer-{}", std::process::id()));
+    let root = ["XDG_RUNTIME_DIR", "HOME"].into_iter().filter_map(std::env::var_os)
+        .map(|base| std::path::PathBuf::from(base).join(format!("runtime-offer-{}", std::process::id())))
+        .find(|path| autoference_core::runtime::trust::probe_private_folder(path).is_ok())
+        .expect("a private runtime or home directory for the trust fixture");
     fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
     let folder = fs::File::open(&root).unwrap();
     let here = folder_id(&folder).unwrap();
@@ -340,17 +341,17 @@ fn confirmation_promotes_only_its_own_import_even_after_another_pick() {
     let answering = take();
     let second = pick("second");
     assert_ne!(first, second);
-    let granted = answering.grant_copy(here, &store, &first, true).unwrap();
+    let granted = answering.grant_copy(&here, &store, &first, true).unwrap();
     assert_eq!(autoference_storage::last_choice::name(&granted.executable).as_deref(), Some("first"));
-    assert_eq!(take().grant_copy(here, &store, &second, false).err(), Some("cancelled"));
+    assert_eq!(take().grant_copy(&here, &store, &second, false).err(), Some("cancelled"));
     pick("second");
-    assert_eq!(take().grant_copy(here, &store, &first, true).err(), Some("trust_unknown"));
+    assert_eq!(take().grant_copy(&here, &store, &first, true).err(), Some("trust_unknown"));
     pick("second");
-    let elsewhere = folder_id(&fs::File::open(&base).unwrap()).unwrap();
-    assert_eq!(take().grant_copy(elsewhere, &store, &second, true).err(), Some("trust_unknown"));
+    let elsewhere = folder_id(&fs::File::open(root.parent().unwrap()).unwrap()).unwrap();
+    assert_eq!(take().grant_copy(&elsewhere, &store, &second, true).err(), Some("trust_unknown"));
     store.revoke(&first).unwrap();
     pick("first");
-    assert_eq!(take().grant_copy(here, &store, &first, true).err(), Some("trust_revoked"));
+    assert_eq!(take().grant_copy(&here, &store, &first, true).err(), Some("trust_revoked"));
     drop(store);
     fs::remove_dir_all(root).unwrap();
 }
@@ -380,8 +381,8 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
         let pending = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
         let (_folder, path, here) = trust_path(&app)?;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
-        let copy = pending.ok_or("trust_unknown")?.grant_copy(here, &store, &identity, confirmed)?;
-        reference_measurement::settle_copy(&app, copy, &identity)?;
+        let copy = pending.ok_or("trust_unknown")?.grant_copy(&here, &store, &identity, confirmed)?;
+        reference_measurement::settle_copy(&app, copy, here, &identity)?;
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"locally_trusted"}))
     }).await.map_err(|_| "unavailable")?;
     #[cfg(not(any(target_os = "linux", windows)))]
@@ -480,10 +481,7 @@ async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.revoke(&identity).map_err(|_| "trust_unknown")?;
         #[cfg(any(target_os = "linux", windows))]
-        // A switch during dispatch must not clear a choice in another store.
-        if trust_path(&app).is_ok_and(|(_, _, here)| here == _from) {
-            reference_measurement::revoked(&app, &identity);
-        }
+        reference_measurement::revoked(&app, &_from, &identity);
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"revoked"}))
     }).await.map_err(|_| "unavailable")?
 }

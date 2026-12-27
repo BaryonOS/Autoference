@@ -190,18 +190,19 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         self.assertIn("reference_measurement::forget(app);", self.handler.split("fn forget_held_runtime(", 1)[1].split("\n}\n", 1)[0])
         # Both pickers publish one folder-bound offer and copy. A late answer
         # must never settle a different pick, even across a folder switch.
-        self.assertIn("(from == here).then_some(offer)", self.handler)
+        self.assertIn("(&from == here).then_some(offer)", self.handler)
         for picker, pin in (("selected_gguf", "pinned"), ("selected_windows", "folder")):
             source = (TAURI / f"src/{picker}.rs").read_text(encoding="utf-8")
             self.assertIn("publish(super::RuntimeOffer { from: held, _pinned: " + pin + ", offer, copy })", source)
         confirm = self.handler.split("async fn confirm_runtime_trust(", 1)[1].split("\n}\n", 1)[0]
         self.assertLess(confirm.index("let _switch = RUNTIME_FOLDER_SWITCH.lock()"), confirm.index(".take()"))
         self.assertLess(confirm.index(".take()"), confirm.index(".grant_copy("))
-        self.assertLess(confirm.index(".grant_copy("), confirm.index("settle_copy(&app, copy, &identity)"))
+        self.assertLess(confirm.index(".grant_copy("), confirm.index("settle_copy(&app, copy, here, &identity)"))
         self.assertNotIn("PendingCopy", measurement)
         revoke = self.handler.split("async fn revoke_runtime_trust(", 1)[1].split("\n}\n", 1)[0]
         self.assertLess(revoke.index("RUNTIME_FOLDER_SWITCH.lock()"), revoke.index("store.revoke("))
-        self.assertLess(revoke.index("here == _from"), revoke.index("reference_measurement::revoked("))
+        self.assertIn("reference_measurement::revoked(&app, &_from, &identity)", revoke)
+        self.assertIn("app.state::<HeldIdentity>().matches(folder, identity)", measurement)
         # Start, cancel and end share one gate, and the cancel flag is reset only
         # when a run starts, never in the worker: a cancel just after start counts.
         self.assertEqual(measurement.count("run.cancel.store(false"), 1)
