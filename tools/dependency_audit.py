@@ -20,7 +20,7 @@ PIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*==[A-Za-z0-9][A-Za-z0-9_.!+\-]*")
 
 
 def report_failed(result, lock, root):
-    """Report every finding; only a specific reviewed INFO notice is nonblocking."""
+    """Report every advisory and block on any finding or scanner failure."""
     if result.returncode not in (0, 1):
         print(f"Advisory scanner failed (exit {result.returncode})", file=sys.stderr)
         return True
@@ -57,35 +57,10 @@ def report_failed(result, lock, root):
                 if not isinstance(identifier, str) or not identifier:
                     raise ValueError("Missing advisory identity")
                 findings += 1
-                # Issue 73: RustSec explicitly classifies this as unmaintained,
-                # not an exploitable vulnerability. No scanner-side suppression.
-                # Any changed package, version, severity, alias or classification
-                # fails closed, and release risk remains independently gated.
-                affected = advisory.get("affected", [])
-                known_info = (
-                    lock == root / "essential/src-tauri/Cargo.lock"
-                    and (name, version, ecosystem) == ("chrono", "0.4.45", "crates.io")
-                    and identifier == "RUSTSEC-2026-0543"
-                    and not advisory.get("severity") and not advisory.get("aliases")
-                    and advisory.get("database_specific", {}).get("cvss") is None
-                    and len(affected) == 1
-                    and affected[0]["package"]["name"] == name
-                    and affected[0]["package"]["ecosystem"] == ecosystem
-                    and not affected[0].get("severity")
-                    and affected[0]["database_specific"]["informational"] == "unmaintained"
-                    and affected[0]["database_specific"].get("cvss") is None
-                    and not affected[0]["database_specific"].get("categories")
-                    and all(group["ids"] == [identifier] for group in row.get("groups", []))
-                )
                 print(json.dumps({"advisory": identifier, "package": name,
-                                  "version": version,
-                                  "decision": "INFO: unmaintained; release review issue #73"
-                                  if known_info else "BLOCK"}))
-                failed |= not known_info
+                                  "version": version, "decision": "BLOCK"}))
         print(f"Audited {len(packages)} packages; {findings} advisory record(s).")
-        # A nonzero vulnerability exit must have findings, and a clean exit
-        # must not conceal reported findings.
-        return failed or ((result.returncode == 1) != (findings > 0))
+        return failed or findings > 0 or result.returncode != 0
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         # Report only fixed diagnostic codes, not arbitrary scanner data or paths.
         known = {"Expected one scanned lockfile", "Unexpected scanned source",

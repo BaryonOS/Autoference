@@ -29,7 +29,7 @@ class DependencyAuditTests(unittest.TestCase):
         return json.dumps({"results": [{"source": {"path": str(path), "type": "lockfile"},
                                         "packages": [row]}]})
 
-    def test_only_exact_source_confirmed_info_is_nonblocking(self):
+    def test_the_retired_chrono_exception_also_blocks_if_reintroduced(self):
         path = self.root / "essential/src-tauri/Cargo.lock"
         advisory = {"id": "RUSTSEC-2026-0543", "affected": [{
             "package": {"name": "chrono", "ecosystem": "crates.io"},
@@ -39,7 +39,7 @@ class DependencyAuditTests(unittest.TestCase):
             return subprocess.CompletedProcess([], code, stdout=self.report(
                 path, advisories, "chrono", version, "crates.io"))
 
-        self.assertFalse(audit.report_failed(result([advisory]), path, self.root))
+        self.assertTrue(audit.report_failed(result([advisory]), path, self.root))
         for field, value in (("id", "UNKNOWN"), ("severity", [{"score": "CVSS"}]),
                              ("aliases", ["CVE-unknown"])):
             altered = copy.deepcopy(advisory)
