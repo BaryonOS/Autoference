@@ -712,7 +712,10 @@ async function chooseSettings(undo: boolean): Promise<void> {
     const result = await bridge.invoke<unknown>("choose_settings", {undo});
     if (chosen === before) chosen = parseChosen(result) ?? before;
   } catch (reason) {
-    if (chosen === before) chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";
+    if (chosen === before) {
+      if (reason === "reference_changed") chosen = {...before, hardwareChanged: true, canSave: false, current: false};
+      else chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";
+    }
   } finally {
     changingSetting = false;
     paintReference();

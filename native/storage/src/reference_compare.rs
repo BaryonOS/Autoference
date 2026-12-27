@@ -251,6 +251,11 @@ impl Replay {
         self.winner_index().map(|index| self.settings[index])
     }
 
+    /// The first row used the entire processor budget after the desktop reserve.
+    pub fn matches_budget(&self, budget: Option<(u32, u32)>) -> bool {
+        self.settings.first().is_some_and(|standard| budget == Some((standard.generation, standard.prompt)))
+    }
+
     /// The standard may be slower than a previously saved setting. Compare
     /// the two in the same rounds, including the repeated-question limit.
     pub fn beats(&self, current: Threads) -> bool {
