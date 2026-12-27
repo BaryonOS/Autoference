@@ -4,7 +4,7 @@
 //! `max(1, min(2, cores // 4))` of them, one per L3 cache group when possible;
 //! fewer than three allowed physical cores refuse. Local CPU IDs only: nothing
 //! here is serialized or belongs in a result.
-pub use autoference_cpu_reserve::{from_masks, CpuReserve};
+pub use autoference_cpu_reserve::{from_masks, load_above_v1, CpuReserve};
 
 // shortcut: Python globs every `index*`; sysfs numbers them from 0, and no
 // known CPU has more than a handful. Raise if one does.

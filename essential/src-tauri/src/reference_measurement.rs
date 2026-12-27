@@ -372,7 +372,10 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                 let left = || end.saturating_duration_since(std::time::Instant::now());
                 reference_compare::cooled(|| {
                     let start = std::time::Instant::now();
-                    let busy = reference_compare::others_busy();
+                    if run.cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
+                    let busy = reference_compare::checked_others_busy();
+                    if run.cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
+                    let busy = busy?;
                     let deadline = left();
                     if deadline.is_zero() { return Err("reference_deadline"); }
                     let mut value = run_comparison_step(&program, handover(), &ReferenceInputs { deadline, setting, context, card }, &run.cancel, |_, _| ())?;

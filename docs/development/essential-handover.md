@@ -1420,6 +1420,23 @@ Both locks add the same local package and the core dependency. External
 resolution is unchanged. The source guard permits only this exact local
 edge. A bare-target build proves compilation, not execution on another OS.
 
+### Load between reference runs (H03.1, 2026-12-27)
+
+In #504 (`codex/reference-load`, 013c0067), the desktop samples aggregate
+processor time between runs. A measured load above 100 per mille remains
+advisory. Missing or inconsistent readings stop the comparison before the
+next step. Existing boolean callers get a conservative busy result.
+`load_above_v1` requires fresh total and idle counters over the same
+processors and time unit. The caller must establish those conditions.
+
+Local checks passed for 19 comparison and six reserve tests. A Linux
+process without the counter source refused the first step. A standalone
+UEFI fixture passed the threshold boundaries and failed a deliberately
+wrong assertion. The combined unsigned Linux package also passed startup,
+the restart size boundary and copy refusal after a competing writer.
+These used synthetic files and no live inference. Next, verify #504 against
+the integrated permission fix and retain the independent supervisor gates.
+
 ### Replacing a measured setting (O05.2)
 
 The desktop replays a comparison before saving. Under the same immediate
