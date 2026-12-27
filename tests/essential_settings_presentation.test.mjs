@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {chosenKeys, chosenNotes, formatRemaining, optionParts, parseChosen, remainingSeconds} from "../essential/frontend/settings-presentation.js";
+import {chosenKeys, chosenNotes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -43,6 +43,32 @@ test("a hardware change keeps the saved choice available for undo but blocks pro
   assert.deepEqual(chosenNotes(chosen), ["reference_changed"]);
   assert.ok(messages.en.reference_changed);
   assert.equal(parseChosen({...view, chosen: null, flags: null}).canSave, false);
+});
+
+test("copy needs the same current options for the same model, runtime and context", () => {
+  const view = answer(faster, [14, 14], {hardware_changed: false, chosen_card: false});
+  Object.assign(view.comparison, {model_sha256: "a".repeat(64), runtime_identity: "b".repeat(64)});
+  const before = parseChosen(view);
+  assert.ok(matchingOptions(before, structuredClone(view)));
+  for (const fields of [{model_sha256: "c".repeat(64)}, {runtime_identity: "d".repeat(64)},
+    {context: 4096}, {better: null}, {runtime_identity: null}]) {
+    assert.equal(matchingOptions(before, {...view, comparison: {...view.comparison, ...fields}}), false);
+  }
+  for (const fields of [{hardware_changed: true}, {hardware_changed: undefined}, {unreadable: true},
+    {flags: "--other"}, {chosen_card: true}, {chosen: [7, 28]}]) {
+    assert.equal(matchingOptions(before, {...view, ...fields}), false);
+  }
+  const recalled = {...view, comparison: {...view.comparison, better: null, settings: [], recalled: true}};
+  assert.equal(matchingOptions(before, recalled), false);
+  assert.equal(matchingOptions(parseChosen(recalled), view), false);
+  assert.equal(parseChosen({...view, flags: ""}), null);
+  const upper = {...view, comparison: {...view.comparison, model_sha256: "A".repeat(64)}};
+  assert.ok(matchingOptions(parseChosen(upper), upper));
+  assert.equal(matchingOptions(before, upper), false);
+  assert.ok(matchingOptions(parseChosen(recalled), recalled));
+  assert.equal(matchingOptions(parseChosen(recalled), {...recalled, chosen_card: true}), false);
+  assert.equal(matchingOptions(parseChosen({...view, hardware_changed: true}), view), false);
+  assert.equal(matchingOptions(before, null), false);
 });
 
 test("a setting that could not be read or saved is not called the standard", () => {

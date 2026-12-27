@@ -4,7 +4,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {chosenKeys, chosenNotes, formatRemaining, optionParts, parseChosen, remainingSeconds} from "./settings-presentation.js";
+import {chosenKeys, chosenNotes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -535,6 +535,7 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
 let trustState = "";
 function paintTrust(state = trustState): void {
   trustState = state;
+  paintCopyButton();
   paintRuntimeFolder();
   (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || !measures();
   element("trust-revoke").hidden = trustedCopy === null;
@@ -591,6 +592,9 @@ async function revokeTrust(): Promise<void> {
   try {
     await bridge.invoke<unknown>("revoke_runtime_trust", {identity});
     trustedCopy = null;
+    chosen = null;
+    dropRemembered();
+    paintReference();
     await readRemembered(false);
     paintTrust("trust_revoked");
   } catch {
@@ -674,7 +678,15 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
 let chosen: Chosen | null = null;
 let chosenFailure: string | null = null;
 let changingSetting = false;
+function canCopySettings(): boolean {
+  return !!window.__TAURI__?.core && !!chosen?.current && !!chosen.copyIdentity &&
+    !referenceBusy && !changingSetting && !trustBusy && ggufState !== "gguf_pending";
+}
+function paintCopyButton(): void {
+  (element("settings-copy") as HTMLButtonElement).disabled = !canCopySettings();
+}
 function paintChosen(): void {
+  paintCopyButton();
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
@@ -696,30 +708,43 @@ function paintChosen(): void {
   element("settings-undo").hidden = chosen.saved === null;
   (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
 }
-// Selecting first also leaves the options marked when the system refuses the copy.
-function copySettings(): void {
-  window.getSelection()?.selectAllChildren(element("chosen-flags"));
-  if (document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}, ...chosenNotes(chosen).map(key => ({key}))]);
-}
-async function chooseSettings(undo: boolean): Promise<void> {
+async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || referenceBusy || changingSetting || !chosen || (!undo && !chosen.canSave)) return;
+  if (!bridge || referenceBusy || changingSetting || !chosen || (action === "save" && !chosen.canSave)) return;
+  if (action === "copy" && !canCopySettings()) return;
   const before = chosen;
+  const turn = rememberedTurn, revision = inventoryRevision;
   changingSetting = true;
   chosenFailure = null;
   paintReference();
   try {
-    const result = await bridge.invoke<unknown>("choose_settings", {undo});
-    if (chosen === before) chosen = parseChosen(result) ?? before;
+    if (action === "copy") {
+      const result = await bridge.invoke<unknown>("check_settings");
+      if (chosen !== before || turn !== rememberedTurn || revision !== inventoryRevision || trustBusy || ggufState === "gguf_pending") return;
+      if (!matchingOptions(before, result)) throw "reference_changed";
+    } else {
+      const result = await bridge.invoke<unknown>("choose_settings", {undo: action === "undo"});
+      if (chosen === before) chosen = parseChosen(result) ?? before;
+    }
   } catch (reason) {
     if (chosen === before) {
       if (reason === "reference_changed") chosen = {...before, hardwareChanged: true, canSave: false, current: false};
-      else chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";
+      else {
+        if (action === "copy") chosen = {...before, current: false};
+        chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";
+      }
     }
+    return;
   } finally {
     changingSetting = false;
     paintReference();
   }
+  // Select after repaint so a refused copy leaves the checked options marked for manual copying.
+  if (action !== "copy" || document.hidden || !element("settings-copy").getClientRects().length) return;
+  const flags = element("chosen-flags"), selection = window.getSelection();
+  if (!selection || flags.textContent !== before.saved) return;
+  selection.selectAllChildren(flags);
+  if (selection.toString() === before.saved && document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}, ...chosenNotes(chosen).map(key => ({key}))]);
 }
 // File names from the last start; they disappear once something new is chosen or forgotten.
 let rememberedNames: string[] = [];
@@ -917,6 +942,7 @@ type RamResult = "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown" | "gguf
 type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressure_unknown";
 let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
+  paintCopyButton();
   element("gguf").hidden = !measures();
   const windows = status?.os === "windows";
   element("gguf-intro").hidden = windows;
@@ -1697,10 +1723,10 @@ element("trust-dialog").addEventListener("close", () => { if (trustOffer) void a
 element("trust-revoke").addEventListener("click", () => { void revokeTrust(); });
 element("reference-run").addEventListener("click", () => { void runReference(false); });
 element("compare-run").addEventListener("click", () => { void runReference(true); });
-element("settings-use").addEventListener("click", () => { void chooseSettings(false); });
+element("settings-use").addEventListener("click", () => { void chooseSettings("save"); });
 element("remembered-forget").addEventListener("click", () => { void readRemembered(true); });
-element("settings-copy").addEventListener("click", copySettings);
-element("settings-undo").addEventListener("click", () => { void chooseSettings(true); });
+element("settings-copy").addEventListener("click", () => { void chooseSettings("copy"); });
+element("settings-undo").addEventListener("click", () => { void chooseSettings("undo"); });
 element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });
 element("reference-cancel").addEventListener("click", () => { void cancelReference(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });

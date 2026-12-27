@@ -21,6 +21,7 @@
     "allow-confirm-runtime-trust",
     "allow-revoke-runtime-trust",
     "allow-run-reference-measurement",
+    "allow-check-settings",
     "allow-choose-settings",
     "allow-remembered-choice",
     "allow-reference-measurement-progress",

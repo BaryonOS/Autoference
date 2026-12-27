@@ -434,6 +434,12 @@ impl Compared {
         Ok(view)
     }
 
+    fn check(&self) -> Result<Value, &'static str> {
+        let held = self.0.lock().map_err(|_| "settings_unreadable")?;
+        let Some(Comparison::Shown(displayed)) = held.as_ref() else { return Err("reference_changed"); };
+        displayed.checked_view()
+    }
+
     fn undo(&self) -> Result<(bool, Value), &'static str> {
         let mut held = self.0.lock().map_err(|_| "settings_unreadable")?;
         let Some(Comparison::Shown(displayed)) = held.as_mut() else { return Err("settings_not_compared"); };
@@ -444,6 +450,11 @@ impl Compared {
 
 fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     app.state::<Compared>().present(|| store(app), false)
+}
+
+pub fn check(app: &tauri::AppHandle) -> Result<Value, &'static str> {
+    let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "settings_unreadable")?;
+    app.state::<Compared>().check()
 }
 
 pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
@@ -464,9 +475,11 @@ fn late_undo_only_switches_the_original_choice() {
     for context in [4096, 8192] { writer.choose(&model, &runtime, context, choice).unwrap(); }
     let previous = writer.recalled(&model, &runtime).unwrap().unwrap();
     assert_eq!(state.undo(), Err("settings_not_compared"));
+    assert_eq!(state.check(), Err("reference_changed"));
     assert!(state.present(|| panic!("no comparison to display"), false).is_err());
     *state.0.lock().unwrap() = Some(Comparison::Pending(previous.clone()));
     assert_eq!(state.undo(), Err("settings_not_compared"));
+    assert_eq!(state.check(), Err("reference_changed"));
     state.present(|| Ok(open()), false).unwrap();
     let (switched, view) = state.undo().unwrap();
     assert!(switched);
