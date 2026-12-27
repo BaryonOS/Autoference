@@ -70,6 +70,25 @@ pub struct Displayed {
 impl Displayed {
     pub fn view(&self) -> &Value { &self.view }
 
+    /// Revalidate the exact options shown before copying, without changing undo.
+    pub fn checked_view(&self) -> Result<Value, &'static str> {
+        let changed = "reference_changed";
+        if self.store.version()? != self.version { return Err(changed); }
+        let comparison = &self.view["comparison"];
+        let (model, runtime, context) = identity(comparison)?;
+        let current = self.store.current(model, runtime, context)
+            .map_err(|_| "settings_unreadable")?.ok_or(changed)?;
+        let checked = crate::reference_compare::replay(comparison, model, runtime).ok_or(changed)?;
+        if comparison["recalled"] != true && checked.winner() != Some(current) {
+            return Err(changed);
+        }
+        let fresh = self.store.render_checked(comparison, model, context, Some(current), Some(&checked));
+        if self.store.version()? != self.version || fresh != self.view || fresh["hardware_changed"] != false {
+            return Err(changed);
+        }
+        Ok(fresh)
+    }
+
     /// True if undo moved the display to another recalled context.
     pub fn undo(&mut self) -> Result<bool, &'static str> {
         let (next, view, version) = self.store.undo_checked(&self.view["comparison"], Some(self.version))?;
@@ -173,9 +192,15 @@ impl ChosenSettings {
     }
 
     fn render(&self, comparison: &Value, (model, runtime, context): (&str, &str, u32), chosen: Option<Threads>) -> Value {
+        let checked = crate::reference_compare::replay(comparison, model, runtime);
+        self.render_checked(comparison, model, context, chosen, checked.as_ref())
+    }
+
+    fn render_checked(&self, comparison: &Value, model: &str, context: u32,
+        chosen: Option<Threads>, checked: Option<&crate::reference_compare::Replay>) -> Value {
         // Advisory only. A concurrent writer may change the choice before save_and_view.
         let mut hardware_changed = false;
-        let can_save = crate::reference_compare::replay(comparison, model, runtime).is_some_and(|checked| {
+        let can_save = checked.is_some_and(|checked| {
             let Some(winner) = checked.winner() else { return false };
             hardware_changed = !checked.matches_budget(self.capacity(winner.card, model, context));
             !hardware_changed && chosen.is_none_or(|old| checked.beats(old))
@@ -217,7 +242,7 @@ impl ChosenSettings {
             }
             old.is_none_or(|current| current == threads || checked.beats(current))
         }).map_err(|_| reason)?;
-        let mut result = self.render(comparison, (model, runtime, context), Some(threads));
+        let mut result = self.render_checked(comparison, model, context, Some(threads), Some(&checked));
         result["comparison"]["better"] = checked.better;
         Ok(result)
     }
@@ -331,6 +356,69 @@ mod tests {
         store.budget = |_| None;
         assert_eq!(store.undo(model, runtime, context), Ok(Some(incumbent)));
         assert_eq!(store.undo(model, runtime, context), Ok(None));
+    }
+
+    #[test]
+    fn copying_requires_the_measured_winner_and_current_capacity() {
+        let comparison = measured(8192, [100, 80, 95, 55], 3);
+        let (model, runtime, context) = identity(&comparison).unwrap();
+        let mut shown = fixture(Path::new("")).present(&comparison, true).unwrap();
+        shown.store.conn.execute_batch("PRAGMA query_only=ON").unwrap();
+        assert_eq!(shown.checked_view().unwrap(), *shown.view());
+        shown.store.budget = |_| Some((13, 28));
+        assert_eq!(shown.checked_view(), Err("reference_changed"));
+        shown.store.budget = |_| Some((14, 28));
+        shown.store.card_bytes = Box::new(|_, _| None);
+        assert_eq!(shown.checked_view(), Err("reference_changed"));
+        shown.store.conn.execute_batch("PRAGMA query_only=OFF").unwrap();
+        shown.undo().unwrap();
+        assert_eq!(shown.checked_view(), Err("reference_changed"));
+        let mut store = shown.store;
+        store.card_bytes = Box::new(|_, _| Some(1024));
+        store.choose(model, runtime, context, Threads { generation: 14, prompt: 28, card: false }).unwrap();
+        let mut tied = measured(context, [100; 4], 0);
+        tied["better"] = Value::Null;
+        let invalid = measured(context, [100, 80, 95, 55], 1);
+        for result in [&comparison, &tied, &invalid] {
+            let shown = store.present(result, false).unwrap();
+            assert_eq!(shown.checked_view(), Err("reference_changed"));
+            store = shown.store;
+        }
+        let shown = store.present(&comparison, true).unwrap();
+        shown.store.conn.execute_batch("ALTER TABLE chosen RENAME TO missing").unwrap();
+        assert_eq!(shown.checked_view(), Err("settings_unreadable"));
+    }
+
+    #[test]
+    fn copying_rechecks_recalled_capacity_and_detects_replacement_during_the_probe() {
+        let root = std::env::temp_dir().join(format!("copy-probe-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let db = root.join("settings.sqlite3");
+        let mut store = fixture(&db);
+        let (model, runtime) = ("a".repeat(64), "c".repeat(64));
+        let card = Threads { generation: 7, prompt: 14, card: true };
+        store.choose(&model, &runtime, 8192, card).unwrap();
+        let recalled = store.recalled(&model, &runtime).unwrap().unwrap();
+        let mut shown = store.present(&recalled, false).unwrap();
+        assert_eq!(shown.checked_view().unwrap(), *shown.view());
+        shown.store.budget = |_| None;
+        assert_eq!(shown.checked_view(), Err("reference_changed"));
+        shown.store.budget = |_| Some((14, 28));
+        let path = db.clone();
+        shown.store.card_bytes = Box::new(move |model, context| {
+            let mut writer = fixture(&path);
+            writer.undo(model, &runtime, context).unwrap();
+            writer.choose(model, &runtime, context, card).unwrap();
+            Some(1024)
+        });
+        assert_eq!(shown.checked_view(), Err("reference_changed"));
+        shown.store.card_bytes = Box::new(|_, _| panic!("stale view reached the card probe"));
+        assert_eq!(shown.checked_view(), Err("reference_changed"));
+        shown.store.card_bytes = Box::new(|_, _| Some(1024));
+        shown.undo().unwrap();
+        assert_eq!(shown.checked_view().unwrap()["chosen_card"], true);
+        drop(shown);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

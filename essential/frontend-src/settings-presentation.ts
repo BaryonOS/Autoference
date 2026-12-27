@@ -1,6 +1,7 @@
 /** The last comparison, with what is saved for its model, AI software and context. */
 export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
+  copyIdentity: string | null;
   /** Whether the saved setting is the one this comparison found, or was recalled. */
   current: boolean; hardwareChanged: boolean; canSave: boolean; unreadable: boolean;
   /** Other programs used the processor meanwhile. */
@@ -17,19 +18,32 @@ export function parseChosen(value: unknown): Chosen | null {
   const {better, context, settings} = value.comparison;
   const {chosen, flags, unreadable} = value;
   if (typeof context !== "number" || !Array.isArray(settings) || !(flags === null || typeof flags === "string") || typeof unreadable !== "boolean") return null;
+  const {model_sha256, runtime_identity} = value.comparison;
+  const digest = (id: unknown) => typeof id === "string" && /^[0-9a-f]{64}$/i.test(id);
+  const copyIdentity = digest(model_sha256) && digest(runtime_identity) && value.hardware_changed === false &&
+    Array.isArray(chosen) && chosen.length === 2 && chosen.every(n => Number.isSafeInteger(n) && n > 0) &&
+    typeof value.chosen_card === "boolean" && !unreadable && flags
+    ? JSON.stringify([model_sha256, runtime_identity, context, chosen, value.chosen_card]) : null;
   const busy = value.comparison.busy === true;
   const cardRefused = typeof value.comparison.card_refused === "string";
   const hardwareChanged = value.hardware_changed === true;
   const recalled = value.comparison.recalled === true;
-  if (better === null) return {context, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
+  if (better === null) return {context, copyIdentity, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
     hardwareChanged, current: !hardwareChanged && recalled && flags !== null, canSave: false, unreadable, recalled};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
   const found: unknown = settings[better.setting];
   if (!record(found)) return null;
   const card = found.card === true;
   const current = !hardwareChanged && flags !== null && JSON.stringify(found.threads) === JSON.stringify(chosen) && card === (value.chosen_card === true);
-  return {context, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
+  return {context, copyIdentity, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
     current, hardwareChanged, canSave: !hardwareChanged && value.can_save === true && !unreadable && !current && !recalled, unreadable};
+}
+
+/** A new native check must still describe the options the person asked to copy. */
+export function matchingOptions(before: Chosen, value: unknown): boolean {
+  const fresh = parseChosen(value);
+  return before.current && before.copyIdentity !== null && fresh?.current === true &&
+    fresh.copyIdentity === before.copyIdentity && fresh.saved === before.saved;
 }
 
 /** What was found, and what is saved. An earlier saved setting is never called the faster one. */
