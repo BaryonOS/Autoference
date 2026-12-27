@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "W04.1",
+  "source_commit": "296e3bafd2c0254c83b64ebac65c464906b17cc8",
+  "status": "in_progress",
+  "summary": "Validate recorded phase evidence against the attempt outcome. Synthetic SQLite tests cover contradictory failures, invalid partial measurements, rollback, planner refusal, export and deletion. Full qualification remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/296e3bafd2c0254c83b64ebac65c464906b17cc8/native/storage/src/experiment_record.rs"
+  ]
+}

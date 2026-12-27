@@ -37,7 +37,8 @@ pub(super) fn checked_answering(phases: &[Phase], rates: &[RateSummary]) -> Opti
     Some(answer.into_values().collect())
 }
 
-pub(super) fn session_shape(phases: &[Phase], measured: &[PhaseMeasurement]) -> bool {
+/// Check the declared work, order and units even when some rates are missing.
+pub fn session_shape(phases: &[Phase], measured: &[PhaseMeasurement]) -> bool {
     measured.len() == phases.len() && phases.iter().zip(measured).enumerate().all(|(index, (plan, result))| {
         let metric = if plan.workload.is_memory() { Metric::BytesPerSecond } else { Metric::CorrectWorkPerSecond };
         result.phase_index == index && result.repetitions == super::session::REPETITIONS

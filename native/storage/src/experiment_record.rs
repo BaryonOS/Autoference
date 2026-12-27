@@ -9,7 +9,7 @@ use autoference_core::hardware::Class;
 use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
-use autoference_core::workload::change::{answering, change, measured_answer};
+use autoference_core::workload::change::{answering, change, measured_answer, session_shape};
 use autoference_core::workload::{identity, reviewed, Metric, ValidatedScenario};
 use autoference_core::workload::session::{engine_version, uses_current_protocol, Attempt, Earlier, EarlierResult, End,
     GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason, REPETITIONS};
@@ -203,10 +203,18 @@ impl RecordedPhase {
 
 fn matches_plan(attempt: &RecordedAttempt) -> bool {
     let complete = attempt.outcome == "complete";
+    // Only completed or unmeasurable work can have observed phases. An
+    // unmeasured attempt with no observations still reserves its ordinal.
+    let observed = complete || attempt.phases.iter().any(|p| p.metric.is_some());
+    if !complete && observed && (attempt.outcome != "unmeasured" || attempt.phases.iter().all(|p| p.rate.is_some())) {
+        return false;
+    }
+    let current = uses_current_protocol(&attempt.engine);
+    if observed && attempt.phases.iter().any(|p| p.metric.is_none() || (!complete && p.rate.is_some_and(|r| !r.is_valid()))
+        || (current && p.repetitions != Some(REPETITIONS))) {
+        return false;
+    }
     let rates = if complete {
-        if uses_current_protocol(&attempt.engine) && attempt.phases.iter().any(|p| p.repetitions != Some(REPETITIONS)) {
-            return false;
-        }
         let Some(rates) = attempt.phases.iter().map(|p| p.rate).collect::<Option<Vec<_>>>() else { return false };
         rates
     } else {
@@ -223,7 +231,7 @@ fn matches_plan(attempt: &RecordedAttempt) -> bool {
     attempt.phases.len() == phases.len()
         && identity::scenario_content_reference(&plan).as_ref() == Some(&attempt.scenario)
         && attempt.phases.iter().enumerate().all(|(index, p)| {
-            if complete {
+            if observed {
                 p.declared_metric(&plan, index).is_some()
             } else {
                 identity::workload_id(phases[index].workload) == Some(p.workload.as_str())
@@ -302,7 +310,8 @@ fn finish(tx: &Transaction, session: u32, number: u32, attempt: &Attempt, stop: 
     };
     if outcome == "complete" {
         measured_answer(&scenario.manifest().phases, measured).ok_or(StoreError::InvalidRecord)?;
-    } else if measured.iter().any(|p| p.rate.is_some_and(|r| !r.is_valid())) {
+    } else if !measured.is_empty() && (!session_shape(&scenario.manifest().phases, measured)
+        || measured.iter().all(|p| p.rate.is_some()) || measured.iter().any(|p| p.rate.is_some_and(|r| !r.is_valid()))) {
         return Err(StoreError::InvalidRecord);
     }
     for phase in measured {
@@ -1031,10 +1040,46 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn unmeasured_requires_missing_rates_and_the_original_phase_plan() {
+        let partial = || { let mut p = phases(100.0); p[1].rate = None; p };
+        let report = |measured: Vec<PhaseMeasurement>| session(&[candidate(0)], &[], 1, DONE,
+            |_| Outcome::Unmeasured(measured.clone()));
+        let mut wrong = partial();
+        wrong[0].correct_units -= 1;
+        for invalid in [phases(100.0), partial().split_off(1), wrong] {
+            let dir = Dir::new();
+            let mut store = open(&dir.file());
+            assert_eq!(record(&mut store, &report(invalid)), Err(StoreError::InvalidRecord));
+            assert_eq!(store.totals().unwrap().interrupted, 1);
+            assert_eq!(store.unreadable().unwrap(), None);
+        }
+        for damage in [
+            "UPDATE attempt SET outcome='failed',cause='repetitions'",
+            "UPDATE attempt SET outcome='interrupted',used_ms=NULL",
+            "UPDATE attempt SET outcome='stopped',cause='deadline'",
+            "UPDATE attempt_phase SET median=1,minimum=1,spread=0 WHERE phase=1",
+            "UPDATE attempt_phase SET repetitions=1 WHERE phase=1",
+            "UPDATE attempt_phase SET metric=NULL,repetitions=NULL WHERE phase=1",
+            "UPDATE attempt_phase SET spread=0 WHERE phase=0",
+        ] {
+            let dir = Dir::new();
+            let mut store = open(&dir.file());
+            record(&mut store, &report(partial())).unwrap();
+            assert_eq!(store.earlier().unwrap()[0].result, EarlierResult::Unsuccessful);
+            store.conn.execute(damage, []).unwrap();
+            assert_eq!(store.earlier(), Err(StoreError::InvalidRecord), "{damage}");
+            let document: Value = serde_json::from_str(&store.export().unwrap()).unwrap();
+            assert_eq!(document["attempts"][0]["readable"], false);
+            assert_eq!(store.delete(Deletion::Attempt { session: 1, number: 1 }), Ok(1));
+        }
+    }
+
+    #[test]
     fn negative_attempts_must_match_the_reviewed_plan_before_reuse_or_preview() {
         for damage in [
             "UPDATE attempt SET replicate=replicate+1",
             "UPDATE attempt_phase SET workload='other'",
+            "UPDATE attempt_phase SET metric='byte-rate',repetitions=5",
             "DELETE FROM attempt_phase",
         ] {
             let dir = Dir::new();
