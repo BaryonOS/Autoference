@@ -17,8 +17,8 @@ use autoference_storage::run_limits;
 use serde_json::{json, Value};
 use std::fs::File;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
 use tauri::Manager;
 
 // Both are restored after a restart by `remembered`. The digest of the model is missing after a restart without a result.
@@ -40,6 +40,7 @@ enum Phase {
 pub(crate) struct ReferenceRun {
     /// When both locks are needed, take the runtime folder switch first.
     phase: Mutex<Phase>,
+    wake: Condvar,
     cancel: AtomicBool,
     /// Completed units in the high half, planned units in the low half.
     progress: AtomicU64,
@@ -375,14 +376,14 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         #[cfg(windows)]
         let (limit, card) = (inputs.deadline.min(run_limits::comparison_time(&folder, autoference_windows_fs::readings::uptime())), false);
         let end = Instant::now() + limit;
-        reference_compare::compare(limit, card,
+        reference_compare::compare_interruptible(limit, card,
             |setting, card, deadline| {
-                let end = Instant::now() + deadline;
+                let end = end.min(Instant::now() + deadline);
                 let left = || end.saturating_duration_since(Instant::now());
-                reference_compare::cooled(|| {
+                reference_compare::cooled_interruptible(|| {
                     let start = Instant::now();
                     if run.cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
-                    let busy = reference_compare::checked_others_busy();
+                    let busy = reference_compare::checked_others_busy_with(|pause| run.wait(pause, end));
                     if run.cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
                     let busy = busy?;
                     let deadline = left();
@@ -395,15 +396,13 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                     value["took"] = json!(took.as_secs_f64());
                     Ok(value)
                 }, |pause| {
-                    if left() <= pause { return false; }
-                    let resume = Instant::now() + pause;
-                    while Instant::now() < resume && !run.cancel.load(Ordering::Acquire) {
-                        std::thread::sleep(std::time::Duration::from_millis(200));
-                    }
-                    true
+                    if left() <= pause { return Ok(false); }
+                    run.wait(pause, end)?;
+                    Ok(true)
                 })
             },
-            |done, planned| show(count(done), count(planned)))
+            |done, planned| show(count(done), count(planned)),
+            |pause| run.wait(pause, end))
             .and_then(|value| finish(value, end)).map_err(|reason| match reason {
                 "reference_too_slow" | "reference_deadline" if limit < inputs.deadline => "reference_total_used",
                 reason => reason,
@@ -524,11 +523,24 @@ pub fn cancel(app: &tauri::AppHandle, run_id: [u32; 2]) -> Value {
 }
 
 impl ReferenceRun {
+    // The phase lock pairs the predicate check with notification, including a stop
+    // that arrives just before the worker starts waiting.
+    fn wait(&self, pause: Duration, end: Instant) -> Result<(), &'static str> {
+        let phase = self.phase.lock().map_err(|_| "unavailable")?;
+        let left = end.saturating_duration_since(Instant::now());
+        let (_phase, _) = self.wake.wait_timeout_while(phase, pause.min(left), |_| {
+            !self.cancel.load(Ordering::Acquire)
+        }).map_err(|_| "unavailable")?;
+        if self.cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
+        reference_compare::within_limit(Ok(()), end)
+    }
+
     fn request_cancel(&self, run_id: [u32; 2]) -> Value {
         let phase = self.phase.lock().unwrap_or_else(|e| e.into_inner());
         let requested = *phase == Phase::Measuring(run_id);
         if requested {
             self.cancel.store(true, Ordering::Release);
+            self.wake.notify_all();
         }
         json!({"schema":"essential-reference-progress-v1", "running":*phase != Phase::Idle, "cancel_requested":requested})
     }
@@ -577,4 +589,24 @@ fn cancellation_and_publication_are_mutually_exclusive() {
     assert_eq!(late["running"], true);
     assert_eq!(late["cancel_requested"], false);
     assert!(!run.cancel.load(Ordering::Acquire));
+}
+
+#[test]
+fn comparison_waits_wake_on_stop_and_respect_the_deadline() {
+    let run = ReferenceRun::default();
+    let id = [1, 2];
+    *run.phase.lock().unwrap() = Phase::Measuring(id);
+    let pause = Duration::from_secs(5);
+    assert_eq!(run.wait(pause, Instant::now()), Err("reference_deadline"));
+    let end = Instant::now() + Duration::from_secs(30);
+    assert_eq!(run.wait(Duration::ZERO, end), Ok(()));
+    std::thread::scope(|scope| {
+        let waiting = scope.spawn(|| run.wait(pause, end));
+        std::thread::sleep(Duration::from_millis(20));
+        assert_eq!(run.request_cancel(id)["cancel_requested"], true);
+        let stopped = Instant::now();
+        assert_eq!(waiting.join().unwrap(), Err("reference_cancelled"));
+        assert_eq!(run.wait(pause, end), Err("reference_cancelled"));
+        assert!(stopped.elapsed() < pause / 2);
+    });
 }

@@ -20,7 +20,7 @@ const CARD_REFUSALS: [&str; 7] = ["reference_card_unusable", "reference_estimate
 const REPEATS: usize = 3;
 
 /// What keeps a computer busy often ends within seconds.
-const PAUSE: Duration = if cfg!(test) { Duration::ZERO } else { Duration::from_secs(5) };
+const PAUSE: Duration = Duration::from_secs(5);
 
 /// shortcut: one fixed share of all processors, until measured what other work changes a verdict.
 const BUSY_PERMILLE: u16 = 100;
@@ -50,12 +50,22 @@ pub fn others_busy() -> bool {
 
 /// Sample between runs, when no model runs. Missing load cannot establish a quiet comparison.
 pub fn checked_others_busy() -> Result<bool, &'static str> {
+    checked_others_busy_with(sleep)
+}
+
+fn sleep(duration: Duration) -> Result<(), &'static str> {
+    std::thread::sleep(duration);
+    Ok(())
+}
+
+/// Wait for a complete sample interval or return the interruption without a reading.
+pub fn checked_others_busy_with(wait: impl FnOnce(Duration) -> Result<(), &'static str>) -> Result<bool, &'static str> {
     #[cfg(not(windows))]
     let read = || stat(&std::fs::read_to_string("/proc/stat").ok()?);
     #[cfg(windows)]
     let read = || autoference_windows_fs::readings::processor_times().map(|times| (times.all, times.free));
     let before = read();
-    std::thread::sleep(Duration::from_millis(500));
+    wait(Duration::from_millis(500))?;
     busy(before, read())
 }
 
@@ -107,12 +117,20 @@ const RESTS: usize = 30;
 /// Repeats `run` after the processor cooled down or rested, instead of losing the whole
 /// comparison. The heat limits themselves stay with every run. `wait` returns
 /// false when the time is up; it returns early after a cancel, which the next run then reports.
-pub fn cooled<T>(mut run: impl FnMut() -> Result<T, &'static str>, mut wait: impl FnMut(Duration) -> bool) -> Result<T, &'static str> {
+pub fn cooled<T>(run: impl FnMut() -> Result<T, &'static str>, mut wait: impl FnMut(Duration) -> bool) -> Result<T, &'static str> {
+    cooled_interruptible(run, |pause| Ok(wait(pause)))
+}
+
+/// Propagate an interrupted cooling or rest period without starting another run.
+pub fn cooled_interruptible<T>(
+    mut run: impl FnMut() -> Result<T, &'static str>,
+    mut wait: impl FnMut(Duration) -> Result<bool, &'static str>,
+) -> Result<T, &'static str> {
     let (mut warm, mut rests) = (0, 0);
     loop {
         match run() {
-            Err("reference_too_warm") if warm < COOL_DOWNS && wait(COOL) => warm += 1,
-            Err("reference_resting") if rests < RESTS => if wait(REST) { rests += 1 } else { return Err("reference_deadline") },
+            Err("reference_too_warm") if warm < COOL_DOWNS && wait(COOL)? => warm += 1,
+            Err("reference_resting") if rests < RESTS => if wait(REST)? { rests += 1 } else { return Err("reference_deadline") },
             result => return result,
         }
     }
@@ -128,7 +146,18 @@ pub fn compare(
     measure: impl FnMut(usize, bool, Duration) -> Result<Value, &'static str>,
     progress: impl FnMut(usize, usize),
 ) -> Result<Value, &'static str> {
-    compare_with_clock(limit, card, measure, progress, Instant::now)
+    compare_interruptible(limit, card, measure, progress, sleep)
+}
+
+/// As `compare`, with a wait that can interrupt a busy retry before another run.
+pub fn compare_interruptible(
+    limit: Duration,
+    card: bool,
+    measure: impl FnMut(usize, bool, Duration) -> Result<Value, &'static str>,
+    progress: impl FnMut(usize, usize),
+    wait: impl FnMut(Duration) -> Result<(), &'static str>,
+) -> Result<Value, &'static str> {
+    compare_with_clock(limit, card, measure, progress, wait, Instant::now)
 }
 
 fn compare_with_clock(
@@ -136,6 +165,7 @@ fn compare_with_clock(
     card: bool,
     mut measure: impl FnMut(usize, bool, Duration) -> Result<Value, &'static str>,
     mut progress: impl FnMut(usize, usize),
+    mut wait: impl FnMut(Duration) -> Result<(), &'static str>,
     now: impl Fn() -> Instant,
 ) -> Result<Value, &'static str> {
     const FAILED: &str = "reference_supervisor_failed";
@@ -153,7 +183,7 @@ fn compare_with_clock(
         match comparison_reply(reply, on_card, run_end, end, finished) {
             Err("reference_computer_busy") if repeated < REPEATS => {
                 repeated += 1;
-                std::thread::sleep(PAUSE.min(end.saturating_duration_since(now())));
+                wait(PAUSE.min(end.saturating_duration_since(now())))?;
             }
             result => return Ok((result?, finished.duration_since(start))),
         }
@@ -450,18 +480,53 @@ mod tests {
     }
 
     #[test]
+    fn cancellation_interrupts_the_sample_and_the_busy_retry() {
+        let sample = checked_others_busy_with(|duration| {
+            assert_eq!(duration, Duration::from_millis(500));
+            Err("reference_cancelled")
+        });
+        assert_eq!(sample, Err("reference_cancelled"));
+
+        let clock = std::cell::Cell::new(Instant::now());
+        let mut runs = 0;
+        let result = compare_with_clock(Duration::from_secs(3), false, |_, _, _| {
+            runs += 1;
+            clock.set(clock.get() + Duration::from_secs(1));
+            Err("reference_computer_busy")
+        }, |_, _| panic!("no progress"), |pause| {
+            assert_eq!(pause, Duration::from_secs(2));
+            Err("reference_cancelled")
+        }, || clock.get());
+        assert_eq!(result, Err("reference_cancelled"));
+        assert_eq!(runs, 1);
+    }
+
+    #[test]
     fn a_busy_moment_repeats_that_run_a_few_times_and_is_reported() {
         let busy = |refusals: usize| {
             let mut runs = Vec::new();
-            let result = compare(Duration::from_secs(60), false, |setting, _, _| {
+            let result = compare_interruptible(Duration::from_secs(60), false, |setting, _, _| {
                 runs.push(setting);
                 if (2..2 + refusals).contains(&runs.len()) { Err("reference_computer_busy") } else { Ok(measured(setting, 10.0)) }
-            }, |_, _| ());
+            }, |_, _| (), |pause| {
+                assert_eq!(pause, Duration::from_secs(5));
+                Ok(())
+            });
             (result, runs)
         };
         let (result, runs) = busy(3);
         assert_eq!((result.unwrap()["repeated"].as_u64(), runs), (Some(3), vec![0, 1, 1, 1, 1, 2, 2, 1, 0, 0, 1, 2]));
         assert_eq!(busy(4), (Err("reference_computer_busy"), vec![0, 1, 1, 1, 1]));
+    }
+
+    #[test]
+    fn cancellation_during_rest_or_cooling_prevents_a_retry() {
+        for reason in ["reference_resting", "reference_too_warm"] {
+            let mut runs = 0;
+            let result = cooled_interruptible(|| { runs += 1; Err::<(), _>(reason) }, |_| Err("reference_cancelled"));
+            assert_eq!(result, Err("reference_cancelled"));
+            assert_eq!(runs, 1);
+        }
     }
 
     #[test]
@@ -504,7 +569,7 @@ mod tests {
             let mut value = measured(setting, 10.0);
             value["took"] = json!(0.001);
             Ok(value)
-        }, |_, _| (), || clock.get());
+        }, |_, _| (), |_| panic!("unexpected retry"), || clock.get());
         assert!(result.is_ok(), "{result:?}");
     }
 
@@ -534,7 +599,7 @@ mod tests {
             let late = compare_with_clock(Duration::from_millis(5), false, |_, _, left| {
                 clock.set(clock.get() + left + Duration::from_millis(1));
                 Err(reason)
-            }, |_, _| (), || clock.get());
+            }, |_, _| (), |_| panic!("unexpected retry"), || clock.get());
             assert_eq!(late, Err(shown));
         }
         assert_eq!(compare(Duration::ZERO, false, |_, _, _| panic!("no run without time"), |_, _| ()), Err("reference_deadline"));
@@ -550,7 +615,7 @@ mod tests {
                 clock.set(clock.get() + left + Duration::from_millis(1));
             }
             Ok(measured(setting, if setting == 1 { 8.0 } else { 10.0 }))
-        }, |_, _| (), || clock.get());
+        }, |_, _| (), |_| panic!("unexpected retry"), || clock.get());
         assert_eq!(runs, 3 * thread_settings::ROUNDS);
         assert_eq!(result, Err("reference_deadline"));
     }
@@ -566,7 +631,7 @@ mod tests {
                 runs += 1;
                 clock.set(clock.get() + Duration::from_millis(took));
                 Ok(measured(setting, 10.0))
-            }, |_, _| (), || clock.get());
+            }, |_, _| (), |_| panic!("unexpected retry"), || clock.get());
             assert_eq!((result, runs), (Err("reference_too_slow"), stops_after));
         }
         let day = compare(Duration::from_secs(86_400), false, |setting, _, left| {
