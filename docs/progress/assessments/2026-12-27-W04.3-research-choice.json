@@ -1,10 +1,10 @@
 {
   "date": "2026-12-27",
   "task": "W04.3",
-  "source_commit": "04d48db0b6ef8449755a510c9d435fe8dd6148f7",
+  "source_commit": "a3c02b55884410a7e3773f24c3a8d1e9e35cc694",
   "status": "in_progress",
-  "summary": "Check research permission outside competing local choice commits. Keep permission checks for other instances and fail closed on unreadable choices. Synthetic transaction and storage tests only. No physical research session.",
+  "summary": "Check research permission outside competing local choice commits. An unavailable grant cancels the test without claiming user withdrawal. Both status and sampler checks discard unverified results. Synthetic transaction and storage tests only. No physical research session.",
   "evidence": [
-    "https://github.com/BaryonOS/Autoference/blob/04d48db0b6ef8449755a510c9d435fe8dd6148f7/native/storage/src/research_service.rs"
+    "https://github.com/BaryonOS/Autoference/blob/a3c02b55884410a7e3773f24c3a8d1e9e35cc694/native/storage/src/research_service.rs"
   ]
 }
