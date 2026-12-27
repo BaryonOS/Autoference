@@ -188,12 +188,20 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         measurement = (TAURI / "src/reference_measurement.rs").read_text(encoding="utf-8")
         self.assertIn("*held = None;", measurement.split("fn forget(", 1)[1].split("\n}\n", 1)[0])
         self.assertIn("reference_measurement::forget(app);", self.handler.split("fn forget_held_runtime(", 1)[1].split("\n}\n", 1)[0])
-        # Bound to the held folder's identity, not its path, and the copy is
-        # promoted under the pending lock, so a switch cannot slip in between.
+        # Both pickers publish one folder-bound offer and copy. A late answer
+        # must never settle a different pick, even across a folder switch.
         self.assertIn("(from == here).then_some(offer)", self.handler)
-        self.assertIn("Some((held, pinned, offer))", (TAURI / "src/selected_gguf.rs").read_text(encoding="utf-8"))
-        settle = measurement.split("fn settle_copy(", 1)[1].split("\n}\n", 1)[0]
-        self.assertIn("if let Ok(mut pending) = app.state::<PendingCopy>().0.lock() {", settle)
+        for picker, pin in (("selected_gguf", "pinned"), ("selected_windows", "folder")):
+            source = (TAURI / f"src/{picker}.rs").read_text(encoding="utf-8")
+            self.assertIn("publish(super::RuntimeOffer { from: held, _pinned: " + pin + ", offer, copy })", source)
+        confirm = self.handler.split("async fn confirm_runtime_trust(", 1)[1].split("\n}\n", 1)[0]
+        self.assertLess(confirm.index("let _switch = RUNTIME_FOLDER_SWITCH.lock()"), confirm.index(".take()"))
+        self.assertLess(confirm.index(".take()"), confirm.index(".grant_copy("))
+        self.assertLess(confirm.index(".grant_copy("), confirm.index("settle_copy(&app, copy, &identity)"))
+        self.assertNotIn("PendingCopy", measurement)
+        revoke = self.handler.split("async fn revoke_runtime_trust(", 1)[1].split("\n}\n", 1)[0]
+        self.assertLess(revoke.index("RUNTIME_FOLDER_SWITCH.lock()"), revoke.index("store.revoke("))
+        self.assertLess(revoke.index("here == _from"), revoke.index("reference_measurement::revoked("))
         # Start, cancel and end share one gate, and the cancel flag is reset only
         # when a run starts, never in the worker: a cancel just after start counts.
         self.assertEqual(measurement.count("run.cancel.store(false"), 1)

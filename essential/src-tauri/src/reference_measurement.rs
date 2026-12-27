@@ -25,9 +25,6 @@ use tauri::Manager;
 struct HeldModel(Mutex<Option<(File, Option<String>)>>);
 #[derive(Default)]
 pub(crate) struct HeldRuntime(Mutex<Option<ImportedRuntime>>);
-/// The copy imported for the pending trust offer; promoted only on a grant.
-#[derive(Default)]
-pub(crate) struct PendingCopy(pub(crate) Mutex<Option<ImportedRuntime>>);
 
 #[derive(Default)]
 pub(crate) struct ReferenceRun {
@@ -76,7 +73,7 @@ fn recall(app: &tauri::AppHandle) {
 }
 
 pub(crate) fn manage(app: &tauri::AppHandle) {
-    app.manage(PendingCopy::default());
+    app.manage(super::PendingTrust::default());
     app.manage(HeldModel::default());
     app.manage(HeldRuntime::default());
     app.manage(ReferenceRun::default());
@@ -84,29 +81,26 @@ pub(crate) fn manage(app: &tauri::AppHandle) {
     app.manage(HeldIdentity::default());
 }
 
-/// Called by `confirm_runtime_trust` whatever the answer: the pending copy is
-/// held for runs only when the grant succeeded. The pending lock is held until
-/// the copy is promoted, in `forget`'s order (pending, then held), so a folder
-/// switch cannot clear both in between and leave the old folder's copy held.
-pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: Option<&str>) {
-    if let Ok(mut pending) = app.state::<PendingCopy>().0.lock() {
-        let copy = pending.take();
-        if let (true, Some(copy), Ok(mut held)) = (granted.is_some(), copy, app.state::<HeldRuntime>().0.lock()) {
-            *held = Some(copy);
-            if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = granted.map(str::to_owned); }
-        }
+/// The caller holds RUNTIME_FOLDER_SWITCH from the grant through promotion.
+pub(crate) fn settle_copy(app: &tauri::AppHandle, copy: ImportedRuntime, granted: &str) -> Result<(), &'static str> {
+    {
+        let runtime = app.state::<HeldRuntime>();
+        let identity = app.state::<HeldIdentity>();
+        let mut held = runtime.0.lock().map_err(|_| "unavailable")?;
+        let mut trusted = identity.0.lock().map_err(|_| "unavailable")?;
+        *held = Some(copy);
+        *trusted = Some(granted.to_owned());
     }
-    if granted.is_some() {
-        recall(app);
-        remember(app);
-    }
+    recall(app);
+    remember_locked(app);
+    Ok(())
 }
 
 /// A copy that is no longer trusted is no longer chosen either.
 pub(crate) fn revoked(app: &tauri::AppHandle, identity: &str) {
     if app.state::<HeldIdentity>().0.lock().is_ok_and(|held| held.as_deref() == Some(identity)) {
         forget(app);
-        remember(app);
+        remember_locked(app);
     }
 }
 
@@ -115,6 +109,10 @@ pub(crate) fn revoked(app: &tauri::AppHandle, identity: &str) {
 /// what was just forgotten and nothing comes from the folder used before.
 pub(crate) fn remember(app: &tauri::AppHandle) {
     let Ok(_switch) = super::RUNTIME_FOLDER_SWITCH.lock() else { return };
+    remember_locked(app);
+}
+
+fn remember_locked(app: &tauri::AppHandle) {
     let Ok((folder, _)) = super::runtime_folder(app) else { return };
     let _ = last_choice::save(&folder, &held(app));
 }
@@ -217,10 +215,8 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
     Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "trusted":now.identity, "settings":settings(app).ok()}))
 }
 
-/// A folder switch releases both the pending and the held copy: each belongs
-/// to the previous folder's trust store.
+/// Release the held choice without consuming a newer picker offer.
 pub(crate) fn forget(app: &tauri::AppHandle) {
-    if let Ok(mut copy) = app.state::<PendingCopy>().0.lock() { *copy = None; }
     if let Ok(mut held) = app.state::<HeldRuntime>().0.lock() { *held = None; }
     if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
