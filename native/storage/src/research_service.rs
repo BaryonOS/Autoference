@@ -529,8 +529,9 @@ impl ResearchService {
                     }
                     Progress::Ended { attempt, stop } => {
                         let mut record = |discard: bool, cause| {
-                            if discard && matches!(attempt.outcome,
-                                Outcome::Complete(_) | Outcome::Unmeasured(_) | Outcome::Stopped(StopReason::Cancelled)) {
+                            // A deadline or failure can itself be a contribution.
+                            // No outcome qualifies once this run loses authorization.
+                            if discard {
                                 let stopped = Attempt { run: attempt.run.clone(), used: attempt.used,
                                     outcome: Outcome::Stopped(StopReason::Cancelled) };
                                 recording.observe(Progress::Ended { attempt: &stopped, stop: cause })
@@ -1542,7 +1543,7 @@ mod tests {
     #[test]
     fn permission_in_a_second_copy_applies_during_the_attempt_and_before_saving() {
         use autoference_core::workload::session::GuardStop;
-        for change in ["restore", "sample", "refresh", "refuse", "narrow", "guard", "widen"] {
+        for change in ["restore", "sample", "refresh", "refuse", "narrow", "guard", "deadline", "failed", "widen"] {
             let dir = Dir::new();
             let (first, second) = (service(&dir), service(&dir));
             first.allow_tests(tests(&[CPU, "office-layout"], 7)).unwrap();
@@ -1568,7 +1569,14 @@ mod tests {
                         }
                     }
                 }
-                (session.observe)(Progress::Ended { attempt: &completed(run), stop: guard })?;
+                let mut attempt = completed(run);
+                if change == "deadline" {
+                    attempt.used = Duration::from_millis(attempt.run.upper_ms);
+                    attempt.outcome = Outcome::Stopped(StopReason::Deadline);
+                } else if change == "failed" {
+                    attempt.outcome = Outcome::Failed(ExecError::Repetitions);
+                }
+                (session.observe)(Progress::Ended { attempt: &attempt, stop: guard })?;
                 Ok(SessionReport { attempts: vec![], end: guard.unwrap_or(End::Planner(NothingToRun::Finished)) })
             }).unwrap();
             let state = wait(&first);
@@ -1578,7 +1586,9 @@ mod tests {
                 let cause = if guard.is_some() { "no-reading" } else { "person" };
                 assert_eq!(state["last"]["end"], cause, "{change}");
                 assert_eq!(state["records"]["complete"], 0);
-                assert_eq!(first.records(None, 1).unwrap()["records"][0]["cause"], cause);
+                let record = &first.records(None, 1).unwrap()["records"][0];
+                assert_eq!(record["cause"], cause, "{change}");
+                assert_eq!(record["contribution"], json!({"refused":"no-result"}), "{change}");
                 assert_eq!(service(&dir).allow_tests(tests(&[CPU], 7)).unwrap()["choices"]["tests"]["allowed"], true);
             }
         }

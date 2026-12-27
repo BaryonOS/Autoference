@@ -115,7 +115,8 @@ impl Contribution {
             .ok_or(Refusal::UnknownWork)?;
         if !matches!(reviewed::kind(&entry.scenario), Kind::Alone(_)) { return Err(Refusal::NotReviewed); }
         let finding = match (outcome.as_str(), cause.as_deref()) {
-            ("complete", _) if !attempt.in_time() => return Err(Refusal::Unreadable),
+            ("complete", _) if attempt.used_ms.is_none() => return Err(Refusal::Unreadable),
+            ("complete", _) if !attempt.in_time() => Finding::OverTime,
             ("complete", _) => Finding::Complete(measured(&entry, phases)?),
             ("failed", Some("incorrect-output")) => Finding::WrongOutput,
             ("failed", Some("over-ceiling")) => return Err(Refusal::OwnLimit),
@@ -379,8 +380,9 @@ mod tests {
     #[test]
     fn what_is_no_finished_and_comparable_result_is_refused() {
         type Edit = fn(&mut RecordedAttempt);
-        let cases: [(Edit, Refusal, &str); 10] = [
+        let cases: [(Edit, Refusal, &str); 11] = [
             (|a| a.readable = false, Refusal::Unreadable, "unclear"),
+            (|a| a.used_ms = None, Refusal::Unreadable, "unclear"),
             (|a| a.outcome = "stopped".into(), Refusal::NotFinished, "no-result"),
             (|a| a.outcome = "interrupted".into(), Refusal::NotFinished, "no-result"),
             (|a| a.outcome = "running".into(), Refusal::NotFinished, "no-result"),

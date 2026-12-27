@@ -878,7 +878,10 @@ pub(crate) mod tests {
         store.conn.execute("UPDATE attempt SET used_ms=?1", [u32::try_from(limit).unwrap()]).unwrap();
         let past = store.earlier().unwrap();
         assert_eq!(past[0].result, EarlierResult::Unsuccessful);
-        assert!(crate::contribution::preview(&store.attempts().unwrap()[0]).is_err());
+        let preview = crate::contribution::preview(&store.attempts().unwrap()[0]).unwrap();
+        let content: Value = serde_json::from_str(preview.text()).unwrap();
+        assert_eq!(content["outcome"], "over-time");
+        assert_eq!(content["phases"], json!([]));
         let document: Value = serde_json::from_str(&store.export().unwrap()).unwrap();
         assert_eq!(document["attempts"][0]["used_ms"], limit);
         assert_eq!(document["attempts"][0]["phases"][0]["median"], 100.0);
