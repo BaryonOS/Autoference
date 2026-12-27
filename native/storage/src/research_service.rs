@@ -419,7 +419,24 @@ impl ResearchService {
         // Before the choice is stored: a failing store must not keep a session running.
         let mut state = lock(&self.state);
         if let Some(running) = &state.running { running.shared.restrict(&tests); }
-        self.change(&mut state, |choices| (choices.tests_allowed, choices.tests) = (Some(true), tests))
+        choices::change(&self.choices, |choices| {
+            // Keep a refusal visible until the previous session has observed it.
+            // A local session can be revoked directly. A foreign one holds the
+            // session lock until it has finished recording and settling.
+            if choices.tests_allowed != Some(true) {
+                if let Some(running) = &state.running {
+                    running.shared.revoke();
+                } else if state.measuring.is_none() {
+                    let path = self.records.with_extension("lock");
+                    if Lock::take(&path).map_err(|()| StoreError::Unavailable)?.is_none() {
+                        return Err(Halt::Changed);
+                    }
+                }
+            }
+            (choices.tests_allowed, choices.tests) = (Some(true), tests);
+            Ok(())
+        }).map_err(|error| if error == Halt::Changed { "session_running" } else { "choices_unavailable" })?;
+        Ok(self.describe(&mut state))
     }
 
     pub fn refuse_tests(&self) -> Answer {
@@ -1525,7 +1542,7 @@ mod tests {
     #[test]
     fn permission_in_a_second_copy_applies_during_the_attempt_and_before_saving() {
         use autoference_core::workload::session::GuardStop;
-        for change in ["sample", "refresh", "refuse", "narrow", "guard", "widen"] {
+        for change in ["restore", "sample", "refresh", "refuse", "narrow", "guard", "widen"] {
             let dir = Dir::new();
             let (first, second) = (service(&dir), service(&dir));
             first.allow_tests(tests(&[CPU, "office-layout"], 7)).unwrap();
@@ -1544,7 +1561,10 @@ mod tests {
                         if change == "refresh" { looking.state(); }
                         if matches!(change, "sample" | "refresh") {
                             assert!(session.cancel.load(Ordering::Acquire));
-                            wider();
+                        }
+                        if matches!(change, "sample" | "refresh" | "restore") {
+                            assert_eq!(second.allow_tests(tests(&[CPU], 7)), Err("session_running"));
+                            assert_eq!(second.state()["choices"]["tests"]["allowed"], false);
                         }
                     }
                 }
@@ -1559,6 +1579,7 @@ mod tests {
                 assert_eq!(state["last"]["end"], cause, "{change}");
                 assert_eq!(state["records"]["complete"], 0);
                 assert_eq!(first.records(None, 1).unwrap()["records"][0]["cause"], cause);
+                assert_eq!(service(&dir).allow_tests(tests(&[CPU], 7)).unwrap()["choices"]["tests"]["allowed"], true);
             }
         }
     }
