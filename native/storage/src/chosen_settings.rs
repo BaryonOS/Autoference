@@ -37,6 +37,26 @@ pub struct ChosenSettings {
     conn: Connection,
 }
 
+/// Keep the same connection for the lifetime of a displayed choice. SQLite's
+/// data_version is comparable only within one connection. No transaction stays open.
+pub struct Displayed {
+    store: ChosenSettings,
+    view: Value,
+    version: i64,
+}
+
+impl Displayed {
+    pub fn view(&self) -> &Value { &self.view }
+
+    /// True if undo moved the display to another recalled context.
+    pub fn undo(&mut self) -> Result<bool, &'static str> {
+        let (next, view, version) = self.store.undo_checked(&self.view["comparison"], Some(self.version))?;
+        self.view = view;
+        self.version = version;
+        Ok(next.is_some())
+    }
+}
+
 impl ChosenSettings {
     pub fn open(path: &Path) -> Result<Self, StoreError> {
         Self::from(Connection::open(path)?)
@@ -141,13 +161,36 @@ impl ChosenSettings {
         self.undo_and_view(comparison).map(|(next, _)| next)
     }
 
-    /// Read the whole replacement before committing, including any other context.
+    fn version(&self) -> Result<i64, &'static str> {
+        self.conn.query_row("PRAGMA main.data_version", [], |row| row.get(0)).map_err(|_| "settings_unreadable")
+    }
+
+    /// Sample before reading so a racing commit can only cause an extra refresh.
+    pub fn present(mut self, comparison: &Value, save: bool) -> Result<Displayed, &'static str> {
+        let version = self.version()?;
+        let view = if save { self.save_and_view(comparison)? } else { self.view(comparison)? };
+        Ok(Displayed { store: self, view, version })
+    }
+
     pub fn undo_and_view(&mut self, comparison: &Value) -> Result<(Option<Value>, Value), &'static str> {
+        self.undo_checked(comparison, None).map(|(next, view, _)| (next, view))
+    }
+
+    /// Read the whole replacement before committing, including any other context.
+    fn undo_checked(&mut self, comparison: &Value, shown: Option<i64>) -> Result<(Option<Value>, Value, i64), &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let unreadable = "settings_unreadable";
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)
             .map_err(|_| unreadable)?;
-        let left = self.remove_last(&tx, model, runtime, context).map_err(|_| unreadable)?;
+        // Even a delete and reinsert of identical values can reuse the rowid.
+        let current = self.current(model, runtime, context).map_err(|_| unreadable)?;
+        // The refreshed view and the version for its next undo share this transaction.
+        let version = self.version()?;
+        let left = if current.is_none() || shown.is_some_and(|previous| previous != version) {
+            current
+        } else {
+            self.remove_last(&tx, model, runtime, context).map_err(|_| unreadable)?
+        };
         let next = if left.is_none() && comparison["recalled"] == true {
             self.recalled(model, runtime).map_err(|_| unreadable)?
         } else { None };
@@ -156,7 +199,7 @@ impl ChosenSettings {
             None => Self::render(comparison, (model, runtime, context), left),
         };
         tx.commit().map_err(|_| unreadable)?;
-        Ok((next, view))
+        Ok((next, view, version))
     }
 }
 
@@ -252,6 +295,79 @@ mod tests {
         assert_eq!(store.recalled(&model, &runtime).unwrap(), None);
         drop(store); // Windows refuses to delete an open file.
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn undo_cannot_remove_a_different_choice_saved_by_another_writer() {
+        let root = std::env::temp_dir().join(format!("visible-settings-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let db = root.join("settings.sqlite3");
+        let reader = ChosenSettings::open(&db).unwrap();
+        let mut writer = ChosenSettings::open(&db).unwrap();
+        let comparison = measured(8192, [100, 90, 95, 80], 3);
+        let (model, runtime, context) = identity(&comparison).unwrap();
+        let mut shown = reader.present(&comparison, false).unwrap();
+        let before = shown.view().clone();
+        let cpu = Threads { generation: 4, prompt: 8, card: false };
+        writer.choose(model, runtime, context, cpu).unwrap();
+        let first = writer.view(&comparison).unwrap();
+        let stale = shown.version;
+        shown.undo().unwrap();
+        assert_ne!(shown.version, stale);
+        assert_eq!(shown.version, shown.store.version().unwrap());
+        assert_eq!(shown.view(), &first);
+        for other in [Threads { card: true, ..cpu }, Threads { prompt: 16, ..cpu }] {
+            writer.choose(model, runtime, context, other).unwrap();
+            shown.undo().unwrap();
+            assert_eq!(writer.current(model, runtime, context), Ok(Some(other)));
+            assert_eq!(shown.view(), &writer.view(&comparison).unwrap());
+            shown.undo().unwrap();
+            assert_eq!(shown.view(), &first);
+        }
+        shown.undo().unwrap();
+        assert_eq!(shown.view(), &before);
+        shown.undo().unwrap();
+        assert_eq!(shown.view(), &before);
+        let mut saved = writer.present(&comparison, true).unwrap();
+        assert!(saved.view()["chosen"].is_array());
+        saved.undo().unwrap();
+        assert!(saved.view()["chosen"].is_null());
+        drop((shown, saved));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn stale_undo_preserves_identical_replacements_and_reveals_surviving_choices() {
+        let root = std::env::temp_dir().join(format!("replacement-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let db = root.join("settings.sqlite3");
+        let mut writer = ChosenSettings::open(&db).unwrap();
+        let (model, runtime) = ("a".repeat(64), "c".repeat(64));
+        let cpu = Threads { generation: 4, prompt: 8, card: false };
+        writer.choose(&model, &runtime, 4096, cpu).unwrap();
+        writer.choose(&model, &runtime, 8192, cpu).unwrap();
+        let comparison = writer.recalled(&model, &runtime).unwrap().unwrap();
+        let mut shown = ChosenSettings::open(&db).unwrap().present(&comparison, false).unwrap();
+        writer.undo(&model, &runtime, 8192).unwrap();
+        writer.choose(&model, &runtime, 8192, cpu).unwrap();
+        assert!(!shown.undo().unwrap());
+        assert_eq!(writer.current(&model, &runtime, 8192), Ok(Some(cpu)));
+        let mut measured_view = ChosenSettings::open(&db).unwrap()
+            .present(&measured(8192, [100, 90, 95, 80], 3), false).unwrap();
+        writer.undo(&model, &runtime, 8192).unwrap();
+        // Keep a measurement in its own context. A recalled placeholder can
+        // reveal another saved choice, but only a new action may delete it.
+        assert!(!measured_view.undo().unwrap());
+        assert_eq!(measured_view.view()["comparison"]["context"], 8192);
+        assert!(measured_view.view()["chosen"].is_null());
+        assert!(shown.undo().unwrap());
+        assert_eq!(shown.view()["comparison"]["context"], 4096);
+        assert_eq!(shown.view()["chosen"], json!([4,8]));
+        assert_eq!(writer.current(&model, &runtime, 4096), Ok(Some(cpu)));
+        assert!(!shown.undo().unwrap());
+        assert_eq!(writer.current(&model, &runtime, 4096), Ok(None));
+        drop((shown, measured_view, writer));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

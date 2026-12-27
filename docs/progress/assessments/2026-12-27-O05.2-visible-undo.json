@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "O05.2",
+  "source_commit": "faf8091c095a4267075f76b4235eb5630aef8126",
+  "status": "in_progress",
+  "summary": "Desktop undo checks the same SQLite connection for intervening writes. A stale action cannot delete a replacement. Empty recalled contexts show surviving choices. Tests also cover unchanged measurements and ordinary rollback. No physical acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/faf8091c095a4267075f76b4235eb5630aef8126/native/storage/src/chosen_settings.rs"
+  ]
+}
