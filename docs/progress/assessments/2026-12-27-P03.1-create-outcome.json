@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-27",
+  "task": "P03.1",
+  "source_commit": "57f9a747d28aa334382f427bbd53578613e51d84",
+  "status": "in_progress",
+  "summary": "Both private folder modes use the actual Windows creation result for failure cleanup. Regression coverage includes newly created and existing directories. Linux portable tests passed. Windows execution requires hosted verification.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/57f9a747d28aa334382f427bbd53578613e51d84/native/windows-fs/src/native/provision.rs"
+  ]
+}
