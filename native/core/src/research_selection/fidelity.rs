@@ -96,7 +96,7 @@ pub struct FidelityBudget {
     max_screens: usize,
     elapsed_ms: u64,
     screens: BTreeMap<String, Option<Outcome>>,
-    accepted_screen_ids: BTreeSet<i64>,
+    accepted_ids: BTreeSet<i64>,
     finals: BTreeSet<String>,
     active: Option<Reservation>,
     attempts: Vec<Attempt>,
@@ -130,7 +130,7 @@ impl FidelityBudget {
             meta, objective: objective.into(), deadline_ms, cleanup_ms,
             protected_left: budget.protected, ordinary_left: budget.total - budget.protected,
             max_screens: budget.max_choices, elapsed_ms: 0, screens: BTreeMap::new(),
-            accepted_screen_ids: BTreeSet::new(), finals: BTreeSet::new(),
+            accepted_ids: BTreeSet::new(), finals: BTreeSet::new(),
             active: None, attempts: Vec::new(), halted: false,
         })
     }
@@ -255,24 +255,35 @@ impl FidelityBudget {
         Ok(r)
     }
 
-    fn accept_screen(&mut self, key: &str, row: &Value) -> bool {
+    fn accept_row(&mut self, phase: Phase, key: &str, row: &Value) -> bool {
         let Some(id) = row["id"].as_i64().filter(|&id| id > 0) else { return false; };
         let data = &row["data"];
         let origin = |v: &Value| v.is_object()
             && (matches!(v.get("source"), None | Some(Value::Null))
                 || v["source"].as_str() == Some("autoference"));
-        row["phase"].as_str() == Some("screen")
-            && row["run_id"] == self.meta["session_id"]
+        let Ok((actual, projected)) = inference::effective(&self.meta, &row["config"], &self.objective)
+            else { return false; };
+        if actual != key { return false; }
+        let valid = match phase {
+            Phase::Screen => row["phase"] == "screen"
+                && matches!(row["category"].as_str(), Some("exploit" | "interaction" | "novelty" | "random"))
+                && data["screen"].as_array().is_some_and(|s| s.len() == 1)
+                && valid_screen_observation(row),
+            // Check the row's own metrics and smoke tests only. Comparing with an
+            // independently measured primary reference is a separate admission step.
+            Phase::Final => row["category"] == "final_validation"
+                && data["source"] == "autoference" && data["synthetic"] == false
+                && projected == row["config"]
+                && autoference_contracts::qualification::final_validation_pass(row, row),
+            _ => false,
+        };
+        valid && row["run_id"] == self.meta["session_id"]
             && row["signature"] == self.meta["signature"]
-            && matches!(row["category"].as_str(), Some("exploit" | "interaction" | "novelty" | "random"))
             && origin(row) && origin(data)
             && [row, data].iter().all(|v| matches!(v.get("synthetic"), None | Some(Value::Null) | Some(Value::Bool(false))))
             && data["physical_execution_started"] == Value::Bool(true)
-            && data["screen"].as_array().is_some_and(|s| s.len() == 1)
-            && self.key(&row["config"]).is_ok_and(|k| k == key)
-            && valid_screen_observation(row)
             // A stored experiment identifies one observation in this session.
-            && self.accepted_screen_ids.insert(id)
+            && self.accepted_ids.insert(id)
     }
 
     /// Bind an engine transaction to this ledger's active CPU configuration.
@@ -295,11 +306,28 @@ impl FidelityBudget {
     /// return. The recorder returns the committed row, including independent
     /// runtime evidence. A failed or late acknowledgement never admits a final.
     pub fn run_screen(&mut self, reservation: &Reservation, session_start: Instant,
+        cancel: &AtomicBool, measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
+        record: impl FnOnce(&Value) -> Option<Value>) -> Result<Outcome, Refusal>
+    {
+        self.run_phase(Phase::Screen, reservation, session_start, cancel, measure, record)
+    }
+
+    /// Drive a fresh full validation under the same deadline and cleanup rules.
+    /// The recorder supplies original quality and runtime evidence with all
+    /// measured samples. Even a complete receipt confers no activation authority.
+    pub fn run_final(&mut self, reservation: &Reservation, session_start: Instant,
+        cancel: &AtomicBool, measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
+        record: impl FnOnce(&Value) -> Option<Value>) -> Result<Outcome, Refusal>
+    {
+        self.run_phase(Phase::Final, reservation, session_start, cancel, measure, record)
+    }
+
+    fn run_phase(&mut self, phase: Phase, reservation: &Reservation, session_start: Instant,
         cancel: &AtomicBool, mut measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
         record: impl FnOnce(&Value) -> Option<Value>) -> Result<Outcome, Refusal>
     {
         self.check_active(reservation)?;
-        if reservation.phase != Phase::Screen { return Err(Refusal::Scope); }
+        if reservation.phase != phase { return Err(Refusal::Scope); }
         if session_start > Instant::now() {
             self.halted = true;
             return Err(Refusal::Clock);
@@ -343,9 +371,14 @@ impl FidelityBudget {
             _ if stopped() => Observation::Aborted,
             Some(row) if summary.as_object().is_some_and(|fields|
                 fields.iter().all(|(key, value)| row["data"].get(key) == Some(value)))
-                => Observation::ScreenRow(row),
+                => match phase {
+                    Phase::Screen => Observation::ScreenRow(row),
+                    Phase::Final if self.accept_row(phase, &reservation.key, row) => Observation::FinalFinished,
+                    _ => Observation::Invalid,
+                },
             _ => Observation::Invalid,
         };
+        let observation = if stopped() { Observation::Aborted } else { observation };
         self.finish_at(reservation, session_start.elapsed(), observation, true)
     }
 
@@ -380,7 +413,7 @@ impl FidelityBudget {
         } else {
             match observation {
                 Observation::ScreenRow(row) if active.phase == Phase::Screen
-                    && self.accept_screen(&active.key, row) => Outcome::StructurallyEligibleScreen,
+                    && self.accept_row(Phase::Screen, &active.key, row) => Outcome::StructurallyEligibleScreen,
                 Observation::FinalFinished if active.phase == Phase::Final => Outcome::FinalUnqualified,
                 Observation::Negative => Outcome::Negative,
                 Observation::Aborted => Outcome::Aborted,
@@ -435,7 +468,7 @@ mod tests {
 
     pub(super) fn cost(upper: u64) -> Cost { Cost { unit: "ms".into(), upper } }
 
-    fn row(config: &Value) -> Value {
+    pub(super) fn row(config: &Value) -> Value {
         json!({"id":1,"run_id":"local-run","signature":"d".repeat(64),"phase":"screen",
             "category":"random","status":"ok","config":config,"key":canonical_json(config).unwrap(),
             "data":{"config":config,"physical_execution_started":true,
@@ -599,3 +632,6 @@ mod tests {
 
 #[cfg(test)]
 mod phase_tests;
+
+#[cfg(test)]
+mod final_tests;
