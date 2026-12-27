@@ -10,10 +10,10 @@ use crate::workload_measurement::StoreError;
 use crate::Lock;
 use autoference_core::hardware::Class;
 use autoference_core::supervision::linux_limits::HostSafetySample;
-use autoference_core::supervision::{GuardSession, StopReason};
+use autoference_core::supervision::GuardSession;
 use autoference_core::workload::executor::{execute, ExecError, Limits, PhaseMeasurement};
-use autoference_core::workload::session::{examined, run_session_with, Attempt, Authorization, Candidate, Earlier,
-    End, Examined, NextRun, NothingToRun, Outcome, Progress, SessionReport, MAX_TOTAL_TIME};
+use autoference_core::workload::session::{examined, run_session_with, Authorization, Candidate, Earlier,
+    End, Examined, NextRun, NothingToRun, Progress, SessionReport, MAX_TOTAL_TIME};
 use autoference_core::workload::reviewed::{self, Kind};
 use autoference_core::workload::ValidatedScenario;
 use serde_json::{json, Value};
@@ -529,15 +529,7 @@ impl ResearchService {
                     }
                     Progress::Ended { attempt, stop } => {
                         let mut record = |discard: bool, cause| {
-                            // A deadline or failure can itself be a contribution.
-                            // No outcome qualifies once this run loses authorization.
-                            if discard {
-                                let stopped = Attempt { run: attempt.run.clone(), used: attempt.used,
-                                    outcome: Outcome::Stopped(StopReason::Cancelled) };
-                                recording.observe(Progress::Ended { attempt: &stopped, stop: cause })
-                            } else {
-                                recording.observe(progress)
-                            }
+                            recording.record(Progress::Ended { attempt, stop: if discard { cause } else { stop } }, discard)
                         };
                         // Serialize the last permission check with withdrawal until the
                         // result is committed. A short test can finish between samples.
@@ -640,12 +632,15 @@ impl ResearchService {
         name_running(&mut listed, unfinished);
         let next = listed.last().filter(|_| more).map(|a| json!({ "session": a.session, "number": a.number }));
         let mut answer = json!({ "schema": RECORDS_FORMAT,
-            "records": listed.into_iter().map(|a| {
+            "records": listed.into_iter().map(|mut a| {
                 // A test that still runs may become shareable: nothing is said yet.
                 let contribution = (a.outcome != "running").then(|| match contribution::preview(&a) {
                     Ok(preview) => json!({ "text": preview.text() }),
                     Err(refusal) => json!({ "refused": refusal.key() }),
                 });
+                // Keep the original localized failure reason in the view. Export
+                // retains the exclusion marker alongside that reason.
+                if let Some(reason) = a.withheld_failure() { a.cause = Some(reason.to_owned()); }
                 let mut record = known(attempt_json(a));
                 if let Some(contribution) = contribution { record["contribution"] = contribution; }
                 record
@@ -719,9 +714,9 @@ mod tests {
     use super::*;
     use crate::research_choices::tests::{crash, save, Dir};
     use autoference_core::workload::executor::RateSummary;
-    use autoference_core::workload::session::{engine_version, plan_next, EarlierResult};
+    use autoference_core::workload::session::{engine_version, plan_next, EarlierResult, Attempt, Outcome};
     use autoference_core::workload::{Metric, Workload};
-    use autoference_core::supervision::linux_limits::SwapCounters;
+    use autoference_core::supervision::{linux_limits::SwapCounters, StopReason};
     use rusqlite::Connection;
     use std::sync::mpsc;
 
@@ -1543,7 +1538,7 @@ mod tests {
     #[test]
     fn permission_in_a_second_copy_applies_during_the_attempt_and_before_saving() {
         use autoference_core::workload::session::GuardStop;
-        for change in ["restore", "sample", "refresh", "refuse", "narrow", "guard", "deadline", "failed", "widen"] {
+        for change in ["restore", "sample", "refresh", "refuse", "narrow", "guard", "deadline", "failed", "wrong", "widen"] {
             let dir = Dir::new();
             let (first, second) = (service(&dir), service(&dir));
             first.allow_tests(tests(&[CPU, "office-layout"], 7)).unwrap();
@@ -1575,6 +1570,8 @@ mod tests {
                     attempt.outcome = Outcome::Stopped(StopReason::Deadline);
                 } else if change == "failed" {
                     attempt.outcome = Outcome::Failed(ExecError::Repetitions);
+                } else if change == "wrong" {
+                    attempt.outcome = Outcome::Failed(ExecError::IncorrectOutput { phase: 0, ordinal: 1 });
                 }
                 (session.observe)(Progress::Ended { attempt: &attempt, stop: guard })?;
                 Ok(SessionReport { attempts: vec![], end: guard.unwrap_or(End::Planner(NothingToRun::Finished)) })
@@ -1587,7 +1584,18 @@ mod tests {
                 assert_eq!(state["last"]["end"], cause, "{change}");
                 assert_eq!(state["records"]["complete"], 0);
                 let record = &first.records(None, 1).unwrap()["records"][0];
-                assert_eq!(record["cause"], cause, "{change}");
+                let reason = match change {
+                    "wrong" => "incorrect-output",
+                    "failed" => "repetitions",
+                    _ => cause,
+                };
+                assert_eq!(record["cause"], reason, "{change}");
+                if matches!(change, "failed" | "wrong") {
+                    assert_eq!(record["outcome"], "failed");
+                    let reopened = first.existing().unwrap().unwrap();
+                    assert_eq!(reopened.earlier().unwrap()[0].result, EarlierResult::Cancelled);
+                    assert!(reopened.export().unwrap().contains(&format!("withheld:{reason}")));
+                }
                 assert_eq!(record["contribution"], json!({"refused":"no-result"}), "{change}");
                 assert_eq!(service(&dir).allow_tests(tests(&[CPU], 7)).unwrap()["choices"]["tests"]["allowed"], true);
             }

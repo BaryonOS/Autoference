@@ -59,6 +59,8 @@ const SCHEMA: [&str; 3] = ["CREATE TABLE session_counter(
     PRIMARY KEY(session,number,phase)
     ) STRICT, WITHOUT ROWID"];
 
+// An earlier reader sees an unknown cause and cannot reuse this evidence.
+const WITHHELD: &str = "withheld:";
 const FAILURES: [&str; 7] = ["repetitions", "unsupported", "over-ceiling", "overlap", "allocation",
     "plan", "incorrect-output"];
 /// Stops that count against the question; every other stop came from outside.
@@ -193,6 +195,11 @@ fn guard_key(stop: GuardStop) -> &'static str {
 }
 
 impl RecordedAttempt {
+    pub(crate) fn withheld_failure(&self) -> Option<&str> {
+        if self.outcome != "failed" { return None; }
+        self.cause.as_deref()?.strip_prefix(WITHHELD).filter(|cause| FAILURES.contains(cause))
+    }
+
     /// Older sessions could record a result returned at or after the deadline.
     /// Keep the original values for export without treating them as evidence.
     pub(crate) fn in_time(&self) -> bool {
@@ -251,7 +258,7 @@ fn known_keys(attempt: &RecordedAttempt) -> bool {
     matches!(attempt.reason.as_str(), "never-measured" | "high-spread" | "replication")
         && match (attempt.outcome.as_str(), attempt.cause.as_deref()) {
             ("complete" | "unmeasured" | "interrupted", None) => true,
-            ("failed", Some(cause)) => FAILURES.contains(&cause),
+            ("failed", Some(cause)) => FAILURES.contains(&cause) || attempt.withheld_failure().is_some(),
             ("stopped", Some(cause)) => OWN_STOPS.contains(&cause) || OUTSIDE_STOPS.contains(&cause),
             _ => false,
         }
@@ -303,11 +310,20 @@ fn start(tx: &Transaction, session: u32, number: u32, run: &NextRun, class: Opti
     Ok(())
 }
 
-fn finish(tx: &Transaction, session: u32, number: u32, attempt: &Attempt, stop: Option<End>) -> Result<(), StoreError> {
+fn finish(tx: &Transaction, session: u32, number: u32, attempt: &Attempt, stop: Option<End>,
+    discard: bool) -> Result<(), StoreError> {
     let scenario = &attempt.run.scenario;
-    let stopped = attempt.measurement_stop(stop).map(Outcome::Stopped);
+    let stopped = if discard && matches!(attempt.outcome, Outcome::Complete(_) | Outcome::Unmeasured(_)
+        | Outcome::Stopped(StopReason::Deadline) | Outcome::Failed(ExecError::Stopped(StopReason::Deadline))) {
+        Some(Outcome::Stopped(StopReason::Cancelled))
+    } else {
+        attempt.measurement_stop(stop).map(Outcome::Stopped)
+    };
     let result = stopped.as_ref().unwrap_or(&attempt.outcome);
     let (outcome, cause) = outcome_keys(result, stop);
+    // Keep diagnostic failures local and distinguishable from ordinary negative evidence.
+    let withheld = cause.filter(|_| discard && outcome == "failed").map(|why| format!("{WITHHELD}{why}"));
+    let cause = withheld.as_deref().or(cause);
     let used_ms = u32::try_from(attempt.used.as_millis()).map_err(|_| StoreError::InvalidRecord)?;
     let changed = tx.execute("UPDATE attempt SET outcome=?3,cause=?4,used_ms=?5
         WHERE session=?1 AND number=?2 AND outcome='interrupted'",
@@ -359,6 +375,10 @@ impl Recording<'_> {
     /// that it survives a crash, and completed when it ends. On an error the
     /// step was not kept.
     pub fn observe(&mut self, progress: Progress<'_>) -> Result<(), StoreError> {
+        self.record(progress, false)
+    }
+
+    pub(crate) fn record(&mut self, progress: Progress<'_>, discard: bool) -> Result<(), StoreError> {
         let tx = self.store.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let (latest, pending) = match progress {
             Progress::Started { number, run } => {
@@ -380,7 +400,7 @@ impl Recording<'_> {
                 if run != &attempt.run || *saved != ExperimentStore::pending(&tx, session, number)? {
                     return Err(StoreError::InvalidRecord);
                 }
-                finish(&tx, session, number, attempt, stop)?;
+                finish(&tx, session, number, attempt, stop, discard)?;
                 ((session, number), None)
             }
         };
@@ -496,6 +516,7 @@ impl ExperimentStore {
         self.attempts()?.into_iter().map(|a| {
             if !a.readable { return Err(StoreError::InvalidRecord); }
             let result = match (a.outcome.as_str(), a.cause.as_deref()) {
+                _ if a.withheld_failure().is_some() => EarlierResult::Cancelled,
                 ("complete", _) if a.in_time() => EarlierResult::Complete(a.phases.iter().map(|p| p.rate)
                     .collect::<Option<_>>().ok_or(StoreError::InvalidRecord)?),
                 ("stopped", Some(cause)) if OUTSIDE_STOPS.contains(&cause) => EarlierResult::Cancelled,

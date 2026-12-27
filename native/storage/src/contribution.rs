@@ -110,6 +110,7 @@ impl Contribution {
             // Beside the rates it would make a computer easier to recognise, so it needs its own review.
             class: _ } = attempt;
         if !readable { return Err(Refusal::Unreadable); }
+        if attempt.withheld_failure().is_some() { return Err(Refusal::NotFinished); }
         if *engine != engine_version() { return Err(Refusal::OtherEngine); }
         let entry = reviewed::find(question)
             .ok_or(Refusal::UnknownWork)?;
