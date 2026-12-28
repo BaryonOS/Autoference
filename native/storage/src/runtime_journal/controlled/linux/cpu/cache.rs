@@ -76,22 +76,22 @@ impl Cache {
         let Ok(line) = std::str::from_utf8(&self.line) else {
             return false;
         };
-        if !line.contains("KV buffer size")
-            && !line.contains("K (")
-            && !line.contains("V (")
-            && !line.contains("offloading ")
-            && !line.contains("offloaded ")
-            && !line.contains("llama_kv_cache: size =")
-        {
-            return true;
+        // A GGUF name can contain any of these words. Only classify the
+        // producer and leading message fields, never the metadata payload.
+        let mut fields = line.split_ascii_whitespace();
+        let (stamp, level) = (fields.next(), fields.next());
+        let mut prefix = fields.clone();
+        match (prefix.next(), prefix.next(), prefix.next()) {
+            (Some("llama_kv_cache:"), Some("size"), _)
+            | (Some("llama_kv_cache:"), _, Some("KV"))
+            | (Some("load_tensors:"), Some("offloading" | "offloaded"), _) => {}
+            _ => return true,
         }
-        let fields: Vec<_> = line.split_ascii_whitespace().collect();
-        let [stamp, "I", rest @ ..] = fields.as_slice() else {
-            return false;
-        };
-        if !timestamp(stamp) {
+        if level != Some("I") || !stamp.is_some_and(timestamp) {
             return false;
         }
+        let fields: Vec<_> = fields.collect();
+        let rest = fields.as_slice();
         match rest {
             ["llama_kv_cache:", "CPU" | "CPU_Mapped", "KV", "buffer", "size", "=", size, "MiB"]
                 if !self.buffer && positive(size) =>
@@ -172,6 +172,22 @@ mod tests {
             writer.write_all(suffix.as_bytes()).unwrap();
             drop(writer);
             assert_eq!(cache.verified(true), suffix.is_empty());
+        }
+    }
+
+    #[test]
+    fn only_allocation_producers_can_supply_or_contradict_cache_records() {
+        let metadata = "0.00.120.001 I llama_model_loader: - kv 1: general.name str = offloading demo KV buffer size\n";
+        for (records, valid) in [
+            (format!("{metadata}{BUFFER}{SUMMARY}"), true),
+            (format!("{metadata}{SUMMARY}"), false),
+            (format!("{BUFFER}{SUMMARY}0.02.001.001 I llama_kv_cache: CUDA0 KV buffer size = invalid\n"), false),
+            (format!("{BUFFER}{SUMMARY}0.02.001.001 I load_tensors: offloading output layer to GPU\n"), false),
+        ] {
+            let (mut cache, mut writer) = Cache::open(KvPrecision::F16).unwrap();
+            writer.write_all(records.as_bytes()).unwrap();
+            drop(writer);
+            assert_eq!(cache.verified(true), valid);
         }
     }
 
