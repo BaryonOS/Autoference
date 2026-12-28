@@ -148,7 +148,13 @@ impl FidelityBudget {
     /// into the current scope so a protocol change cannot clear the veto.
     pub fn exclude_unsafe(&mut self, config: &Value) -> Result<(), Refusal> {
         if self.active.is_some() || !self.screens.is_empty() { return Err(Refusal::Busy); }
-        let key = self.key(config)?;
+        // Extra legacy settings cannot authorize a retry. Preserve the veto
+        // on the corresponding CPU cell without admitting those settings as
+        // candidate input. Missing or invalid CPU dimensions still refuse.
+        let mut current = config.clone();
+        current.as_object_mut().ok_or(Refusal::Scope)?
+            .retain(|field, _| inference::supported(field));
+        let key = self.key(&current)?;
         if let Some(baseline) = self.meta.get("baseline") {
             if self.key(baseline)? == key { return Err(Refusal::Scope); }
         }

@@ -73,6 +73,23 @@ fn unsafe_alias_excludes_only_its_cell_across_signatures() {
 }
 
 #[test]
+fn legacy_cpu_options_preserve_the_matching_veto_without_blocking_other_cells() {
+    let (mut db, home, mut candidate) = database();
+    let mut legacy = candidate.configuration.clone();
+    legacy["load_mode"] = json!("mmap");
+    prior_unsafe(&db, legacy);
+    let cancel = AtomicBool::new(false);
+    let mut session = start(&mut db, &home).unwrap();
+    assert_eq!(session.next(&observed(), std::slice::from_ref(&candidate), 1, &cancel,
+        |_, _, _| panic!("legacy retry"), || panic!()).unwrap(), None);
+    candidate.configuration["batch"] = json!(128);
+    assert_eq!(session.next(&observed(), &[candidate], 2, &cancel,
+        |_, _, _| (Err(RequestFailure::Negative), true), || Some(proof())).unwrap(),
+        Some(Outcome::Negative));
+    session.finish().unwrap();
+}
+
+#[test]
 fn hybrid_veto_does_not_consume_a_cpu_candidate() {
     let (mut db, home, candidate) = database();
     let mut hybrid = candidate.configuration.clone();
