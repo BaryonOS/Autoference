@@ -142,9 +142,10 @@ impl<'a> ScreenRecord<'a> {
         Ok(row)
     }
 
-    // A failed acknowledgement leaves a recoverable running experiment.
-    fn settle(&self, conn: &mut Connection, data: &Value, status: &str, reason: Option<&str>)
-        -> Result<(), StoreError>
+    // Change only this receipt. Rejection can follow either the provisional
+    // write or a cancellation inside the acknowledgement commit.
+    fn transition(&self, conn: &mut Connection, data: &Value, from: &str, status: &str,
+        reason: Option<&str>, allowed: impl Fn() -> bool) -> Result<bool, StoreError>
     {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         if data_version(&tx)? != self.version { return Err(StoreError::InvalidRecord); }
@@ -153,13 +154,14 @@ impl<'a> ScreenRecord<'a> {
         let changed = tx.execute("UPDATE main.experiments SET status=?1,data=COALESCE(?2,data),ended=?11
             WHERE id=?3 AND run_id=?4 AND signature=?5 AND phase=?10
               AND category=?6 AND config_key=?7 AND config=?7 AND started=?8
-              AND status='running' AND ended IS NULL AND data=?9",
+              AND status=?12 AND (ended IS NULL)=(?12='running') AND data=?9",
             params![status, replacement, self.id, self.meta["session_id"].as_str(),
                 self.meta["signature"].as_str(), self.category, self.key, self.started,
-                data.to_string(), self.phase, now()?])?;
+                data.to_string(), self.phase, now()?, from])?;
         if changed != 1 { return Err(StoreError::InvalidRecord); }
+        if !allowed() { return Ok(false); }
         tx.commit()?;
-        Ok(())
+        Ok(true)
     }
 }
 
@@ -238,7 +240,17 @@ impl Screen<'_> {
             proof_missing = false;
             if !allowed() { return None; }
             match record.finish(conn, status, &data, allowed) {
-                Ok(row) => { committed = Some((status, data)); Some(row) },
+                Ok(row) => {
+                    // The ledger samples cancellation and elapsed time after this
+                    // callback returns, including both durable writes.
+                    let settled = allowed().then(|| record.transition(conn, &data,
+                        "running", status, None, allowed));
+                    match settled {
+                        Some(Ok(true)) => { committed = Some((status, data)); Some(row) }
+                        Some(Err(error)) => { write_error = Some(error); None }
+                        _ => { committed = Some(("running", data)); None }
+                    }
+                }
                 Err(error) => { write_error = Some(error); None }
             }
         };
@@ -255,10 +267,8 @@ impl Screen<'_> {
             }
         }
         let negative = matches!((&result, &committed), (Ok(Outcome::Negative), Some(("negative", _))));
-        if negative || matches!(result, Ok(Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified)) {
-            let (status, data) = committed.ok_or(StoreError::InvalidRecord)?;
-            record.settle(conn, &data, status, None)?;
-        } else {
+        if let Some(error) = write_error { return Err(error); }
+        if !negative && !matches!(result, Ok(Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified)) {
             let (status, reason) = match result {
                 Ok(Outcome::CleanupUnconfirmed) => ("unsafe", "cleanup_unconfirmed"),
                 _ if proof_missing => ("unsafe", "unverified_execution"),
@@ -267,13 +277,10 @@ impl Screen<'_> {
                 Ok(Outcome::Negative) => ("error", "negative"),
                 _ => ("error", "invalid"),
             };
-            if let Some((_, data)) = committed {
-                record.settle(conn, &data, status, Some(reason))?;
+            if let Some((original, data)) = committed {
+                record.transition(conn, &data, original, status, Some(reason), || true)?;
             } else {
-                let fallback = record.finish(conn, status,
-                    &json!({"config":self.config,"reason":reason}), || true);
-                if let Some(error) = write_error { return Err(error); }
-                fallback?;
+                record.finish(conn, status, &json!({"config":self.config,"reason":reason}), || true)?;
             }
         }
         if proof_missing { return Err(StoreError::InvalidRecord); }

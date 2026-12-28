@@ -179,6 +179,12 @@ pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), Session
     { return Err(StoreError::InvalidRecord.into()); }
     check_run(&tx, &meta)?;
     campaign::check(&tx, &meta)?;
+    // Only the last receipt can still be awaiting the post-commit verdict.
+    // A subsequent attempt proves that the previous verdict returned. Retain
+    // the original samples even when the last verdict cannot be established.
+    tx.execute("UPDATE main.experiments SET status='abandoned'
+        WHERE id=(SELECT max(id) FROM main.experiments WHERE run_id=?)
+          AND phase IN ('screen','final') AND status IN ('ok','negative')", [id])?;
     tx.execute("UPDATE main.experiments SET status='abandoned',ended=?,data=?
         WHERE run_id=? AND status='running'",
         params![now()?, json!({"reason":"interrupted_session"}).to_string(), id])?;

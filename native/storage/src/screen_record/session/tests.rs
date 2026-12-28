@@ -165,8 +165,8 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
 
     // Leave room for a second final so a budget refusal cannot mask a duplicate.
     let cost = Cost { unit: "ms".into(), upper: 4_000 };
-    for case in ["pass", "missing", "cancel", "fail", "spread", "failed_retraction"] {
-        let late_stop = matches!(case, "cancel" | "failed_retraction");
+    for case in ["pass", "missing", "cancel", "fail", "spread", "failed_retraction", "settle_cancel", "settle_failure"] {
+        let late_stop = matches!(case, "cancel" | "failed_retraction" | "settle_cancel" | "settle_failure");
         let negative = matches!(case, "fail" | "spread");
         let (mut db, home, candidate) = database();
         let cancel = std::sync::Arc::new(AtomicBool::new(false));
@@ -176,8 +176,9 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
             db.commit_hook(Some(move || {
                 // Session start, screen start/receipt/ack, final start/receipt/ack.
                 commits += 1;
-                if commits == 6 { stop.store(true, Ordering::Release); }
-                case == "failed_retraction" && commits == 7
+                let cancel_at = if case.starts_with("settle_") { 7 } else { 6 };
+                if commits == cancel_at { stop.store(true, Ordering::Release); }
+                matches!(case, "failed_retraction" | "settle_failure") && commits == cancel_at + 1
             })).unwrap();
         }
         let config = candidate.configuration.clone();
@@ -217,7 +218,7 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
             if case == "fail" { report["quality"][0]["status"] = json!("fail"); }
             Some(report)
         });
-        if case == "failed_retraction" {
+        if matches!(case, "failed_retraction" | "settle_failure") {
             assert!(result.is_err());
             assert!(session.finish().is_err());
             recover(&mut db, &home, "fixture").unwrap();
@@ -241,7 +242,7 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
             assert!(session.finish().is_err());
         }
         let status = match case {
-            "failed_retraction" => "abandoned", "cancel" => "interrupted", "missing" => "unsafe", "pass" => "ok", _ => "negative",
+            "failed_retraction" | "settle_failure" => "abandoned", "cancel" | "settle_cancel" => "interrupted", "missing" => "unsafe", "pass" => "ok", _ => "negative",
         };
         if negative {
             let raw: String = db.query_row("SELECT data FROM experiments WHERE phase='final'",

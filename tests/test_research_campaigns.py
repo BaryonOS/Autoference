@@ -87,6 +87,24 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual([tuple(x) for x in db.db.execute('SELECT * FROM experiments ORDER BY id')],before)
         self.assertIsNone(db.campaign_for_run('old'))
 
+    def test_recover_last_uncertain_native_receipt_without_erasing_samples(self):
+        db=self.open()
+        for rid in ('native','legacy','complete'):
+            meta=manifest('full')
+            if rid!='legacy':
+                meta.update(session_id=rid,native_screen_version=1,campaign_source_kind='fresh')
+            db.new_run(rid,'full',meta)
+            self.insert(db,rid,'full')
+            self.insert(db,rid,'full')
+        db.end_run('complete','completed')
+        before=db.rows(rid='native')[1]['data']
+        db.recover()
+        db.recover()
+        for rid in ('native','legacy','complete'):
+            expected='abandoned' if rid=='native' else 'ok'
+            self.assertEqual([x['status'] for x in db.rows(rid=rid)],['ok',expected])
+        self.assertEqual(db.rows(rid='native')[1]['data'],before)
+
     def test_campaign_transaction_and_interruption_recovery(self):
         db=Database(self.path)
         meta=manifest('full'); ident=measurement_identity(meta)['signature']

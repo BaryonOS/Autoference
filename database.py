@@ -42,6 +42,20 @@ class Database:
     def recover(self):
         with self.db:
             self.db.execute("UPDATE experiments SET status='abandoned',ended=?,data=? WHERE status='running'",(time.time(),json.dumps({'reason':'Vorige sessie onderbroken; processtatus niet aangenomen'})))
+            # Native v1 can stop between a durable receipt and the ledger verdict.
+            # Only the last attempt lacks a subsequent confirmation. Keep its data.
+            for rid,raw in self.db.execute("""SELECT id,metadata FROM runs WHERE status='running'
+                    AND typeof(metadata)='text' AND length(CAST(metadata AS BLOB))<=1048576"""):
+                try:
+                    meta=json.loads(raw)
+                except (ValueError,RecursionError):
+                    continue
+                if (isinstance(meta,dict) and type(meta.get('native_screen_version')) is int
+                        and meta['native_screen_version']==1 and meta.get('session_id')==rid
+                        and meta.get('campaign_source_kind')=='fresh'):
+                    self.db.execute("""UPDATE experiments SET status='abandoned'
+                        WHERE id=(SELECT max(id) FROM experiments WHERE run_id=?)
+                        AND phase IN ('screen','final') AND status IN ('ok','negative')""",(rid,))
             self.db.execute("UPDATE runs SET status='abandoned',ended=? WHERE status='running'",(time.time(),))
     def new_run(self,rid,sig,meta,campaign_id=None,measurement_signature=None,source_kind='fresh'):
         # Run, campaign creation and membership are one atomic transaction.
