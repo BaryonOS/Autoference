@@ -346,6 +346,31 @@
       "text": "L’exemple montre comment partager un résultat ou le garder pour soi.",
       "source": "0244e9b0",
       "status": "ai-verified"
+    },
+    "faq.intro": {
+      "text": "Une mesure arrêtée ne laisse aucun résultat.",
+      "source": "b7d2dd78",
+      "status": "ai-verified"
+    },
+    "use.intro": {
+      "text": "Un ou plusieurs fichiers de modèle au format GGUF, déjà présents sur l’ordinateur. Un exécutable llama-server compatible, déjà présent sur l’ordinateur.",
+      "source": "d0c1bb60",
+      "status": "ai-verified"
+    },
+    "research.intro": {
+      "text": "Les meilleurs candidats sont chargés et mesurés de nouveau. Les candidats qui ne satisfont pas aux critères sont répertoriés séparément. Aucun résultat de mesure n’a été publié.",
+      "source": "43f11c22",
+      "status": "ai-verified"
+    },
+    "how-it-works.intro": {
+      "text": "La version de développement pour Linux n’a pas encore été publiée. Elle exécute plusieurs fois la même tâche générée avec différents nombres de threads du processeur, en trois séries.",
+      "source": "89032aa6",
+      "status": "ai-verified"
+    },
+    "privacy.intro": {
+      "text": "Les données de sortie d’une exécution restent sur l’ordinateur. Dans la version de développement de l’application de bureau, la transmission vers l’extérieur est désactivée. Elle démarre un logiciel d’IA que l’utilisateur a choisi et auquel il a accordé sa confiance. Ce logiciel n’accepte que des connexions depuis cet ordinateur, mais Autoference ne le coupe pas du réseau.",
+      "source": "cf5e844a",
+      "status": "ai-verified"
     }
   }
 }

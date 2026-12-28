@@ -346,6 +346,31 @@
       "text": "Im Beispiel können Sie ein Ergebnis teilen oder für sich behalten.",
       "source": "0244e9b0",
       "status": "ai-verified"
+    },
+    "faq.intro": {
+      "text": "Eine abgebrochene Messung hinterlässt kein Ergebnis.",
+      "source": "b7d2dd78",
+      "status": "ai-verified"
+    },
+    "use.intro": {
+      "text": "Eine oder mehrere Modelldateien im GGUF-Format, die bereits auf dem Computer vorhanden sind. Eine kompatible ausführbare Datei von llama-server, die bereits auf dem Computer vorhanden ist.",
+      "source": "d0c1bb60",
+      "status": "ai-verified"
+    },
+    "research.intro": {
+      "text": "Die besten Kandidaten werden erneut geladen und gemessen. Kandidaten, die sich nicht qualifizieren, werden getrennt aufgeführt. Es wurde kein Messergebnis veröffentlicht.",
+      "source": "43f11c22",
+      "status": "ai-verified"
+    },
+    "how-it-works.intro": {
+      "text": "Die Entwicklungsversion für Linux ist noch nicht veröffentlicht. Sie führt dieselbe generierte Aufgabe mehrmals mit unterschiedlich vielen Prozessor-Threads aus, in drei Runden.",
+      "source": "89032aa6",
+      "status": "ai-verified"
+    },
+    "privacy.intro": {
+      "text": "Die Ausgabe eines Laufs bleibt auf dem Computer. In der Entwicklungsversion der Desktop-Anwendung ist die Übertragung nach außen deaktiviert. Sie startet KI-Software, die der Nutzer ausgewählt hat und der er vertraut. Diese Software nimmt nur Verbindungen von diesem Computer an, aber Autoference trennt sie nicht vom Netzwerk.",
+      "source": "cf5e844a",
+      "status": "ai-verified"
     }
   }
 }

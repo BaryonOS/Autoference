@@ -346,6 +346,31 @@
       "text": "In het voorbeeld kun je een resultaat delen of voor jezelf houden.",
       "source": "0244e9b0",
       "status": "ai-verified"
+    },
+    "faq.intro": {
+      "text": "Een gestopte meting laat geen resultaat achter.",
+      "source": "b7d2dd78",
+      "status": "ai-verified"
+    },
+    "use.intro": {
+      "text": "Een of meer modelbestanden in het GGUF-formaat, die al op de computer staan. Een compatibel uitvoerbaar bestand van llama-server, dat al op de computer staat.",
+      "source": "d0c1bb60",
+      "status": "ai-verified"
+    },
+    "research.intro": {
+      "text": "De beste kandidaten worden opnieuw geladen en gemeten. Kandidaten die zich niet kwalificeren, worden apart vermeld. Er is geen meetresultaat gepubliceerd.",
+      "source": "43f11c22",
+      "status": "ai-verified"
+    },
+    "how-it-works.intro": {
+      "text": "De ontwikkelversie voor Linux is nog niet uitgebracht. Ze voert dezelfde gegenereerde taak meermaals uit met verschillende aantallen processorthreads, in drie ronden.",
+      "source": "89032aa6",
+      "status": "ai-verified"
+    },
+    "privacy.intro": {
+      "text": "De uitvoer van een run blijft op de computer. In de ontwikkelversie van de desktopapplicatie is externe verzending uitgeschakeld. Ze start AI-software die de gebruiker heeft gekozen en vertrouwd. Die software neemt alleen verbindingen aan vanaf deze computer, maar Autoference sluit haar niet af van het netwerk.",
+      "source": "cf5e844a",
+      "status": "ai-verified"
     }
   }
 }

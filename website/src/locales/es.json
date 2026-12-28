@@ -346,6 +346,31 @@
       "text": "El ejemplo muestra la opción de compartir un resultado o mantenerlo en privado.",
       "source": "0244e9b0",
       "status": "ai-verified"
+    },
+    "faq.intro": {
+      "text": "Una medición detenida no deja ningún resultado.",
+      "source": "b7d2dd78",
+      "status": "ai-verified"
+    },
+    "use.intro": {
+      "text": "Uno o varios archivos de modelo en formato GGUF, que ya estén en el ordenador. Un ejecutable de llama-server compatible, que ya esté en el ordenador.",
+      "source": "d0c1bb60",
+      "status": "ai-verified"
+    },
+    "research.intro": {
+      "text": "Las mejores candidatas se cargan y se miden de nuevo. Las que no cumplen los requisitos se enumeran por separado. No se ha publicado ningún resultado de medición.",
+      "source": "43f11c22",
+      "status": "ai-verified"
+    },
+    "how-it-works.intro": {
+      "text": "La versión de desarrollo para Linux todavía no se ha publicado. Ejecuta varias veces la misma tarea generada con distintos números de hilos del procesador, en tres rondas.",
+      "source": "89032aa6",
+      "status": "ai-verified"
+    },
+    "privacy.intro": {
+      "text": "La salida de una ejecución se queda en el ordenador. La versión de desarrollo de la aplicación de escritorio tiene desactivada la transmisión al exterior. Inicia el software de IA que el usuario ha elegido y en el que ha decidido confiar. Ese software solo acepta conexiones desde este ordenador, pero Autoference no lo aísla de la red.",
+      "source": "cf5e844a",
+      "status": "ai-verified"
     }
   }
 }

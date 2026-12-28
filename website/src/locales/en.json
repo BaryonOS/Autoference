@@ -289,6 +289,28 @@
     "sharing.caption": {
       "text": "The example shows the option to share a result or keep it private.",
       "context": "Autoference sharing section"
+    },
+    "faq.intro": {
+      "text": "A measurement that stopped leaves no result.",
+      "context": "Direct answer from the faq page"
+    },
+    "use.intro": {
+      "text": "One or more model files in the GGUF format, already on the computer. A compatible llama-server executable, already on the computer.",
+      "context": "Direct answer from the use page",
+      "critical": true
+    },
+    "research.intro": {
+      "text": "The best candidates are loaded and measured again. Candidates that do not qualify are listed separately. No measurement result has been published.",
+      "context": "Direct answer from the research page"
+    },
+    "how-it-works.intro": {
+      "text": "The development version for Linux has not been released. It runs the same generated task several times with different numbers of processor threads, in three rounds.",
+      "context": "Direct answer from the how-it-works page"
+    },
+    "privacy.intro": {
+      "text": "The output of a run stays on the computer. The development build of the desktop application has external transmission disabled. It starts AI software that the user has chosen and trusted. That software accepts connections only from this computer, but Autoference does not cut it off from the network.",
+      "context": "Direct answer from the privacy page",
+      "critical": true
     }
   }
 }

@@ -145,6 +145,27 @@ class WebsiteTests(unittest.TestCase):
                     self.assertEqual(content.count('id="nu-test-label"'), 1)
                     self.assertEqual(content.count('id="delen-label"'), 1)
 
+    def test_follow_up_links_stay_on_topic_in_the_current_language(self):
+        for path, content in self.pages.items():
+            slug = path.parent.name
+            if slug not in self.builder.FOLLOW_UP:
+                continue
+            with self.subTest(page=path):
+                actions = content.split('<ul class="guide-links follow-up">', 1)[1].split('</ul>', 1)[0]
+                parsed = Page()
+                parsed.feed(actions)
+                prefix = path.relative_to(self.builder.PUBLIC).parts[0]
+                lang = prefix if prefix in self.builder.LANGUAGES else "en"
+                _, destinations = self.builder.FOLLOW_UP[slug]
+                expected = []
+                for target in destinations:
+                    route = self.builder.route(target, lang)
+                    if self.builder.PUBLIC / route.strip("/") / "index.html" not in self.pages:
+                        route = self.builder.route(target)
+                    expected.append(route)
+                self.assertEqual(parsed.links, expected)
+                self.assertNotIn(self.builder.route(slug, lang), parsed.links)
+
     def test_sitemap_lists_every_page(self):
         sitemap = self.outputs[self.builder.PUBLIC / "sitemap.xml"]
         for slug in self.builder.PAGES:

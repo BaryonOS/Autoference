@@ -257,3 +257,5 @@ figure button {
 @media (prefers-reduced-motion: no-preference) {
   .comparison.changed tbody tr:not([hidden]), .design-viewer[open] { animation: reveal 110ms ease-out }
 }
+.follow-up { list-style: none; padding: 0; margin-bottom: 0 }
+.follow-up a { display: flex; align-items: center }

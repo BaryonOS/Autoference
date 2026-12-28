@@ -261,6 +261,19 @@ def illustration(slug, messages, *, first=True):
     return ""
 
 
+# Keep the answer and the next relevant task together before the technical record.
+FOLLOW_UP = {
+    "hardware": ("platform.summary", ("use", "how-it-works")),
+    "how-it-works": ("how-it-works.intro", ("evidence",)),
+    "use": ("use.intro", ("hardware", "privacy", "evidence")),
+    "faq": ("faq.intro", ("hardware", "use", "evidence")),
+    "research": ("research.intro", ("evidence", "how-it-works")),
+    "evidence": ("sample.question", ("how-it-works", "hardware")),
+    "privacy": ("privacy.intro", ("faq",)),
+    "baryonos": ("index.intro", ("hardware",)),
+}
+
+
 def home_sections(body, messages, lang, bodies):
     schedule, end, rest = body.partition("</section>")
     if not end or not schedule.startswith('<section class="schedule">'):
@@ -341,11 +354,14 @@ def render(notices=None):
                 body,
             )
             visual = illustration(slug, messages)
-            action = sections = ""
+            sections = ""
             if slug == "index":
+                intro = "index.intro"
                 action, sections, body = home_sections(body, messages, lang, bodies)
-            elif slug == "hardware":
-                action = f'<p>{escape(messages["platform.summary"])}</p>'
+            else:
+                intro, follow_up = FOLLOW_UP[slug]
+                choices = links(follow_up, slug, lang, site, title_label)
+                action = f'<ul class="guide-links follow-up">{choices}</ul>'
             outputs[PUBLIC / address.strip("/") / "index.html"] = layout.substitute(
                 texts,
                 lang=lang,
@@ -358,7 +374,7 @@ def render(notices=None):
                 question=escape(messages[f"{slug}.question"]),
                 composition=" paired" if visual else "",
                 illustration=f"\n        {visual}" if visual else "",
-                intro=escape(messages["index.intro" if slug == "index" else f"{slug}.description"]),
+                intro=escape(messages[intro]),
                 description=escape(messages[f"{slug}.description"]),
                 canonical=SITE_URL + address,
                 primary=links(PAGES[:PRIMARY], slug, lang, site, header_label),
