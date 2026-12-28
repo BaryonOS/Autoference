@@ -1,5 +1,15 @@
 # Essential application — persistent development handover
 
+## U02.2 selected folder count · 2026-12-28
+
+Branch `codex/selected-location-count`, implementation `f605b63b`, part of #392.
+The selected folder result now formats its validated count when displayed.
+A language change preserves the original 30-second expiry and makes no
+additional inspection request. Chromium checked all 24 languages at 480
+and 1000 pixels with synthetic IPC. The next check is the packaged Linux
+file chooser with an explicitly selected test folder. Human language
+review remains open.
+
 ## H02.1 inventory counts · 2026-12-27
 
 At `76255252`, processor counts require positive safe integers, while local
