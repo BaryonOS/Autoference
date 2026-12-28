@@ -165,7 +165,9 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
 
     // Leave room for a second final so a budget refusal cannot mask a duplicate.
     let cost = Cost { unit: "ms".into(), upper: 4_000 };
-    for (quality, late_stop) in [(true, false), (false, false), (true, true)] {
+    for case in ["pass", "missing", "cancel", "fail", "spread"] {
+        let late_stop = case == "cancel";
+        let negative = matches!(case, "fail" | "spread");
         let (mut db, home, candidate) = database();
         let cancel = std::sync::Arc::new(AtomicBool::new(false));
         if late_stop {
@@ -182,14 +184,19 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
         let mut session = start(&mut db, &home).unwrap();
         assert!(session.run_final(&observed(), &config, &cost, &cancel,
             |_, _, _| panic!("unscreened"), || panic!("never launched")).is_err());
-        let measure = |chosen: &Value, request: Request, _: Instant| {
+        let mut short = 0;
+        let mut measure = |chosen: &Value, request: Request, _: Instant| {
             assert_eq!(chosen, &config);
             let count = u64::from(request.generated_tokens());
             let counts = Counters { evaluated_prompt: Some(request.prompt_tokens().into()),
                 cached_prompt: Some(0), generated: Some(count), streamed: Some(count),
                 truncated: Some(false), ..Counters::default() };
             let ids: Vec<_> = (0..request.generated_tokens()).collect();
-            let timing = Timing { native_prompt_ms: 1000.0, native_generation_ms: 2000.0,
+            // The screen and first short final yield 32 tokens/s. Vary only the second short final.
+            if request.prompt_tokens() == 512 { short += 1; }
+            let faster = case == "spread" && request.prompt_tokens() == 512 && short == 3;
+            let timing = Timing { native_prompt_ms: 1000.0,
+                native_generation_ms: if faster { 1000.0 } else { 2000.0 },
                 first_chunk_seconds: 0.5, wall_seconds: 3.0 };
             (Ok(ColdSample::from_observation(request, counts, &ids, timing).unwrap()), true)
         };
@@ -198,15 +205,16 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
                 "watchdog_returncode":0},
             "evidence":{"context_verified":true,"gpu_placement_verified":true,
                 "kv_precision_log_evidence":true,"kv_placement_verified":true}});
-        assert_eq!(session.next(&observed(), &[candidate], 1, &cancel, measure, || Some(proof())),
+        assert_eq!(session.next(&observed(), &[candidate], 1, &cancel, &mut measure, || Some(proof())),
             Ok(Some(Outcome::StructurallyEligibleScreen)));
         let result = session.run_final(&observed(), &config, &cost, &cancel, measure, || {
             let mut report = proof();
-            if quality {
+            if case != "missing" {
                 report["quality"] = Value::Array(["arithmetic", "instruction", "rust", "logic",
                     "refactor", "recall", "tool_use"].into_iter()
                     .map(|name| json!({"name":name, "status":"pass"})).collect());
             }
+            if case == "fail" { report["quality"][0]["status"] = json!("fail"); }
             Some(report)
         });
         if late_stop {
@@ -214,8 +222,9 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
             session.finish().unwrap();
             assert!(db.query_row("SELECT status='interrupted' FROM runs WHERE ended IS NOT NULL",
                 [], |r| r.get::<_, bool>(0)).unwrap());
-        } else if quality {
-            assert_eq!(result, Ok(Outcome::FinalUnqualified));
+        } else if case != "missing" {
+            let expected = if negative { Outcome::Negative } else { Outcome::FinalUnqualified };
+            assert_eq!(result, Ok(expected), "{case}");
             assert!(session.run_final(&observed(), &config, &cost, &cancel,
                 |_, _, _| panic!("duplicate"), || panic!("duplicate proof")).is_err());
             session.finish().unwrap();
@@ -225,7 +234,21 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
             assert_eq!(result, Err(StoreError::InvalidRecord));
             assert!(session.finish().is_err());
         }
-        let status = if late_stop { "interrupted" } else if quality { "ok" } else { "unsafe" };
+        let status = match case {
+            "cancel" => "interrupted", "missing" => "unsafe", "pass" => "ok", _ => "negative",
+        };
+        if negative {
+            let raw: String = db.query_row("SELECT data FROM experiments WHERE phase='final'",
+                [], |r| r.get(0)).unwrap();
+            let data: Value = serde_json::from_str(&raw).unwrap();
+            assert_eq!(data["guard"], proof()["guard"]);
+            assert_eq!(data["quality"].as_array().unwrap().len(), 7);
+            assert_eq!(data["quality"][0]["status"], if case == "fail" { "fail" } else { "pass" });
+            assert_eq!(data["screen"][0]["gen"], 32.0);
+            assert_eq!(data["screen"][1]["gen"], if case == "spread" { 64.0 } else { 32.0 });
+            assert_eq!(data["long"][0]["prompt_tokens"], 2048);
+            assert_eq!(data["long"][1]["prompt_tokens"], 8192);
+        }
         assert!(db.query_row("SELECT (SELECT count(*) FROM experiments)=2
             AND EXISTS(SELECT 1 FROM experiments WHERE phase='screen' AND status='ok')
             AND EXISTS(SELECT 1 FROM experiments WHERE phase='final' AND category='final_validation'

@@ -8,7 +8,7 @@ use autoference_contracts::{
     qualification::{v6_measurement::summarize, v6_workload::{required_requests, Phase, Request}},
 };
 pub use autoference_contracts::{measurement_identity, qualification::{
-    final_validation_pass, guard_valid, valid_screen_observation, v6_measurement::{ColdSample, Timing},
+    final_validation_pass, guard_valid, quality_complete, valid_screen_observation, v6_measurement::{ColdSample, Timing},
 }};
 use serde_json::Value;
 use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
@@ -287,7 +287,14 @@ impl FidelityBudget {
             Phase::Final => row["category"] == "final_validation"
                 && data["source"] == "autoference" && data["synthetic"] == false
                 && projected == row["config"]
-                && final_validation_pass(row, row),
+                && if row["status"] == "negative" {
+                    // Validate the same generated summary and runtime evidence without
+                    // admitting a negative receipt as a successful observation.
+                    let mut measured = row.clone();
+                    measured["status"] = Value::from("ok");
+                    measured["phase"] == "final" && valid_screen_observation(&measured)
+                        && quality_complete(&measured) && !final_validation_pass(&measured, &measured)
+                } else { final_validation_pass(row, row) },
             _ => false,
         };
         valid && row["run_id"] == self.meta["session_id"]
@@ -402,7 +409,10 @@ impl FidelityBudget {
                 fields.iter().all(|(key, value)| row["data"].get(key) == Some(value)))
                 => match phase {
                     Phase::Screen => Observation::ScreenRow(row),
-                    Phase::Final if self.accept_row(phase, &reservation.key, row) => Observation::FinalFinished,
+                    Phase::Final if self.accept_row(phase, &reservation.key, row) => {
+                        if row["status"] == "negative" { Observation::Negative }
+                        else { Observation::FinalFinished }
+                    }
                     _ => Observation::Invalid,
                 },
             _ => Observation::Invalid,

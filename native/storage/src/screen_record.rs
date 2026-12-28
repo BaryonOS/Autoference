@@ -2,7 +2,7 @@
 //! its dedicated writable connection. No database discovery or migration.
 pub mod session;
 use autoference_core::{research_selection::fidelity::{
-    final_validation_pass, guard_valid, valid_screen_observation, ColdSample, FidelityBudget, Outcome, RequestFailure, Reservation,
+    final_validation_pass, guard_valid, quality_complete, valid_screen_observation, ColdSample, FidelityBudget, Outcome, RequestFailure, Reservation,
 }, v6_workload::Request};
 use std::{sync::atomic::{AtomicBool, Ordering}, time::{Duration, Instant}};
 use crate::workload_measurement::StoreError;
@@ -138,7 +138,7 @@ impl<'a> ScreenRecord<'a> {
 
     // Cancellation or expiry during SQLite commit can invalidate the receipt.
     // Only retract this exact result while its parent session is still running.
-    fn retract(&self, conn: &mut Connection, data: &Value, status: &str, reason: &str)
+    fn retract(&self, conn: &mut Connection, original: &str, data: &Value, status: &str, reason: &str)
         -> Result<(), StoreError>
     {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -146,10 +146,10 @@ impl<'a> ScreenRecord<'a> {
         let changed = tx.execute("UPDATE main.experiments SET status=?1,data=?2
             WHERE id=?3 AND run_id=?4 AND signature=?5 AND phase=?10
               AND category=?6 AND config_key=?7 AND config=?7 AND started=?8
-              AND status='ok' AND ended IS NOT NULL AND data=?9",
+              AND status=?11 AND ended IS NOT NULL AND data=?9",
             params![status, json!({"config":data["config"],"reason":reason}).to_string(),
                 self.id, self.meta["session_id"].as_str(), self.meta["signature"].as_str(),
-                self.category, self.key, self.started, data.to_string(), self.phase])?;
+                self.category, self.key, self.started, data.to_string(), self.phase, original])?;
         if changed != 1 { return Err(StoreError::InvalidRecord); }
         tx.commit()?;
         Ok(())
@@ -222,13 +222,16 @@ impl Screen<'_> {
             if is_final { data["quality"] = report["quality"].clone(); }
             let row = json!({"config":self.config, "status":"ok",
                 "phase":record.phase,"key":record.key,"data":data});
-            if is_final {
-                if !final_validation_pass(&row, &row) { return None; }
-            } else if !valid_screen_observation(&row) { return None; }
+            if !valid_screen_observation(&row) || (is_final && !quality_complete(&row)) {
+                return None;
+            }
+            let status = if is_final && !final_validation_pass(&row, &row) {
+                "negative"
+            } else { "ok" };
             proof_missing = false;
             if !allowed() { return None; }
-            match record.finish(conn, "ok", &data, allowed) {
-                Ok(row) => { committed = Some(data); Some(row) },
+            match record.finish(conn, status, &data, allowed) {
+                Ok(row) => { committed = Some((status, data)); Some(row) },
                 Err(error) => { write_error = Some(error); None }
             }
         };
@@ -244,7 +247,8 @@ impl Screen<'_> {
                 proof_missing = !terminal().is_some_and(|report| guard_valid(&report["guard"]));
             }
         }
-        if !matches!(result, Ok(Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified)) {
+        let negative = matches!((&result, &committed), (Ok(Outcome::Negative), Some(("negative", _))));
+        if !negative && !matches!(result, Ok(Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified)) {
             let (status, reason) = match result {
                 Ok(Outcome::CleanupUnconfirmed) => ("unsafe", "cleanup_unconfirmed"),
                 _ if proof_missing => ("unsafe", "unverified_execution"),
@@ -253,8 +257,8 @@ impl Screen<'_> {
                 Ok(Outcome::Negative) => ("error", "negative"),
                 _ => ("error", "invalid"),
             };
-            if let Some(data) = committed {
-                record.retract(conn, &data, status, reason)?;
+            if let Some((original, data)) = committed {
+                record.retract(conn, original, &data, status, reason)?;
             } else {
                 let fallback = record.finish(conn, status,
                     &json!({"config":self.config,"reason":reason}), || true);

@@ -36,11 +36,17 @@ fn truthy(v:&Value)->bool {
     }
 }
 
-pub fn quality_pass(row:&Value)->bool {
+/// A completed failing check is evidence. Missing, duplicate and unrun
+/// checks cannot establish either a successful or a negative measurement.
+pub fn quality_complete(row:&Value)->bool {
     let Some(items)=row["data"]["quality"].as_array() else {return false;};
-    if items.len()!=QUALITY.len() {return false;}
-    QUALITY.iter().all(|name|items.iter().filter(|item|
-        item["name"].as_str()==Some(*name) && item["status"].as_str()==Some("pass")).count()==1)
+    items.len()==QUALITY.len() && QUALITY.iter().all(|name|items.iter().any(|item|
+        item["name"].as_str()==Some(*name) && matches!(item["status"].as_str(),Some("pass"|"fail"))))
+}
+
+pub fn quality_pass(row:&Value)->bool {
+    quality_complete(row) && row["data"]["quality"].as_array().is_some_and(|items|
+        items.iter().all(|item|item["status"]=="pass"))
 }
 
 pub fn valid_cold_request(sample:&Value,n:u64)->bool {
