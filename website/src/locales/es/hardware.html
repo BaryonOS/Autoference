@@ -1,4 +1,4 @@
-<!-- source: f5a0f710 status: ai-verified -->
+<!-- source: 92758b27 status: ai-verified -->
 <h2>¿Qué funciona hoy?</h2>
 <p><strong>Estado: experimental.</strong> El software de investigación funciona en Linux, como usuario corriente sin derechos de administrador. Necesita Python 3.10 o posterior, la versión 2 de los grupos de control, un gestor de usuario de systemd que funcione, telemetría del sistema legible, archivos de modelo en formato GGUF y un ejecutable de llama-server compatible. Existen configuraciones de referencia para la ejecución solo en el procesador y para la ejecución híbrida en el procesador y la tarjeta gráfica.</p>
 
@@ -7,6 +7,12 @@
 <p>En Windows, la aplicación no puede leer la temperatura del procesador. Cada medición tiene un límite de 2 minutos. Antes de repetirla, espera al menos lo que duró la medición y como mínimo 30 segundos. Estos límites no garantizan una temperatura segura.</p>
 <div class="guide-links">
   <a href="https://github.com/BaryonOS/Autoference/blob/main/native/storage/src/run_limits.rs">Límites de las mediciones en Windows <span aria-hidden="true">↗</span></a>
+</div>
+
+<h2 id="macos">Autoference Essential · macOS</h2>
+<p>La versión de desarrollo incluye código para leer información sobre el procesador y la memoria en macOS. En macOS aún no se ha demostrado una comparación de velocidad.</p>
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/native/core/src/hardware.rs">Código fuente · hardware.rs <span aria-hidden="true">↗</span></a>
 </div>
 
 <h2>¿Para qué plataformas está pensada Autoference Essential?</h2>
