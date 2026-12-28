@@ -256,6 +256,16 @@
       "text": "¿Por qué no veo ningún resultado?",
       "source": "feee332b",
       "status": "ai-verified"
+    },
+    "design.enlarge": {
+      "text": "Ampliar el diseño",
+      "source": "bd203769",
+      "status": "ai-verified"
+    },
+    "design.scroll": {
+      "text": "Desplázate para explorar el diseño ampliado",
+      "source": "d303ee0a",
+      "status": "ai-verified"
     }
   }
 }

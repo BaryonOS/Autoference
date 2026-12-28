@@ -57,3 +57,20 @@ function suggest() {
   document.querySelector("header").after(row);
 }
 suggest();
+
+// Keep the labelled design readable without a script or modal support.
+const preview = document.querySelector("figure");
+if (preview && typeof preview.querySelector("dialog")?.showModal === "function") {
+  const dialog = preview.querySelector("dialog");
+  const enlarge = preview.querySelector(".enlarge");
+  const viewport = dialog.querySelector(".design-scroll");
+  enlarge.hidden = false;
+  enlarge.addEventListener("click", () => {
+    viewport.replaceChildren(preview.querySelector("picture").cloneNode(true));
+    dialog.showModal();
+    viewport.scrollTo(0, 0);
+    viewport.focus();
+  });
+  dialog.querySelector("button").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => enlarge.focus());
+}

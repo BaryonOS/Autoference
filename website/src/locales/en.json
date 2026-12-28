@@ -217,6 +217,14 @@
     "faq.question": {
       "text": "Why is there no result?",
       "context": "Opening question"
+    },
+    "design.enlarge": {
+      "text": "Enlarge design",
+      "context": "Enlarged design viewer"
+    },
+    "design.scroll": {
+      "text": "Scroll to explore the enlarged design",
+      "context": "Enlarged design viewer"
     }
   }
 }

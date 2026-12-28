@@ -256,6 +256,16 @@
       "text": "Warum sehe ich kein Ergebnis?",
       "source": "feee332b",
       "status": "ai-verified"
+    },
+    "design.enlarge": {
+      "text": "Entwurf vergrößern",
+      "source": "bd203769",
+      "status": "ai-verified"
+    },
+    "design.scroll": {
+      "text": "Scrollen Sie, um den vergrößerten Entwurf zu betrachten",
+      "source": "d303ee0a",
+      "status": "ai-verified"
     }
   }
 }

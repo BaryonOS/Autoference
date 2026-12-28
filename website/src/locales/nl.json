@@ -256,6 +256,16 @@
       "text": "Waarom zie ik geen resultaat?",
       "source": "feee332b",
       "status": "ai-verified"
+    },
+    "design.enlarge": {
+      "text": "Ontwerp vergroten",
+      "source": "bd203769",
+      "status": "ai-verified"
+    },
+    "design.scroll": {
+      "text": "Scrol om het vergrote ontwerp te bekijken",
+      "source": "d303ee0a",
+      "status": "ai-verified"
     }
   }
 }

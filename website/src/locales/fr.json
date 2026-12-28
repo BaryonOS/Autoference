@@ -256,6 +256,16 @@
       "text": "Pourquoi n’y a-t-il pas de résultat ?",
       "source": "feee332b",
       "status": "ai-verified"
+    },
+    "design.enlarge": {
+      "text": "Agrandir la maquette",
+      "source": "bd203769",
+      "status": "ai-verified"
+    },
+    "design.scroll": {
+      "text": "Faites défiler pour explorer la maquette agrandie",
+      "source": "d303ee0a",
+      "status": "ai-verified"
     }
   }
 }

@@ -137,3 +137,39 @@ figure img { width: 100%; height: auto; display: block }
   .comparison { font-size: 1rem }
   figure { max-width: 26rem; margin-inline: auto }
 }
+
+figure button {
+  min-height: 44px;
+  padding: .5rem 1rem;
+  font: inherit;
+  color: var(--link);
+  background: var(--paper);
+  border: 1px solid currentColor;
+  border-radius: .65rem;
+  cursor: pointer;
+}
+.enlarge { margin-top: 1rem }
+.design-viewer {
+  box-sizing: border-box;
+  width: min(96vw, 94rem);
+  max-width: 96vw;
+  max-height: 96dvh;
+  padding: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+}
+.design-viewer::backdrop { background: rgb(5 18 42 / 65%) }
+.design-viewer button { position: sticky; top: 0 }
+.design-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: 64dvh;
+  margin-block: 1rem .5rem;
+}
+.design-scroll img { width: auto; min-width: 100% }
+@media (prefers-reduced-motion: no-preference) {
+  .design-viewer[open] { animation: reveal 110ms ease-out }
+  @keyframes reveal { from { opacity: 0 } }
+}

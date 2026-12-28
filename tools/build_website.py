@@ -239,7 +239,14 @@ def illustration(slug, messages):
             f'<figure><figcaption>{escape(messages["design.label"])}. {escape(messages[caption])}</figcaption>'
             f'<picture><source media="(max-width: 760px)" srcset="/assets/{name}-390-licht.png" '
             'width="780" height="1688">'
-            f'<img src="/assets/{name}-1366-licht.png" width="1366" height="900" alt=""></picture></figure>'
+            f'<img src="/assets/{name}-1366-licht.png" width="1366" height="900" alt=""></picture>'
+            f'<button type="button" class="enlarge" aria-haspopup="dialog" hidden>{escape(messages["design.enlarge"])}</button>'
+            '<dialog class="design-viewer" aria-labelledby="viewer-label">'
+            f'<button type="button">{escape(messages["language.close"])}</button>'
+            f'<p id="viewer-label">{escape(messages["design.label"])}. {escape(messages[caption])}</p>'
+            f'<p id="viewer-help">{escape(messages["design.scroll"])}</p>'
+            '<div class="design-scroll" role="region" aria-labelledby="viewer-help" tabindex="0"></div>'
+            '</dialog></figure>'
         )
     return ""
 
