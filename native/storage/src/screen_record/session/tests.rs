@@ -680,3 +680,30 @@ fn one_runtime_per_reserved_phase_preserves_evidence_and_cleanup_rules() {
         }
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn failed_phase_needs_terminal_evidence_even_after_confirmed_teardown() {
+    use crate::runtime_journal::CpuRunError::{Completion, Ready};
+    use autoference_core::runtime::{loopback::{HttpError, ReadyError}, owned_session::CompletionError};
+    let timeout = Completion(CompletionError::Http(HttpError::Deadline));
+    for (error, verified, outcome, status) in [
+        (timeout, true, Ok(Some(Outcome::DeadlineExceeded)), "timeout"),
+        (Ready(ReadyError::Cancelled), true, Ok(Some(Outcome::Aborted)), "interrupted"),
+        (Completion(CompletionError::Tokens), true, Ok(Some(Outcome::Invalid)), "error"),
+        (timeout, false, Err(StoreError::InvalidRecord), "unsafe"),
+    ] {
+        let (mut db, home, candidate) = database();
+        let mut session = start(&mut db, &home).unwrap();
+        let artifacts = CpuArtifacts { model_sha256: "", binary_sha256: "",
+            context_capacity: 524288, kv_precision: "q8_0" };
+        let result = session.next_phase(&observed(), &[candidate], 1, &AtomicBool::new(false),
+            |config, _, _| PhaseRun::from_linux(&artifacts, config, (Err(error), Ok(())), |execution| {
+                assert_eq!(execution.err(), Some(error));
+                verified.then(proof)
+            }));
+        assert_eq!(result, outcome);
+        assert_eq!(session.db.query_row("SELECT status FROM experiments WHERE phase='screen'",
+            [], |r| r.get::<_, String>(0)).unwrap(), status);
+    }
+}

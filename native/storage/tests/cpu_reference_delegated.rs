@@ -145,7 +145,13 @@ fn delegated_cpu_cold_phases_measure_in_order_and_tear_down() {
         let mut read = false;
         let result = autoference_storage::screen_record::session::PhaseRun::from_linux(
             &artifacts, &config, (Ok((observation, placement, samples)), torn),
-            |_, _| { read = true; None });
+            |outcome| {
+                let (observed, actual) = outcome.unwrap();
+                assert_eq!(actual, placement);
+                assert_eq!(observed.binary_sha256, binary);
+                read = true;
+                None
+            });
         assert_eq!(read, !mismatch);
         assert!(result.cleanup_confirmed && result.report.is_none());
         assert_eq!(result.samples.is_ok(), !mismatch);
@@ -156,11 +162,25 @@ fn delegated_cpu_cold_phases_measure_in_order_and_tear_down() {
 fn delegated_cpu_controller_loss_after_warmup_or_last_sample_discards_the_phase() {
     for mode in [Mode::Lost, Mode::LostAtEnd] {
         let Some((run, torn, _, last, _)) = delegated(mode, Phase::Screen) else { return };
-        assert!(matches!(run, Err(CpuRunError::Completion(CompletionError::Stream(
+        let error = run.err().expect("controller loss must discard all samples");
+        assert_eq!(error, CpuRunError::Completion(CompletionError::Stream(
             GuardedStreamError::Stopped(StopReason::ControllerLost)
-        )))), "{:?}", run.err());
+        )));
         assert_eq!(torn, Ok(()));
         assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed));
+        let artifacts = autoference_core::historical_learning::compatible::CpuArtifacts {
+            model_sha256: "", binary_sha256: "",
+            context_capacity: REFERENCE_CONTEXT.into(), kv_precision: "q8_0",
+        };
+        let report = serde_json::json!({"reason":"controller_lost"});
+        let result = autoference_storage::screen_record::session::PhaseRun::from_linux(
+            &artifacts, &Value::Null, (Err(error), torn), |outcome| {
+                assert_eq!(outcome.err(), Some(error));
+                Some(report.clone())
+            });
+        assert!(result.cleanup_confirmed);
+        assert_eq!(result.report, Some(report));
+        assert_eq!(result.samples, Err(autoference_core::research_selection::fidelity::RequestFailure::Aborted));
     }
 }
 

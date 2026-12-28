@@ -41,7 +41,7 @@ pub enum Outcome {
 
 /// Terminal failures a guarded request can report without a sample.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum RequestFailure { Negative, Aborted, Invalid }
+pub enum RequestFailure { Negative, Aborted, Deadline, Invalid }
 
 /// In-process planning correlation only. No constructor, serialization,
 /// process ownership or safety admission capability.
@@ -68,6 +68,7 @@ impl Reservation {
 pub enum Observation<'a> {
     ScreenRow(&'a Value),
     FinalFinished,
+    Deadline,
     Negative,
     Aborted,
     Invalid,
@@ -442,6 +443,7 @@ impl FidelityBudget {
                     let failure = match other {
                         Err(RequestFailure::Negative) => Observation::Negative,
                         Err(RequestFailure::Aborted) => Observation::Aborted,
+                        Err(RequestFailure::Deadline) => Observation::Deadline,
                         _ => Observation::Invalid,
                     };
                     return self.finish_at(reservation, session_start.elapsed(), failure, true);
@@ -504,7 +506,7 @@ impl FidelityBudget {
         let outcome = if !cleanup_confirmed {
             self.halted = true;
             Outcome::CleanupUnconfirmed
-        } else if elapsed > Duration::from_millis(active.not_after_ms) {
+        } else if matches!(observation, Observation::Deadline) || elapsed > Duration::from_millis(active.not_after_ms) {
             self.halted = true;
             Outcome::DeadlineExceeded
         } else {

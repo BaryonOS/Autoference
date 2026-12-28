@@ -74,23 +74,44 @@ impl PhaseRun {
                 crate::runtime_journal::CpuRunError>,
             Result<(), crate::runtime_journal::JobError>,
         ),
-        evidence: impl FnOnce(&autoference_core::runtime::RuntimeObservation,
-            autoference_core::supervision::linux_limits::Placement) -> Option<Value>,
+        evidence: impl FnOnce(Result<(&autoference_core::runtime::RuntimeObservation,
+            autoference_core::supervision::linux_limits::Placement), crate::runtime_journal::CpuRunError>) -> Option<Value>,
     ) -> Self {
         use autoference_core::runtime::KvPrecision;
         let rejected = Self { samples: Err(RequestFailure::Invalid),
             cleanup_confirmed: teardown.is_ok(), report: None };
-        let Ok((observed, placement, samples)) = run else { return rejected };
+        if teardown.is_err() { return rejected; }
+        let (observed, placement, samples) = match run {
+            Ok(data) => data,
+            Err(error) => {
+                use crate::runtime_journal::CpuRunError::{Completion, Ready};
+                use autoference_core::{inference_measurement::GuardedStreamError::Stopped,
+                    runtime::{loopback::{HttpError, ReadyError}, owned_session::CompletionError},
+                    supervision::StopReason};
+                // The runtime guard can expire before the reservation's cleanup margin.
+                let reason = match error {
+                    Ready(ReadyError::Deadline | ReadyError::Http(HttpError::Deadline))
+                    | Completion(CompletionError::Http(HttpError::Deadline)
+                        | CompletionError::Stream(Stopped(StopReason::Deadline))) => RequestFailure::Deadline,
+                    Ready(ReadyError::Cancelled | ReadyError::Http(HttpError::Cancelled))
+                    | Completion(CompletionError::Http(HttpError::Cancelled)
+                        | CompletionError::Stream(Stopped(StopReason::Cancelled | StopReason::ControllerLost)))
+                        => RequestFailure::Aborted,
+                    _ => RequestFailure::Invalid,
+                };
+                return Self { samples: Err(reason), cleanup_confirmed: true, report: evidence(Err(error)) };
+            }
+        };
         let actual = observed.config;
         let precision = match actual.precision { KvPrecision::Q8_0 => "q8_0", KvPrecision::F16 => "f16" };
-        if teardown.is_err() || actual.on_card() || config["gpu_layers"] != 0 || config["kv_offload"] != false
+        if actual.on_card() || config["gpu_layers"] != 0 || config["kv_offload"] != false
             || observed.binary_sha256 != expected.binary_sha256
             || observed.model.identity.model_sha256 != expected.model_sha256
             || u64::from(actual.context) != expected.context_capacity || precision != expected.kv_precision
             || config["threads"] != actual.threads || config["threads_batch"] != actual.threads_batch
             || config["batch"] != actual.batch || config["ubatch"] != actual.ubatch
         { return rejected; }
-        Self { samples: Ok(samples), cleanup_confirmed: true, report: evidence(&observed, placement) }
+        Self { samples: Ok(samples), cleanup_confirmed: true, report: evidence(Ok((&observed, placement))) }
     }
 }
 
