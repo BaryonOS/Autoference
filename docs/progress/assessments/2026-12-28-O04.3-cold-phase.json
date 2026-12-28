@@ -1,11 +1,11 @@
 {
   "date": "2026-12-28",
   "task": "O04.3",
-  "source_commit": "2bba7553a107fdbe340d89010c1feae059673303",
+  "source_commit": "9556253badf6b543eea0dce5de181a454972c5f6",
   "status": "in_progress",
-  "summary": "Run the v6 cold request sequence on one supervised Linux CPU runtime and bind a phase to a session reservation. Five delegated tests used synthetic responses, including controller loss and a late foreign mapping. Session tests exercised partial results, missing evidence and cleanup. Live log interpretation, application wiring, real model measurements and activation remain outside this evidence.",
+  "summary": "Run the v6 cold request sequence on one supervised Linux CPU runtime and bind a phase to a session reservation. Five delegated tests used synthetic responses, including controller loss and a late foreign mapping. Session tests exercised partial results, missing evidence, supervised timeouts, cancellation and cleanup. Live log interpretation, application wiring, real model measurements and activation remain outside this evidence.",
   "evidence": [
-    "https://github.com/BaryonOS/Autoference/blob/2bba7553a107fdbe340d89010c1feae059673303/native/storage/tests/cpu_reference_delegated.rs",
-    "https://github.com/BaryonOS/Autoference/blob/2bba7553a107fdbe340d89010c1feae059673303/native/storage/src/screen_record/session/tests.rs"
+    "https://github.com/BaryonOS/Autoference/blob/9556253badf6b543eea0dce5de181a454972c5f6/native/storage/tests/cpu_reference_delegated.rs",
+    "https://github.com/BaryonOS/Autoference/blob/9556253badf6b543eea0dce5de181a454972c5f6/native/storage/src/screen_record/session/tests.rs"
   ]
 }
