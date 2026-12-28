@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-28",
+  "task": "U02.2",
+  "source_commit": "f605b63ba2c684fdb844148023e72f867c6a7267",
+  "status": "in_progress",
+  "summary": "Display a selected folder's GGUF count in the current locale. Synthetic Chromium checks cover language changes without a new inspection, expiry and unchanged runtime names. No desktop portal or human review claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/f605b63ba2c684fdb844148023e72f867c6a7267/tools/essential_onboarding_probe.py"
+  ]
+}
