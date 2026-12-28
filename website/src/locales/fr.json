@@ -168,18 +168,18 @@
       "status": "ai-verified"
     },
     "index.question": {
-      "text": "Le nouveau réglage a-t-il vraiment aidé ?",
-      "source": "51c91bf1",
+      "text": "Quel réglage convient à mon ordinateur ?",
+      "source": "ed2d1fec",
       "status": "ai-verified"
     },
     "index.intro": {
-      "text": "Votre modèle d’IA local répond plus vite. Est-ce grâce au changement ou parce que votre ordinateur était moins sollicité ? Autoference Essential est en cours de développement.",
-      "source": "0bfa6e50",
+      "text": "Autoference compare les réglages d’un modèle d’IA qui fonctionne sur votre ordinateur. Vous pouvez faire un essai sans Baryon OS. Il n’existe pas encore de version grand public.",
+      "source": "410357ac",
       "status": "ai-verified"
     },
     "sample.caption": {
-      "text": "Exemple fictif · secondes avant la première réponse",
-      "source": "95cda617",
+      "text": "Durées fictives en secondes avant le premier mot",
+      "source": "32b90ff3",
       "status": "ai-verified"
     },
     "sample.attempt": {
@@ -265,6 +265,86 @@
     "design.scroll": {
       "text": "Faites défiler pour explorer la maquette agrandie",
       "source": "d303ee0a",
+      "status": "ai-verified"
+    },
+    "index.platform": {
+      "text": "Voir les limites par plateforme",
+      "source": "0032f58d",
+      "status": "ai-verified"
+    },
+    "sample.question": {
+      "text": "Une seule réponse plus rapide suffit-elle ?",
+      "source": "166b7536",
+      "status": "ai-verified"
+    },
+    "sample.first": {
+      "text": "Premier essai",
+      "source": "59cee1af",
+      "status": "ai-verified"
+    },
+    "sample.all": {
+      "text": "Tous les essais",
+      "source": "b733d8fc",
+      "status": "ai-verified"
+    },
+    "sample.hint": {
+      "text": "B a pris deux secondes de moins. L’ordinateur était-il simplement moins sollicité ?",
+      "source": "cd95f4c3",
+      "status": "ai-verified"
+    },
+    "sharing.question": {
+      "text": "Qui voit le résultat ?",
+      "source": "c99af5ca",
+      "status": "ai-verified"
+    },
+    "sharing.intro": {
+      "text": "Ce site ne lance aucun essai. Dans cette maquette, vous choisissez quoi partager pour chaque résultat. Vérifiez séparément si le programme que vous fournissez pour exécuter le modèle peut accéder à Internet.",
+      "source": "6d0c22a7",
+      "status": "ai-verified"
+    },
+    "theme.label": {
+      "text": "Apparence",
+      "source": "3907fa7f",
+      "status": "ai-verified"
+    },
+    "theme.auto": {
+      "text": "Système",
+      "source": "6725e7bb",
+      "status": "ai-verified"
+    },
+    "theme.light": {
+      "text": "Clair",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "theme.dark": {
+      "text": "Sombre",
+      "source": "60acc53f",
+      "status": "ai-verified"
+    },
+    "theme.contrast": {
+      "text": "Contraste élevé",
+      "source": "415a8336",
+      "status": "ai-verified"
+    },
+    "platform.summary": {
+      "text": "Sous Linux, les essais peuvent utiliser le processeur ou une seule carte AMD déjà testée. Sous Windows, ils se limitent au processeur sur x86-64. Aucune comparaison de vitesse n’a été démontrée sous macOS.",
+      "source": "2788a906",
+      "status": "ai-verified"
+    },
+    "measurement.choice": {
+      "text": "Choisissez une limite de durée pour une mesure",
+      "source": "aeb7c0b0",
+      "status": "ai-verified"
+    },
+    "index.next": {
+      "text": "Et ensuite ?",
+      "source": "5c8fb474",
+      "status": "ai-verified"
+    },
+    "sharing.caption": {
+      "text": "L’exemple montre comment partager un résultat ou le garder pour soi.",
+      "source": "0244e9b0",
       "status": "ai-verified"
     }
   }

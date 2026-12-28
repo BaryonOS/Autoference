@@ -13,7 +13,7 @@ document.addEventListener("keydown", event => {
 
 const links = document.querySelectorAll("a[hreflang]");
 function updateFragments() {
-  const hash = ["#stop", "#participation"].includes(location.hash) &&
+  const hash = ["#stop", "#participation", "#results", "#sharing", "#budgettime"].includes(location.hash) &&
     document.getElementById(location.hash.slice(1)) ? location.hash : "";
   for (const link of links) link.hash = hash;
 }
@@ -59,8 +59,8 @@ function suggest() {
 suggest();
 
 // Keep the labelled design readable without a script or modal support.
-const preview = document.querySelector("figure");
-if (preview && typeof preview.querySelector("dialog")?.showModal === "function") {
+for (const preview of document.querySelectorAll("figure")) {
+  if (typeof preview.querySelector("dialog")?.showModal !== "function") continue;
   const dialog = preview.querySelector("dialog");
   const enlarge = preview.querySelector(".enlarge");
   const viewport = dialog.querySelector(".design-scroll");
@@ -73,4 +73,61 @@ if (preview && typeof preview.querySelector("dialog")?.showModal === "function")
   });
   dialog.querySelector("button").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => enlarge.focus());
+}
+
+const appearance = document.querySelector(".appearance");
+const theme = appearance.querySelector("select");
+appearance.hidden = false;
+theme.addEventListener("change", () => {
+  const mode = theme.value;
+  document.documentElement.dataset.theme = mode;
+  for (const source of document.querySelectorAll("picture source")) {
+    if (!source.dataset.system) source.dataset.system = source.media;
+    const original = source.dataset.system;
+    if (!original.includes("prefers-color-scheme")) continue;
+    source.media = mode === "auto" ? original
+      : mode === "dark" ? original.replace("(prefers-color-scheme: dark)", "(min-width: 0px)")
+      : "not all";
+  }
+});
+
+for (const sample of document.querySelectorAll(".comparison")) {
+  const choices = sample.querySelector(".choice");
+  const [first, all] = choices.querySelectorAll("button");
+  const verdict = sample.querySelector(".verdict");
+  const conclusion = verdict.textContent;
+  function show(complete) {
+    for (const trial of sample.querySelectorAll("tbody tr:not(:first-child)")) {
+      trial.hidden = !complete;
+    }
+    first.setAttribute("aria-pressed", String(!complete));
+    all.setAttribute("aria-pressed", String(complete));
+    verdict.textContent = complete ? conclusion : verdict.dataset.first;
+  }
+  choices.addEventListener("click", () => sample.classList.add("changed"), true);
+  first.addEventListener("click", () => show(false));
+  all.addEventListener("click", () => show(true));
+  choices.hidden = false;
+  show(true);
+}
+
+for (const limits of document.querySelectorAll(".time-limits")) {
+  const options = Array.from(limits.querySelectorAll("dt"));
+  const outcome = document.createElement("output");
+  const buttons = options.map(term => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = term.textContent;
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => {
+      for (const choice of buttons) choice.setAttribute("aria-pressed", String(choice === button));
+      outcome.textContent = term.nextElementSibling.textContent;
+    });
+    return button;
+  });
+  const control = document.createElement("div");
+  control.className = "choice";
+  control.append(...buttons);
+  limits.replaceWith(control, outcome);
+  buttons[0].click();
 }

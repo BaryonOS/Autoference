@@ -27,6 +27,16 @@ $alternates  <meta property="og:type" content="website">
       <nav aria-label="${nav_label}">
         <ul class="nav-list">
 $primary$language_menu
+          <li class="appearance" hidden>
+            <label>$theme_label
+              <select autocomplete="off">
+                <option value="auto">$theme_auto</option>
+                <option value="light">$theme_light</option>
+                <option value="dark">$theme_dark</option>
+                <option value="contrast">$theme_contrast</option>
+              </select>
+            </label>
+          </li>
         </ul>
       </nav>
     </div>
@@ -37,10 +47,10 @@ $primary$language_menu
         <div>
           <p class="eyebrow">$heading</p>
           <h1 id="guide-title">$question</h1>
-          <p class="lead">$intro</p>
+          <p class="lead">$intro</p>$action
         </div>$illustration
       </div>
-    </section>
+    </section>$sections
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
 $body

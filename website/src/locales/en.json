@@ -147,16 +147,16 @@
       "critical": true
     },
     "index.question": {
-      "text": "Did changing the setting really help?",
-      "context": "Opening question"
+      "text": "Which setting suits my computer?",
+      "context": "Autoference index section"
     },
     "index.intro": {
-      "text": "Your local AI model responds faster. Did the new setting help, or was the computer simply less busy? Autoference Essential is in development.",
-      "context": "Autoference illustration or fictional example"
+      "text": "Autoference compares settings for an AI model running on your own computer. You can try it without Baryon OS. There is no general release yet.",
+      "context": "Autoference index section"
     },
     "sample.caption": {
-      "text": "Fictional example · seconds to first response",
-      "context": "Autoference illustration or fictional example"
+      "text": "Fictional times in seconds until the first word",
+      "context": "Autoference sample section"
     },
     "sample.attempt": {
       "text": "Attempt",
@@ -225,6 +225,70 @@
     "design.scroll": {
       "text": "Scroll to explore the enlarged design",
       "context": "Enlarged design viewer"
+    },
+    "index.platform": {
+      "text": "Check platform limits",
+      "context": "Autoference index section"
+    },
+    "sample.question": {
+      "text": "Is one faster response enough?",
+      "context": "Autoference sample section"
+    },
+    "sample.first": {
+      "text": "First attempt",
+      "context": "Autoference sample section"
+    },
+    "sample.all": {
+      "text": "All attempts",
+      "context": "Autoference sample section"
+    },
+    "sample.hint": {
+      "text": "B was two seconds faster. Was the computer simply less busy?",
+      "context": "Autoference sample section"
+    },
+    "sharing.question": {
+      "text": "Who sees the result?",
+      "context": "Autoference sharing section"
+    },
+    "sharing.intro": {
+      "text": "This website runs no tests. In this design, you choose what to share for each result. Check separately whether the program you supply to run the model can access the internet.",
+      "context": "Autoference sharing section"
+    },
+    "theme.label": {
+      "text": "Appearance",
+      "context": "Autoference theme section"
+    },
+    "theme.auto": {
+      "text": "System",
+      "context": "Autoference theme section"
+    },
+    "theme.light": {
+      "text": "Light",
+      "context": "Autoference theme section"
+    },
+    "theme.dark": {
+      "text": "Dark",
+      "context": "Autoference theme section"
+    },
+    "theme.contrast": {
+      "text": "High contrast",
+      "context": "Autoference theme section"
+    },
+    "platform.summary": {
+      "text": "Linux can test the processor or one tested AMD card. Windows tests are limited to the processor on x86-64. No speed comparison has been demonstrated on macOS.",
+      "context": "Autoference platform section"
+    },
+    "measurement.choice": {
+      "text": "Choose a limit for one measurement",
+      "context": "Autoference measurement section"
+    },
+    "index.next": {
+      "text": "What next?",
+      "context": "Autoference index section"
+    },
+    "sharing.caption": {
+      "text": "The example shows the option to share a result or keep it private.",
+      "context": "Autoference sharing section"
     }
   }
 }

@@ -212,43 +212,91 @@ def language_parts(slug, lang, site, language_script):
 
 
 DESIGNS = {
+    "index": ("nu-test", "test.caption"),
+    "privacy": ("delen", "sharing.caption"),
     "hardware": ("apparaat", "device.caption"),
     "how-it-works": ("nu-test", "test.caption"),
     "research": ("resultaat", "result.caption"),
 }
 
 
-def illustration(slug, messages):
-    if slug in ("index", "evidence"):
-        # Seconds to first response. A stopped trial has no response time.
+def illustration(slug, messages, *, first=True):
+    if slug == "evidence":
+        # Seconds to first word. A stopped trial has no response time.
         rows = []
         for number, (a, b) in enumerate(((6, 4), (5, 7), (6, None)), 1):
             attempt = f'{escape(messages["sample.attempt"])} {number}'
             second = f"{b} s" if b is not None else escape(messages["sample.stopped"])
             rows.append(f'<tr><th scope="row">{attempt}</th><td>{a} s</td><td>{second}</td></tr>')
         return (
-            '<div class="comparison"><table>'
+            '<div class="comparison">'
+            f'<div class="choice" hidden><button type="button">{escape(messages["sample.first"])}</button>'
+            f'<button type="button">{escape(messages["sample.all"])}</button></div><table>'
             f'<caption>{escape(messages["sample.caption"])}</caption>'
             '<thead><tr><td></td><th scope="col">A</th><th scope="col">B</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table>'
-            f'<p>{escape(messages["sample.result"])}</p></div>'
+            f'<p class="verdict" aria-live="polite" data-first="{escape(messages["sample.hint"])}">'
+            f'{escape(messages["sample.result"])}</p></div>'
         )
     if slug in DESIGNS:
         name, caption = DESIGNS[slug]
+        priority = 'fetchpriority="high"' if first else 'loading="lazy"'
         return (
             f'<figure><figcaption>{escape(messages["design.label"])}. {escape(messages[caption])}</figcaption>'
-            f'<picture><source media="(max-width: 760px)" srcset="/assets/{name}-390-licht.png" '
+            f'<picture data-scene="{name}">'
+            f'<source media="(max-width: 760px) and (prefers-color-scheme: dark)" '
+            f'srcset="/assets/{name}-390-donker.png" width="780" height="1688">'
+            f'<source media="(max-width: 760px)" srcset="/assets/{name}-390-licht.png" '
             'width="780" height="1688">'
-            f'<img src="/assets/{name}-1366-licht.png" width="1366" height="900" alt=""></picture>'
+            f'<source media="(prefers-color-scheme: dark)" srcset="/assets/{name}-1366-donker.png">'
+            f'<img {priority} src="/assets/{name}-1366-licht.png" width="1366" height="900" alt=""></picture>'
             f'<button type="button" class="enlarge" aria-haspopup="dialog" hidden>{escape(messages["design.enlarge"])}</button>'
-            '<dialog class="design-viewer" aria-labelledby="viewer-label">'
+            f'<dialog class="design-viewer" aria-labelledby="{name}-label">'
             f'<button type="button">{escape(messages["language.close"])}</button>'
-            f'<p id="viewer-label">{escape(messages["design.label"])}. {escape(messages[caption])}</p>'
-            f'<p id="viewer-help">{escape(messages["design.scroll"])}</p>'
-            '<div class="design-scroll" role="region" aria-labelledby="viewer-help" tabindex="0"></div>'
+            f'<p id="{name}-label">{escape(messages["design.label"])}. {escape(messages[caption])}</p>'
+            f'<p id="{name}-help">{escape(messages["design.scroll"])}</p>'
+            f'<div class="design-scroll" role="region" aria-labelledby="{name}-help" tabindex="0"></div>'
             '</dialog></figure>'
         )
     return ""
+
+
+def home_sections(body, messages, lang, bodies):
+    schedule, end, rest = body.partition("</section>")
+    if not end or not schedule.startswith('<section class="schedule">'):
+        raise ValueError(f"{lang}: expected the measurement example before the project description")
+
+    def jump(slug, key=None):
+        target = lang if slug in bodies else "en"
+        label = messages[key or f"{slug}.title"]
+        return f'<a href="{route(slug, target)}">{escape(label)}</a>'
+
+    compare = (
+        '<section class="wrap chapter paired" id="results"><div>'
+        f'<h2>{escape(messages["sample.question"])}</h2>'
+        f'{jump("evidence")}</div>'
+        f'{illustration("evidence", messages)}</section>'
+    )
+    limits = (
+        '<div class="sky"><div class="wrap chapter">'
+        + schedule.replace('<section ', '<section id="budgettime" ', 1).replace('<dl class="time-limits">', (
+            f'<h3>{escape(messages["measurement.choice"])}</h3><dl class="time-limits">'
+        ))
+        + jump("use") + end + '</div></div>'
+    )
+    sharing = (
+        '<section class="wrap chapter paired" id="sharing"><div>'
+        f'<h2>{escape(messages["sharing.question"])}</h2>'
+        f'<p>{escape(messages["sharing.intro"])}</p>{jump("privacy")}</div>'
+        f'{illustration("privacy", messages, first=False)}</section>'
+    )
+    onward = (
+        '<div class="sky"><div class="wrap chapter">'
+        f'<h2>{escape(messages["index.next"])}</h2><div class="guide-links">'
+        + "".join(jump(slug) for slug in ("how-it-works", "research", "faq", "baryonos"))
+        + "</div></div></div>"
+    )
+    return jump("hardware", "index.platform"), compare + limits + sharing + onward, rest
 
 
 def render(notices=None):
@@ -271,10 +319,11 @@ def render(notices=None):
         outputs[PUBLIC / "assets" / name] = text
         return f"/assets/{name}?v={digest(text)}"
 
-    for name, _ in DESIGNS.values():
+    for name, _ in sorted(set(DESIGNS.values())):
         for width in (390, 1366):
-            filename = f"{name}-{width}-licht.png"
-            outputs[PUBLIC / "assets" / filename] = (SOURCE / "horizon" / filename).read_bytes()
+            for tone in ("licht", "donker"):
+                filename = f"{name}-{width}-{tone}.png"
+                outputs[PUBLIC / "assets" / filename] = (SOURCE / "horizon" / filename).read_bytes()
 
     stylesheet = asset("site.css")
     language_script = asset("language.js") if len(site) > 1 else ""
@@ -292,6 +341,11 @@ def render(notices=None):
                 body,
             )
             visual = illustration(slug, messages)
+            action = sections = ""
+            if slug == "index":
+                action, sections, body = home_sections(body, messages, lang, bodies)
+            elif slug == "hardware":
+                action = f'<p>{escape(messages["platform.summary"])}</p>'
             outputs[PUBLIC / address.strip("/") / "index.html"] = layout.substitute(
                 texts,
                 lang=lang,
@@ -299,6 +353,8 @@ def render(notices=None):
                 home=route("index", lang),
                 title=escape(heading if slug == "index" else f"{heading} · Autoference"),
                 heading=escape(heading),
+                action=action,
+                sections=sections,
                 question=escape(messages[f"{slug}.question"]),
                 composition=" paired" if visual else "",
                 illustration=f"\n        {visual}" if visual else "",

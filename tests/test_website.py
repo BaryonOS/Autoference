@@ -128,14 +128,22 @@ class WebsiteTests(unittest.TestCase):
                 name, _ = self.builder.DESIGNS[slug]
                 self.assertIn("<figcaption>Horizon 1.6", content)
                 for width in (390, 1366):
-                    image = f"assets/{name}-{width}-licht.png"
-                    self.assertIn(f'"/{image}"', content)
-                    self.assertTrue(self.outputs[self.builder.PUBLIC / image].startswith(b"\x89PNG"))
+                    for tone in ("licht", "donker"):
+                        image = f"assets/{name}-{width}-{tone}.png"
+                        self.assertIn(f'"/{image}"', content)
+                        self.assertTrue(self.outputs[self.builder.PUBLIC / image].startswith(b"\x89PNG"))
             if 'class="time-limits"' in content or slug == "evidence":
                 self.assertEqual(content.count('<th scope="row">'), 3)
                 self.assertNotIn(">0 s<", content)
                 if slug != "evidence":
                     self.assertLess(content.index("<table>"), content.index('class="time-limits"'))
+                    self.assertLess(content.index('class="time-limits"'), content.index('id="sharing"'))
+                    self.assertEqual(content.count('fetchpriority="high"'), 1)
+                    self.assertEqual(content.count('loading="lazy"'), 1)
+                    self.assertEqual(content.count('data-scene="delen"'), 1)
+                    self.assertLess(content.index('data-scene="nu-test"'), content.index("<table>"))
+                    self.assertEqual(content.count('id="nu-test-label"'), 1)
+                    self.assertEqual(content.count('id="delen-label"'), 1)
 
     def test_sitemap_lists_every_page(self):
         sitemap = self.outputs[self.builder.PUBLIC / "sitemap.xml"]

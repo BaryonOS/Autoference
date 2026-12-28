@@ -168,18 +168,18 @@
       "status": "ai-verified"
     },
     "index.question": {
-      "text": "Heeft die instelling echt geholpen?",
-      "source": "51c91bf1",
+      "text": "Welke instelling past bij mijn computer?",
+      "source": "ed2d1fec",
       "status": "ai-verified"
     },
     "index.intro": {
-      "text": "Je lokale AI-model antwoordt sneller. Komt dat door de wijziging of had je computer even minder te doen? Autoference Essential is in ontwikkeling.",
-      "source": "0bfa6e50",
+      "text": "Autoference vergelijkt instellingen voor een AI-model dat op je eigen computer draait. Je hebt Baryon OS niet nodig voor een proef. Er is nog geen algemene uitgave.",
+      "source": "410357ac",
       "status": "ai-verified"
     },
     "sample.caption": {
-      "text": "Fictief voorbeeld · seconden tot het eerste antwoord",
-      "source": "95cda617",
+      "text": "Fictieve tijden in seconden tot het eerste woord",
+      "source": "32b90ff3",
       "status": "ai-verified"
     },
     "sample.attempt": {
@@ -265,6 +265,86 @@
     "design.scroll": {
       "text": "Scrol om het vergrote ontwerp te bekijken",
       "source": "d303ee0a",
+      "status": "ai-verified"
+    },
+    "index.platform": {
+      "text": "Bekijk de beperkingen per platform",
+      "source": "0032f58d",
+      "status": "ai-verified"
+    },
+    "sample.question": {
+      "text": "Eén keer sneller. Is dat genoeg?",
+      "source": "166b7536",
+      "status": "ai-verified"
+    },
+    "sample.first": {
+      "text": "Eerste poging",
+      "source": "59cee1af",
+      "status": "ai-verified"
+    },
+    "sample.all": {
+      "text": "Alle pogingen",
+      "source": "b733d8fc",
+      "status": "ai-verified"
+    },
+    "sample.hint": {
+      "text": "B was twee seconden sneller. Had je computer toevallig minder te doen?",
+      "source": "cd95f4c3",
+      "status": "ai-verified"
+    },
+    "sharing.question": {
+      "text": "Wie ziet het resultaat?",
+      "source": "c99af5ca",
+      "status": "ai-verified"
+    },
+    "sharing.intro": {
+      "text": "Deze website voert geen proeven uit. In dit ontwerp kies je per resultaat wat je deelt. Controleer apart of het programma dat je zelf aanlevert om het model te draaien toegang heeft tot internet.",
+      "source": "6d0c22a7",
+      "status": "ai-verified"
+    },
+    "theme.label": {
+      "text": "Weergave",
+      "source": "3907fa7f",
+      "status": "ai-verified"
+    },
+    "theme.auto": {
+      "text": "Systeem",
+      "source": "6725e7bb",
+      "status": "ai-verified"
+    },
+    "theme.light": {
+      "text": "Licht",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "theme.dark": {
+      "text": "Donker",
+      "source": "60acc53f",
+      "status": "ai-verified"
+    },
+    "theme.contrast": {
+      "text": "Hoog contrast",
+      "source": "415a8336",
+      "status": "ai-verified"
+    },
+    "platform.summary": {
+      "text": "Op Linux kun je de processor of één geteste AMD-kaart gebruiken. Op Windows zijn de proeven beperkt tot de processor op x86-64. Op macOS is nog geen snelheidsvergelijking aangetoond.",
+      "source": "2788a906",
+      "status": "ai-verified"
+    },
+    "measurement.choice": {
+      "text": "Kies een limiet voor één meting",
+      "source": "aeb7c0b0",
+      "status": "ai-verified"
+    },
+    "index.next": {
+      "text": "Hoe ga je verder?",
+      "source": "5c8fb474",
+      "status": "ai-verified"
+    },
+    "sharing.caption": {
+      "text": "In het voorbeeld kun je een resultaat delen of voor jezelf houden.",
+      "source": "0244e9b0",
       "status": "ai-verified"
     }
   }
