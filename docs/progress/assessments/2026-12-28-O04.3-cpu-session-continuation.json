@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-28",
+  "task": "O04.3",
+  "source_commit": "454d82432b8f857d74af4171ca22e7dfe84f0332",
+  "status": "in_progress",
+  "summary": "Continue from one selected completed native CPU run in its verified campaign. Preserve all attempted cells and require fresh reference and final measurements. Check source identities and original screen IDs during recovery. Rust and Python read the same authorized screen IDs for all three objectives. No automatic qualification, arbitrary ancestry, hardware validation or activation.",
+  "evidence": ["https://github.com/BaryonOS/Autoference/blob/454d82432b8f857d74af4171ca22e7dfe84f0332/native/storage/src/screen_record/session/tests.rs"]
+}
