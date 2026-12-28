@@ -153,6 +153,11 @@ class WebsiteTests(unittest.TestCase):
             with self.subTest(lang=lang):
                 main = self.pages[path].split("<main", 1)[1].split("</main>", 1)[0]
                 intro = main.split("</section>", 1)[0]
+                platforms = main.split('id="budgettime"', 1)[1].split("</section>", 1)[0]
+                linux, windows = platforms.split("</div>", 1)[0].split("<p>")[1:]
+                self.assertIn("Linux", linux)
+                self.assertIn("Windows", windows)
+                self.assertLess(main.index('id="budgettime"'), main.index('id="sharing"'))
                 # The answer to "Do I need Baryon OS?" is also visible before the platform link.
                 relation = self.pages[path.parent / "baryonos/index.html"]
                 answer = relation.split('<p class="lead">', 1)[1].split("</p>", 1)[0]

@@ -265,6 +265,10 @@
       "text": "Time to the first word tells you how long you wait for an answer to start. The full answer can take longer. Use the same computer, model and prompt for each test. Report interrupted attempts too.",
       "context": "Autoference method section"
     },
+    "environment.linux": {
+      "text": "The desktop application, Autoference Essential, is in development and has not been released. On Linux, its development version can compare a few settings for a local model, save the faster one and undo that choice. It does not yet give verified advice on which model to choose, and it downloads no models.",
+      "context": "Essential availability and Linux development build limits"
+    },
     "environment.intro": {
       "text": "On Windows, the limited test uses the CPU of an x86-64 computer connected to mains power. A time limit for one attempt does not tell you how long the whole comparison takes.",
       "context": "Autoference environment section"

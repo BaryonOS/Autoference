@@ -312,6 +312,11 @@
       "source": "76ad8691",
       "status": "ai-verified"
     },
+    "environment.linux": {
+      "text": "De desktopapplicatie, Autoference Essential, is in ontwikkeling en is nog niet uitgebracht. Op Linux kan de ontwikkelversie enkele instellingen voor een lokaal model vergelijken, de snellere bewaren en die keuze ongedaan maken. Ze geeft nog geen geverifieerd advies over welk model te kiezen, en ze downloadt geen modellen.",
+      "source": "f19125e6",
+      "status": "ai-verified"
+    },
     "environment.intro": {
       "text": "De beperkte Windows-proef gebruikt de processor van een x86-64-computer op netstroom. Een tijdslimiet per poging zegt nog niets over de duur van de volledige vergelijking.",
       "source": "92ebef4c",

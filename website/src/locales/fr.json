@@ -312,6 +312,11 @@
       "source": "76ad8691",
       "status": "ai-verified"
     },
+    "environment.linux": {
+      "text": "L’application de bureau, Autoference Essential, est en cours de développement et n’a pas encore été publiée. Sous Linux, sa version de développement peut comparer quelques paramètres pour un modèle local, enregistrer le plus rapide et annuler ce choix. Elle ne donne pas encore de conseils vérifiés sur le modèle à choisir et ne télécharge aucun modèle.",
+      "source": "f19125e6",
+      "status": "ai-verified"
+    },
     "environment.intro": {
       "text": "Sous Windows, l’essai limité utilise le processeur d’un ordinateur x86-64 branché sur secteur. La durée maximale d’un essai ne permet pas de connaître la durée de la comparaison complète.",
       "source": "92ebef4c",

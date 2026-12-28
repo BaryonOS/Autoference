@@ -273,6 +273,7 @@ def home_sections(messages, lang, bodies):
     environment = (
         '<div class="sky"><section class="wrap chapter paired" id="budgettime"><div>'
         f'<h2>{escape(messages["hardware.question"])}</h2>'
+        f'<p>{escape(messages["environment.linux"])}</p>'
         f'<p>{escape(messages["environment.intro"])}</p>{jump("use")}</div>'
         f'{illustration("hardware", messages, first=False)}</section></div>'
     )

@@ -70,6 +70,7 @@
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>What does a run do?</h2>
+        <p><strong>Status: experimental.</strong> These steps describe the research software on Linux.</p>
         <ol>
           <li><strong>Inspect.</strong> The software lists the models on the computer and checks the preconditions: usable telemetry, enough memory and disk space, safe temperatures and load, no other inference or benchmark process, and a working isolation probe.</li>
           <li><strong>Plan.</strong> A static plan estimates the memory each part of the model needs. An unknown memory layout or an unsafe estimate is refused.</li>
@@ -78,7 +79,6 @@
           <li><strong>Validate.</strong> The final validation reserves time for the complete mandatory stages and records, for each criterion, whether a candidate qualified.</li>
           <li><strong>Record.</strong> Results, the plan and the conditions of the run are written to a private output directory.</li>
         </ol>
-        <p><strong>Status: experimental.</strong> These steps describe the research software on Linux.</p>
 
         <h2>How is a model chosen?</h2>
         <p>The research software works with models that are already on the computer; the user picks one from a numbered list. Advice on which model suits a given machine belongs to Autoference Essential. The development build shows advice, but that advice is not verified.</p>

@@ -312,6 +312,11 @@
       "source": "76ad8691",
       "status": "ai-verified"
     },
+    "environment.linux": {
+      "text": "La aplicación de escritorio, Autoference Essential, está en desarrollo y todavía no se ha publicado. En Linux, su versión de desarrollo puede comparar algunos ajustes para un modelo local, guardar el más rápido y deshacer esa elección. Todavía no ofrece consejos verificados sobre qué modelo elegir y no descarga modelos.",
+      "source": "f19125e6",
+      "status": "ai-verified"
+    },
     "environment.intro": {
       "text": "En Windows, la prueba limitada utiliza el procesador de un ordenador x86-64 conectado a la red eléctrica. El límite de tiempo de cada intento no indica cuánto durará la comparación completa.",
       "source": "92ebef4c",
