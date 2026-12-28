@@ -283,6 +283,9 @@ fn recovery_preserves_terminal_results_and_closes_only_uncertain_receipts() {
             db.execute("UPDATE runs SET status='abandoned',ended=3", []).unwrap();
         }
         recover(&mut db, &home, "fixture").unwrap();
+        let changes = db.total_changes();
+        recover(&mut db, &home, "fixture").unwrap();
+        assert_eq!(db.total_changes(), changes);
         assert_eq!(statuses(&db), ("abandoned".into(), expected.into()));
         let marked: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM interrupted_experiments)",
             [], |r| r.get(0)).unwrap();

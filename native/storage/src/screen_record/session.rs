@@ -206,7 +206,8 @@ pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), Session
         WHERE run_id=? AND ({uncertain})"),
         params![now()?, json!({"reason":"interrupted_session"}).to_string(), id])?;
     if closed {
-        if repaired == 0 { return Err(StoreError::InvalidRecord.into()); }
+        // A retry must not even add the marker table to an old, settled journal.
+        if repaired == 0 { return Ok(tx.rollback()?); }
         return Ok(tx.commit()?);
     }
     Ok(end(tx, id, "abandoned")?)
