@@ -44,10 +44,12 @@ class Database:
         with self.db:
             # Keep provenance separate from the immutable measurement payload.
             self.db.execute("INSERT INTO interrupted_experiments SELECT id FROM experiments WHERE status='running'")
-            self.db.execute("UPDATE experiments SET status='abandoned',ended=?,data=CASE WHEN data='{}' OR data IS NULL THEN ? ELSE data END WHERE status='running'",(time.time(),json.dumps({'reason':'Vorige sessie onderbroken; processtatus niet aangenomen'})))
+            self.db.execute("UPDATE experiments SET status='abandoned',ended=?,data=CASE WHEN data='{}' OR data IS NULL THEN ? ELSE data END WHERE status='running'",(time.time(),json.dumps({'reason':'interrupted_session'})))
             # Native v1 can stop between a durable receipt and the ledger verdict.
             # Keep completed observations and the raw payload of any pending verdict.
-            for rid,raw in self.db.execute("""SELECT id,CAST(metadata AS BLOB) FROM runs WHERE status='running'
+            for rid,raw,closed in self.db.execute("""SELECT id,CAST(metadata AS BLOB),status='abandoned' FROM runs WHERE
+                    (status='running' OR (status='abandoned' AND ended IS NOT NULL AND EXISTS(
+                        SELECT 1 FROM experiments WHERE run_id=runs.id AND status IN ('provisional','pending_ok','pending_negative'))))
                     AND typeof(metadata)='text' AND length(CAST(metadata AS BLOB))<=1048576"""):
                 try:
                     meta=json.loads(raw)
@@ -57,10 +59,10 @@ class Database:
                         and meta['native_screen_version']==1 and meta.get('session_id')==rid
                         and meta.get('campaign_source_kind')=='fresh'):
                     uncertain="""run_id=? AND phase IN ('screen','final') AND
-                        (status IN ('pending_ok','pending_negative') OR
-                         (ended IS NULL AND status IN ('ok','negative')))"""
-                    self.db.execute("INSERT INTO interrupted_experiments SELECT id FROM experiments WHERE "+uncertain,(rid,))
-                    self.db.execute("UPDATE experiments SET status='abandoned',ended=COALESCE(ended,?) WHERE "+uncertain,(time.time(),rid))
+                        (status IN ('provisional','pending_ok','pending_negative') OR
+                         (?=0 AND ended IS NULL AND status IN ('ok','negative')))"""
+                    self.db.execute("INSERT INTO interrupted_experiments SELECT id FROM experiments WHERE "+uncertain,(rid,closed))
+                    self.db.execute("UPDATE experiments SET status='abandoned',ended=COALESCE(ended,?) WHERE "+uncertain,(time.time(),rid,closed))
             self.db.execute("UPDATE runs SET status='abandoned',ended=? WHERE status='running'",(time.time(),))
     def new_run(self,rid,sig,meta,campaign_id=None,measurement_signature=None,source_kind='fresh'):
         # Run, campaign creation and membership are one atomic transaction.

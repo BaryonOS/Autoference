@@ -105,6 +105,21 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual([x['status'] for x in db.rows(rid=rid)],['ok',expected])
         self.assertEqual(db.rows(rid='native')[1]['data'],before)
 
+    def test_recover_after_legacy_parent_close(self):
+        db=self.open()
+        meta=manifest('full')
+        meta.update(session_id='s1',native_screen_version=1,campaign_source_kind='fresh')
+        db.new_run('s1','full',meta)
+        self.insert(db,'s1','full','provisional')
+        self.insert(db,'s1','full','pending_ok')
+        db.end_run('s1','abandoned')
+        original=db.rows(rid='s1')
+        db.recover()
+        for old,row in zip(original,db.rows(rid='s1'),strict=True):
+            self.assertEqual(row['status'],'abandoned')
+            self.assertEqual(row['data'],old['data'])
+            self.assertEqual(row['recovery_reason'],'interrupted_session')
+
     def test_native_recovery_keeps_terminal_results_and_closes_missing_end_time(self):
         db=self.open()
         for rid in ('ok','negative','unfinished'):

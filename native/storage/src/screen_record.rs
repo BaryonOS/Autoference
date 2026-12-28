@@ -142,7 +142,8 @@ impl<'a> ScreenRecord<'a> {
         // A measured receipt is provisional until the ledger accepts it after
         // commit. Both native and Python recovery abandon unfinished rows.
         let (stored, ended) = match status {
-            "ok" | "negative" => ("running", None),
+            // Older recovery replaces the payload of every running row.
+            "ok" | "negative" => (self.provisional(), None),
             _ => (status, Some(now()?)),
         };
         let changed = tx.execute("UPDATE main.experiments SET status=?1,data=?2,ended=?3
@@ -156,6 +157,10 @@ impl<'a> ScreenRecord<'a> {
         Ok(row)
     }
 
+    fn provisional(&self) -> &'static str {
+        if self.meta["native_screen_version"] == 1 { "provisional" } else { "running" }
+    }
+
     // Change only this receipt. Rejection can follow either the provisional
     // write or a cancellation inside the acknowledgement commit.
     fn transition(&self, conn: &mut Connection, data: &Value, from: &str, status: &str,
@@ -167,7 +172,7 @@ impl<'a> ScreenRecord<'a> {
         let changed = tx.execute("UPDATE main.experiments SET status=?1,ended=?2
             WHERE id=?3 AND run_id=?4 AND signature=?5 AND phase=?10
               AND category=?6 AND config_key=?7 AND config=?7 AND started=?8
-              AND status=?11 AND (ended IS NULL)=(?11='running') AND data=?9",
+              AND status=?11 AND (ended IS NULL)=(?11 IN ('running','provisional')) AND data=?9",
             params![status, now()?, self.id, self.meta["session_id"].as_str(),
                 self.meta["signature"].as_str(), self.category, self.key, self.started,
                 data.to_string(), self.phase, from])?;
@@ -267,11 +272,11 @@ impl Screen<'_> {
                         _ => status,
                     };
                     let settled = allowed().then(|| record.transition(conn, &data,
-                        "running", stored, allowed));
+                        record.provisional(), stored, allowed));
                     match settled {
                         Some(Ok(true)) => { committed = Some((stored, data)); Some(row) }
                         Some(Err(error)) => { write_error = Some(error); None }
-                        _ => { committed = Some(("running", data)); None }
+                        _ => { committed = Some((record.provisional(), data)); None }
                     }
                 }
                 Err(error) => { write_error = Some(error); None }
