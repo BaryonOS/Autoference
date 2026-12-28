@@ -4,7 +4,7 @@
 use super::*;
 use crate::Lock;
 use autoference_core::{historical_learning::compatible::CpuArtifacts,
-    research_selection::{inference::{AttemptHistory, ScreenCandidate}, Budget, ObjectiveScope}};
+    research_selection::{inference::{AttemptHistory, ScreenCandidate}, Budget, Cost, ObjectiveScope}};
 use std::path::Path;
 
 mod campaign;
@@ -83,31 +83,64 @@ impl<'a> Session<'a> {
 
     /// The caller enforces independent supervision and cancellation through cleanup.
     /// No earlier history is imported. The ledger excludes every attempted cell.
+    /// A returned outcome is local until the next reservation or finish. Recovery
+    /// retains an unconfirmed receipt but excludes it from later search.
     pub fn next(&mut self, observed: &CpuArtifacts<'_>, candidates: &[ScreenCandidate],
         seed: u64, cancel: &AtomicBool,
-        mut measure: impl FnMut(&Value, Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
+        measure: impl FnMut(&Value, Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
         proof: impl FnOnce() -> Option<Value>) -> Result<Option<Outcome>, StoreError>
     {
-        if data_version(self.db)? != self.version { return Err(StoreError::InvalidRecord); }
+        self.check_active()?;
         let budget = self.budget.as_mut().ok_or(StoreError::InvalidRecord)?;
-        if budget.attempts().last().is_some_and(|a|
-            !matches!(a.outcome, Outcome::Negative | Outcome::StructurallyEligibleScreen))
-        { return Err(StoreError::InvalidRecord); }
         let elapsed = self.start.elapsed().as_millis().try_into().unwrap_or(u64::MAX);
         let Some((config, reservation)) = budget.reserve_next_protected(observed, &self.scope,
             AttemptHistory::Complete(&[]), candidates, seed, elapsed)
             .map_err(|_| StoreError::InvalidRecord)? else { return Ok(None); };
-        // A panic or missing receipt leaves only explicit recovery available.
-        let ledger = self.budget.take().ok_or(StoreError::InvalidRecord)?;
-        let screen = Screen { reservation: &reservation, config: &config, category: "random",
-            session_start: self.start, cancel };
-        let (outcome, ledger) = screen.run_at(self.db, self.version, ledger,
-            |request, deadline| measure(&config, request, deadline), proof)?;
-        self.budget = Some(ledger);
-        Ok(Some(outcome))
+        self.execute(&config, &reservation, "random", cancel, measure, proof).map(Some)
     }
 
-    /// Complete only the screening stage. Match every durable terminal row to its attempt.
+    /// The adapter supplies original quality results and the terminal guard report.
+    /// A complete final still needs independent reference comparison before use.
+    /// As with next, finish the session to persist the last verdict for reuse.
+    pub fn run_final(&mut self, observed: &CpuArtifacts<'_>, config: &Value, cost: &Cost,
+        cancel: &AtomicBool,
+        measure: impl FnMut(&Value, Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
+        proof: impl FnOnce() -> Option<Value>) -> Result<Outcome, StoreError>
+    {
+        self.check_active()?;
+        let budget = self.budget.as_mut().ok_or(StoreError::InvalidRecord)?;
+        let elapsed = self.start.elapsed().as_millis().try_into().unwrap_or(u64::MAX);
+        let reservation = budget.reserve_current_final(observed, config, cost, elapsed)
+            .map_err(|_| StoreError::InvalidRecord)?;
+        self.execute(config, &reservation, "final_validation", cancel, measure, proof)
+    }
+
+    fn check_active(&self) -> Result<(), StoreError> {
+        if data_version(self.db)? != self.version { return Err(StoreError::InvalidRecord); }
+        let budget = self.budget.as_ref().ok_or(StoreError::InvalidRecord)?;
+        // A measured, unpromoted final still allows the next independent configuration.
+        if budget.attempts().last().is_some_and(|a|
+            !matches!(a.outcome, Outcome::Negative | Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified))
+        { return Err(StoreError::InvalidRecord); }
+        Ok(())
+    }
+
+    fn execute(&mut self, config: &Value, reservation: &super::Reservation, category: &str,
+        cancel: &AtomicBool,
+        mut measure: impl FnMut(&Value, Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
+        proof: impl FnOnce() -> Option<Value>) -> Result<Outcome, StoreError>
+    {
+        // A panic or missing receipt leaves only explicit recovery available.
+        let ledger = self.budget.take().ok_or(StoreError::InvalidRecord)?;
+        let screen = Screen { reservation, config, category,
+            session_start: self.start, cancel };
+        let (outcome, ledger) = screen.run_at(self.db, Some(self.version), ledger,
+            |request, deadline| measure(config, request, deadline), proof)?;
+        self.budget = Some(ledger);
+        Ok(outcome)
+    }
+
+    /// Close the journal without promoting any result.
     pub fn finish(self) -> Result<(), StoreError> {
         let ledger = self.budget.ok_or(StoreError::InvalidRecord)?;
         let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -115,13 +148,13 @@ impl<'a> Session<'a> {
         campaign::check(&tx, &self.meta)?;
         let id = self.meta["session_id"].as_str().ok_or(StoreError::InvalidRecord)?;
         if data_version(&tx)? != self.version { return Err(StoreError::InvalidRecord); }
+        confirm_previous(&tx, &self.meta)?;
         let count: i64 = tx.query_row("SELECT count(*) FROM main.experiments
             WHERE run_id=? AND ended IS NOT NULL AND status!='running'", [id], |r| r.get(0))?;
         if count != ledger.attempts().len() as i64 { return Err(StoreError::InvalidRecord); }
-        // Only a negative or validated screen permits another attempt.
         let Some(last) = ledger.attempts().last() else { return end(tx, id, "not_run"); };
         let status = match last.outcome {
-            Outcome::StructurallyEligibleScreen | Outcome::Negative => "completed",
+            Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified | Outcome::Negative => "completed",
             Outcome::Aborted => "interrupted",
             _ => "safety_stop",
         };
@@ -142,17 +175,40 @@ pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), Session
     db.busy_timeout(Duration::from_millis(250))?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     check_schema(&tx)?;
-    let text: String = tx.query_row("SELECT metadata FROM main.runs WHERE id=?
-        AND length(CAST(metadata AS BLOB))<=?", params![id, MAX_FIELD as i64], |r| r.get(0))?;
+    // A previous v1 recovery can close the parent without recognizing new receipt states.
+    let (text, signature, closed): (String, String, bool) = tx.query_row(
+        "SELECT metadata,signature,status='abandoned'
+        FROM main.runs WHERE id=? AND length(CAST(metadata AS BLOB))<=? AND length(CAST(signature AS BLOB))<=?2
+        AND ((status='running' AND ended IS NULL) OR (status='abandoned' AND ended IS NOT NULL))",
+        params![id, MAX_FIELD as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
     let meta: Value = serde_json::from_str(&text).map_err(|_| StoreError::InvalidRecord)?;
     if meta["session_id"] != id || meta["native_screen_version"] != 1
         || meta["campaign_id"] != format!("campaign-{id}") || meta["campaign_source_kind"] != "fresh"
         || meta["campaign_storage_signature"] != meta["measurement_identity"]["signature"]
     { return Err(StoreError::InvalidRecord.into()); }
-    check_run(&tx, &meta)?;
+    if meta["signature"] != signature { return Err(StoreError::InvalidRecord.into()); }
     campaign::check(&tx, &meta)?;
-    tx.execute("UPDATE main.experiments SET status='abandoned',ended=?,data=?
-        WHERE run_id=? AND status='running'",
+    // Older v1 journals have no recovery marker. Never infer one from status alone.
+    tx.execute("CREATE TABLE IF NOT EXISTS main.interrupted_experiments(experiment_id INTEGER PRIMARY KEY
+        REFERENCES experiments(id) ON DELETE CASCADE)", [])?;
+    check_table(&tx, "interrupted_experiments", "CREATE TABLE interrupted_experiments(experiment_id INTEGER PRIMARY KEY
+        REFERENCES experiments(id) ON DELETE CASCADE)")?;
+    let uncertain = if closed {
+        "phase IN ('screen','final') AND status IN ('provisional','pending_ok','pending_negative')"
+    } else {
+        "status='running' OR (phase IN ('screen','final') AND
+        (status IN ('provisional','pending_ok','pending_negative') OR (ended IS NULL AND status IN ('ok','negative'))))"
+    };
+    tx.execute(&format!("INSERT INTO main.interrupted_experiments SELECT id FROM main.experiments
+        WHERE run_id=? AND ({uncertain})"), [id])?;
+    let repaired = tx.execute(&format!("UPDATE main.experiments SET status='abandoned',ended=COALESCE(ended,?),
+        data=CASE WHEN status='running' AND (data='{{}}' OR data IS NULL) THEN ? ELSE data END
+        WHERE run_id=? AND ({uncertain})"),
         params![now()?, json!({"reason":"interrupted_session"}).to_string(), id])?;
+    if closed {
+        // A retry must not even add the marker table to an old, settled journal.
+        if repaired == 0 { return Ok(tx.rollback()?); }
+        return Ok(tx.commit()?);
+    }
     Ok(end(tx, id, "abandoned")?)
 }

@@ -87,6 +87,75 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual([tuple(x) for x in db.db.execute('SELECT * FROM experiments ORDER BY id')],before)
         self.assertIsNone(db.campaign_for_run('old'))
 
+    def test_recover_last_uncertain_native_receipt_without_erasing_samples(self):
+        db=self.open()
+        for rid in ('native','legacy','complete'):
+            meta=manifest('full')
+            if rid!='legacy':
+                meta.update(session_id=rid,native_screen_version=1,campaign_source_kind='fresh')
+            db.new_run(rid,'full',meta)
+            self.insert(db,rid,'full')
+            self.insert(db,rid,'full','pending_ok' if rid=='native' else 'ok')
+        db.end_run('complete','completed')
+        before=db.rows(rid='native')[1]['data']
+        db.recover()
+        db.recover()
+        for rid in ('native','legacy','complete'):
+            expected='abandoned' if rid=='native' else 'ok'
+            self.assertEqual([x['status'] for x in db.rows(rid=rid)],['ok',expected])
+        self.assertEqual(db.rows(rid='native')[1]['data'],before)
+
+    def test_recover_after_legacy_parent_close(self):
+        db=self.open()
+        meta=manifest('full')
+        meta.update(session_id='s1',native_screen_version=1,campaign_source_kind='fresh')
+        db.new_run('s1','full',meta)
+        self.insert(db,'s1','full','provisional')
+        self.insert(db,'s1','full','pending_ok')
+        db.end_run('s1','abandoned')
+        original=db.rows(rid='s1')
+        db.recover()
+        for old,row in zip(original,db.rows(rid='s1'),strict=True):
+            self.assertEqual(row['status'],'abandoned')
+            self.assertEqual(row['data'],old['data'])
+            self.assertEqual(row['recovery_reason'],'interrupted_session')
+
+    def test_native_recovery_keeps_terminal_results_and_closes_missing_end_time(self):
+        db=self.open()
+        for rid in ('ok','negative','unfinished'):
+            meta=manifest('full')
+            meta.update(session_id=rid,native_screen_version=1,campaign_source_kind='fresh')
+            db.new_run(rid,'full',meta)
+            item=self.insert(db,rid,'full','negative' if rid=='negative' else 'ok')
+            if rid=='unfinished':
+                db.db.execute('UPDATE experiments SET ended=NULL WHERE id=?',(item,))
+        db.recover()
+        for rid in ('ok','negative','unfinished'):
+            row=db.rows(rid=rid)[0]
+            self.assertEqual(row['status'],'abandoned' if rid=='unfinished' else rid)
+            self.assertIsNotNone(row['ended'])
+
+    def test_recover_preserves_provisional_receipt_bytes(self):
+        db=self.open()
+        meta=manifest('full')
+        meta.update(session_id='s1',native_screen_version=1,campaign_source_kind='fresh')
+        db.new_run('s1','full',meta)
+        self.insert(db,'s1','full','abandoned')
+        item=self.insert(db,'s1','full','running')
+        raw=json.dumps(dict(sample(),quality=[{'name':'logic','status':'fail'}]))
+        db.db.execute("UPDATE experiments SET data=? WHERE id=?",(raw,item))
+        db.db.commit()
+        db.recover()
+        row=db.db.execute("SELECT status,ended,data FROM experiments WHERE id=?",(item,)).fetchone()
+        self.assertEqual(row['status'],'abandoned')
+        self.assertIsNotNone(row['ended'])
+        self.assertEqual(row['data'],raw)
+        reopened=self.open()
+        reopened.recover()
+        old,recovered=reopened.rows(rid='s1')
+        self.assertNotIn('recovery_reason',old)
+        self.assertEqual(recovered['recovery_reason'],'interrupted_session')
+
     def test_campaign_transaction_and_interruption_recovery(self):
         db=Database(self.path)
         meta=manifest('full'); ident=measurement_identity(meta)['signature']

@@ -14,6 +14,7 @@ class Database:
         self.db.executescript('''BEGIN IMMEDIATE;
         CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, signature TEXT, started REAL, ended REAL, status TEXT, metadata TEXT);
         CREATE TABLE IF NOT EXISTS experiments(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, signature TEXT, phase TEXT, category TEXT, config_key TEXT, config TEXT, started REAL, ended REAL, status TEXT, data TEXT);
+        CREATE TABLE IF NOT EXISTS interrupted_experiments(experiment_id INTEGER PRIMARY KEY REFERENCES experiments(id) ON DELETE CASCADE);
         CREATE INDEX IF NOT EXISTS exp_signature ON experiments(signature,status,phase,config_key);
         CREATE TABLE IF NOT EXISTS research_checkpoints(run_id TEXT NOT NULL, sequence INTEGER NOT NULL, signature TEXT NOT NULL, created REAL NOT NULL, data TEXT NOT NULL, PRIMARY KEY(run_id,sequence));
         CREATE TABLE IF NOT EXISTS research_campaigns(id TEXT PRIMARY KEY, measurement_signature TEXT NOT NULL, created REAL NOT NULL, metadata TEXT NOT NULL);
@@ -41,7 +42,27 @@ class Database:
         return row[0] if row else None
     def recover(self):
         with self.db:
-            self.db.execute("UPDATE experiments SET status='abandoned',ended=?,data=? WHERE status='running'",(time.time(),json.dumps({'reason':'Vorige sessie onderbroken; processtatus niet aangenomen'})))
+            # Keep provenance separate from the immutable measurement payload.
+            self.db.execute("INSERT INTO interrupted_experiments SELECT id FROM experiments WHERE status='running'")
+            self.db.execute("UPDATE experiments SET status='abandoned',ended=?,data=CASE WHEN data='{}' OR data IS NULL THEN ? ELSE data END WHERE status='running'",(time.time(),json.dumps({'reason':'interrupted_session'})))
+            # Native v1 can stop between a durable receipt and the ledger verdict.
+            # Keep completed observations and the raw payload of any pending verdict.
+            for rid,raw,closed in self.db.execute("""SELECT id,CAST(metadata AS BLOB),status='abandoned' FROM runs WHERE
+                    (status='running' OR (status='abandoned' AND ended IS NOT NULL AND EXISTS(
+                        SELECT 1 FROM experiments WHERE run_id=runs.id AND status IN ('provisional','pending_ok','pending_negative'))))
+                    AND typeof(metadata)='text' AND length(CAST(metadata AS BLOB))<=1048576"""):
+                try:
+                    meta=json.loads(raw)
+                except (ValueError,RecursionError):
+                    continue
+                if (isinstance(meta,dict) and type(meta.get('native_screen_version')) is int
+                        and meta['native_screen_version']==1 and meta.get('session_id')==rid
+                        and meta.get('campaign_source_kind')=='fresh'):
+                    uncertain="""run_id=? AND phase IN ('screen','final') AND
+                        (status IN ('provisional','pending_ok','pending_negative') OR
+                         (?=0 AND ended IS NULL AND status IN ('ok','negative')))"""
+                    self.db.execute("INSERT INTO interrupted_experiments SELECT id FROM experiments WHERE "+uncertain,(rid,closed))
+                    self.db.execute("UPDATE experiments SET status='abandoned',ended=COALESCE(ended,?) WHERE "+uncertain,(time.time(),rid,closed))
             self.db.execute("UPDATE runs SET status='abandoned',ended=? WHERE status='running'",(time.time(),))
     def new_run(self,rid,sig,meta,campaign_id=None,measurement_signature=None,source_kind='fresh'):
         # Run, campaign creation and membership are one atomic transaction.
@@ -67,12 +88,17 @@ class Database:
     def finish(self,id,status,data):
         with self.db: self.db.execute('UPDATE experiments SET ended=?,status=?,data=? WHERE id=?',(time.time(),status,json.dumps(data,default=str),id))
     def iter_rows(self,sig=None,rid=None,status=None):
-        q='SELECT * FROM experiments WHERE 1=1'; args=[]
+        q="""SELECT experiments.*,experiment_id AS recovered FROM experiments
+             LEFT JOIN interrupted_experiments ON experiment_id=experiments.id WHERE 1=1"""
+        args=[]
         if sig: q+=' AND signature=?'; args.append(sig)
         if rid: q+=' AND run_id=?'; args.append(rid)
         if status: q+=' AND status=?'; args.append(status)
         for r in self.db.execute(q+' ORDER BY id',args):
-            x=dict(r); x['config']=json.loads(x['config']); x['data']=json.loads(x['data']); x['key']=x['config_key']; yield x
+            x=dict(r); x['config']=json.loads(x['config']); x['data']=json.loads(x['data']); x['key']=x['config_key']
+            if x.pop('recovered') is not None and x['status']=='abandoned':
+                x['recovery_reason']='interrupted_session'
+            yield x
     def rows(self,sig=None,rid=None,status=None):
         return list(self.iter_rows(sig,rid,status))
     def run(self,rid):

@@ -30,12 +30,13 @@ pub(super) fn manifest() -> Value {
 #[test]
 fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
     let guard_cases = ["valid", "missing", "guard", "unsafe", "cleanup", "watchdog"];
-    let success_cases = ["synthetic", "unstarted", "foreign", "late", "campaign_write", "context_verified",
+    let success_cases = ["standalone", "synthetic", "unstarted", "foreign", "late", "ack_cancel", "campaign_write", "context_verified",
         "gpu_placement_verified", "kv_precision_log_evidence", "kv_placement_verified"];
     for (negative, case) in guard_cases.into_iter().chain(success_cases).map(|c| (false, c))
         .chain(guard_cases.into_iter().map(|c| (true, c))) {
         let (mut db, _, config) = fixture();
-        let meta = manifest();
+        let mut meta = manifest();
+        if case == "standalone" { meta["native_screen_version"] = json!(1); }
         let text = meta.to_string();
         db.execute("UPDATE runs SET metadata=?1", [&text]).unwrap();
         let fresh_budget = || FidelityBudget::new(&text, &CpuArtifacts {
@@ -48,17 +49,23 @@ fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
         let reservation = budget.reserve_screen(&config, SelectionKind::ProtectedExploration,
             &cost, 0).unwrap();
         let cancel = Arc::new(AtomicBool::new(false));
-        if case == "late" {
+        if matches!(case, "late" | "ack_cancel") {
             let stop = cancel.clone();
             let mut commits = 0;
             db.commit_hook(Some(move || {
                 commits += 1;
-                if commits == 2 { stop.store(true, Ordering::Release); }
+                if commits == (if case == "late" { 2 } else { 3 }) { stop.store(true, Ordering::Release); }
                 false
             })).unwrap();
         }
         let screen = Screen { reservation: &reservation, config: &config, category: "random",
             session_start: Instant::now(), cancel: &cancel };
+        if case == "standalone" {
+            assert!(matches!(screen.run(&mut db, budget, |_, _| unreachable!(), || unreachable!()),
+                Err(super::StoreError::InvalidRecord)));
+            assert_eq!(db.query_row("SELECT count(*) FROM experiments", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+            continue;
+        }
         let mut writer = (case == "campaign_write").then(|| {
             db.execute_batch("CREATE TABLE research_campaigns(id TEXT PRIMARY KEY, measurement_signature TEXT NOT NULL, created REAL NOT NULL, metadata TEXT NOT NULL);
                 INSERT INTO research_campaigns VALUES('campaign-fixture','fixture',1,'{}');").unwrap();
@@ -100,7 +107,7 @@ fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
         let (status, data): (String, String) = db.query_row(
             "SELECT status, data FROM experiments WHERE ended IS NOT NULL", [],
             |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
-        if !matches!(case, "valid" | "late") {
+        if !matches!(case, "valid" | "late" | "ack_cancel") {
             assert!(matches!(result, Err(super::StoreError::InvalidRecord)), "{case}, negative={negative}");
             assert_eq!(status, "unsafe", "{case}, negative={negative}");
             continue;
