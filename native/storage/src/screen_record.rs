@@ -1,5 +1,6 @@
 //! Engine-side transitions in the existing v1 database. The engine supplies
-//! its dedicated writable connection. No path discovery, migration or recovery.
+//! its dedicated writable connection. No database discovery or migration.
+pub mod session;
 use autoference_core::{research_selection::fidelity::{
     guard_valid, valid_screen_observation, ColdSample, FidelityBudget, Outcome, RequestFailure, Reservation,
 }, v6_workload::Request};
@@ -12,6 +13,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 struct ScreenRecord<'a> {
     id: i64,
+    version: i64,
     meta: &'a Value,
     category: &'a str,
     key: String,
@@ -23,7 +25,16 @@ fn now() -> Result<f64, StoreError> {
         .map_err(|_| StoreError::Unavailable)
 }
 
-fn check_run(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
+fn check_table(tx: &Connection, name: &str, expected: &str) -> Result<(), StoreError> {
+    let sql: String = tx.query_row("SELECT sql FROM main.sqlite_schema WHERE type='table' AND name=?",
+        [name], |r| r.get(0)).map_err(|_| StoreError::WrongSchema)?;
+    if sql.split_ascii_whitespace().ne(expected.split_ascii_whitespace()) {
+        return Err(StoreError::WrongSchema);
+    }
+    Ok(())
+}
+
+fn check_schema(tx: &Connection) -> Result<(), StoreError> {
     let version: i64 = tx.query_row("PRAGMA main.user_version", [], |r| r.get(0))?;
     let trusted: i64 = tx.query_row("PRAGMA trusted_schema", [], |r| r.get(0))?;
     let sync: i64 = tx.query_row("PRAGMA main.synchronous", [], |r| r.get(0))?;
@@ -34,19 +45,20 @@ fn check_run(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
     }
     let triggers: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM main.sqlite_schema WHERE type='trigger'
-            AND lower(tbl_name) IN ('runs','experiments'))
+            AND lower(tbl_name) IN ('runs','experiments','research_campaigns','campaign_sessions'))
          OR EXISTS(SELECT 1 FROM temp.sqlite_schema WHERE type='trigger')", [], |r| r.get(0))?;
     if triggers { return Err(StoreError::WrongSchema); }
     for (name, expected) in [
         ("runs", "CREATE TABLE runs(id TEXT PRIMARY KEY, signature TEXT, started REAL, ended REAL, status TEXT, metadata TEXT)"),
         ("experiments", "CREATE TABLE experiments(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, signature TEXT, phase TEXT, category TEXT, config_key TEXT, config TEXT, started REAL, ended REAL, status TEXT, data TEXT)"),
     ] {
-        let sql: String = tx.query_row("SELECT sql FROM main.sqlite_schema WHERE type='table' AND name=?",
-            [name], |r| r.get(0)).map_err(|_| StoreError::WrongSchema)?;
-        if sql.split_ascii_whitespace().ne(expected.split_ascii_whitespace()) {
-            return Err(StoreError::WrongSchema);
-        }
+        check_table(tx, name, expected)?;
     }
+    Ok(())
+}
+
+fn check_run(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
+    check_schema(tx)?;
     let stored: String = tx.query_row(
         "SELECT metadata FROM main.runs WHERE id=? AND signature=? AND status='running'
          AND ended IS NULL AND length(CAST(metadata AS BLOB))<=?",
@@ -57,8 +69,20 @@ fn check_run(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
     Ok(())
 }
 
+fn data_version(db: &Connection) -> Result<i64, StoreError> {
+    Ok(db.query_row("PRAGMA main.data_version", [], |r| r.get(0))?)
+}
+
 impl<'a> ScreenRecord<'a> {
+    #[cfg(test)]
     fn begin(conn: &mut Connection, meta: &'a Value, config: &Value, category: &'a str)
+        -> Result<Self, StoreError>
+    {
+        let version = data_version(conn)?;
+        Self::begin_at(conn, version, meta, config, category)
+    }
+
+    fn begin_at(conn: &mut Connection, version: i64, meta: &'a Value, config: &Value, category: &'a str)
         -> Result<Self, StoreError>
     {
         if !matches!(category, "random" | "novelty" | "interaction" | "exploit") {
@@ -66,6 +90,7 @@ impl<'a> ScreenRecord<'a> {
         }
         let key = canonical_json(config).ok_or(StoreError::InvalidRecord)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if data_version(&tx)? != version { return Err(StoreError::InvalidRecord); }
         check_run(&tx, meta)?;
         // Repeat the conflict check inside the writer transaction. The
         // selector's history can predate a concurrent start or interruption.
@@ -81,12 +106,13 @@ impl<'a> ScreenRecord<'a> {
         let id = tx.last_insert_rowid();
         if id <= 0 { return Err(StoreError::InvalidRecord); }
         tx.commit()?;
-        Ok(Self { id, meta, category, key, started })
+        Ok(Self { id, version, meta, category, key, started })
     }
 
     fn finish(&self, conn: &mut Connection, status: &str, data: &Value,
         still_valid: impl Fn() -> bool) -> Result<Value, StoreError> {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if data_version(&tx)? != self.version { return Err(StoreError::InvalidRecord); }
         check_run(&tx, self.meta)?;
         let config: Value = serde_json::from_str(&self.key).map_err(|_| StoreError::InvalidRecord)?;
         let encoded = data.to_string();
@@ -146,14 +172,23 @@ impl Screen<'_> {
     /// and runtime evidence. A measured rate alone cannot establish any of them.
     /// Storage failure consumes the ledger. Leave the session incomplete for
     /// recovery instead of continuing with an uncertain transaction outcome.
-    pub fn run(self, conn: &mut Connection, mut budget: FidelityBudget,
+    pub fn run(self, conn: &mut Connection, budget: FidelityBudget,
+        measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
+        proof: impl FnOnce() -> Option<Value>) -> Result<(Outcome, FidelityBudget), StoreError>
+    {
+        let version = data_version(conn)?;
+        self.run_at(conn, version, budget, measure, proof)
+    }
+
+    // BEGIN IMMEDIATE excludes other writers from each version check through commit.
+    fn run_at(self, conn: &mut Connection, version: i64, mut budget: FidelityBudget,
         measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
         proof: impl FnOnce() -> Option<Value>) -> Result<(Outcome, FidelityBudget), StoreError>
     {
         let meta = budget.screen_metadata(self.reservation, self.config)
             .map_err(|_| StoreError::InvalidRecord)?.clone();
         conn.busy_timeout(Duration::from_millis(250))?;
-        let record = ScreenRecord::begin(conn, &meta, self.config, self.category)?;
+        let record = ScreenRecord::begin_at(conn, version, &meta, self.config, self.category)?;
         let mut committed = None;
         let mut write_error = None;
         let mut proof_missing = false;
@@ -219,3 +254,15 @@ impl Screen<'_> {
 
 #[cfg(test)]
 mod phase;
+
+#[test]
+fn writer_committing_after_selection_prevents_start() {
+    let (mut db, meta, config) = tests::fixture();
+    let version = data_version(&db).unwrap();
+    let writer = Connection::open(db.path().unwrap()).unwrap();
+    writer.execute("UPDATE runs SET started=2.0", []).unwrap();
+    assert!(matches!(ScreenRecord::begin_at(&mut db, version, &meta, &config, "random"),
+        Err(StoreError::InvalidRecord)));
+    assert_eq!(db.query_row("SELECT count(*) FROM experiments", [],
+        |row| row.get::<_, i64>(0)).unwrap(), 0);
+}

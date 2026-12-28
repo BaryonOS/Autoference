@@ -1,0 +1,158 @@
+//! Fresh CPU exploration in a caller-authorized, dedicated v1 engine database.
+//! The application supplies its trusted home directory and verified artifacts.
+//! Neither completion nor recovery authorizes launching or activating a profile.
+use super::*;
+use crate::Lock;
+use autoference_core::{historical_learning::compatible::CpuArtifacts,
+    research_selection::{inference::{AttemptHistory, ScreenCandidate}, Budget, ObjectiveScope}};
+use std::path::Path;
+
+mod campaign;
+#[cfg(test)]
+mod tests;
+
+/// Only starting or recovering a session needs the global owner lock.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SessionError {
+    Busy,
+    Store(StoreError),
+}
+
+impl From<StoreError> for SessionError {
+    fn from(error: StoreError) -> Self { Self::Store(error) }
+}
+
+impl From<rusqlite::Error> for SessionError {
+    fn from(error: rusqlite::Error) -> Self { Self::Store(error.into()) }
+}
+
+fn exclusive(home: &Path) -> Result<Lock, SessionError> {
+    if !home.is_absolute() { return Err(StoreError::InvalidRecord.into()); }
+    Lock::take(&home.join(".cache/universal-inference-autotuner/run.lock"))
+        .map_err(|_| StoreError::Unavailable)?.ok_or(SessionError::Busy)
+}
+
+pub struct Session<'a> {
+    db: &'a mut Connection,
+    _owner: Lock,
+    start: Instant,
+    meta: Value,
+    scope: ObjectiveScope,
+    budget: Option<FidelityBudget>,
+    version: i64,
+}
+
+impl<'a> Session<'a> {
+    #[allow(clippy::too_many_arguments)]
+    pub fn start(db: &'a mut Connection, home: &Path, mut meta: Value,
+        observed: &CpuArtifacts<'_>, scope: ObjectiveScope, funds: &Budget,
+        deadline_ms: u64, cleanup_ms: u64) -> Result<Self, SessionError>
+    {
+        let start = Instant::now();
+        let id = meta["session_id"].as_str().ok_or(StoreError::InvalidRecord)?;
+        if meta["mode"] != "adaptive" || scope.domain != "inference"
+            || scope.workload != "v6-cold-screen-512-64" || meta["protocol"] != scope.protocol
+            || ["campaign_id", "campaign_storage_signature", "campaign_source_kind",
+                "resume_sources", "same_protocol_resume_enabled", "native_screen_version"]
+                .iter().any(|k| meta.get(*k).is_some())
+        { return Err(StoreError::InvalidRecord.into()); }
+        meta["campaign_id"] = json!(format!("campaign-{id}"));
+        meta["campaign_storage_signature"] = meta["measurement_identity"]["signature"].clone();
+        meta["campaign_source_kind"] = json!("fresh");
+        meta["native_screen_version"] = json!(1);
+        meta["same_protocol_resume_enabled"] = json!(false);
+        meta["resume_sources"] = json!([]);
+        meta["objective"] = json!(scope.objective);
+        let text = meta.to_string();
+        if text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord.into()); }
+        let budget = FidelityBudget::new(&text, observed, &scope.objective, funds, deadline_ms, cleanup_ms)
+            .map_err(|_| StoreError::InvalidRecord)?;
+        let owner = exclusive(home)?;
+        db.busy_timeout(Duration::from_millis(250))?;
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        check_schema(&tx)?;
+        let stale: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM main.runs WHERE status='running')
+            OR EXISTS(SELECT 1 FROM main.experiments WHERE run_id=? OR status='running')",
+            [meta["session_id"].as_str()], |r| r.get(0))?;
+        if stale { return Err(StoreError::InvalidRecord.into()); }
+        let version = data_version(&tx)?;
+        campaign::insert(&tx, &meta, now()?)?;
+        tx.commit()?;
+        Ok(Self { db, _owner: owner, start, meta, scope, budget: Some(budget), version })
+    }
+
+    /// The caller enforces independent supervision and cancellation through cleanup.
+    /// No earlier history is imported. The ledger excludes every attempted cell.
+    pub fn next(&mut self, observed: &CpuArtifacts<'_>, candidates: &[ScreenCandidate],
+        seed: u64, cancel: &AtomicBool,
+        mut measure: impl FnMut(&Value, Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
+        proof: impl FnOnce() -> Option<Value>) -> Result<Option<Outcome>, StoreError>
+    {
+        if data_version(self.db)? != self.version { return Err(StoreError::InvalidRecord); }
+        let budget = self.budget.as_mut().ok_or(StoreError::InvalidRecord)?;
+        if budget.attempts().last().is_some_and(|a|
+            !matches!(a.outcome, Outcome::Negative | Outcome::StructurallyEligibleScreen))
+        { return Err(StoreError::InvalidRecord); }
+        let elapsed = self.start.elapsed().as_millis().try_into().unwrap_or(u64::MAX);
+        let Some((config, reservation)) = budget.reserve_next_protected(observed, &self.scope,
+            AttemptHistory::Complete(&[]), candidates, seed, elapsed)
+            .map_err(|_| StoreError::InvalidRecord)? else { return Ok(None); };
+        // A panic or missing receipt leaves only explicit recovery available.
+        let ledger = self.budget.take().ok_or(StoreError::InvalidRecord)?;
+        let screen = Screen { reservation: &reservation, config: &config, category: "random",
+            session_start: self.start, cancel };
+        let (outcome, ledger) = screen.run_at(self.db, self.version, ledger,
+            |request, deadline| measure(&config, request, deadline), proof)?;
+        self.budget = Some(ledger);
+        Ok(Some(outcome))
+    }
+
+    /// Complete only the screening stage. Match every durable terminal row to its attempt.
+    pub fn finish(self) -> Result<(), StoreError> {
+        let ledger = self.budget.ok_or(StoreError::InvalidRecord)?;
+        let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        check_run(&tx, &self.meta)?;
+        campaign::check(&tx, &self.meta)?;
+        let id = self.meta["session_id"].as_str().ok_or(StoreError::InvalidRecord)?;
+        if data_version(&tx)? != self.version { return Err(StoreError::InvalidRecord); }
+        let count: i64 = tx.query_row("SELECT count(*) FROM main.experiments
+            WHERE run_id=? AND ended IS NOT NULL AND status!='running'", [id], |r| r.get(0))?;
+        if count != ledger.attempts().len() as i64 { return Err(StoreError::InvalidRecord); }
+        // Only a negative or validated screen permits another attempt.
+        let Some(last) = ledger.attempts().last() else { return end(tx, id, "not_run"); };
+        let status = match last.outcome {
+            Outcome::StructurallyEligibleScreen | Outcome::Negative => "completed",
+            Outcome::Aborted => "interrupted",
+            _ => "safety_stop",
+        };
+        end(tx, id, status)
+    }
+}
+
+fn end(tx: rusqlite::Transaction<'_>, id: &str, status: &str) -> Result<(), StoreError> {
+    if tx.execute("UPDATE main.runs SET ended=?,status=? WHERE id=? AND status='running'",
+        params![now()?, status, id])? != 1 { return Err(StoreError::InvalidRecord); }
+    Ok(tx.commit()?)
+}
+
+/// Reconcile one interrupted native journal after independent process cleanup.
+/// A released lock alone does not establish that the workload has stopped.
+pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), SessionError> {
+    let _owner = exclusive(home)?;
+    db.busy_timeout(Duration::from_millis(250))?;
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    check_schema(&tx)?;
+    let text: String = tx.query_row("SELECT metadata FROM main.runs WHERE id=?
+        AND length(CAST(metadata AS BLOB))<=?", params![id, MAX_FIELD as i64], |r| r.get(0))?;
+    let meta: Value = serde_json::from_str(&text).map_err(|_| StoreError::InvalidRecord)?;
+    if meta["session_id"] != id || meta["native_screen_version"] != 1
+        || meta["campaign_id"] != format!("campaign-{id}") || meta["campaign_source_kind"] != "fresh"
+        || meta["campaign_storage_signature"] != meta["measurement_identity"]["signature"]
+    { return Err(StoreError::InvalidRecord.into()); }
+    check_run(&tx, &meta)?;
+    campaign::check(&tx, &meta)?;
+    tx.execute("UPDATE main.experiments SET status='abandoned',ended=?,data=?
+        WHERE run_id=? AND status='running'",
+        params![now()?, json!({"reason":"interrupted_session"}).to_string(), id])?;
+    Ok(end(tx, id, "abandoned")?)
+}

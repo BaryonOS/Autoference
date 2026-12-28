@@ -154,10 +154,17 @@ struct Lock(File);
 impl Lock {
     /// `None` while another copy of the application holds it.
     fn take(path: &Path) -> Result<Option<Self>, ()> {
+        let open = || File::options().write(true).open(path).map_err(|_| ());
         let file = if checked_database(path)? {
-            File::options().write(true).open(path).map_err(|_| ())?
+            open()?
         } else {
-            create_private(path)?
+            match create_private(path) {
+                Ok(file) => file,
+                // A concurrent first owner can win creation. Revalidate the
+                // entire path before opening its file and trying the same lock.
+                Err(()) if checked_database(path)? => open()?,
+                Err(()) => return Err(()),
+            }
         };
         match file.try_lock() {
             Ok(()) => Ok(Some(Self(file))),
@@ -295,6 +302,25 @@ fn inspect_profiles(conn: &Connection) -> rusqlite::Result<Inventory> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn concurrent_first_open_has_one_owner_and_reports_contention() {
+        let path = std::env::temp_dir().canonicalize().unwrap()
+            .join(format!("autoference-first-lock-{}", std::process::id()));
+        let barrier = std::sync::Barrier::new(8);
+        let owners = std::thread::scope(|scope| {
+            let starters: Vec<_> = (0..8).map(|_| scope.spawn(|| {
+                barrier.wait();
+                Lock::take(&path)
+            })).collect();
+            starters.into_iter().map(|t| t.join().unwrap()).collect::<Vec<_>>()
+        });
+        let acquired = owners.iter().filter(|r| matches!(r, Ok(Some(_)))).count();
+        let busy = owners.iter().filter(|r| matches!(r, Ok(None))).count();
+        drop(owners);
+        std::fs::remove_file(path).unwrap();
+        assert_eq!((acquired, busy), (1, 7));
+    }
 
     #[test]
     fn a_lock_ends_with_its_owner_although_a_child_still_has_a_copy() {

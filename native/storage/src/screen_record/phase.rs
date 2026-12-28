@@ -8,29 +8,34 @@ use autoference_core::{
 use serde_json::{json, Value};
 use std::{sync::{Arc, atomic::{AtomicBool, Ordering}}, time::Instant};
 
+pub(super) fn manifest() -> Value {
+    let mut meta = json!({
+        "version":"0.1.9","signature":"d".repeat(64),"session_id":"fixture",
+        "mode":"adaptive","protocol":"native-sse-cold512-gen64-v6-evidence-log4-q8_0",
+        "kv_cache":"q8_0","context":524288,"server_sha256":"a".repeat(64),
+        "server_version":"fixture-engine","model":{"sha256":"b".repeat(64)},
+        "hardware":{"cpuinfo":"model name : Synthetic CPU\nflags : a b",
+            "affinity":{"all":[0,1,2]},"cores":[[0],[1],[2]],"l3":[]},
+        "platform_inventory":{"kernel":"fixture","os_release":"fixture","cmake_options":{}},
+        "initial_telemetry":{"mem_total":68719476736u64,"gpus":[]},
+        "safe_gpu":null,"runtime_evidence_logging":{"level":4},
+        "search_space":{"affinity":["all"],"threads":[2],"threads_batch":[2],
+            "batch":[64,128,256],"ubatch":[32],"gpu_layers":[0],"kv_offload":[false]},
+        "numeric_bounds":{}
+    });
+    meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
+    meta
+}
+
 #[test]
 fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
     let guard_cases = ["valid", "missing", "guard", "unsafe", "cleanup", "watchdog"];
-    let success_cases = ["synthetic", "unstarted", "foreign", "late", "context_verified",
+    let success_cases = ["synthetic", "unstarted", "foreign", "late", "campaign_write", "context_verified",
         "gpu_placement_verified", "kv_precision_log_evidence", "kv_placement_verified"];
     for (negative, case) in guard_cases.into_iter().chain(success_cases).map(|c| (false, c))
         .chain(guard_cases.into_iter().map(|c| (true, c))) {
         let (mut db, _, config) = fixture();
-        let mut meta = json!({
-            "version":"0.1.9","signature":"d".repeat(64),"session_id":"fixture",
-            "mode":"adaptive","protocol":"native-sse-cold512-gen64-v6-evidence-log4-q8_0",
-            "kv_cache":"q8_0","context":524288,"server_sha256":"a".repeat(64),
-            "server_version":"fixture-engine","model":{"sha256":"b".repeat(64)},
-            "hardware":{"cpuinfo":"model name : Synthetic CPU\nflags : a b",
-                "affinity":{"all":[0,1,2]},"cores":[[0],[1],[2]],"l3":[]},
-            "platform_inventory":{"kernel":"fixture","os_release":"fixture","cmake_options":{}},
-            "initial_telemetry":{"mem_total":68719476736u64,"gpus":[]},
-            "safe_gpu":null,"runtime_evidence_logging":{"level":4},
-            "search_space":{"affinity":["all"],"threads":[2],"threads_batch":[2],
-                "batch":[64,128,256],"ubatch":[32],"gpu_layers":[0],"kv_offload":[false]},
-            "numeric_bounds":{}
-        });
-        meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
+        let meta = manifest();
         let text = meta.to_string();
         db.execute("UPDATE runs SET metadata=?1", [&text]).unwrap();
         let fresh_budget = || FidelityBudget::new(&text, &CpuArtifacts {
@@ -54,7 +59,16 @@ fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
         }
         let screen = Screen { reservation: &reservation, config: &config, category: "random",
             session_start: Instant::now(), cancel: &cancel };
+        let mut writer = (case == "campaign_write").then(|| {
+            db.execute_batch("CREATE TABLE research_campaigns(id TEXT PRIMARY KEY, measurement_signature TEXT NOT NULL, created REAL NOT NULL, metadata TEXT NOT NULL);
+                INSERT INTO research_campaigns VALUES('campaign-fixture','fixture',1,'{}');").unwrap();
+            rusqlite::Connection::open(db.path().unwrap()).unwrap()
+        });
         let result = screen.run(&mut db, budget, |request, _| {
+            if let Some(other) = writer.take() {
+                assert_eq!(other.execute("UPDATE research_campaigns SET metadata='{\"changed\":true}'",
+                    []).unwrap(), 1);
+            }
             if negative { return (Err(RequestFailure::Negative), true); }
             let count = u64::from(request.generated_tokens());
             let counts = Counters { evaluated_prompt: Some(request.prompt_tokens().into()),
@@ -76,6 +90,13 @@ fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
                 "kv_placement_verified":case != "kv_placement_verified"}
         })));
         assert!(db.is_autocommit());
+        if case == "campaign_write" {
+            assert!(writer.is_none());
+            assert!(matches!(result, Err(super::StoreError::InvalidRecord)));
+            assert_eq!(db.query_row("SELECT count(*) FROM experiments WHERE status='ok'", [],
+                |r| r.get::<_, i64>(0)).unwrap(), 0);
+            continue;
+        }
         let (status, data): (String, String) = db.query_row(
             "SELECT status, data FROM experiments WHERE ended IS NOT NULL", [],
             |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
