@@ -893,8 +893,9 @@ function paintLocation(): void {
     (element(id) as HTMLButtonElement).disabled = locationBusy || connection === "pending";
   }
   const result = locationResult;
+  const value = typeof result?.value === "number" ? new Intl.NumberFormat(language).format(result.value) : result?.value;
   showParts(element("location-state"), locationBusy ? [{key: "pending"}] : !result ? [] :
-    [{key: result.state}, ...(result.value === undefined ? [] : [String(result.value)]), ...(result.notes ?? []).map(key => ({key}))], " · ");
+    [{key: result.state}, ...(value === undefined ? [] : [value]), ...(result.notes ?? []).map(key => ({key}))], " · ");
 }
 
 async function inspectLocation(folder: boolean): Promise<void> {

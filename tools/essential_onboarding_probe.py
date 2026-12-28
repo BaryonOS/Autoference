@@ -778,7 +778,7 @@ def probe_gguf(page, url, output):
     expect(choose).to_be_enabled()
     expect(state).to_be_empty()
     expect(details).to_be_empty()
-    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"inspect_selected_gguf"}
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"remembered_choice", "inspect_selected_gguf"}
     folder = page.locator("#inspect-folder")
     runtime = page.locator("#inspect-runtime")
     location = page.locator("#location-state")
@@ -795,6 +795,18 @@ def probe_gguf(page, url, output):
     expect(location).to_contain_text("GGUF entries at inspection · 0 · The inspection limit was reached.")
     assert page.evaluate("window.__fixture.locationArgs") == {"folder": True, "language": "en"}
     page.clock.fast_forward(30001)
+    expect(location).to_contain_text("The result expired.")
+    set_location(dict(root, hint=dict(root["hint"], entries=2048)))
+    folder.press("Enter")
+    expect(location).to_contain_text(" · 2,048 · ")
+    calls = page.evaluate("window.__fixture.calls").count("inspect_selected_location")
+    page.clock.fast_forward(15000)
+    page.locator("#language").select_option("de")
+    expect(location).to_contain_text(" · 2.048 · ")
+    page.locator("#language").select_option("en")
+    expect(location).to_contain_text(" · 2,048 · ")
+    assert page.evaluate("window.__fixture.calls").count("inspect_selected_location") == calls
+    page.clock.fast_forward(15001)
     expect(location).to_contain_text("The result expired.")
     set_location(file)
     runtime.press("Enter")
@@ -839,7 +851,7 @@ def probe_gguf(page, url, output):
     page.evaluate("window.__fixture.releaseLocation()")
     expect(runtime).to_be_enabled()
     expect(location).to_be_empty()
-    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"inspect_selected_gguf", "inspect_selected_location"}
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"remembered_choice", "inspect_selected_gguf", "inspect_selected_location"}
     choose_service = page.locator("#inspect-service")
     default_scan = page.locator("#inspect-models")
     cards = page.locator("#model-service-list article")
