@@ -165,8 +165,8 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
 
     // Leave room for a second final so a budget refusal cannot mask a duplicate.
     let cost = Cost { unit: "ms".into(), upper: 4_000 };
-    for case in ["pass", "missing", "cancel", "fail", "spread"] {
-        let late_stop = case == "cancel";
+    for case in ["pass", "missing", "cancel", "fail", "spread", "failed_retraction"] {
+        let late_stop = matches!(case, "cancel" | "failed_retraction");
         let negative = matches!(case, "fail" | "spread");
         let (mut db, home, candidate) = database();
         let cancel = std::sync::Arc::new(AtomicBool::new(false));
@@ -174,10 +174,10 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
             let stop = cancel.clone();
             let mut commits = 0;
             db.commit_hook(Some(move || {
-                // Session start, screen start/end, final start/end.
+                // Session start, screen start/receipt/ack, final start/receipt/ack.
                 commits += 1;
-                if commits == 5 { stop.store(true, Ordering::Release); }
-                false
+                if commits == 6 { stop.store(true, Ordering::Release); }
+                case == "failed_retraction" && commits == 7
             })).unwrap();
         }
         let config = candidate.configuration.clone();
@@ -217,7 +217,13 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
             if case == "fail" { report["quality"][0]["status"] = json!("fail"); }
             Some(report)
         });
-        if late_stop {
+        if case == "failed_retraction" {
+            assert!(result.is_err());
+            assert!(session.finish().is_err());
+            recover(&mut db, &home, "fixture").unwrap();
+            assert!(db.query_row("SELECT status='abandoned' FROM runs WHERE ended IS NOT NULL",
+                [], |r| r.get::<_, bool>(0)).unwrap());
+        } else if late_stop {
             assert_eq!(result, Ok(Outcome::Aborted));
             session.finish().unwrap();
             assert!(db.query_row("SELECT status='interrupted' FROM runs WHERE ended IS NOT NULL",
@@ -235,7 +241,7 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
             assert!(session.finish().is_err());
         }
         let status = match case {
-            "cancel" => "interrupted", "missing" => "unsafe", "pass" => "ok", _ => "negative",
+            "failed_retraction" => "abandoned", "cancel" => "interrupted", "missing" => "unsafe", "pass" => "ok", _ => "negative",
         };
         if negative {
             let raw: String = db.query_row("SELECT data FROM experiments WHERE phase='final'",

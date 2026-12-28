@@ -125,31 +125,38 @@ impl<'a> ScreenRecord<'a> {
         let row = json!({"id":self.id,"run_id":self.meta["session_id"],"signature":self.meta["signature"],
             "phase":self.phase,"category":self.category,"key":self.key,"config":config,
             "status":status,"data":data});
+        // A measured receipt is provisional until the ledger accepts it after
+        // commit. Both native and Python recovery abandon unfinished rows.
+        let (stored, ended) = match status {
+            "ok" | "negative" => ("running", None),
+            _ => (status, Some(now()?)),
+        };
         let changed = tx.execute("UPDATE main.experiments SET status=?1,data=?2,ended=?3
             WHERE id=?4 AND run_id=?5 AND signature=?6 AND phase=?10
               AND category=?7 AND config_key=?8 AND config=?8 AND started=?9
               AND status='running' AND ended IS NULL AND data='{}'",
-            params![status, encoded, now()?, self.id, self.meta["session_id"].as_str(),
+            params![stored, encoded, ended, self.id, self.meta["session_id"].as_str(),
                 self.meta["signature"].as_str(), self.category, self.key, self.started, self.phase])?;
         if changed != 1 || !still_valid() { return Err(StoreError::InvalidRecord); }
         tx.commit()?;
         Ok(row)
     }
 
-    // Cancellation or expiry during SQLite commit can invalidate the receipt.
-    // Only retract this exact result while its parent session is still running.
-    fn retract(&self, conn: &mut Connection, original: &str, data: &Value, status: &str, reason: &str)
+    // A failed acknowledgement leaves a recoverable running experiment.
+    fn settle(&self, conn: &mut Connection, data: &Value, status: &str, reason: Option<&str>)
         -> Result<(), StoreError>
     {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if data_version(&tx)? != self.version { return Err(StoreError::InvalidRecord); }
         check_run(&tx, self.meta)?;
-        let changed = tx.execute("UPDATE main.experiments SET status=?1,data=?2
+        let replacement = reason.map(|r| json!({"config":data["config"],"reason":r}).to_string());
+        let changed = tx.execute("UPDATE main.experiments SET status=?1,data=COALESCE(?2,data),ended=?11
             WHERE id=?3 AND run_id=?4 AND signature=?5 AND phase=?10
               AND category=?6 AND config_key=?7 AND config=?7 AND started=?8
-              AND status=?11 AND ended IS NOT NULL AND data=?9",
-            params![status, json!({"config":data["config"],"reason":reason}).to_string(),
-                self.id, self.meta["session_id"].as_str(), self.meta["signature"].as_str(),
-                self.category, self.key, self.started, data.to_string(), self.phase, original])?;
+              AND status='running' AND ended IS NULL AND data=?9",
+            params![status, replacement, self.id, self.meta["session_id"].as_str(),
+                self.meta["signature"].as_str(), self.category, self.key, self.started,
+                data.to_string(), self.phase, now()?])?;
         if changed != 1 { return Err(StoreError::InvalidRecord); }
         tx.commit()?;
         Ok(())
@@ -248,7 +255,10 @@ impl Screen<'_> {
             }
         }
         let negative = matches!((&result, &committed), (Ok(Outcome::Negative), Some(("negative", _))));
-        if !negative && !matches!(result, Ok(Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified)) {
+        if negative || matches!(result, Ok(Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified)) {
+            let (status, data) = committed.ok_or(StoreError::InvalidRecord)?;
+            record.settle(conn, &data, status, None)?;
+        } else {
             let (status, reason) = match result {
                 Ok(Outcome::CleanupUnconfirmed) => ("unsafe", "cleanup_unconfirmed"),
                 _ if proof_missing => ("unsafe", "unverified_execution"),
@@ -257,8 +267,8 @@ impl Screen<'_> {
                 Ok(Outcome::Negative) => ("error", "negative"),
                 _ => ("error", "invalid"),
             };
-            if let Some((original, data)) = committed {
-                record.retract(conn, original, &data, status, reason)?;
+            if let Some((_, data)) = committed {
+                record.settle(conn, &data, status, Some(reason))?;
             } else {
                 let fallback = record.finish(conn, status,
                     &json!({"config":self.config,"reason":reason}), || true);
