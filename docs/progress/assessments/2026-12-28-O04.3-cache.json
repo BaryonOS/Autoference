@@ -1,11 +1,11 @@
 {
   "date": "2026-12-28",
   "task": "O04.3",
-  "source_commit": "caf469115e581e1e9d8c9f72f6a53aec975235e2",
+  "source_commit": "446997708f9f8c7b17c38cbd595ed60ce5710a1b",
   "status": "in_progress",
   "summary": "Check the reported CPU cache buffer and both precisions for a single regular v6 cache on Linux. Missing evidence, a different value type and a GPU buffer stopped the synthetic runtime before progress. An incomplete terminal record failed even after full progress. The delegated tests verified teardown. This does not establish physical placement, indexer allocation, live model quality or activation.",
   "evidence": [
-    "https://github.com/BaryonOS/Autoference/blob/caf469115e581e1e9d8c9f72f6a53aec975235e2/native/storage/src/runtime_journal/controlled/linux/cpu/cache.rs",
-    "https://github.com/BaryonOS/Autoference/blob/caf469115e581e1e9d8c9f72f6a53aec975235e2/native/storage/tests/cpu_reference_delegated.rs"
+    "https://github.com/BaryonOS/Autoference/blob/446997708f9f8c7b17c38cbd595ed60ce5710a1b/native/storage/src/runtime_journal/controlled/linux/cpu/cache.rs",
+    "https://github.com/BaryonOS/Autoference/blob/446997708f9f8c7b17c38cbd595ed60ce5710a1b/native/storage/tests/cpu_reference_delegated.rs"
   ]
 }
