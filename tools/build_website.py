@@ -211,6 +211,39 @@ def language_parts(slug, lang, site, language_script):
     )
 
 
+DESIGNS = {
+    "hardware": ("apparaat", "device.caption"),
+    "how-it-works": ("nu-test", "test.caption"),
+    "research": ("resultaat", "result.caption"),
+}
+
+
+def illustration(slug, messages):
+    if slug in ("index", "evidence"):
+        # Seconds to first response. A stopped trial has no response time.
+        rows = []
+        for number, (a, b) in enumerate(((6, 4), (5, 7), (6, None)), 1):
+            attempt = f'{escape(messages["sample.attempt"])} {number}'
+            second = f"{b} s" if b is not None else escape(messages["sample.stopped"])
+            rows.append(f'<tr><th scope="row">{attempt}</th><td>{a} s</td><td>{second}</td></tr>')
+        return (
+            '<div class="comparison"><table>'
+            f'<caption>{escape(messages["sample.caption"])}</caption>'
+            '<thead><tr><td></td><th scope="col">A</th><th scope="col">B</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>'
+            f'<p>{escape(messages["sample.result"])}</p></div>'
+        )
+    if slug in DESIGNS:
+        name, caption = DESIGNS[slug]
+        return (
+            f'<figure><figcaption>{escape(messages["design.label"])}. {escape(messages[caption])}</figcaption>'
+            f'<picture><source media="(max-width: 760px)" srcset="/assets/{name}-390-licht.png" '
+            'width="780" height="1688">'
+            f'<img src="/assets/{name}-1366-licht.png" width="1366" height="900" alt=""></picture></figure>'
+        )
+    return ""
+
+
 def render(notices=None):
     notices = [] if notices is None else notices
     layout = Template((SOURCE / "layout.html").read_text(encoding="utf-8"))
@@ -231,6 +264,11 @@ def render(notices=None):
         outputs[PUBLIC / "assets" / name] = text
         return f"/assets/{name}?v={digest(text)}"
 
+    for name, _ in DESIGNS.values():
+        for width in (390, 1366):
+            filename = f"{name}-{width}-licht.png"
+            outputs[PUBLIC / "assets" / filename] = (SOURCE / "horizon" / filename).read_bytes()
+
     stylesheet = asset("site.css")
     language_script = asset("language.js") if len(site) > 1 else ""
 
@@ -246,6 +284,7 @@ def render(notices=None):
                 lambda match: f'href="{route(match[1] or "index", lang if (match[1] or "index") in bodies else "en")}"',
                 body,
             )
+            visual = illustration(slug, messages)
             outputs[PUBLIC / address.strip("/") / "index.html"] = layout.substitute(
                 texts,
                 lang=lang,
@@ -253,6 +292,10 @@ def render(notices=None):
                 home=route("index", lang),
                 title=escape(heading if slug == "index" else f"{heading} · Autoference"),
                 heading=escape(heading),
+                question=escape(messages[f"{slug}.question"]),
+                composition=" paired" if visual else "",
+                illustration=f"\n        {visual}" if visual else "",
+                intro=escape(messages["index.intro" if slug == "index" else f"{slug}.description"]),
                 description=escape(messages[f"{slug}.description"]),
                 canonical=SITE_URL + address,
                 primary=links(PAGES[:PRIMARY], slug, lang, site, header_label),
@@ -276,6 +319,10 @@ def render(notices=None):
     return outputs
 
 
+def encoded(content):
+    return content if isinstance(content, bytes) else content.encode("utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare the committed pages with the sources")
@@ -293,7 +340,7 @@ def main():
         present = {path for path in PUBLIC.rglob("*") if path.is_file()}
         stale = sorted(
             path for path in expected | present
-            if path not in expected or not path.is_file() or path.read_text(encoding="utf-8") != outputs[path]
+            if path not in expected or not path.is_file() or path.read_bytes() != encoded(outputs[path])
         )
         for path in stale:
             print(f"Stale or unexpected website file: {path.relative_to(ROOT)}")
@@ -306,7 +353,7 @@ def main():
                 print(f"Removed, not generated: {path.relative_to(ROOT)}")
         for path, content in outputs.items():
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content, encoding="utf-8")
+            path.write_bytes(encoded(content))
     pages = sum(path.suffix == ".html" for path in outputs)
     print(f"{pages} website pages {'match the sources' if args.check else 'rendered'}.")
     return 0

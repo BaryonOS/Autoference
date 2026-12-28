@@ -166,6 +166,96 @@
       "text": "Les traductions sont réalisées et vérifiées par des modèles d’IA distincts. Sauf indication contraire, aucune personne ne les a relues.",
       "source": "292d9670",
       "status": "ai-verified"
+    },
+    "index.question": {
+      "text": "Le nouveau réglage a-t-il vraiment aidé ?",
+      "source": "51c91bf1",
+      "status": "ai-verified"
+    },
+    "index.intro": {
+      "text": "Votre modèle d’IA local répond plus vite. Est-ce grâce au changement ou parce que votre ordinateur était moins sollicité ? Autoference Essential est en cours de développement.",
+      "source": "0bfa6e50",
+      "status": "ai-verified"
+    },
+    "sample.caption": {
+      "text": "Exemple fictif · secondes avant la première réponse",
+      "source": "95cda617",
+      "status": "ai-verified"
+    },
+    "sample.attempt": {
+      "text": "Essai",
+      "source": "c934cc71",
+      "status": "ai-verified"
+    },
+    "sample.stopped": {
+      "text": "Interrompu",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "sample.result": {
+      "text": "Avec B, la première réponse arrive deux secondes plus tôt au premier essai et deux secondes plus tard au deuxième. Le troisième essai avec B est interrompu. Gardez A pour le moment. Cet exemple ne lance aucune mesure.",
+      "source": "3e3efaa7",
+      "status": "ai-verified"
+    },
+    "design.label": {
+      "text": "Horizon 1.6 · étude de conception en anglais avec des données fictives",
+      "source": "c175f6a2",
+      "status": "ai-verified"
+    },
+    "device.caption": {
+      "text": "Huit cœurs et 32 Go de mémoire.",
+      "source": "e9d72039",
+      "status": "ai-verified"
+    },
+    "test.caption": {
+      "text": "Le sixième essai compare des réglages pour un modèle local. Un bouton d’arrêt est visible.",
+      "source": "da689bda",
+      "status": "ai-verified"
+    },
+    "result.caption": {
+      "text": "Un autre exemple compare 41 et 52 mots par seconde.",
+      "source": "2cba95f4",
+      "status": "ai-verified"
+    },
+    "hardware.question": {
+      "text": "Que puis-je essayer sur mon ordinateur ?",
+      "source": "1f856f30",
+      "status": "ai-verified"
+    },
+    "use.question": {
+      "text": "Que me faut-il pour un essai local ?",
+      "source": "71f6c88f",
+      "status": "ai-verified"
+    },
+    "how-it-works.question": {
+      "text": "Que compare-t-on exactement ?",
+      "source": "f233f1ca",
+      "status": "ai-verified"
+    },
+    "evidence.question": {
+      "text": "Quel réglage garderiez-vous ?",
+      "source": "639a0493",
+      "status": "ai-verified"
+    },
+    "privacy.question": {
+      "text": "Que reste-t-il sur mon ordinateur ?",
+      "source": "52981be9",
+      "status": "ai-verified"
+    },
+    "research.question": {
+      "text": "Peut-on aller plus vite sans perdre en qualité ?",
+      "source": "c5e160df",
+      "status": "ai-verified"
+    },
+    "baryonos.question": {
+      "text": "Ai-je besoin de Baryon OS ?",
+      "source": "19130b18",
+      "status": "ai-verified"
+    },
+    "faq.question": {
+      "text": "Pourquoi n’y a-t-il pas de résultat ?",
+      "source": "feee332b",
+      "status": "ai-verified"
     }
   }
 }

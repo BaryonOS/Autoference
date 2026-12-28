@@ -23,7 +23,7 @@
   <meta name="color-scheme" content="dark light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Questions et dépannage · Autoference</title>
-  <link rel="stylesheet" href="/assets/site.css?v=f277a939">
+  <link rel="stylesheet" href="/assets/site.css?v=03a0f8c1">
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -55,21 +55,15 @@
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
       <div class="wrap guide-intro">
-        <h1 id="guide-title">Questions et dépannage</h1>
-        <p class="lead">Réponses courtes sur les téléchargements, les modifications du système, les refus de démarrer et les plateformes.</p>
+        <div>
+          <p class="eyebrow">Questions et dépannage</p>
+          <h1 id="guide-title">Pourquoi n’y a-t-il pas de résultat ?</h1>
+          <p class="lead">Réponses courtes sur les téléchargements, les modifications du système, les refus de démarrer et les plateformes.</p>
+        </div>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
-        <h2>Autoference télécharge-t-il des modèles ou des logiciels ?</h2>
-        <p>Non. Le logiciel de recherche utilise les modèles et le serveur d’inférence déjà présents sur l’ordinateur. L’application de bureau indique le téléchargement officiel de llama.cpp pour lequel elle est conçue, mais c’est l’utilisateur qui le récupère.</p>
-
-        <h2>Modifie-t-il des pilotes, des micrologiciels ou des paramètres système ?</h2>
-        <p>Non. Le logiciel de recherche ne modifie aucun de ces éléments.</p>
-
-        <h2>Rendra-t-il un modèle plus rapide ?</h2>
-        <p>Pas nécessairement. Une exécution cherche une meilleure configuration dans les limites de son budget de temps et rend compte de ce qu’elle a mesuré. Il est possible qu’elle ne trouve aucune amélioration par rapport à la référence, et ce résultat est lui aussi consigné. L’application de bureau peut elle aussi conclure que le paramètre standard doit rester.</p>
-
         <h2>Pourquoi une exécution refuse-t-elle de démarrer ?</h2>
         <p>Chaque refus protège le système ou la mesure. Vérifiez les points suivants :</p>
         <ul>
@@ -92,6 +86,15 @@
         </ul>
         <p>Une mesure arrêtée ne laisse aucun résultat. Si seule la carte graphique est inutilisable, la comparaison se poursuit sur le processeur et le signale.</p>
         <p>L’application refuse aussi un dossier destiné à sa copie du logiciel d’IA si quelqu’un d’autre peut modifier ce dossier ou un dossier situé au-dessus, ou s’il se trouve sur un lecteur réseau ou sur un système de fichiers non pris en charge. Elle en explique alors la cause. Elle crée son propre dossier dans le dossier choisi et ne modifie pas les droits d’accès des dossiers existants.</p>
+
+        <h2>Autoference télécharge-t-il des modèles ou des logiciels ?</h2>
+        <p>Non. Le logiciel de recherche utilise les modèles et le serveur d’inférence déjà présents sur l’ordinateur. L’application de bureau indique le téléchargement officiel de llama.cpp pour lequel elle est conçue, mais c’est l’utilisateur qui le récupère.</p>
+
+        <h2>Modifie-t-il des pilotes, des micrologiciels ou des paramètres système ?</h2>
+        <p>Non. Le logiciel de recherche ne modifie aucun de ces éléments.</p>
+
+        <h2>Rendra-t-il un modèle plus rapide ?</h2>
+        <p>Pas nécessairement. Une exécution cherche une meilleure configuration dans les limites de son budget de temps et rend compte de ce qu’elle a mesuré. Il est possible qu’elle ne trouve aucune amélioration par rapport à la référence, et ce résultat est lui aussi consigné. L’application de bureau peut elle aussi conclure que le paramètre standard doit rester.</p>
 
         <h2>Fonctionne-t-il sous Windows ou macOS ?</h2>
         <p>Le logiciel de recherche fonctionne uniquement sous Linux. Windows et macOS sont des cibles de l’application de bureau en cours de développement ; aucun des deux n’est vérifié. Dans cette application, un modèle peut être mesuré sous Linux et sous Windows avec un processeur x86-64. Windows ne lui permet pas de lire la température du processeur. Elle n’y mesure donc que sur secteur, pendant deux minutes de suite au maximum.</p>

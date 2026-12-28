@@ -166,6 +166,96 @@
       "text": "Vertalingen worden gemaakt en gecontroleerd door afzonderlijke AI-modellen. Tenzij anders vermeld heeft geen mens ze beoordeeld.",
       "source": "292d9670",
       "status": "ai-verified"
+    },
+    "index.question": {
+      "text": "Heeft die instelling echt geholpen?",
+      "source": "51c91bf1",
+      "status": "ai-verified"
+    },
+    "index.intro": {
+      "text": "Je lokale AI-model antwoordt sneller. Komt dat door de wijziging of had je computer even minder te doen? Autoference Essential is in ontwikkeling.",
+      "source": "0bfa6e50",
+      "status": "ai-verified"
+    },
+    "sample.caption": {
+      "text": "Fictief voorbeeld · seconden tot het eerste antwoord",
+      "source": "95cda617",
+      "status": "ai-verified"
+    },
+    "sample.attempt": {
+      "text": "Poging",
+      "source": "c934cc71",
+      "status": "ai-verified"
+    },
+    "sample.stopped": {
+      "text": "Gestopt",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "sample.result": {
+      "text": "B was de eerste keer twee seconden sneller, de tweede keer twee seconden langzamer en stopte bij de derde poging. Houd voorlopig A. Dit voorbeeld voert geen metingen uit.",
+      "source": "3e3efaa7",
+      "status": "ai-verified"
+    },
+    "design.label": {
+      "text": "Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens",
+      "source": "c175f6a2",
+      "status": "ai-verified"
+    },
+    "device.caption": {
+      "text": "Acht kernen en 32 GB geheugen.",
+      "source": "e9d72039",
+      "status": "ai-verified"
+    },
+    "test.caption": {
+      "text": "De zesde proef vergelijkt instellingen voor een lokaal model. Er is een stopknop te zien.",
+      "source": "da689bda",
+      "status": "ai-verified"
+    },
+    "result.caption": {
+      "text": "Een apart voorbeeld vergelijkt 41 en 52 woorden per seconde.",
+      "source": "2cba95f4",
+      "status": "ai-verified"
+    },
+    "hardware.question": {
+      "text": "Wat kan ik op mijn computer proberen?",
+      "source": "1f856f30",
+      "status": "ai-verified"
+    },
+    "use.question": {
+      "text": "Wat heb ik nodig voor een lokale proef?",
+      "source": "71f6c88f",
+      "status": "ai-verified"
+    },
+    "how-it-works.question": {
+      "text": "Wat vergelijk ik eigenlijk?",
+      "source": "f233f1ca",
+      "status": "ai-verified"
+    },
+    "evidence.question": {
+      "text": "Welke instelling zou jij houden?",
+      "source": "639a0493",
+      "status": "ai-verified"
+    },
+    "privacy.question": {
+      "text": "Wat blijft op mijn computer?",
+      "source": "52981be9",
+      "status": "ai-verified"
+    },
+    "research.question": {
+      "text": "Kan het sneller zonder kwaliteitsverlies?",
+      "source": "c5e160df",
+      "status": "ai-verified"
+    },
+    "baryonos.question": {
+      "text": "Heb ik Baryon OS nodig?",
+      "source": "19130b18",
+      "status": "ai-verified"
+    },
+    "faq.question": {
+      "text": "Waarom zie ik geen resultaat?",
+      "source": "feee332b",
+      "status": "ai-verified"
     }
   }
 }

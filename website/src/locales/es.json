@@ -166,6 +166,96 @@
       "text": "Las traducciones las hacen y las comprueban modelos de IA distintos. Salvo indicación contraria, ninguna persona las ha revisado.",
       "source": "292d9670",
       "status": "ai-verified"
+    },
+    "index.question": {
+      "text": "¿Ayudó de verdad cambiar el ajuste?",
+      "source": "51c91bf1",
+      "status": "ai-verified"
+    },
+    "index.intro": {
+      "text": "Tu modelo de IA local responde más rápido. ¿Se debe al cambio o a que el ordenador tenía menos carga? Autoference Essential está en desarrollo.",
+      "source": "0bfa6e50",
+      "status": "ai-verified"
+    },
+    "sample.caption": {
+      "text": "Ejemplo ficticio · segundos hasta la primera respuesta",
+      "source": "95cda617",
+      "status": "ai-verified"
+    },
+    "sample.attempt": {
+      "text": "Intento",
+      "source": "c934cc71",
+      "status": "ai-verified"
+    },
+    "sample.stopped": {
+      "text": "Interrumpido",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "sample.result": {
+      "text": "B tardó dos segundos menos en el primer intento y dos segundos más en el segundo. El tercer intento con B se interrumpió. De momento, conserva A. Este ejemplo no realiza mediciones.",
+      "source": "3e3efaa7",
+      "status": "ai-verified"
+    },
+    "design.label": {
+      "text": "Horizon 1.6 · estudio de diseño en inglés con datos ficticios",
+      "source": "c175f6a2",
+      "status": "ai-verified"
+    },
+    "device.caption": {
+      "text": "Ocho núcleos y 32 GB de memoria.",
+      "source": "e9d72039",
+      "status": "ai-verified"
+    },
+    "test.caption": {
+      "text": "La sexta prueba compara ajustes para un modelo local. Se ve un botón de parada.",
+      "source": "da689bda",
+      "status": "ai-verified"
+    },
+    "result.caption": {
+      "text": "Otro ejemplo compara 41 y 52 palabras por segundo.",
+      "source": "2cba95f4",
+      "status": "ai-verified"
+    },
+    "hardware.question": {
+      "text": "¿Qué puedo probar en mi ordenador?",
+      "source": "1f856f30",
+      "status": "ai-verified"
+    },
+    "use.question": {
+      "text": "¿Qué necesito para una prueba local?",
+      "source": "71f6c88f",
+      "status": "ai-verified"
+    },
+    "how-it-works.question": {
+      "text": "¿Qué estoy comparando?",
+      "source": "f233f1ca",
+      "status": "ai-verified"
+    },
+    "evidence.question": {
+      "text": "¿Qué ajuste conservarías?",
+      "source": "639a0493",
+      "status": "ai-verified"
+    },
+    "privacy.question": {
+      "text": "¿Qué se queda en mi ordenador?",
+      "source": "52981be9",
+      "status": "ai-verified"
+    },
+    "research.question": {
+      "text": "¿Se puede ahorrar tiempo sin perder calidad?",
+      "source": "c5e160df",
+      "status": "ai-verified"
+    },
+    "baryonos.question": {
+      "text": "¿Necesito Baryon OS?",
+      "source": "19130b18",
+      "status": "ai-verified"
+    },
+    "faq.question": {
+      "text": "¿Por qué no veo ningún resultado?",
+      "source": "feee332b",
+      "status": "ai-verified"
     }
   }
 }

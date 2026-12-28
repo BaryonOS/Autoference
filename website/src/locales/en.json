@@ -145,6 +145,78 @@
       "text": "Translations are made and checked by separate AI models. Unless stated otherwise, no person has reviewed them.",
       "context": "Below the list of languages",
       "critical": true
+    },
+    "index.question": {
+      "text": "Did changing the setting really help?",
+      "context": "Opening question"
+    },
+    "index.intro": {
+      "text": "Your local AI model responds faster. Did the new setting help, or was the computer simply less busy? Autoference Essential is in development.",
+      "context": "Autoference illustration or fictional example"
+    },
+    "sample.caption": {
+      "text": "Fictional example · seconds to first response",
+      "context": "Autoference illustration or fictional example"
+    },
+    "sample.attempt": {
+      "text": "Attempt",
+      "context": "Autoference illustration or fictional example"
+    },
+    "sample.stopped": {
+      "text": "Stopped",
+      "context": "Autoference illustration or fictional example"
+    },
+    "sample.result": {
+      "text": "B was two seconds faster on the first attempt, two seconds slower on the second and stopped on the third. Keep A for now. This example runs no measurements.",
+      "context": "Autoference illustration or fictional example"
+    },
+    "design.label": {
+      "text": "Horizon 1.6 · design study in English with fictional data",
+      "context": "Autoference illustration or fictional example"
+    },
+    "device.caption": {
+      "text": "Eight cores and 32 GB of memory.",
+      "context": "Autoference illustration or fictional example"
+    },
+    "test.caption": {
+      "text": "The sixth test compares settings for a local model. A stop button is visible.",
+      "context": "Autoference illustration or fictional example"
+    },
+    "result.caption": {
+      "text": "A separate example compares 41 and 52 words per second.",
+      "context": "Autoference illustration or fictional example"
+    },
+    "hardware.question": {
+      "text": "What can I try on my computer?",
+      "context": "Opening question"
+    },
+    "use.question": {
+      "text": "What do I need for a local test?",
+      "context": "Opening question"
+    },
+    "how-it-works.question": {
+      "text": "What am I comparing?",
+      "context": "Opening question"
+    },
+    "evidence.question": {
+      "text": "Which setting would you keep?",
+      "context": "Opening question"
+    },
+    "privacy.question": {
+      "text": "What stays on my computer?",
+      "context": "Opening question"
+    },
+    "research.question": {
+      "text": "Can we save time without losing quality?",
+      "context": "Opening question"
+    },
+    "baryonos.question": {
+      "text": "Do I need Baryon OS?",
+      "context": "Opening question"
+    },
+    "faq.question": {
+      "text": "Why is there no result?",
+      "context": "Opening question"
     }
   }
 }

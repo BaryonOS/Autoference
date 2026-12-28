@@ -63,9 +63,9 @@ summary { display: list-item }
   z-index: 1;
 }
 .guide-sky { background: linear-gradient(120deg, var(--mist), var(--paper)); border-block: 1px solid var(--edge) }
-.guide-intro { padding-block: clamp(2rem, 5vw, 5rem) }
+
 h1, h2 { line-height: 1.18; letter-spacing: -.025em; text-wrap: balance }
-h1 { margin: 0; font-size: clamp(2rem, 5vw, 4rem) }
+h1 { margin: 0; }
 .lead { font-size: clamp(1.125rem, 2vw, 1.4rem); margin-bottom: 0; max-width: 60ch }
 .guide-layout {
   display: grid;
@@ -98,4 +98,42 @@ code { background: var(--mist) }
 @media (max-width: 32rem) {
   .time-limits { display: block }
   .time-limits dd + dt { margin-top: .75rem }
+}
+
+.eyebrow {
+  margin: 0 0 .85rem;
+  color: var(--link);
+  font-weight: 680;
+}
+.guide-intro { padding-block: clamp(1.75rem, 4vw, 4rem) }
+.guide-intro h1 { font-size: clamp(2rem, 3.25vw, 3.2rem); hyphens: auto }
+.paired {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 37% 58%;
+  column-gap: 5%;
+  row-gap: 1.5rem;
+}
+.paired .lead { font-size: clamp(1.075rem, 1.5vw, 1.25rem) }
+.comparison, figure {
+  margin: 0;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  border-radius: 1.2rem;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+}
+figcaption, caption { text-align: left; font-weight: 650; margin-bottom: .85rem }
+figure img { width: 100%; height: auto; display: block }
+.comparison table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+.comparison td, .comparison th {
+  padding: .5rem .3rem;
+  border-bottom: 1px solid var(--edge);
+  text-align: right;
+}
+.comparison th[scope="row"] { text-align: left; font-weight: 500 }
+.comparison p { margin-bottom: 0 }
+@media (max-width: 760px) {
+  .paired { grid-template-columns: 100% }
+  .comparison { font-size: 1rem }
+  figure { max-width: 26rem; margin-inline: auto }
 }

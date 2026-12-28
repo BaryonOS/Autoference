@@ -23,7 +23,7 @@
   <meta name="color-scheme" content="dark light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Fragen und Fehlerbehebung · Autoference</title>
-  <link rel="stylesheet" href="/assets/site.css?v=f277a939">
+  <link rel="stylesheet" href="/assets/site.css?v=03a0f8c1">
 </head>
 <body>
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -55,21 +55,15 @@
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
       <div class="wrap guide-intro">
-        <h1 id="guide-title">Fragen und Fehlerbehebung</h1>
-        <p class="lead">Kurze Antworten zu Downloads, Systemänderungen, verweigerten Starts und Plattformen.</p>
+        <div>
+          <p class="eyebrow">Fragen und Fehlerbehebung</p>
+          <h1 id="guide-title">Warum sehe ich kein Ergebnis?</h1>
+          <p class="lead">Kurze Antworten zu Downloads, Systemänderungen, verweigerten Starts und Plattformen.</p>
+        </div>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
-        <h2>Lädt Autoference Modelle oder Software herunter?</h2>
-        <p>Nein. Die Forschungssoftware verwendet die Modelle und den Inferenzserver, die bereits auf dem Computer vorhanden sind. Die Desktop-Anwendung nennt den offiziellen Download von llama.cpp, für den sie gemacht ist, aber der Nutzer lädt ihn selbst herunter.</p>
-
-        <h2>Ändert Autoference Treiber, Firmware oder Systemeinstellungen?</h2>
-        <p>Nein. Die Forschungssoftware ändert nichts davon.</p>
-
-        <h2>Wird ein Modell dadurch schneller?</h2>
-        <p>Nicht unbedingt. Ein Lauf sucht innerhalb seines Zeitbudgets nach einer besseren Konfiguration und meldet, was er gemessen hat. Möglicherweise findet er keine Verbesserung gegenüber der Referenz, und auch dieses Ergebnis wird aufgezeichnet. Auch die Desktop-Anwendung kann zu dem Ergebnis kommen, dass die Standardeinstellung bleiben soll.</p>
-
         <h2>Warum verweigert ein Lauf den Start?</h2>
         <p>Jede Verweigerung schützt das System oder die Messung. Diese Punkte sind zu prüfen:</p>
         <ul>
@@ -92,6 +86,15 @@
         </ul>
         <p>Eine abgebrochene Messung hinterlässt kein Ergebnis. Lässt sich nur die Grafikkarte nicht nutzen, läuft der Vergleich auf dem Prozessor weiter und weist darauf hin.</p>
         <p>Die Anwendung lehnt auch einen Ordner für ihre Kopie der KI-Software ab, wenn jemand anderes diesen Ordner oder einen Ordner darüber ändern könnte oder wenn er auf einem Netzlaufwerk oder einem nicht unterstützten Dateisystem liegt. Sie erklärt dann die Ursache. Sie legt im gewählten Ordner einen eigenen Ordner an und ändert die Zugriffsrechte vorhandener Ordner nicht.</p>
+
+        <h2>Lädt Autoference Modelle oder Software herunter?</h2>
+        <p>Nein. Die Forschungssoftware verwendet die Modelle und den Inferenzserver, die bereits auf dem Computer vorhanden sind. Die Desktop-Anwendung nennt den offiziellen Download von llama.cpp, für den sie gemacht ist, aber der Nutzer lädt ihn selbst herunter.</p>
+
+        <h2>Ändert Autoference Treiber, Firmware oder Systemeinstellungen?</h2>
+        <p>Nein. Die Forschungssoftware ändert nichts davon.</p>
+
+        <h2>Wird ein Modell dadurch schneller?</h2>
+        <p>Nicht unbedingt. Ein Lauf sucht innerhalb seines Zeitbudgets nach einer besseren Konfiguration und meldet, was er gemessen hat. Möglicherweise findet er keine Verbesserung gegenüber der Referenz, und auch dieses Ergebnis wird aufgezeichnet. Auch die Desktop-Anwendung kann zu dem Ergebnis kommen, dass die Standardeinstellung bleiben soll.</p>
 
         <h2>Läuft Autoference unter Windows oder macOS?</h2>
         <p>Die Forschungssoftware läuft nur unter Linux. Windows und macOS sind Zielplattformen der Desktop-Anwendung, die in Entwicklung ist; keine von beiden ist bestätigt. In dieser Anwendung lässt sich ein Modell unter Linux und unter Windows mit einem x86-64-Prozessor messen. Unter Windows kann sie die Temperatur des Prozessors nicht auslesen. Deshalb misst sie dort nur im Netzbetrieb und höchstens zwei Minuten am Stück.</p>

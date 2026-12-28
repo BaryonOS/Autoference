@@ -58,7 +58,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual({path for path in public.rglob("*") if path.is_file()}, set(self.outputs))
         for path, content in self.outputs.items():
             with self.subTest(path=path.relative_to(public)):
-                self.assertEqual(path.read_text(encoding="utf-8"), content)
+                self.assertEqual(path.read_bytes(), self.builder.encoded(content))
 
     def test_build_removes_files_it_no_longer_writes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -120,6 +120,22 @@ class WebsiteTests(unittest.TestCase):
             for slug, anchor in (("use", "stop"), ("privacy", "participation")):
                 if path.parent.name == slug:
                     self.assertEqual(content.count(f'id="{anchor}"'), 1)
+
+    def test_studio_examples(self):
+        for path, content in self.pages.items():
+            slug = path.parent.name
+            if slug in self.builder.DESIGNS:
+                name, _ = self.builder.DESIGNS[slug]
+                self.assertIn("<figcaption>Horizon 1.6", content)
+                for width in (390, 1366):
+                    image = f"assets/{name}-{width}-licht.png"
+                    self.assertIn(f'"/{image}"', content)
+                    self.assertTrue(self.outputs[self.builder.PUBLIC / image].startswith(b"\x89PNG"))
+            if 'class="time-limits"' in content or slug == "evidence":
+                self.assertEqual(content.count('<th scope="row">'), 3)
+                self.assertNotIn(">0 s<", content)
+                if slug != "evidence":
+                    self.assertLess(content.index("<table>"), content.index('class="time-limits"'))
 
     def test_sitemap_lists_every_page(self):
         sitemap = self.outputs[self.builder.PUBLIC / "sitemap.xml"]
