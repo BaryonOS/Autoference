@@ -1,4 +1,6 @@
 //! One independent supervisor, from the empty-scope baseline to the final sample.
+mod cache;
+use std::cell::RefCell;
 use super::super::{while_current, BackendTicket, IntentTicket, RuntimeJournal, TaskController};
 use super::{ControlledJob, JobError, Parts, Scope, ScopeReadError, Worker};
 use autoference_core::{
@@ -354,7 +356,7 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, Value), CpuRunError>,
         Result<(), JobError>,
     ) {
-        self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr, budget,
+        self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr, None, budget,
             guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
@@ -362,6 +364,7 @@ impl ControlledJob<'_> {
     /// Plan one unit per generated token, including warm-up. No samples
     /// escape failed teardown. Independent runtime and quality evidence
     /// is still required before recording a successful experiment.
+    /// The legacy stderr argument is reserved. Cold diagnostics stay private.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn run_linux_cpu_phase(
         self,
@@ -371,7 +374,7 @@ impl ControlledJob<'_> {
         scratch: &File,
         disk: DiskBudget,
         program: &Path,
-        stderr: Stdio,
+        _stderr: Stdio,
         budget: &GuardBudget,
         guard: &GuardSession,
         workload: Phase,
@@ -388,7 +391,11 @@ impl ControlledJob<'_> {
             .and_then(|units| phase_deadline(workload, units, guard, deadline, cleanup_deadline)) else {
             return (Err(CpuMonitorError::Job(JobError::Refused).into()), self.teardown(cleanup_deadline, cancel));
         };
-        let (run, torn) = self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr, budget,
+        let Ok((cache, stderr)) = cache::Cache::open(estimate.config.precision) else {
+            return (Err(CpuMonitorError::Job(JobError::Refused).into()), self.teardown(cleanup_deadline, cancel));
+        };
+        let cache = RefCell::new(cache);
+        let (run, torn) = self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, std::os::fd::OwnedFd::from(stderr).into(), Some(&cache), budget,
             guard, workload, poll, deadline, cleanup_deadline, cancel);
         (torn.map_err(|err| CpuMonitorError::Job(err).into()).and(run), torn)
     }
@@ -403,6 +410,7 @@ impl ControlledJob<'_> {
         disk: DiskBudget,
         program: &Path,
         stderr: Stdio,
+        cache: Option<&RefCell<cache::Cache>>,
         budget: &GuardBudget,
         guard: &GuardSession,
         workload: W,
@@ -414,7 +422,7 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, W::Output), CpuRunError>,
         Result<(), JobError>,
     ) {
-        let run = (|| {
+        let mut run = (|| {
             let planned = self.planned_units().map_err(CpuMonitorError::Job)?;
             let (observed, mut hold, start) = self.begin_linux_cpu_watch(
                 plan, estimate, policy, scratch, disk, deadline, cancel,
@@ -434,16 +442,45 @@ impl ControlledJob<'_> {
             let child = spawn_launcher(program, &role, runtime, &key, &args, stderr)
                 .map_err(CpuRunError::Spawn)?;
             let pid = child.id();
-            let (updater, placement) = start.retain_gated_child(child, budget)?;
+            let (mut updater, placement) = start.retain_gated_child(child, budget)?;
+            let update = |event| {
+                if cache.is_some_and(|reader| !reader.borrow_mut().drain()) {
+                    return Err(CpuMonitorError::Job(JobError::Refused));
+                }
+                updater(event)
+            };
             let alive = || child_running(pid);
             let prove = |port| prove_owned_listener(pid, port);
-            let measured = serve(port, &key, alive, prove, planned, updater, |check| match check {
-                Check::Admitted => hold.admitted(pid, deadline, cancel),
-                Check::Measured => hold.mapped(pid),
-            }, guard, workload, poll, deadline, cancel)?;
+            let measured = serve(port, &key, alive, prove, planned, update, |check| {
+                match check {
+                    Check::Admitted => hold.admitted(pid, deadline, cancel)?,
+                    Check::Measured => hold.mapped(pid)?,
+                }
+                if cache.is_some_and(|reader| !reader.borrow_mut().verified(false)) {
+                    return Err(RuntimeError::UnsupportedPrecision);
+                }
+                Ok(())
+            }, guard, workload, poll, deadline, cancel);
+            if cache.is_some_and(|reader| reader.borrow().failed) {
+                return Err(CpuRunError::Closure(RuntimeError::UnsupportedPrecision));
+            }
+            let measured = measured?;
             drop(hold);
             Ok((observed, placement, measured))
         })();
+        // WorkComplete only starts draining. Reconcile all remaining diagnostics
+        // after reaping and before publishing the terminal controller outcome.
+        if let (Ok(_), Some(reader)) = (&run, cache) {
+            if let Err(error) = self.stop_child(cleanup_deadline) {
+                return (Err(CpuMonitorError::Job(error).into()), Err(error));
+            }
+            if !reader.borrow_mut().verified(true) {
+                run = Err(CpuRunError::Closure(RuntimeError::UnsupportedPrecision));
+                if let Err(error) = self.report(BackendEvent::Fault) {
+                    return (run, Err(error));
+                }
+            }
+        }
         (run, self.teardown(cleanup_deadline, cancel))
     }
 

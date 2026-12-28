@@ -99,8 +99,22 @@ mod fixture {
             .open(format!("/tmp/autoference-cpu-reference-{supervisor}"))
             .and_then(|mut f| f.write_all(record.as_bytes()))
             .map_err(drop)?;
+        // Emit the pinned startup format before readiness, independently of HTTP.
+        let exe = std::env::current_exe().map_err(drop)?;
+        if !exe.with_file_name("missing-kv").exists() {
+            let device = if exe.with_file_name("foreign-kv").exists() { "CUDA0" } else { "CPU" };
+            let value = if exe.with_file_name("wrong-v").exists() { "f16" } else { "q8_0" };
+            eprintln!("0.01.023.001 I llama_kv_cache: {device:>10} KV buffer size =  256.00 MiB");
+            eprintln!("0.01.023.001 I llama_kv_cache: size =  256.00 MiB (524288 cells,  32 layers,  1/1 seqs), K (q8_0):  128.00 MiB, V ({value}):  128.00 MiB");
+        }
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(drop)?;
-        server::serve(&listener, &key, tamper, || map_foreign(supervisor))
+        server::serve(&listener, &key, tamper, || {
+            // Incomplete diagnostics become conclusive only on EOF after reap.
+            if exe.with_file_name("partial-kv").exists() {
+                eprint!("0.01.024.001 I llama_kv_cache: ");
+            }
+            map_foreign(supervisor)
+        })
     }
 
     /// Maps `/tmp/autoference-cpu-reference-<supervisor>.map` if the test made
