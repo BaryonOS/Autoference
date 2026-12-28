@@ -151,7 +151,7 @@
       "context": "Autoference index section"
     },
     "index.intro": {
-      "text": "Autoference is a Baryon OS project. On selected computers, the development version compares settings for a local AI model. You can try it without Baryon OS. There is no general release yet.",
+      "text": "On some computers, the development version of Autoference lets you compare settings for a local AI model. You can check whether a change actually saves time.",
       "context": "Autoference index section"
     },
     "design.label": {
@@ -276,6 +276,10 @@
     "evidence.details": {
       "text": "Record the model, prompt, hardware, software version and settings. Include the number of repetitions, unit and time limit per attempt. Report why an attempt stopped instead of counting it as a zero-second response.",
       "context": "Autoference evidence section"
+    },
+    "index.availability": {
+      "text": "Autoference is a Baryon OS project. You can try it without Baryon OS. There is no general release yet.",
+      "context": "Autoference index section"
     }
   }
 }

@@ -254,7 +254,7 @@ FOLLOW_UP = {
     "research": ("research.intro", ("evidence", "how-it-works")),
     "evidence": ("evidence.intro", ("how-it-works", "research", "hardware")),
     "privacy": ("privacy.intro", ("use", "faq")),
-    "baryonos": ("index.intro", ("hardware",)),
+    "baryonos": ("index.availability", ("hardware",)),
 }
 
 
@@ -282,7 +282,11 @@ def home_sections(messages, lang, bodies):
         f'<p>{escape(messages["sharing.intro"])}</p>{jump("privacy")}</div>'
         f'{illustration("privacy", messages, first=False)}</section>'
     )
-    action = jump("hardware", "index.platform") + f'<div class="guide-links follow-up">{jump("evidence")}</div>'
+    action = (
+        f'<p>{escape(messages["index.availability"])}</p>'
+        + jump("hardware", "index.platform")
+        + f'<div class="guide-links follow-up">{jump("evidence")}</div>'
+    )
     onward = (
         f'<h2>{escape(messages["index.next"])}</h2><div class="guide-links">'
         + "".join(jump(slug) for slug in ("hardware", "use", "how-it-works", "research", "faq", "baryonos"))

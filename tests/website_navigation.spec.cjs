@@ -53,3 +53,32 @@ test("a deferred dialog close does not undo the Tab following Escape", async ({ 
   });
   await expect(next).toBeFocused();
 });
+
+test.describe("system preferences while reading a design", () => {
+  test.use({ hasTouch: true, colorScheme: "light", reducedMotion: "no-preference" });
+
+  for (const width of [390, 1440]) {
+    test(`keep the open design and scroll position at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(origin + "/nl/");
+      const opener = page.locator(".enlarge").first();
+      await opener.tap();
+      const viewport = page.locator("dialog[open] .design-scroll");
+      await expect(viewport).toBeFocused();
+      const image = viewport.locator("img");
+      const loaded = () => image.evaluate(img => img.complete && img.naturalWidth ? img.currentSrc : "");
+      await expect.poll(loaded).toMatch(/-licht\.png$/);
+      const light = await loaded();
+      await viewport.evaluate(el => el.scrollTo(0, 100));
+      const position = await viewport.evaluate(el => el.scrollTop);
+      expect(position).toBeGreaterThan(0);
+
+      await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+      await expect.poll(loaded).toBe(light.replace("-licht.png", "-donker.png"));
+      await expect(viewport).toHaveJSProperty("scrollTop", position);
+      await expect(viewport).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(opener).toBeFocused();
+    });
+  }
+});

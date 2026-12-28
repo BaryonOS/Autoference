@@ -173,8 +173,8 @@
       "status": "ai-verified"
     },
     "index.intro": {
-      "text": "Autoference hoort bij Baryon OS. Met de ontwikkelversie kun je op sommige computers instellingen voor een lokaal AI-model vergelijken. Je hebt Baryon OS niet nodig voor een proef. Er is nog geen algemene uitgave.",
-      "source": "3790e956",
+      "text": "Met de ontwikkelversie van Autoference kun je op sommige computers instellingen voor een lokaal AI-model vergelijken. Zo kun je nagaan of een wijziging echt tijd scheelt.",
+      "source": "990a2813",
       "status": "ai-verified"
     },
     "design.label": {
@@ -325,6 +325,11 @@
     "evidence.details": {
       "text": "Noteer het model, de opdracht, de hardware, de softwareversie en de instellingen. Vermeld het aantal herhalingen, de meeteenheid en de tijdslimiet per poging. Vermeld waarom een poging stopte in plaats van een antwoordtijd van nul seconden te noteren.",
       "source": "098f2da1",
+      "status": "ai-verified"
+    },
+    "index.availability": {
+      "text": "Autoference hoort bij Baryon OS. Je hebt Baryon OS niet nodig voor een proef. Er is nog geen algemene uitgave.",
+      "source": "4a1bce61",
       "status": "ai-verified"
     }
   }

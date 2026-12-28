@@ -173,8 +173,8 @@
       "status": "ai-verified"
     },
     "index.intro": {
-      "text": "Autoference es un proyecto de Baryon OS. En algunos ordenadores, la versión de desarrollo compara ajustes de un modelo de IA local. Puedes hacer una prueba sin Baryon OS. Todavía no hay una versión para el público general.",
-      "source": "3790e956",
+      "text": "En algunos ordenadores, la versión de desarrollo de Autoference te permite comparar ajustes de un modelo de IA local. Así puedes comprobar si un cambio realmente te ahorra tiempo.",
+      "source": "990a2813",
       "status": "ai-verified"
     },
     "design.label": {
@@ -325,6 +325,11 @@
     "evidence.details": {
       "text": "Anota el modelo, la instrucción, el hardware, la versión del programa y los ajustes. Indica el número de repeticiones, la unidad de medida y el límite de tiempo de cada intento. Explica por qué se interrumpió un intento en lugar de registrar un tiempo de respuesta de cero segundos.",
       "source": "098f2da1",
+      "status": "ai-verified"
+    },
+    "index.availability": {
+      "text": "Autoference es un proyecto de Baryon OS. Puedes hacer una prueba sin Baryon OS. Todavía no hay una versión para el público general.",
+      "source": "4a1bce61",
       "status": "ai-verified"
     }
   }

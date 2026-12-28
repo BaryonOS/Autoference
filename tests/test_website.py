@@ -153,6 +153,10 @@ class WebsiteTests(unittest.TestCase):
             with self.subTest(lang=lang):
                 main = self.pages[path].split("<main", 1)[1].split("</main>", 1)[0]
                 intro = main.split("</section>", 1)[0]
+                # The answer to "Do I need Baryon OS?" is also visible before the platform link.
+                relation = self.pages[path.parent / "baryonos/index.html"]
+                answer = relation.split('<p class="lead">', 1)[1].split("</p>", 1)[0]
+                self.assertIn(f"<p>{answer}</p>", intro.split('class="lead"', 1)[1].split("<a ", 1)[0])
                 for slug in ("hardware", "evidence"):
                     self.assertIn(f'href="{self.builder.route(slug, lang)}"', intro)
                 article = main.split("<article", 1)[1].split("</article>", 1)[0]
