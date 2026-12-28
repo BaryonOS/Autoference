@@ -11,10 +11,25 @@ mod campaign;
 #[cfg(test)]
 mod tests;
 
-fn exclusive(home: &Path) -> Result<Lock, StoreError> {
-    if !home.is_absolute() { return Err(StoreError::InvalidRecord); }
+/// Only starting or recovering a session needs the global owner lock.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SessionError {
+    Busy,
+    Store(StoreError),
+}
+
+impl From<StoreError> for SessionError {
+    fn from(error: StoreError) -> Self { Self::Store(error) }
+}
+
+impl From<rusqlite::Error> for SessionError {
+    fn from(error: rusqlite::Error) -> Self { Self::Store(error.into()) }
+}
+
+fn exclusive(home: &Path) -> Result<Lock, SessionError> {
+    if !home.is_absolute() { return Err(StoreError::InvalidRecord.into()); }
     Lock::take(&home.join(".cache/universal-inference-autotuner/run.lock"))
-        .map_err(|_| StoreError::Unavailable)?.ok_or(StoreError::Busy)
+        .map_err(|_| StoreError::Unavailable)?.ok_or(SessionError::Busy)
 }
 
 pub struct Session<'a> {
@@ -31,7 +46,7 @@ impl<'a> Session<'a> {
     #[allow(clippy::too_many_arguments)]
     pub fn start(db: &'a mut Connection, home: &Path, mut meta: Value,
         observed: &CpuArtifacts<'_>, scope: ObjectiveScope, funds: &Budget,
-        deadline_ms: u64, cleanup_ms: u64) -> Result<Self, StoreError>
+        deadline_ms: u64, cleanup_ms: u64) -> Result<Self, SessionError>
     {
         let start = Instant::now();
         let id = meta["session_id"].as_str().ok_or(StoreError::InvalidRecord)?;
@@ -40,7 +55,7 @@ impl<'a> Session<'a> {
             || ["campaign_id", "campaign_storage_signature", "campaign_source_kind",
                 "resume_sources", "same_protocol_resume_enabled", "native_screen_version"]
                 .iter().any(|k| meta.get(*k).is_some())
-        { return Err(StoreError::InvalidRecord); }
+        { return Err(StoreError::InvalidRecord.into()); }
         meta["campaign_id"] = json!(format!("campaign-{id}"));
         meta["campaign_storage_signature"] = meta["measurement_identity"]["signature"].clone();
         meta["campaign_source_kind"] = json!("fresh");
@@ -49,7 +64,7 @@ impl<'a> Session<'a> {
         meta["resume_sources"] = json!([]);
         meta["objective"] = json!(scope.objective);
         let text = meta.to_string();
-        if text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord); }
+        if text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord.into()); }
         let budget = FidelityBudget::new(&text, observed, &scope.objective, funds, deadline_ms, cleanup_ms)
             .map_err(|_| StoreError::InvalidRecord)?;
         let owner = exclusive(home)?;
@@ -59,7 +74,7 @@ impl<'a> Session<'a> {
         let stale: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM main.runs WHERE status='running')
             OR EXISTS(SELECT 1 FROM main.experiments WHERE run_id=? OR status='running')",
             [meta["session_id"].as_str()], |r| r.get(0))?;
-        if stale { return Err(StoreError::InvalidRecord); }
+        if stale { return Err(StoreError::InvalidRecord.into()); }
         let version = data_version(&tx)?;
         campaign::insert(&tx, &meta, now()?)?;
         tx.commit()?;
@@ -122,7 +137,7 @@ fn end(tx: rusqlite::Transaction<'_>, id: &str, status: &str) -> Result<(), Stor
 
 /// Reconcile one interrupted native journal after independent process cleanup.
 /// A released lock alone does not establish that the workload has stopped.
-pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), StoreError> {
+pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), SessionError> {
     let _owner = exclusive(home)?;
     db.busy_timeout(Duration::from_millis(250))?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -133,11 +148,11 @@ pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), StoreEr
     if meta["session_id"] != id || meta["native_screen_version"] != 1
         || meta["campaign_id"] != format!("campaign-{id}") || meta["campaign_source_kind"] != "fresh"
         || meta["campaign_storage_signature"] != meta["measurement_identity"]["signature"]
-    { return Err(StoreError::InvalidRecord); }
+    { return Err(StoreError::InvalidRecord.into()); }
     check_run(&tx, &meta)?;
     campaign::check(&tx, &meta)?;
     tx.execute("UPDATE main.experiments SET status='abandoned',ended=?,data=?
         WHERE run_id=? AND status='running'",
         params![now()?, json!({"reason":"interrupted_session"}).to_string(), id])?;
-    end(tx, id, "abandoned")
+    Ok(end(tx, id, "abandoned")?)
 }

@@ -22,7 +22,7 @@ fn observed() -> CpuArtifacts<'static> {
     }
 }
 
-fn start<'a>(db: &'a mut Connection, home: &Path) -> Result<Session<'a>, StoreError> {
+fn start<'a>(db: &'a mut Connection, home: &Path) -> Result<Session<'a>, SessionError> {
     let meta = manifest();
     let scope = ObjectiveScope { domain: "inference".into(),
         workload: "v6-cold-screen-512-64".into(),
@@ -74,8 +74,8 @@ fn only_an_unlocked_owned_session_can_be_recovered() {
     let (mut other, _, _) = database();
     {
         let _active = start(&mut db, &home).unwrap();
-        assert!(matches!(start(&mut other, &home), Err(StoreError::Busy)));
-        assert_eq!(recover(&mut second, &home, "fixture"), Err(StoreError::Busy));
+        assert!(matches!(start(&mut other, &home), Err(SessionError::Busy)));
+        assert_eq!(recover(&mut second, &home, "fixture"), Err(SessionError::Busy));
     }
     let raw: String = db.query_row("SELECT metadata FROM runs", [], |row| row.get(0)).unwrap();
     let meta = serde_json::from_str(&raw).unwrap();
@@ -99,7 +99,7 @@ fn foreign_run_is_left_running() {
 fn unusable_lock_directory_is_distinct_from_an_active_owner() {
     let (mut db, home, _) = database();
     std::fs::write(home.join(".cache"), b"file").unwrap();
-    assert!(matches!(start(&mut db, &home), Err(StoreError::Unavailable)));
+    assert!(matches!(start(&mut db, &home), Err(SessionError::Store(StoreError::Unavailable))));
 }
 
 #[test]
