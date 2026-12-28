@@ -30,7 +30,7 @@ pub(super) fn manifest() -> Value {
 #[test]
 fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
     let guard_cases = ["valid", "missing", "guard", "unsafe", "cleanup", "watchdog"];
-    let success_cases = ["synthetic", "unstarted", "foreign", "late", "context_verified",
+    let success_cases = ["synthetic", "unstarted", "foreign", "late", "campaign_write", "context_verified",
         "gpu_placement_verified", "kv_precision_log_evidence", "kv_placement_verified"];
     for (negative, case) in guard_cases.into_iter().chain(success_cases).map(|c| (false, c))
         .chain(guard_cases.into_iter().map(|c| (true, c))) {
@@ -59,7 +59,16 @@ fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
         }
         let screen = Screen { reservation: &reservation, config: &config, category: "random",
             session_start: Instant::now(), cancel: &cancel };
+        let mut writer = (case == "campaign_write").then(|| {
+            db.execute_batch("CREATE TABLE research_campaigns(id TEXT PRIMARY KEY, measurement_signature TEXT NOT NULL, created REAL NOT NULL, metadata TEXT NOT NULL);
+                INSERT INTO research_campaigns VALUES('campaign-fixture','fixture',1,'{}');").unwrap();
+            rusqlite::Connection::open(db.path().unwrap()).unwrap()
+        });
         let result = screen.run(&mut db, budget, |request, _| {
+            if let Some(other) = writer.take() {
+                assert_eq!(other.execute("UPDATE research_campaigns SET metadata='{\"changed\":true}'",
+                    []).unwrap(), 1);
+            }
             if negative { return (Err(RequestFailure::Negative), true); }
             let count = u64::from(request.generated_tokens());
             let counts = Counters { evaluated_prompt: Some(request.prompt_tokens().into()),
@@ -81,6 +90,13 @@ fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
                 "kv_placement_verified":case != "kv_placement_verified"}
         })));
         assert!(db.is_autocommit());
+        if case == "campaign_write" {
+            assert!(writer.is_none());
+            assert!(matches!(result, Err(super::StoreError::InvalidRecord)));
+            assert_eq!(db.query_row("SELECT count(*) FROM experiments WHERE status='ok'", [],
+                |r| r.get::<_, i64>(0)).unwrap(), 0);
+            continue;
+        }
         let (status, data): (String, String) = db.query_row(
             "SELECT status, data FROM experiments WHERE ended IS NOT NULL", [],
             |r| Ok((r.get(0)?, r.get(1)?))).unwrap();

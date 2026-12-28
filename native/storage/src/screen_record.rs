@@ -13,6 +13,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 struct ScreenRecord<'a> {
     id: i64,
+    version: i64,
     meta: &'a Value,
     category: &'a str,
     key: String,
@@ -68,8 +69,20 @@ fn check_run(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
     Ok(())
 }
 
+fn data_version(db: &Connection) -> Result<i64, StoreError> {
+    Ok(db.query_row("PRAGMA main.data_version", [], |r| r.get(0))?)
+}
+
 impl<'a> ScreenRecord<'a> {
+    #[cfg(test)]
     fn begin(conn: &mut Connection, meta: &'a Value, config: &Value, category: &'a str)
+        -> Result<Self, StoreError>
+    {
+        let version = data_version(conn)?;
+        Self::begin_at(conn, version, meta, config, category)
+    }
+
+    fn begin_at(conn: &mut Connection, version: i64, meta: &'a Value, config: &Value, category: &'a str)
         -> Result<Self, StoreError>
     {
         if !matches!(category, "random" | "novelty" | "interaction" | "exploit") {
@@ -77,6 +90,7 @@ impl<'a> ScreenRecord<'a> {
         }
         let key = canonical_json(config).ok_or(StoreError::InvalidRecord)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if data_version(&tx)? != version { return Err(StoreError::InvalidRecord); }
         check_run(&tx, meta)?;
         // Repeat the conflict check inside the writer transaction. The
         // selector's history can predate a concurrent start or interruption.
@@ -92,12 +106,13 @@ impl<'a> ScreenRecord<'a> {
         let id = tx.last_insert_rowid();
         if id <= 0 { return Err(StoreError::InvalidRecord); }
         tx.commit()?;
-        Ok(Self { id, meta, category, key, started })
+        Ok(Self { id, version, meta, category, key, started })
     }
 
     fn finish(&self, conn: &mut Connection, status: &str, data: &Value,
         still_valid: impl Fn() -> bool) -> Result<Value, StoreError> {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if data_version(&tx)? != self.version { return Err(StoreError::InvalidRecord); }
         check_run(&tx, self.meta)?;
         let config: Value = serde_json::from_str(&self.key).map_err(|_| StoreError::InvalidRecord)?;
         let encoded = data.to_string();
@@ -157,14 +172,23 @@ impl Screen<'_> {
     /// and runtime evidence. A measured rate alone cannot establish any of them.
     /// Storage failure consumes the ledger. Leave the session incomplete for
     /// recovery instead of continuing with an uncertain transaction outcome.
-    pub fn run(self, conn: &mut Connection, mut budget: FidelityBudget,
+    pub fn run(self, conn: &mut Connection, budget: FidelityBudget,
+        measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
+        proof: impl FnOnce() -> Option<Value>) -> Result<(Outcome, FidelityBudget), StoreError>
+    {
+        let version = data_version(conn)?;
+        self.run_at(conn, version, budget, measure, proof)
+    }
+
+    // BEGIN IMMEDIATE excludes other writers from each version check through commit.
+    fn run_at(self, conn: &mut Connection, version: i64, mut budget: FidelityBudget,
         measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
         proof: impl FnOnce() -> Option<Value>) -> Result<(Outcome, FidelityBudget), StoreError>
     {
         let meta = budget.screen_metadata(self.reservation, self.config)
             .map_err(|_| StoreError::InvalidRecord)?.clone();
         conn.busy_timeout(Duration::from_millis(250))?;
-        let record = ScreenRecord::begin(conn, &meta, self.config, self.category)?;
+        let record = ScreenRecord::begin_at(conn, version, &meta, self.config, self.category)?;
         let mut committed = None;
         let mut write_error = None;
         let mut proof_missing = false;
@@ -230,3 +254,15 @@ impl Screen<'_> {
 
 #[cfg(test)]
 mod phase;
+
+#[test]
+fn writer_committing_after_selection_prevents_start() {
+    let (mut db, meta, config) = tests::fixture();
+    let version = data_version(&db).unwrap();
+    let writer = Connection::open(db.path().unwrap()).unwrap();
+    writer.execute("UPDATE runs SET started=2.0", []).unwrap();
+    assert!(matches!(ScreenRecord::begin_at(&mut db, version, &meta, &config, "random"),
+        Err(StoreError::InvalidRecord)));
+    assert_eq!(db.query_row("SELECT count(*) FROM experiments", [],
+        |row| row.get::<_, i64>(0)).unwrap(), 0);
+}

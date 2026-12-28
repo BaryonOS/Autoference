@@ -14,7 +14,7 @@ mod tests;
 fn exclusive(home: &Path) -> Result<Lock, StoreError> {
     if !home.is_absolute() { return Err(StoreError::InvalidRecord); }
     Lock::take(&home.join(".cache/universal-inference-autotuner/run.lock"))
-        .ok().flatten().ok_or(StoreError::Unavailable)
+        .map_err(|_| StoreError::Unavailable)?.ok_or(StoreError::Busy)
 }
 
 pub struct Session<'a> {
@@ -86,7 +86,7 @@ impl<'a> Session<'a> {
         let ledger = self.budget.take().ok_or(StoreError::InvalidRecord)?;
         let screen = Screen { reservation: &reservation, config: &config, category: "random",
             session_start: self.start, cancel };
-        let (outcome, ledger) = screen.run(self.db, ledger,
+        let (outcome, ledger) = screen.run_at(self.db, self.version, ledger,
             |request, deadline| measure(&config, request, deadline), proof)?;
         self.budget = Some(ledger);
         Ok(Some(outcome))
@@ -112,12 +112,6 @@ impl<'a> Session<'a> {
         };
         end(tx, id, status)
     }
-}
-
-// This connection is exclusively borrowed. Any other writer invalidates the session,
-// including changes to evidence which leave the terminal status unchanged.
-fn data_version(db: &Connection) -> Result<i64, StoreError> {
-    Ok(db.query_row("PRAGMA main.data_version", [], |r| r.get(0))?)
 }
 
 fn end(tx: rusqlite::Transaction<'_>, id: &str, status: &str) -> Result<(), StoreError> {

@@ -29,6 +29,8 @@ pub enum StoreError {
     InvalidRecord,
     /// Not a database, or a broken one.
     Damaged,
+    /// A different local session currently holds the owner lock.
+    Busy,
     Unavailable,
 }
 impl From<rusqlite::Error> for StoreError {

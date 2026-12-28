@@ -74,8 +74,8 @@ fn only_an_unlocked_owned_session_can_be_recovered() {
     let (mut other, _, _) = database();
     {
         let _active = start(&mut db, &home).unwrap();
-        assert!(start(&mut other, &home).is_err());
-        assert!(recover(&mut second, &home, "fixture").is_err());
+        assert!(matches!(start(&mut other, &home), Err(StoreError::Busy)));
+        assert_eq!(recover(&mut second, &home, "fixture"), Err(StoreError::Busy));
     }
     let raw: String = db.query_row("SELECT metadata FROM runs", [], |row| row.get(0)).unwrap();
     let meta = serde_json::from_str(&raw).unwrap();
@@ -93,6 +93,32 @@ fn foreign_run_is_left_running() {
     assert!(recover(&mut db, &home, "fixture").is_err());
     assert_eq!(db.query_row("SELECT status FROM runs WHERE ended IS NULL", [],
         |row| row.get::<_, String>(0)).unwrap(), "running");
+}
+
+#[test]
+fn unusable_lock_directory_is_distinct_from_an_active_owner() {
+    let (mut db, home, _) = database();
+    std::fs::write(home.join(".cache"), b"file").unwrap();
+    assert!(matches!(start(&mut db, &home), Err(StoreError::Unavailable)));
+}
+
+#[test]
+fn membership_collision_rolls_back_both_parent_inserts() {
+    let (mut db, home, _) = database();
+    db.execute_batch("PRAGMA foreign_keys=OFF;
+        INSERT INTO campaign_sessions VALUES('fixture','original','fresh');
+        PRAGMA foreign_keys=ON;").unwrap();
+    // SQLite counts successful writes even when their transaction rolls back.
+    let changes = |conn: &Connection| conn.query_row("SELECT total_changes()", [],
+        |row| row.get::<_, i64>(0)).unwrap();
+    let before = changes(&db);
+    assert!(start(&mut db, &home).is_err());
+    assert_eq!(changes(&db) - before, 2);
+    assert!(db.is_autocommit());
+    assert!(db.query_row("SELECT NOT EXISTS(SELECT 1 FROM runs)
+        AND NOT EXISTS(SELECT 1 FROM research_campaigns)
+        AND EXISTS(SELECT 1 FROM campaign_sessions WHERE run_id='fixture' AND campaign_id='original')",
+        [], |row| row.get::<_, bool>(0)).unwrap());
 }
 
 #[test]
