@@ -1,5 +1,5 @@
-<!-- source: 193d4b14 status: ai-verified -->
-<h2>¿Por qué se rechaza el inicio de una ejecución?</h2>
+<!-- source: 1891496b status: ai-verified -->
+<h2>¿Por qué el programa de investigación no inicia la prueba en Linux?</h2>
 <p>Cada rechazo protege el sistema o la medición. Comprueba estos puntos:</p>
 <ul>
   <li>hay otro proceso de inferencia, de prueba de rendimiento o de descarga en marcha;</li>
@@ -20,7 +20,7 @@
   <li>el tiempo elegido es demasiado corto o una sola ejecución dura más de una hora;</li>
   <li>el software de IA no se ha iniciado.</li>
 </ul>
-<p>Una medición detenida no deja ningún resultado. Si lo único que no se puede usar es la tarjeta gráfica, la comparación continúa en el procesador y lo indica.</p>
+<p>Si la causa sigue sin estar clara, detente aquí. No desactives los controles de seguridad. Si lo único que no se puede usar es la tarjeta gráfica, la comparación continúa en el procesador y lo indica.</p>
 <p>La aplicación también rechaza una carpeta para su copia del software de IA cuando otra persona podría cambiar esa carpeta o una carpeta superior, o cuando está en una unidad de red o en un sistema de archivos no compatible. En ese caso explica la causa. Crea su propia carpeta dentro de la elegida y no cambia los permisos de las carpetas existentes.</p>
 
 <h2>¿Autoference descarga modelos o software?</h2>
@@ -33,7 +33,7 @@
 <p>No necesariamente. Una ejecución busca una configuración mejor dentro de su presupuesto de tiempo e informa de lo que ha medido. Es posible que no encuentre ninguna mejora respecto a la referencia, y ese resultado también se registra. La aplicación de escritorio también puede concluir que conviene mantener el ajuste estándar.</p>
 
 <h2>¿Funciona en Windows o macOS?</h2>
-<p>El software de investigación funciona solo en Linux. Windows y macOS son plataformas de destino de la aplicación de escritorio en desarrollo; ninguna de las dos está verificada. En esa aplicación, un modelo se puede medir en Linux y en Windows con un procesador x86-64. Windows no le permite leer la temperatura del procesador. Por eso, allí solo mide con el equipo conectado a la corriente y durante dos minutos seguidos como máximo.</p>
+<p>La aplicación de escritorio en desarrollo permite comparar ajustes en Linux y Windows x86-64. En Windows no puede leer la temperatura del procesador. Conecta el ordenador a la red eléctrica. Cada medición dura como máximo dos minutos y debe ir seguida de una pausa al menos igual de larga. En macOS, la aplicación puede encontrar modelos, pero no realizar la comparación.</p>
 
 <h2>¿Cómo se notifica un problema de seguridad?</h2>
 <p>De forma privada, por la vía indicada en la política de seguridad. No incluyas en una incidencia pública detalles que permitan explotar el problema.</p>

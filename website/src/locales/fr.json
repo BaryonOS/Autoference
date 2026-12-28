@@ -278,8 +278,8 @@
       "status": "ai-verified"
     },
     "faq.intro": {
-      "text": "Une mesure arrêtée ne laisse aucun résultat.",
-      "source": "b7d2dd78",
+      "text": "Même si Autoference trouve un modèle, votre ordinateur ne pourra pas forcément exécuter le test. Si une mesure s’arrête, vérifiez pourquoi avant de réessayer. Une mesure interrompue ne permet pas de savoir quel réglage est le plus rapide.",
+      "source": "ec710615",
       "status": "ai-verified"
     },
     "use.intro": {

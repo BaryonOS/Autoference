@@ -1,4 +1,4 @@
-<h2>Why does a run refuse to start?</h2>
+<h2>Why won’t the Linux research tool start a trial?</h2>
 <p>Each refusal protects the system or the measurement. Check these points:</p>
 <ul>
   <li>another inference, benchmark or download process is running;</li>
@@ -19,7 +19,7 @@
   <li>the chosen time is too short, or a single run takes longer than an hour;</li>
   <li>the AI software did not start.</li>
 </ul>
-<p>A measurement that stopped leaves no result. If only the graphics card cannot be used, the comparison continues on the processor and says so.</p>
+<p>If the cause is unclear, stop here. Do not disable safety checks. If only the graphics card cannot be used, the comparison continues on the processor and says so.</p>
 <p>The application also refuses a folder for its copy of the AI software when someone else could change that folder or a folder above it, or when it is on a network drive or on a file system that is not supported. It then explains the cause. It makes its own folder in the chosen one and does not change the permissions of existing folders.</p>
 
 <h2>Does Autoference download models or software?</h2>
@@ -32,7 +32,7 @@
 <p>Not necessarily. A run searches for a better configuration within its time budget and reports what it measured. It may find no improvement over the reference, and that outcome is recorded too. The desktop application can also find that the standard setting should stay.</p>
 
 <h2>Does it run on Windows or macOS?</h2>
-<p>The research software runs on Linux only. Windows and macOS are targets of the desktop application in development; neither is verified. In that application, a model can be measured on Linux and on Windows with an x86-64 processor. Windows does not let it read the processor temperature, so there it measures only on mains power, for at most two minutes at a time.</p>
+<p>The desktop app in development can compare settings on Linux and Windows x86-64. On Windows it cannot read the processor temperature. Plug the computer into mains power. Each run lasts at most two minutes and must be followed by at least as much rest. On macOS the app can find models, but it cannot run the comparison.</p>
 
 <h2>How is a security problem reported?</h2>
 <p>Privately, through the route in the security policy. Do not put exploitable details in a public issue.</p>

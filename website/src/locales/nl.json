@@ -278,8 +278,8 @@
       "status": "ai-verified"
     },
     "faq.intro": {
-      "text": "Een gestopte meting laat geen resultaat achter.",
-      "source": "b7d2dd78",
+      "text": "Als Autoference een model vindt, betekent dat nog niet dat je computer de proef kan uitvoeren. Stopt een meting, controleer dan eerst waarom. Uit een afgebroken proef kun je niet afleiden welke instelling sneller is.",
+      "source": "ec710615",
       "status": "ai-verified"
     },
     "use.intro": {

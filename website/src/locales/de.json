@@ -278,8 +278,8 @@
       "status": "ai-verified"
     },
     "faq.intro": {
-      "text": "Eine abgebrochene Messung hinterlässt kein Ergebnis.",
-      "source": "b7d2dd78",
+      "text": "Auch wenn Autoference ein Modell findet, kann dein Computer den Test nicht unbedingt ausführen. Bricht eine Messung ab, prüfe zuerst den Grund. Eine abgebrochene Messung zeigt nicht, welche Einstellung schneller ist.",
+      "source": "ec710615",
       "status": "ai-verified"
     },
     "use.intro": {

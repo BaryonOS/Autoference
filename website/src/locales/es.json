@@ -278,8 +278,8 @@
       "status": "ai-verified"
     },
     "faq.intro": {
-      "text": "Una medición detenida no deja ningún resultado.",
-      "source": "b7d2dd78",
+      "text": "Que Autoference encuentre un modelo no significa que tu ordenador pueda ejecutar la prueba. Si se detiene una medición, comprueba el motivo antes de volver a intentarlo. Una prueba interrumpida no indica qué ajuste es más rápido.",
+      "source": "ec710615",
       "status": "ai-verified"
     },
     "use.intro": {

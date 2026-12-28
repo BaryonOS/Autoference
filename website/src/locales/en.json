@@ -236,7 +236,7 @@
       "context": "Autoference sharing section"
     },
     "faq.intro": {
-      "text": "A measurement that stopped leaves no result.",
+      "text": "Finding a model does not mean your computer can run the test. If a measurement stops, check the reason before trying again. A stopped trial cannot tell you which setting is faster.",
       "context": "Direct answer from the faq page"
     },
     "use.intro": {

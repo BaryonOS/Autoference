@@ -60,7 +60,7 @@
         <div>
           <p class="eyebrow">Questions et dépannage</p>
           <h1 id="guide-title">Pourquoi n’y a-t-il pas de résultat ?</h1>
-          <p class="lead">Une mesure arrêtée ne laisse aucun résultat.</p><ul class="guide-links follow-up">          <li><a href="/fr/hardware/">Matériel et backends</a></li>
+          <p class="lead">Même si Autoference trouve un modèle, votre ordinateur ne pourra pas forcément exécuter le test. Si une mesure s’arrête, vérifiez pourquoi avant de réessayer. Une mesure interrompue ne permet pas de savoir quel réglage est le plus rapide.</p><ul class="guide-links follow-up">          <li><a href="/fr/hardware/">Matériel et backends</a></li>
           <li><a href="/fr/use/">Installation et utilisation</a></li>
           <li><a href="/fr/evidence/">Bancs d’essai et preuves</a></li></ul>
         </div>
@@ -68,7 +68,7 @@
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
-        <h2>Pourquoi une exécution refuse-t-elle de démarrer ?</h2>
+        <h2>Pourquoi le logiciel de recherche ne lance-t-il pas le test sous Linux ?</h2>
         <p>Chaque refus protège le système ou la mesure. Vérifiez les points suivants :</p>
         <ul>
           <li>un autre processus d’inférence, de banc d’essai ou de téléchargement est en cours ;</li>
@@ -89,7 +89,7 @@
           <li>la durée choisie est trop courte, ou une seule exécution dure plus d’une heure ;</li>
           <li>le logiciel d’IA n’a pas démarré.</li>
         </ul>
-        <p>Une mesure arrêtée ne laisse aucun résultat. Si seule la carte graphique est inutilisable, la comparaison se poursuit sur le processeur et le signale.</p>
+        <p>Si la cause reste inconnue, arrêtez-vous là. Ne désactivez pas les contrôles de sécurité. Si seule la carte graphique est inutilisable, la comparaison se poursuit sur le processeur et le signale.</p>
         <p>L’application refuse aussi un dossier destiné à sa copie du logiciel d’IA si quelqu’un d’autre peut modifier ce dossier ou un dossier situé au-dessus, ou s’il se trouve sur un lecteur réseau ou sur un système de fichiers non pris en charge. Elle en explique alors la cause. Elle crée son propre dossier dans le dossier choisi et ne modifie pas les droits d’accès des dossiers existants.</p>
 
         <h2>Autoference télécharge-t-il des modèles ou des logiciels ?</h2>
@@ -102,7 +102,7 @@
         <p>Pas nécessairement. Une exécution cherche une meilleure configuration dans les limites de son budget de temps et rend compte de ce qu’elle a mesuré. Il est possible qu’elle ne trouve aucune amélioration par rapport à la référence, et ce résultat est lui aussi consigné. L’application de bureau peut elle aussi conclure que le paramètre standard doit rester.</p>
 
         <h2>Fonctionne-t-il sous Windows ou macOS ?</h2>
-        <p>Le logiciel de recherche fonctionne uniquement sous Linux. Windows et macOS sont des cibles de l’application de bureau en cours de développement ; aucun des deux n’est vérifié. Dans cette application, un modèle peut être mesuré sous Linux et sous Windows avec un processeur x86-64. Windows ne lui permet pas de lire la température du processeur. Elle n’y mesure donc que sur secteur, pendant deux minutes de suite au maximum.</p>
+        <p>L’application de bureau en développement permet de comparer des réglages sous Linux et Windows x86-64. Sous Windows, elle ne peut pas lire la température du processeur. Branchez l’ordinateur sur secteur. Chaque mesure dure au maximum deux minutes et doit être suivie d’une pause au moins aussi longue. Sous macOS, l’application peut repérer des modèles, mais pas effectuer la comparaison.</p>
 
         <h2>Comment signaler un problème de sécurité ?</h2>
         <p>En privé, par la voie indiquée dans la politique de sécurité. Ne publiez pas de détails exploitables dans un ticket public.</p>
