@@ -42,6 +42,84 @@ fn statuses(db: &Connection) -> (String, String) {
         |row| Ok((row.get(0)?, row.get(1)?))).unwrap()
 }
 
+fn prior_unsafe(db: &Connection, mut config: Value) {
+    config["cpu_moe"] = json!(false);
+    let signature = "e".repeat(64);
+    db.execute("INSERT INTO runs VALUES ('prior',?1,1.0,2.0,'interrupted','{}')",
+        [&signature]).unwrap();
+    db.execute("INSERT INTO experiments
+        (run_id,signature,phase,category,config_key,config,started,ended,status,data)
+        VALUES ('prior',?1,'screen','random',?2,?3,1.0,2.0,'unsafe',?4)",
+        params![signature, canonical_json(&config).unwrap(), config.to_string(),
+            json!({"config":config}).to_string()]).unwrap();
+}
+
+#[test]
+fn unsafe_alias_excludes_only_its_cell_across_signatures() {
+    let (mut db, home, mut candidate) = database();
+    prior_unsafe(&db, candidate.configuration.clone());
+    let mut session = start(&mut db, &home).unwrap();
+    let cancel = AtomicBool::new(false);
+    assert_eq!(session.next(&observed(), std::slice::from_ref(&candidate), 1, &cancel,
+        |_, _, _| panic!("unsafe retry"), || panic!("unexpected proof")).unwrap(), None);
+    assert_eq!(session.progress().unwrap().screens, 0);
+    assert_eq!(session.db.query_row("SELECT COUNT(*) FROM experiments", [],
+        |r| r.get::<_, i64>(0)).unwrap(), 1);
+    candidate.configuration["batch"] = json!(128);
+    assert_eq!(session.next(&observed(), &[candidate], 2, &cancel,
+        |_, _, _| (Err(RequestFailure::Negative), true), || Some(proof())).unwrap(),
+        Some(Outcome::Negative));
+    session.finish().unwrap();
+}
+
+#[test]
+fn hybrid_veto_does_not_consume_a_cpu_candidate() {
+    let (mut db, home, candidate) = database();
+    let mut hybrid = candidate.configuration.clone();
+    hybrid["gpu_layers"] = json!(1);
+    prior_unsafe(&db, hybrid);
+    let mut meta = manifest();
+    meta["baseline"] = candidate.configuration.clone();
+    let mut session = start_with(&mut db, &home, meta).unwrap();
+    assert_eq!(session.next(&observed(), &[candidate], 1, &AtomicBool::new(false),
+        |_, _, _| (Err(RequestFailure::Negative), true), || Some(proof())).unwrap(),
+        Some(Outcome::Negative));
+    session.finish().unwrap();
+}
+
+#[test]
+fn excess_veto_history_refuses_instead_of_truncating() {
+    let (mut db, home, candidate) = database();
+    let mut hybrid = candidate.configuration;
+    hybrid["gpu_layers"] = json!(1);
+    prior_unsafe(&db, hybrid);
+    db.execute("WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<?1)
+        INSERT INTO experiments(run_id,config_key,config,status)
+        SELECT run_id,config_key,config,status FROM experiments,n WHERE id=1",
+        [autoference_core::historical_learning::MAX_ROWS as i64]).unwrap();
+    assert!(start(&mut db, &home).is_err());
+    assert_eq!(db.query_row("SELECT COUNT(*) FROM runs WHERE id='fixture'", [],
+        |r| r.get::<_, i64>(0)).unwrap(), 0);
+}
+
+#[test]
+fn unsafe_baseline_or_inconsistent_veto_key_refuses_start() {
+    let (mut db, home, candidate) = database();
+    prior_unsafe(&db, candidate.configuration.clone());
+    let mut meta = manifest();
+    meta["baseline"] = candidate.configuration;
+    assert!(start_with(&mut db, &home, meta).is_err());
+    // A duplicate property would collapse to the same canonical key with
+    // ordinary JSON decoding. Reject the ambiguity before writing a run.
+    db.execute("UPDATE experiments SET config='{\"batch\":256,' || substr(config,2)", []).unwrap();
+    assert!(start(&mut db, &home).is_err());
+    db.execute("UPDATE experiments SET config=config_key", []).unwrap();
+    db.execute("UPDATE experiments SET config_key='{}' WHERE run_id='prior'", []).unwrap();
+    assert!(start(&mut db, &home).is_err());
+    assert_eq!(db.query_row("SELECT COUNT(*) FROM runs WHERE id='fixture'", [],
+        |r| r.get::<_, i64>(0)).unwrap(), 0);
+}
+
 #[test]
 fn negative_exhausts_the_only_candidate_but_abort_interrupts_the_run() {
     for abort in [false, true] {

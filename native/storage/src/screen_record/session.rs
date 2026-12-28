@@ -56,6 +56,34 @@ pub struct Session<'a> {
     version: i64,
 }
 
+// Read under the same writer transaction as the session version and campaign.
+// Prior vetoes apply across signatures. Never import them as measured results.
+fn apply_vetoes(tx: &rusqlite::Transaction<'_>, budget: &mut FidelityBudget) -> Result<(), StoreError> {
+    use autoference_core::historical_learning::{parse_record, MAX_BYTES, MAX_ROWS};
+    let mut stmt = tx.prepare("SELECT config_key, config FROM main.experiments
+        WHERE status='unsafe' LIMIT ?1")?;
+    let mut rows = stmt.query([MAX_ROWS as i64 + 1])?;
+    let mut bytes = 0;
+    let mut count = 0;
+    while let Some(row) = rows.next()? {
+        count += 1;
+        if count > MAX_ROWS { return Err(StoreError::InvalidRecord); }
+        let field = |i| row.get_ref(i)?.as_str().map_err(|_| StoreError::InvalidRecord);
+        let key = field(0)?;
+        let text = field(1)?;
+        if key.len() > MAX_FIELD || text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord); }
+        bytes += key.len() + text.len();
+        if bytes > MAX_BYTES { return Err(StoreError::InvalidRecord); }
+        let config = parse_record(text).ok_or(StoreError::InvalidRecord)?;
+        if canonical_json(&config).as_deref() != Some(key) { return Err(StoreError::InvalidRecord); }
+        // Match analyze_direct_cpu_run: a positive layer count belongs
+        // to the separate hybrid domain. Missing or invalid counts refuse.
+        if config["gpu_layers"].as_u64().is_some_and(|n| n > 0) { continue; }
+        budget.exclude_unsafe(&config).map_err(|_| StoreError::InvalidRecord)?;
+    }
+    Ok(())
+}
+
 impl<'a> Session<'a> {
     #[allow(clippy::too_many_arguments)]
     pub fn start(db: &'a mut Connection, home: &Path, mut meta: Value,
@@ -79,7 +107,7 @@ impl<'a> Session<'a> {
         meta["objective"] = json!(scope.objective);
         let text = meta.to_string();
         if text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord.into()); }
-        let budget = FidelityBudget::new(&text, observed, &scope.objective, funds, deadline_ms, cleanup_ms)
+        let mut budget = FidelityBudget::new(&text, observed, &scope.objective, funds, deadline_ms, cleanup_ms)
             .map_err(|_| StoreError::InvalidRecord)?;
         let owner = exclusive(home)?;
         db.busy_timeout(Duration::from_millis(250))?;
@@ -90,13 +118,14 @@ impl<'a> Session<'a> {
             [meta["session_id"].as_str()], |r| r.get(0))?;
         if stale { return Err(StoreError::InvalidRecord.into()); }
         let version = data_version(&tx)?;
+        apply_vetoes(&tx, &mut budget)?;
         campaign::insert(&tx, &meta, now()?)?;
         tx.commit()?;
         Ok(Self { db, _owner: owner, start, meta, scope, budget: Some(budget), version })
     }
 
     /// The caller enforces independent supervision and cancellation through cleanup.
-    /// No earlier history is imported. The ledger excludes every attempted cell.
+    /// Prior unsafe cells are excluded without importing scores. The ledger excludes every attempted cell.
     /// A returned outcome is local until the next reservation or finish. Recovery
     /// retains an unconfirmed receipt but excludes it from later search.
     pub fn next(&mut self, observed: &CpuArtifacts<'_>, candidates: &[ScreenCandidate],

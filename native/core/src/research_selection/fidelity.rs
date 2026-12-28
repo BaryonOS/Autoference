@@ -97,6 +97,7 @@ pub struct FidelityBudget {
     max_screens: usize,
     elapsed_ms: u64,
     screens: BTreeMap<String, Option<Outcome>>,
+    vetoed: BTreeSet<String>,
     accepted_ids: BTreeSet<i64>,
     // Reservation blocks retries. Only run_final can attach a verified record key.
     finals: BTreeMap<String, Option<String>>,
@@ -132,7 +133,7 @@ impl FidelityBudget {
             meta, objective: objective.into(), deadline_ms, cleanup_ms,
             protected_left: budget.protected, ordinary_left: budget.total - budget.protected,
             max_screens: budget.max_choices, elapsed_ms: 0, screens: BTreeMap::new(),
-            accepted_ids: BTreeSet::new(), finals: BTreeMap::new(),
+            vetoed: BTreeSet::new(), accepted_ids: BTreeSet::new(), finals: BTreeMap::new(),
             active: None, attempts: Vec::new(), halted: false,
         };
         // Screening can run without a baseline. A declared reference must
@@ -141,6 +142,19 @@ impl FidelityBudget {
             ledger.projected_key(baseline)?;
         }
         Ok(ledger)
+    }
+
+    /// Exclude a prior unsafe configuration before any reservation. Project
+    /// into the current scope so a protocol change cannot clear the veto.
+    pub fn exclude_unsafe(&mut self, config: &Value) -> Result<(), Refusal> {
+        if self.active.is_some() || !self.screens.is_empty() { return Err(Refusal::Busy); }
+        let key = self.key(config)?;
+        if let Some(baseline) = self.meta.get("baseline") {
+            if self.key(baseline)? == key { return Err(Refusal::Scope); }
+        }
+        if self.vetoed.len() >= super::MAX_ATTEMPTS { return Err(Refusal::Budget); }
+        self.vetoed.insert(key);
+        Ok(())
     }
 
     pub fn attempts(&self) -> &[Attempt] { &self.attempts }
@@ -169,6 +183,7 @@ impl FidelityBudget {
         let (meta, mut attempted) = inference::admit(&self.meta.to_string(), observed, scope,
             history, candidates.len(), end).map_err(refusal)?;
         attempted.extend(self.screens.keys().cloned());
+        attempted.extend(self.vetoed.iter().cloned());
         let available = remaining.min(self.protected_left);
         let budget = Budget { unit: "ms".into(), total: available, protected: available, max_choices: 1 };
         let mut choices = inference::select_admitted(&meta, scope, &attempted, candidates,
@@ -231,6 +246,7 @@ impl FidelityBudget {
     {
         self.tick(elapsed_ms)?;
         let key = self.key(config)?;
+        if self.vetoed.contains(&key) { return Err(Refusal::Scope); }
         if self.screens.contains_key(&key) { return Err(Refusal::Duplicate); }
         if self.screens.len() >= self.max_screens { return Err(Refusal::Budget); }
         // A caller cannot consume the final available candidate slot with
@@ -539,6 +555,18 @@ mod tests {
             context_capacity: 524288, kv_precision: "q8_0",
         }, "combined", &Budget { unit: "ms".into(), total: 100, protected: 30,
             max_choices: 3 }, 110, 10)
+    }
+
+    #[test]
+    fn veto_precedes_direct_reservations_without_charging_either_partition() {
+        let mut budget = ledger();
+        budget.exclude_unsafe(&config(64)).unwrap();
+        for kind in [SelectionKind::Guided, SelectionKind::ProtectedExploration] {
+            assert_eq!(budget.reserve_screen(&config(64), kind, &cost(1), 0).unwrap_err(), Refusal::Scope);
+        }
+        assert_eq!((budget.protected_left, budget.ordinary_left), (30, 70));
+        budget.reserve_screen(&config(128), SelectionKind::ProtectedExploration, &cost(30), 0).unwrap();
+        assert_eq!(budget.exclude_unsafe(&config(128)), Err(Refusal::Busy));
     }
 
     pub(super) fn cost(upper: u64) -> Cost { Cost { unit: "ms".into(), upper } }

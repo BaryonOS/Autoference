@@ -77,7 +77,8 @@ impl Report {
     }
 }
 
-fn parse_record(text: &str) -> Option<Value> {
+/// Read one size-bounded historical field, rejecting duplicate JSON keys.
+pub fn parse_record(text: &str) -> Option<Value> {
     if text.len() > MAX_FIELD { return None; }
     crate::collective_fixture::parse_unique_json(text.as_bytes())
 }
