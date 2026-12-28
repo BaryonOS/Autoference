@@ -173,28 +173,8 @@
       "status": "ai-verified"
     },
     "index.intro": {
-      "text": "Autoference compara ajustes de un modelo de IA que se ejecuta en tu ordenador. Puedes hacer una prueba sin Baryon OS. Todavía no hay una versión para el público general.",
-      "source": "410357ac",
-      "status": "ai-verified"
-    },
-    "sample.caption": {
-      "text": "Tiempos ficticios en segundos hasta la primera palabra",
-      "source": "32b90ff3",
-      "status": "ai-verified"
-    },
-    "sample.attempt": {
-      "text": "Intento",
-      "source": "c934cc71",
-      "status": "ai-verified"
-    },
-    "sample.stopped": {
-      "text": "Interrumpido",
-      "source": "1a4f630a",
-      "status": "ai-verified"
-    },
-    "sample.result": {
-      "text": "B tardó dos segundos menos en el primer intento y dos segundos más en el segundo. El tercer intento con B se interrumpió. De momento, conserva A. Este ejemplo no realiza mediciones.",
-      "source": "3e3efaa7",
+      "text": "Autoference es un proyecto de Baryon OS. En algunos ordenadores, la versión de desarrollo compara ajustes de un modelo de IA local. Puedes hacer una prueba sin Baryon OS. Todavía no hay una versión para el público general.",
+      "source": "3790e956",
       "status": "ai-verified"
     },
     "design.label": {
@@ -203,18 +183,18 @@
       "status": "ai-verified"
     },
     "device.caption": {
-      "text": "Ocho núcleos y 32 GB de memoria.",
-      "source": "e9d72039",
+      "text": "Este ejemplo muestra datos de un dispositivo. El sitio no inspecciona tu ordenador.",
+      "source": "93470854",
       "status": "ai-verified"
     },
     "test.caption": {
-      "text": "La sexta prueba compara ajustes para un modelo local. Se ve un botón de parada.",
-      "source": "da689bda",
+      "text": "La pantalla muestra el progreso de una medición.",
+      "source": "78d3c5e5",
       "status": "ai-verified"
     },
     "result.caption": {
-      "text": "Otro ejemplo compara 41 y 52 palabras por segundo.",
-      "source": "2cba95f4",
+      "text": "Las cifras ilustran el diseño. No demuestran ninguna mejora de velocidad.",
+      "source": "175edd91",
       "status": "ai-verified"
     },
     "hardware.question": {
@@ -233,8 +213,8 @@
       "status": "ai-verified"
     },
     "evidence.question": {
-      "text": "¿Qué ajuste conservarías?",
-      "source": "639a0493",
+      "text": "¿Qué resultado cuenta?",
+      "source": "4f4ba106",
       "status": "ai-verified"
     },
     "privacy.question": {
@@ -272,69 +252,19 @@
       "source": "0032f58d",
       "status": "ai-verified"
     },
-    "sample.question": {
-      "text": "¿Basta con una respuesta más rápida?",
-      "source": "166b7536",
-      "status": "ai-verified"
-    },
-    "sample.first": {
-      "text": "Primer intento",
-      "source": "59cee1af",
-      "status": "ai-verified"
-    },
-    "sample.all": {
-      "text": "Todos los intentos",
-      "source": "b733d8fc",
-      "status": "ai-verified"
-    },
-    "sample.hint": {
-      "text": "B tardó dos segundos menos. ¿Tenía el ordenador menos carga en ese momento?",
-      "source": "cd95f4c3",
-      "status": "ai-verified"
-    },
     "sharing.question": {
       "text": "¿Quién ve el resultado?",
       "source": "c99af5ca",
       "status": "ai-verified"
     },
     "sharing.intro": {
-      "text": "Este sitio no ejecuta pruebas. En este diseño, tú eliges qué compartir en cada resultado. Comprueba por separado si el programa que aportas para ejecutar el modelo tiene acceso a Internet.",
-      "source": "6d0c22a7",
-      "status": "ai-verified"
-    },
-    "theme.label": {
-      "text": "Apariencia",
-      "source": "3907fa7f",
-      "status": "ai-verified"
-    },
-    "theme.auto": {
-      "text": "Sistema",
-      "source": "6725e7bb",
-      "status": "ai-verified"
-    },
-    "theme.light": {
-      "text": "Claro",
-      "source": "dbcd5e7b",
-      "status": "ai-verified"
-    },
-    "theme.dark": {
-      "text": "Oscuro",
-      "source": "60acc53f",
-      "status": "ai-verified"
-    },
-    "theme.contrast": {
-      "text": "Contraste alto",
-      "source": "415a8336",
+      "text": "La medición se realiza en tu ordenador. Que el resultado salga del equipo también depende del programa que utilices. Comprueba su configuración de red antes de usar datos confidenciales.",
+      "source": "2d3fc634",
       "status": "ai-verified"
     },
     "platform.summary": {
       "text": "En Linux se puede usar el procesador o una tarjeta AMD ya probada. En Windows las pruebas se limitan al procesador en x86-64. En macOS aún no se ha demostrado una comparación de velocidad.",
       "source": "2788a906",
-      "status": "ai-verified"
-    },
-    "measurement.choice": {
-      "text": "Elige un límite de tiempo para una medición",
-      "source": "aeb7c0b0",
       "status": "ai-verified"
     },
     "index.next": {
@@ -353,23 +283,48 @@
       "status": "ai-verified"
     },
     "use.intro": {
-      "text": "Uno o varios archivos de modelo en formato GGUF, que ya estén en el ordenador. Un ejecutable de llama-server compatible, que ya esté en el ordenador.",
-      "source": "d0c1bb60",
+      "text": "Tú aportas el modelo de IA local y el programa que lo ejecuta. Comprueba la procedencia del modelo y de llama-server. Anota el ajuste original y comprueba cómo restaurarlo antes de empezar.",
+      "source": "371c2cc4",
       "status": "ai-verified"
     },
     "research.intro": {
-      "text": "Las mejores candidatas se cargan y se miden de nuevo. Las que no cumplen los requisitos se enumeran por separado. No se ha publicado ningún resultado de medición.",
-      "source": "43f11c22",
+      "text": "Con la misma instrucción, compara el tiempo de espera y la utilidad de la respuesta. Los intentos interrumpidos también cuentan. Cualquier mejora aún debe demostrarse.",
+      "source": "f20cddce",
       "status": "ai-verified"
     },
     "how-it-works.intro": {
-      "text": "La versión de desarrollo para Linux todavía no se ha publicado. Ejecuta varias veces la misma tarea generada con distintos números de hilos del procesador, en tres rondas.",
-      "source": "89032aa6",
+      "text": "Utiliza el mismo ordenador, el mismo modelo y la misma instrucción. Cambia un ajuste, alterna el orden y compara la longitud y la calidad de las respuestas. Repite la prueba y anota también los intentos interrumpidos.",
+      "source": "a7c8751e",
       "status": "ai-verified"
     },
     "privacy.intro": {
       "text": "La salida de una ejecución se queda en el ordenador. La versión de desarrollo de la aplicación de escritorio tiene desactivada la transmisión al exterior. Inicia el software de IA que el usuario ha elegido y en el que ha decidido confiar. Ese software solo acepta conexiones desde este ordenador, pero Autoference no lo aísla de la red.",
       "source": "cf5e844a",
+      "status": "ai-verified"
+    },
+    "method.question": {
+      "text": "¿Qué significa esperar menos?",
+      "source": "897ede9f",
+      "status": "ai-verified"
+    },
+    "method.intro": {
+      "text": "El tiempo hasta la primera palabra indica cuánto esperas antes de que empiece la respuesta. Recibir la respuesta completa puede llevar más tiempo. Utiliza el mismo ordenador, el mismo modelo y la misma instrucción en cada prueba. Incluye también los intentos interrumpidos.",
+      "source": "76ad8691",
+      "status": "ai-verified"
+    },
+    "environment.intro": {
+      "text": "En Windows, la prueba limitada utiliza el procesador de un ordenador x86-64 conectado a la red eléctrica. El límite de tiempo de cada intento no indica cuánto durará la comparación completa.",
+      "source": "92ebef4c",
+      "status": "ai-verified"
+    },
+    "evidence.intro": {
+      "text": "Un solo intento rápido no basta para recomendar un ajuste. Decide primero si quieres comparar el tiempo hasta la primera palabra o hasta la respuesta completa.",
+      "source": "d56339c2",
+      "status": "ai-verified"
+    },
+    "evidence.details": {
+      "text": "Anota el modelo, la instrucción, el hardware, la versión del programa y los ajustes. Indica el número de repeticiones, la unidad de medida y el límite de tiempo de cada intento. Explica por qué se interrumpió un intento en lugar de registrar un tiempo de respuesta de cero segundos.",
+      "source": "098f2da1",
       "status": "ai-verified"
     }
   }

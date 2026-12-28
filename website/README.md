@@ -64,10 +64,10 @@ nothing that the repository does not record.
 
 The visual design belongs to the design workstream. The generator ships the
 Orbital stylesheet from `src/site.css` with the site and uses system fonts.
-The header shows
-the product name as text, in the form the design workstream prescribed, until
-an Autoference mark is supplied. The intro band carries no artwork. A new
-colour, component or drawing is a design decision and is not added here.
+Horizon design studies include fictional data and a text description in each
+language. The generator pairs narrow and wide images with light and dark
+variants. The browser follows system colour, contrast and motion preferences.
+The text, limitations and evidence links remain available without JavaScript.
 
 ## Publication
 
@@ -90,6 +90,6 @@ Start the first publication after step 4. Its last job, `verify`, can fail until
 issued the certificate; then repeat only that job.
 
 The pages contain no tracking and no form. With a second language they load one
-script, `src/language.js`, which closes the menu and shows
-the suggestion. It stores only that the suggestion was answered, in the browser of
+script, `src/language.js`, which manages the language menu, language
+suggestion and optional image enlargement. It stores only that the suggestion was answered, in the browser of
 the visitor.

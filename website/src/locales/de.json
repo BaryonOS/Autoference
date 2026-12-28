@@ -173,28 +173,8 @@
       "status": "ai-verified"
     },
     "index.intro": {
-      "text": "Autoference vergleicht Einstellungen für ein KI-Modell auf Ihrem eigenen Computer. Für einen Test brauchen Sie kein Baryon OS. Es gibt noch keine allgemein verfügbare Version.",
-      "source": "410357ac",
-      "status": "ai-verified"
-    },
-    "sample.caption": {
-      "text": "Fiktive Zeiten in Sekunden bis zum ersten Wort",
-      "source": "32b90ff3",
-      "status": "ai-verified"
-    },
-    "sample.attempt": {
-      "text": "Versuch",
-      "source": "c934cc71",
-      "status": "ai-verified"
-    },
-    "sample.stopped": {
-      "text": "Abgebrochen",
-      "source": "1a4f630a",
-      "status": "ai-verified"
-    },
-    "sample.result": {
-      "text": "B war beim ersten Versuch zwei Sekunden schneller und beim zweiten zwei Sekunden langsamer. Der dritte Versuch mit B wurde abgebrochen. Behalten Sie vorerst A bei. Dieses Beispiel führt keine Messungen durch.",
-      "source": "3e3efaa7",
+      "text": "Autoference ist ein Projekt von Baryon OS. Auf ausgewählten Computern vergleicht die Entwicklungsversion Einstellungen für ein lokales KI-Modell. Für einen Test brauchen Sie kein Baryon OS. Es gibt noch keine allgemein verfügbare Version.",
+      "source": "3790e956",
       "status": "ai-verified"
     },
     "design.label": {
@@ -203,18 +183,18 @@
       "status": "ai-verified"
     },
     "device.caption": {
-      "text": "Acht Kerne und 32 GB Arbeitsspeicher.",
-      "source": "e9d72039",
+      "text": "Das Beispiel zeigt Gerätedaten. Die Website liest Ihren Computer nicht aus.",
+      "source": "93470854",
       "status": "ai-verified"
     },
     "test.caption": {
-      "text": "Der sechste Test vergleicht Einstellungen für ein lokales Modell. Eine Stopptaste ist sichtbar.",
-      "source": "da689bda",
+      "text": "Der Bildschirm zeigt den Fortschritt einer Messung.",
+      "source": "78d3c5e5",
       "status": "ai-verified"
     },
     "result.caption": {
-      "text": "Ein separates Beispiel vergleicht 41 und 52 Wörter pro Sekunde.",
-      "source": "2cba95f4",
+      "text": "Die Zahlen veranschaulichen den Entwurf. Sie belegen keinen Geschwindigkeitsgewinn.",
+      "source": "175edd91",
       "status": "ai-verified"
     },
     "hardware.question": {
@@ -233,8 +213,8 @@
       "status": "ai-verified"
     },
     "evidence.question": {
-      "text": "Welche Einstellung würden Sie behalten?",
-      "source": "639a0493",
+      "text": "Welches Ergebnis zählt?",
+      "source": "4f4ba106",
       "status": "ai-verified"
     },
     "privacy.question": {
@@ -272,69 +252,19 @@
       "source": "0032f58d",
       "status": "ai-verified"
     },
-    "sample.question": {
-      "text": "Reicht eine schnellere Antwort aus?",
-      "source": "166b7536",
-      "status": "ai-verified"
-    },
-    "sample.first": {
-      "text": "Erster Versuch",
-      "source": "59cee1af",
-      "status": "ai-verified"
-    },
-    "sample.all": {
-      "text": "Alle Versuche",
-      "source": "b733d8fc",
-      "status": "ai-verified"
-    },
-    "sample.hint": {
-      "text": "B war zwei Sekunden schneller. War der Computer gerade weniger ausgelastet?",
-      "source": "cd95f4c3",
-      "status": "ai-verified"
-    },
     "sharing.question": {
       "text": "Wer sieht das Ergebnis?",
       "source": "c99af5ca",
       "status": "ai-verified"
     },
     "sharing.intro": {
-      "text": "Diese Website führt keine Tests durch. In diesem Entwurf entscheiden Sie bei jedem Ergebnis, was Sie teilen. Prüfen Sie gesondert, ob das von Ihnen bereitgestellte Programm zur Ausführung des Modells auf das Internet zugreifen kann.",
-      "source": "6d0c22a7",
-      "status": "ai-verified"
-    },
-    "theme.label": {
-      "text": "Darstellung",
-      "source": "3907fa7f",
-      "status": "ai-verified"
-    },
-    "theme.auto": {
-      "text": "System",
-      "source": "6725e7bb",
-      "status": "ai-verified"
-    },
-    "theme.light": {
-      "text": "Hell",
-      "source": "dbcd5e7b",
-      "status": "ai-verified"
-    },
-    "theme.dark": {
-      "text": "Dunkel",
-      "source": "60acc53f",
-      "status": "ai-verified"
-    },
-    "theme.contrast": {
-      "text": "Hoher Kontrast",
-      "source": "415a8336",
+      "text": "Die Messung läuft auf Ihrem Computer. Ob das Ergebnis den Computer verlässt, hängt auch vom verwendeten Programm ab. Prüfen Sie dessen Netzwerkeinstellungen, bevor Sie vertrauliche Daten verwenden.",
+      "source": "2d3fc634",
       "status": "ai-verified"
     },
     "platform.summary": {
       "text": "Unter Linux sind Tests mit dem Prozessor oder einer getesteten AMD-Karte möglich. Unter Windows sind Tests auf den Prozessor unter x86-64 beschränkt. Für macOS ist noch kein Geschwindigkeitsvergleich belegt.",
       "source": "2788a906",
-      "status": "ai-verified"
-    },
-    "measurement.choice": {
-      "text": "Wählen Sie ein Zeitlimit für eine Messung",
-      "source": "aeb7c0b0",
       "status": "ai-verified"
     },
     "index.next": {
@@ -353,23 +283,48 @@
       "status": "ai-verified"
     },
     "use.intro": {
-      "text": "Eine oder mehrere Modelldateien im GGUF-Format, die bereits auf dem Computer vorhanden sind. Eine kompatible ausführbare Datei von llama-server, die bereits auf dem Computer vorhanden ist.",
-      "source": "d0c1bb60",
+      "text": "Sie stellen das lokale KI-Modell und das Programm dafür selbst bereit. Prüfen Sie die Herkunft des Modells und von llama-server. Notieren Sie die ursprüngliche Einstellung und prüfen Sie vor dem Start, wie Sie sie wiederherstellen können.",
+      "source": "371c2cc4",
       "status": "ai-verified"
     },
     "research.intro": {
-      "text": "Die besten Kandidaten werden erneut geladen und gemessen. Kandidaten, die sich nicht qualifizieren, werden getrennt aufgeführt. Es wurde kein Messergebnis veröffentlicht.",
-      "source": "43f11c22",
+      "text": "Vergleichen Sie bei gleicher Eingabe die Wartezeit und den Nutzen der Antwort. Auch abgebrochene Versuche zählen. Ein möglicher Zeitgewinn muss erst nachgewiesen werden.",
+      "source": "f20cddce",
       "status": "ai-verified"
     },
     "how-it-works.intro": {
-      "text": "Die Entwicklungsversion für Linux ist noch nicht veröffentlicht. Sie führt dieselbe generierte Aufgabe mehrmals mit unterschiedlich vielen Prozessor-Threads aus, in drei Runden.",
-      "source": "89032aa6",
+      "text": "Verwenden Sie denselben Computer, dasselbe Modell und dieselbe Eingabe. Ändern Sie eine Einstellung, wechseln Sie die Reihenfolge ab und vergleichen Sie Länge und Qualität der Antworten. Wiederholen Sie den Test und dokumentieren Sie auch abgebrochene Versuche.",
+      "source": "a7c8751e",
       "status": "ai-verified"
     },
     "privacy.intro": {
       "text": "Die Ausgabe eines Laufs bleibt auf dem Computer. In der Entwicklungsversion der Desktop-Anwendung ist die Übertragung nach außen deaktiviert. Sie startet KI-Software, die der Nutzer ausgewählt hat und der er vertraut. Diese Software nimmt nur Verbindungen von diesem Computer an, aber Autoference trennt sie nicht vom Netzwerk.",
       "source": "cf5e844a",
+      "status": "ai-verified"
+    },
+    "method.question": {
+      "text": "Was sagt eine kürzere Wartezeit aus?",
+      "source": "897ede9f",
+      "status": "ai-verified"
+    },
+    "method.intro": {
+      "text": "Die Zeit bis zum ersten Wort zeigt, wie lange Sie auf den Beginn der Antwort warten. Die vollständige Antwort kann länger dauern. Verwenden Sie für jeden Versuch denselben Computer, dasselbe Modell und dieselbe Eingabe. Geben Sie auch abgebrochene Versuche an.",
+      "source": "76ad8691",
+      "status": "ai-verified"
+    },
+    "environment.intro": {
+      "text": "Der eingeschränkte Windows-Test verwendet den Prozessor eines x86-64-Computers im Netzbetrieb. Das Zeitlimit eines Versuchs sagt nichts über die Dauer des gesamten Vergleichs aus.",
+      "source": "92ebef4c",
+      "status": "ai-verified"
+    },
+    "evidence.intro": {
+      "text": "Ein schneller Versuch allein reicht nicht aus, um eine Einstellung zu empfehlen. Entscheiden Sie zuerst, ob Sie die Zeit bis zum ersten Wort oder bis zur vollständigen Antwort vergleichen möchten.",
+      "source": "d56339c2",
+      "status": "ai-verified"
+    },
+    "evidence.details": {
+      "text": "Notieren Sie Modell, Eingabe, Hardware, Softwareversion und Einstellungen. Geben Sie die Zahl der Wiederholungen, die Maßeinheit und das Zeitlimit pro Versuch an. Nennen Sie den Grund für einen Abbruch, statt eine Antwortzeit von null Sekunden einzutragen.",
+      "source": "098f2da1",
       "status": "ai-verified"
     }
   }

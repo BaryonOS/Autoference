@@ -132,18 +132,20 @@ class WebsiteTests(unittest.TestCase):
                         image = f"assets/{name}-{width}-{tone}.png"
                         self.assertIn(f'"/{image}"', content)
                         self.assertTrue(self.outputs[self.builder.PUBLIC / image].startswith(b"\x89PNG"))
-            if 'class="time-limits"' in content or slug == "evidence":
-                self.assertEqual(content.count('<th scope="row">'), 3)
-                self.assertNotIn(">0 s<", content)
-                if slug != "evidence":
-                    self.assertLess(content.index("<table>"), content.index('class="time-limits"'))
-                    self.assertLess(content.index('class="time-limits"'), content.index('id="sharing"'))
-                    self.assertEqual(content.count('fetchpriority="high"'), 1)
-                    self.assertEqual(content.count('loading="lazy"'), 1)
-                    self.assertEqual(content.count('data-scene="delen"'), 1)
-                    self.assertLess(content.index('data-scene="nu-test"'), content.index("<table>"))
-                    self.assertEqual(content.count('id="nu-test-label"'), 1)
-                    self.assertEqual(content.count('id="delen-label"'), 1)
+            for control in ("<select", "aria-pressed=", "data-theme=", 'class="time-limits"'):
+                self.assertNotIn(control, content)
+            if path.parent == self.builder.PUBLIC or slug in self.builder.LANGUAGES:
+                scenes = ("nu-test", "resultaat", "apparaat", "delen")
+                positions = [content.index(f'data-scene="{name}"') for name in scenes]
+                self.assertEqual(positions, sorted(positions))
+                self.assertEqual(content.count('fetchpriority="high"'), 1)
+                self.assertEqual(content.count('loading="lazy"'), 3)
+                for name in scenes:
+                    self.assertEqual(content.count(f'id="{name}-label"'), 1)
+                    self.assertIn(f'srcset="/assets/{name}-390-donker.png"', content)
+                    self.assertIn(f'srcset="/assets/{name}-1366-donker.png"', content)
+                self.assertEqual(content.count('media="(prefers-color-scheme: dark)"'), 4)
+                self.assertNotIn('<table>', content)
 
     def test_follow_up_links_stay_on_topic_in_the_current_language(self):
         for path, content in self.pages.items():
@@ -158,6 +160,8 @@ class WebsiteTests(unittest.TestCase):
                 lang = prefix if prefix in self.builder.LANGUAGES else "en"
                 _, destinations = self.builder.FOLLOW_UP[slug]
                 expected = []
+                if slug == "baryonos":
+                    expected.append("https://baryonos.org" + self.builder.route("index", lang))
                 for target in destinations:
                     route = self.builder.route(target, lang)
                     if self.builder.PUBLIC / route.strip("/") / "index.html" not in self.pages:

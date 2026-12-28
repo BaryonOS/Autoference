@@ -173,28 +173,8 @@
       "status": "ai-verified"
     },
     "index.intro": {
-      "text": "Autoference compare les réglages d’un modèle d’IA qui fonctionne sur votre ordinateur. Vous pouvez faire un essai sans Baryon OS. Il n’existe pas encore de version grand public.",
-      "source": "410357ac",
-      "status": "ai-verified"
-    },
-    "sample.caption": {
-      "text": "Durées fictives en secondes avant le premier mot",
-      "source": "32b90ff3",
-      "status": "ai-verified"
-    },
-    "sample.attempt": {
-      "text": "Essai",
-      "source": "c934cc71",
-      "status": "ai-verified"
-    },
-    "sample.stopped": {
-      "text": "Interrompu",
-      "source": "1a4f630a",
-      "status": "ai-verified"
-    },
-    "sample.result": {
-      "text": "Avec B, la première réponse arrive deux secondes plus tôt au premier essai et deux secondes plus tard au deuxième. Le troisième essai avec B est interrompu. Gardez A pour le moment. Cet exemple ne lance aucune mesure.",
-      "source": "3e3efaa7",
+      "text": "Autoference est un projet de Baryon OS. Sur certains ordinateurs, la version de développement compare les réglages d’un modèle d’IA local. Vous pouvez faire un essai sans Baryon OS. Il n’existe pas encore de version grand public.",
+      "source": "3790e956",
       "status": "ai-verified"
     },
     "design.label": {
@@ -203,18 +183,18 @@
       "status": "ai-verified"
     },
     "device.caption": {
-      "text": "Huit cœurs et 32 Go de mémoire.",
-      "source": "e9d72039",
+      "text": "Cet exemple présente les caractéristiques d’un appareil. Le site n’inspecte pas votre ordinateur.",
+      "source": "93470854",
       "status": "ai-verified"
     },
     "test.caption": {
-      "text": "Le sixième essai compare des réglages pour un modèle local. Un bouton d’arrêt est visible.",
-      "source": "da689bda",
+      "text": "L’écran montre la progression d’une mesure.",
+      "source": "78d3c5e5",
       "status": "ai-verified"
     },
     "result.caption": {
-      "text": "Un autre exemple compare 41 et 52 mots par seconde.",
-      "source": "2cba95f4",
+      "text": "Les chiffres illustrent la maquette. Ils ne démontrent aucun gain de vitesse.",
+      "source": "175edd91",
       "status": "ai-verified"
     },
     "hardware.question": {
@@ -233,8 +213,8 @@
       "status": "ai-verified"
     },
     "evidence.question": {
-      "text": "Quel réglage garderiez-vous ?",
-      "source": "639a0493",
+      "text": "Quel résultat compte ?",
+      "source": "4f4ba106",
       "status": "ai-verified"
     },
     "privacy.question": {
@@ -272,69 +252,19 @@
       "source": "0032f58d",
       "status": "ai-verified"
     },
-    "sample.question": {
-      "text": "Une seule réponse plus rapide suffit-elle ?",
-      "source": "166b7536",
-      "status": "ai-verified"
-    },
-    "sample.first": {
-      "text": "Premier essai",
-      "source": "59cee1af",
-      "status": "ai-verified"
-    },
-    "sample.all": {
-      "text": "Tous les essais",
-      "source": "b733d8fc",
-      "status": "ai-verified"
-    },
-    "sample.hint": {
-      "text": "B a pris deux secondes de moins. L’ordinateur était-il simplement moins sollicité ?",
-      "source": "cd95f4c3",
-      "status": "ai-verified"
-    },
     "sharing.question": {
       "text": "Qui voit le résultat ?",
       "source": "c99af5ca",
       "status": "ai-verified"
     },
     "sharing.intro": {
-      "text": "Ce site ne lance aucun essai. Dans cette maquette, vous choisissez quoi partager pour chaque résultat. Vérifiez séparément si le programme que vous fournissez pour exécuter le modèle peut accéder à Internet.",
-      "source": "6d0c22a7",
-      "status": "ai-verified"
-    },
-    "theme.label": {
-      "text": "Apparence",
-      "source": "3907fa7f",
-      "status": "ai-verified"
-    },
-    "theme.auto": {
-      "text": "Système",
-      "source": "6725e7bb",
-      "status": "ai-verified"
-    },
-    "theme.light": {
-      "text": "Clair",
-      "source": "dbcd5e7b",
-      "status": "ai-verified"
-    },
-    "theme.dark": {
-      "text": "Sombre",
-      "source": "60acc53f",
-      "status": "ai-verified"
-    },
-    "theme.contrast": {
-      "text": "Contraste élevé",
-      "source": "415a8336",
+      "text": "La mesure se fait sur votre ordinateur. La transmission du résultat dépend aussi du programme utilisé. Vérifiez ses paramètres réseau avant d’utiliser des données confidentielles.",
+      "source": "2d3fc634",
       "status": "ai-verified"
     },
     "platform.summary": {
       "text": "Sous Linux, les essais peuvent utiliser le processeur ou une seule carte AMD déjà testée. Sous Windows, ils se limitent au processeur sur x86-64. Aucune comparaison de vitesse n’a été démontrée sous macOS.",
       "source": "2788a906",
-      "status": "ai-verified"
-    },
-    "measurement.choice": {
-      "text": "Choisissez une limite de durée pour une mesure",
-      "source": "aeb7c0b0",
       "status": "ai-verified"
     },
     "index.next": {
@@ -353,23 +283,48 @@
       "status": "ai-verified"
     },
     "use.intro": {
-      "text": "Un ou plusieurs fichiers de modèle au format GGUF, déjà présents sur l’ordinateur. Un exécutable llama-server compatible, déjà présent sur l’ordinateur.",
-      "source": "d0c1bb60",
+      "text": "Vous fournissez le modèle d’IA local et le programme qui l’exécute. Vérifiez la provenance du modèle et de llama-server. Notez le réglage initial et vérifiez comment le rétablir avant de commencer.",
+      "source": "371c2cc4",
       "status": "ai-verified"
     },
     "research.intro": {
-      "text": "Les meilleurs candidats sont chargés et mesurés de nouveau. Les candidats qui ne satisfont pas aux critères sont répertoriés séparément. Aucun résultat de mesure n’a été publié.",
-      "source": "43f11c22",
+      "text": "Pour une même consigne, comparez le temps d’attente et l’utilité de la réponse. Les essais interrompus comptent aussi. Tout gain reste à démontrer.",
+      "source": "f20cddce",
       "status": "ai-verified"
     },
     "how-it-works.intro": {
-      "text": "La version de développement pour Linux n’a pas encore été publiée. Elle exécute plusieurs fois la même tâche générée avec différents nombres de threads du processeur, en trois séries.",
-      "source": "89032aa6",
+      "text": "Utilisez le même ordinateur, le même modèle et la même consigne. Modifiez un seul réglage, alternez l’ordre des essais et comparez la longueur et la qualité des réponses. Répétez le test et notez aussi les essais interrompus.",
+      "source": "a7c8751e",
       "status": "ai-verified"
     },
     "privacy.intro": {
       "text": "Les données de sortie d’une exécution restent sur l’ordinateur. Dans la version de développement de l’application de bureau, la transmission vers l’extérieur est désactivée. Elle démarre un logiciel d’IA que l’utilisateur a choisi et auquel il a accordé sa confiance. Ce logiciel n’accepte que des connexions depuis cet ordinateur, mais Autoference ne le coupe pas du réseau.",
       "source": "cf5e844a",
+      "status": "ai-verified"
+    },
+    "method.question": {
+      "text": "Que signifie une attente plus courte ?",
+      "source": "897ede9f",
+      "status": "ai-verified"
+    },
+    "method.intro": {
+      "text": "Le délai avant le premier mot indique combien de temps vous attendez avant que la réponse commence. Obtenir la réponse complète peut prendre plus de temps. Utilisez le même ordinateur, le même modèle et la même consigne à chaque essai. Signalez aussi les essais interrompus.",
+      "source": "76ad8691",
+      "status": "ai-verified"
+    },
+    "environment.intro": {
+      "text": "Sous Windows, l’essai limité utilise le processeur d’un ordinateur x86-64 branché sur secteur. La durée maximale d’un essai ne permet pas de connaître la durée de la comparaison complète.",
+      "source": "92ebef4c",
+      "status": "ai-verified"
+    },
+    "evidence.intro": {
+      "text": "Un seul essai rapide ne suffit pas pour recommander un réglage. Décidez d’abord si vous voulez comparer le délai avant le premier mot ou avant la réponse complète.",
+      "source": "d56339c2",
+      "status": "ai-verified"
+    },
+    "evidence.details": {
+      "text": "Notez le modèle, la consigne, le matériel, la version du logiciel et les réglages. Indiquez le nombre de répétitions, l’unité de mesure et la durée maximale de chaque essai. Expliquez pourquoi un essai a été interrompu au lieu de compter un temps de réponse de zéro seconde.",
+      "source": "098f2da1",
       "status": "ai-verified"
     }
   }

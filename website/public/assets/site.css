@@ -93,34 +93,13 @@ code { background: var(--mist) }
   .nav-list { width: 100%; justify-content: space-between; gap: 0 .45rem }
   .nav-list:first-child { flex-wrap: nowrap; line-height: 1.25; overflow-wrap: normal }
   .nav-list:first-child a { display: flex; align-items: center }
-  .preferences { border-top: 1px solid var(--edge); padding-top: .3rem }
-  .appearance label { font-size: .9rem }
+  .languages { border-top: 1px solid var(--edge); padding-top: .3rem }
 }
 @media (max-width: 24rem) {
   .nav-list:first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: anywhere }
-  .appearance label span {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
 }
 @media (max-width: 19rem) {
   .language-menu ul { position: static; min-width: 0 }
-}
-.time-limits {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: .75rem 1.5rem;
-  padding-block: 1rem;
-  border-block: 1px solid var(--edge);
-}
-.time-limits dt { font-weight: 700 }
-.time-limits dd { margin: 0 }
-@media (max-width: 32rem) {
-  .time-limits { display: block }
-  .time-limits dd + dt { margin-top: .75rem }
 }
 
 .eyebrow {
@@ -138,7 +117,7 @@ code { background: var(--mist) }
   row-gap: 1.5rem;
 }
 .paired .lead { font-size: clamp(1.075rem, 1.5vw, 1.25rem) }
-.comparison, figure {
+figure {
   margin: 0;
   padding: clamp(1rem, 2.5vw, 2rem);
   border-radius: 1.2rem;
@@ -147,17 +126,8 @@ code { background: var(--mist) }
 }
 figcaption, caption { text-align: left; font-weight: 650; margin-bottom: .85rem }
 figure img { width: 100%; height: auto; display: block }
-.comparison table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
-.comparison td, .comparison th {
-  padding: .5rem .3rem;
-  border-bottom: 1px solid var(--edge);
-  text-align: right;
-}
-.comparison th[scope="row"] { text-align: left; font-weight: 500 }
-.comparison p { margin-bottom: 0 }
 @media (max-width: 760px) {
   .paired { grid-template-columns: 100% }
-  .comparison { font-size: 1rem }
   figure { max-width: 26rem; margin-inline: auto }
 }
 
@@ -196,66 +166,29 @@ figure button {
   @keyframes reveal { from { opacity: 0 } }
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-  --ink: #132d46;
-  --link: #005990;
-  --paper: #fff;
-  --mist: #e6f4ff;
-  --edge: #bed4e4;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #ebf4ff;
-  --link: #95d7ff;
-  --paper: #101f30;
-  --mist: #193753;
-  --edge: #476681;
-}
-:root[data-theme="contrast"] {
-  color-scheme: dark;
-  --ink: white;
-  --link: #fcff7c;
-  --paper: black;
-  --mist: black;
-  --edge: white;
-}
-.appearance label { font-size: .95rem }
-.appearance select {
-  color: var(--ink);
-  background: var(--paper);
-  min-height: 44px;
-  max-width: 100%;
-  border: 1px solid var(--ink);
-  border-radius: .7rem;
-  padding-inline: .5rem;
-  font: inherit;
-}
 .chapter { padding-block: clamp(2.25rem, 5vw, 4.5rem) }
 .chapter h2 { font-size: clamp(1.6rem, 3vw, 2.45rem); margin-top: 0 }
-.schedule { max-width: 65ch }
-.choice:not([hidden]) { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.15rem }
-.choice button, .guide-intro p + a {
+.guide-intro p + a {
   font: inherit;
   font-weight: 600;
-  color: var(--link);
-  background: var(--paper);
-  border: 1px solid currentColor;
+  color: var(--paper);
+  background: var(--link);
+  border: 1px solid var(--link);
   border-radius: .75rem;
   padding: .65rem 1rem;
   min-height: 44px;
-  cursor: pointer;
+  display: inline-block;
+  margin-top: 1rem;
 }
-.choice [aria-pressed="true"], .guide-intro p + a {
-  color: var(--paper);
-  background: var(--link);
-  border-color: var(--link);
-}
-.guide-intro p + a { display: inline-block; margin-top: 1rem }
-.choice [aria-pressed="true"] { text-decoration: underline; text-underline-offset: .25em }
-.schedule output { display: block; font-size: 1.25rem; font-weight: 650 }
 @media (prefers-reduced-motion: no-preference) {
-  .comparison.changed tbody tr:not([hidden]), .design-viewer[open] { animation: reveal 110ms ease-out }
+  .design-viewer[open] { animation: reveal 180ms ease-out }
 }
 .follow-up { list-style: none; padding: 0; margin-bottom: 0 }
 .follow-up a { display: flex; align-items: center }
+@media (prefers-contrast: more) {
+  :root { --edge: var(--ink) }
+  a { text-decoration-thickness: .14em }
+}
+@media (forced-colors: active) {
+  .guide-intro p + a, .design-viewer, .language-menu ul { border-color: ButtonText }
+}

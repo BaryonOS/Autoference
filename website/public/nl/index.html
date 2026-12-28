@@ -23,7 +23,7 @@
   <meta name="color-scheme" content="dark light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Autoference</title>
-  <link rel="stylesheet" href="/assets/site.css?v=5d88d3b4">
+  <link rel="stylesheet" href="/assets/site.css?v=3722305c">
 </head>
 <body>
   <a class="skip-link" href="#main">Naar de inhoud</a>
@@ -37,7 +37,7 @@
           <li><a href="/nl/use/">Gebruik</a></li>
           <li><a href="/nl/faq/">Vragen</a></li>
         </ul>
-        <ul class="nav-list preferences">
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Taal: </span>Nederlands</summary>
@@ -50,16 +50,6 @@
               </ul>
             </details>
           </li>
-          <li class="appearance" hidden>
-            <label><span>Weergave</span>
-              <select autocomplete="off">
-                <option value="auto">Systeem</option>
-                <option value="light">Licht</option>
-                <option value="dark">Donker</option>
-                <option value="contrast">Hoog contrast</option>
-              </select>
-            </label>
-          </li>
         </ul>
       </nav>
     </div>
@@ -70,22 +60,11 @@
         <div>
           <p class="eyebrow">Autoference</p>
           <h1 id="guide-title">Welke instelling past bij mijn computer?</h1>
-          <p class="lead">Autoference vergelijkt instellingen voor een AI-model dat op je eigen computer draait. Je hebt Baryon OS niet nodig voor een proef. Er is nog geen algemene uitgave.</p><a href="/nl/hardware/">Bekijk de beperkingen per platform</a>
+          <p class="lead">Autoference hoort bij Baryon OS. Met de ontwikkelversie kun je op sommige computers instellingen voor een lokaal AI-model vergelijken. Je hebt Baryon OS niet nodig voor een proef. Er is nog geen algemene uitgave.</p><a href="/nl/hardware/">Bekijk de beperkingen per platform</a>
         </div>
-        <figure><figcaption>Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. De zesde proef vergelijkt instellingen voor een lokaal model. Er is een stopknop te zien.</figcaption><picture data-scene="nu-test"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/nu-test-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/nu-test-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/nu-test-1366-donker.png"><img fetchpriority="high" src="/assets/nu-test-1366-licht.png" width="1366" height="900" alt=""></picture><button type="button" class="enlarge" aria-haspopup="dialog" hidden>Ontwerp vergroten</button><dialog class="design-viewer" aria-labelledby="nu-test-label"><button type="button">Sluiten</button><p id="nu-test-label">Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. De zesde proef vergelijkt instellingen voor een lokaal model. Er is een stopknop te zien.</p><p id="nu-test-help">Scrol om het vergrote ontwerp te bekijken</p><div class="design-scroll" role="region" aria-labelledby="nu-test-help" tabindex="0"></div></dialog></figure>
+        <figure><figcaption>Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. Het scherm toont de voortgang van een meting.</figcaption><picture data-scene="nu-test"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/nu-test-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/nu-test-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/nu-test-1366-donker.png"><img fetchpriority="high" src="/assets/nu-test-1366-licht.png" width="1366" height="900" alt=""></picture><button type="button" class="enlarge" aria-haspopup="dialog" hidden>Ontwerp vergroten</button><dialog class="design-viewer" aria-labelledby="nu-test-label"><button type="button">Sluiten</button><p id="nu-test-label">Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. Het scherm toont de voortgang van een meting.</p><p id="nu-test-help">Scrol om het vergrote ontwerp te bekijken</p><div class="design-scroll" role="region" aria-labelledby="nu-test-help" tabindex="0"></div></dialog></figure>
       </div>
-    </section><section class="wrap chapter paired" id="results"><div><h2>Eén keer sneller. Is dat genoeg?</h2><a href="/nl/evidence/">Benchmarks en bewijs</a></div><div class="comparison"><div class="choice" hidden><button type="button">Eerste poging</button><button type="button">Alle pogingen</button></div><table><caption>Fictieve tijden in seconden tot het eerste woord</caption><thead><tr><td></td><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody><tr><th scope="row">Poging 1</th><td>6 s</td><td>4 s</td></tr><tr><th scope="row">Poging 2</th><td>5 s</td><td>7 s</td></tr><tr><th scope="row">Poging 3</th><td>6 s</td><td>Gestopt</td></tr></tbody></table><p class="verdict" aria-live="polite" data-first="B was twee seconden sneller. Had je computer toevallig minder te doen?">B was de eerste keer twee seconden sneller, de tweede keer twee seconden langzamer en stopte bij de derde poging. Houd voorlopig A. Dit voorbeeld voert geen metingen uit.</p></div></section><div class="sky"><div class="wrap chapter"><section id="budgettime" class="schedule">
-<h2>Past er nog een meting vóór je afspraak?</h2>
-<p>Het is 14.12 uur. Je afspraak begint om 14.30 uur. Vergelijk twee tijdslimieten voor één referentiemeting van de snelheid van een lokaal AI-model op Linux.</p>
-<h3>Kies een limiet voor één meting</h3><dl class="time-limits">
-  <dt>10 minuten</dt>
-  <dd>Grens om 14.22 uur, acht minuten voor je afspraak.</dd>
-  <dt>30 minuten</dt>
-  <dd>Grens om 14.42 uur, twaalf minuten na het begin van je afspraak.</dd>
-</dl>
-<p>Eén meting kan eerder stoppen. De hele proef kan langer duren.</p>
-<p>Geen van beide limieten garandeert een eindtijd. Je kunt ook alles laten zoals het is. Dit voorbeeld leest je agenda niet, start geen meting en wijzigt geen instellingen.</p>
-<a href="/nl/use/">Installeren en gebruiken</a></section></div></div><section class="wrap chapter paired" id="sharing"><div><h2>Wie ziet het resultaat?</h2><p>Deze website voert geen proeven uit. In dit ontwerp kies je per resultaat wat je deelt. Controleer apart of het programma dat je zelf aanlevert om het model te draaien toegang heeft tot internet.</p><a href="/nl/privacy/">Privacy en gedeelde kennis</a></div><figure><figcaption>Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. In het voorbeeld kun je een resultaat delen of voor jezelf houden.</figcaption><picture data-scene="delen"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/delen-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/delen-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/delen-1366-donker.png"><img loading="lazy" src="/assets/delen-1366-licht.png" width="1366" height="900" alt=""></picture><button type="button" class="enlarge" aria-haspopup="dialog" hidden>Ontwerp vergroten</button><dialog class="design-viewer" aria-labelledby="delen-label"><button type="button">Sluiten</button><p id="delen-label">Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. In het voorbeeld kun je een resultaat delen of voor jezelf houden.</p><p id="delen-help">Scrol om het vergrote ontwerp te bekijken</p><div class="design-scroll" role="region" aria-labelledby="delen-help" tabindex="0"></div></dialog></figure></section><div class="sky"><div class="wrap chapter"><h2>Hoe ga je verder?</h2><div class="guide-links"><a href="/nl/how-it-works/">Hoe het werkt</a><a href="/nl/research/">De onderzoeksengine</a><a href="/nl/faq/">Vragen en probleemoplossing</a><a href="/nl/baryonos/">Autoference en Baryon OS</a></div></div></div>
+    </section><section class="wrap chapter paired" id="results"><div><h2>Wat zegt een kortere wachttijd?</h2><p>De tijd tot het eerste woord is de wachttijd voordat het antwoord begint. Het volledige antwoord kan langer duren. Gebruik voor elke proef dezelfde computer, hetzelfde model en dezelfde opdracht. Vermeld ook de pogingen die voortijdig stopten.</p><a href="/nl/evidence/">Benchmarks en bewijs</a></div><figure><figcaption>Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. De cijfers illustreren het ontwerp. Ze onderbouwen geen snelheidswinst.</figcaption><picture data-scene="resultaat"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/resultaat-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/resultaat-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/resultaat-1366-donker.png"><img loading="lazy" src="/assets/resultaat-1366-licht.png" width="1366" height="900" alt=""></picture><button type="button" class="enlarge" aria-haspopup="dialog" hidden>Ontwerp vergroten</button><dialog class="design-viewer" aria-labelledby="resultaat-label"><button type="button">Sluiten</button><p id="resultaat-label">Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. De cijfers illustreren het ontwerp. Ze onderbouwen geen snelheidswinst.</p><p id="resultaat-help">Scrol om het vergrote ontwerp te bekijken</p><div class="design-scroll" role="region" aria-labelledby="resultaat-help" tabindex="0"></div></dialog></figure></section><div class="sky"><section class="wrap chapter paired" id="budgettime"><div><h2>Wat kan ik op mijn computer proberen?</h2><p>De beperkte Windows-proef gebruikt de processor van een x86-64-computer op netstroom. Een tijdslimiet per poging zegt nog niets over de duur van de volledige vergelijking.</p><a href="/nl/use/">Installeren en gebruiken</a></div><figure><figcaption>Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. Dit zijn voorbeeldgegevens van een apparaat. De website leest je computer niet uit.</figcaption><picture data-scene="apparaat"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/apparaat-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/apparaat-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/apparaat-1366-donker.png"><img loading="lazy" src="/assets/apparaat-1366-licht.png" width="1366" height="900" alt=""></picture><button type="button" class="enlarge" aria-haspopup="dialog" hidden>Ontwerp vergroten</button><dialog class="design-viewer" aria-labelledby="apparaat-label"><button type="button">Sluiten</button><p id="apparaat-label">Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. Dit zijn voorbeeldgegevens van een apparaat. De website leest je computer niet uit.</p><p id="apparaat-help">Scrol om het vergrote ontwerp te bekijken</p><div class="design-scroll" role="region" aria-labelledby="apparaat-help" tabindex="0"></div></dialog></figure></section></div><section class="wrap chapter paired" id="sharing"><div><h2>Wie ziet het resultaat?</h2><p>De meting draait op je computer. Of het resultaat je computer verlaat, hangt ook af van het programma dat je gebruikt. Controleer de netwerkinstellingen van dat programma voordat je vertrouwelijke gegevens gebruikt.</p><a href="/nl/privacy/">Privacy en gedeelde kennis</a></div><figure><figcaption>Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. In het voorbeeld kun je een resultaat delen of voor jezelf houden.</figcaption><picture data-scene="delen"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/delen-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/delen-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/delen-1366-donker.png"><img loading="lazy" src="/assets/delen-1366-licht.png" width="1366" height="900" alt=""></picture><button type="button" class="enlarge" aria-haspopup="dialog" hidden>Ontwerp vergroten</button><dialog class="design-viewer" aria-labelledby="delen-label"><button type="button">Sluiten</button><p id="delen-label">Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. In het voorbeeld kun je een resultaat delen of voor jezelf houden.</p><p id="delen-help">Scrol om het vergrote ontwerp te bekijken</p><div class="design-scroll" role="region" aria-labelledby="delen-help" tabindex="0"></div></dialog></figure></section><div class="sky"><div class="wrap chapter"><h2>Hoe ga je verder?</h2><div class="guide-links"><a href="/nl/how-it-works/">Hoe het werkt</a><a href="/nl/research/">De onderzoeksengine</a><a href="/nl/faq/">Vragen en probleemoplossing</a><a href="/nl/baryonos/">Autoference en Baryon OS</a></div></div></div>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>Wat is Autoference?</h2>
@@ -151,6 +130,6 @@
       </div>
     </div>
   </footer>
-  <script src="/assets/language.js?v=8689d71c" defer></script>
+  <script src="/assets/language.js?v=9b13a21f" defer></script>
 </body>
 </html>

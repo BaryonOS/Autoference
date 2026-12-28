@@ -217,27 +217,11 @@ DESIGNS = {
     "hardware": ("apparaat", "device.caption"),
     "how-it-works": ("nu-test", "test.caption"),
     "research": ("resultaat", "result.caption"),
+    "evidence": ("resultaat", "result.caption"),
 }
 
 
 def illustration(slug, messages, *, first=True):
-    if slug == "evidence":
-        # Seconds to first word. A stopped trial has no response time.
-        rows = []
-        for number, (a, b) in enumerate(((6, 4), (5, 7), (6, None)), 1):
-            attempt = f'{escape(messages["sample.attempt"])} {number}'
-            second = f"{b} s" if b is not None else escape(messages["sample.stopped"])
-            rows.append(f'<tr><th scope="row">{attempt}</th><td>{a} s</td><td>{second}</td></tr>')
-        return (
-            '<div class="comparison">'
-            f'<div class="choice" hidden><button type="button">{escape(messages["sample.first"])}</button>'
-            f'<button type="button">{escape(messages["sample.all"])}</button></div><table>'
-            f'<caption>{escape(messages["sample.caption"])}</caption>'
-            '<thead><tr><td></td><th scope="col">A</th><th scope="col">B</th></tr></thead>'
-            f'<tbody>{"".join(rows)}</tbody></table>'
-            f'<p class="verdict" aria-live="polite" data-first="{escape(messages["sample.hint"])}">'
-            f'{escape(messages["sample.result"])}</p></div>'
-        )
     if slug in DESIGNS:
         name, caption = DESIGNS[slug]
         priority = 'fetchpriority="high"' if first else 'loading="lazy"'
@@ -264,38 +248,33 @@ def illustration(slug, messages, *, first=True):
 # Keep the answer and the next relevant task together before the technical record.
 FOLLOW_UP = {
     "hardware": ("platform.summary", ("use", "how-it-works")),
-    "how-it-works": ("how-it-works.intro", ("evidence",)),
+    "how-it-works": ("how-it-works.intro", ("evidence", "privacy", "research")),
     "use": ("use.intro", ("hardware", "privacy", "evidence")),
     "faq": ("faq.intro", ("hardware", "use", "evidence")),
     "research": ("research.intro", ("evidence", "how-it-works")),
-    "evidence": ("sample.question", ("how-it-works", "hardware")),
-    "privacy": ("privacy.intro", ("faq",)),
+    "evidence": ("evidence.intro", ("how-it-works", "research", "hardware")),
+    "privacy": ("privacy.intro", ("use", "faq")),
     "baryonos": ("index.intro", ("hardware",)),
 }
 
 
-def home_sections(body, messages, lang, bodies):
-    schedule, end, rest = body.partition("</section>")
-    if not end or not schedule.startswith('<section class="schedule">'):
-        raise ValueError(f"{lang}: expected the measurement example before the project description")
-
+def home_sections(messages, lang, bodies):
     def jump(slug, key=None):
         target = lang if slug in bodies else "en"
         label = messages[key or f"{slug}.title"]
         return f'<a href="{route(slug, target)}">{escape(label)}</a>'
 
-    compare = (
+    method = (
         '<section class="wrap chapter paired" id="results"><div>'
-        f'<h2>{escape(messages["sample.question"])}</h2>'
-        f'{jump("evidence")}</div>'
-        f'{illustration("evidence", messages)}</section>'
+        f'<h2>{escape(messages["method.question"])}</h2>'
+        f'<p>{escape(messages["method.intro"])}</p>{jump("evidence")}</div>'
+        f'{illustration("evidence", messages, first=False)}</section>'
     )
-    limits = (
-        '<div class="sky"><div class="wrap chapter">'
-        + schedule.replace('<section ', '<section id="budgettime" ', 1).replace('<dl class="time-limits">', (
-            f'<h3>{escape(messages["measurement.choice"])}</h3><dl class="time-limits">'
-        ))
-        + jump("use") + end + '</div></div>'
+    environment = (
+        '<div class="sky"><section class="wrap chapter paired" id="budgettime"><div>'
+        f'<h2>{escape(messages["hardware.question"])}</h2>'
+        f'<p>{escape(messages["environment.intro"])}</p>{jump("use")}</div>'
+        f'{illustration("hardware", messages, first=False)}</section></div>'
     )
     sharing = (
         '<section class="wrap chapter paired" id="sharing"><div>'
@@ -309,7 +288,7 @@ def home_sections(body, messages, lang, bodies):
         + "".join(jump(slug) for slug in ("how-it-works", "research", "faq", "baryonos"))
         + "</div></div></div>"
     )
-    return jump("hardware", "index.platform"), compare + limits + sharing + onward, rest
+    return jump("hardware", "index.platform"), method + environment + sharing + onward
 
 
 def render(notices=None):
@@ -354,14 +333,19 @@ def render(notices=None):
                 body,
             )
             visual = illustration(slug, messages)
+            os_home = "https://baryonos.org" + route("index", lang)
             sections = ""
             if slug == "index":
                 intro = "index.intro"
-                action, sections, body = home_sections(body, messages, lang, bodies)
+                action, sections = home_sections(messages, lang, bodies)
             else:
                 intro, follow_up = FOLLOW_UP[slug]
                 choices = links(follow_up, slug, lang, site, title_label)
+                if slug == "baryonos":
+                    choices = f'<li><a href="{os_home}">Baryon OS</a></li>' + choices
                 action = f'<ul class="guide-links follow-up">{choices}</ul>'
+                if slug == "evidence":
+                    action = f'<p>{escape(messages["evidence.details"])}</p>' + action
             outputs[PUBLIC / address.strip("/") / "index.html"] = layout.substitute(
                 texts,
                 lang=lang,
@@ -379,7 +363,7 @@ def render(notices=None):
                 canonical=SITE_URL + address,
                 primary=links(PAGES[:PRIMARY], slug, lang, site, header_label),
                 pages=links(PAGES, slug, lang, site, title_label),
-                os_home="https://baryonos.org" + route("index", lang),
+                os_home=os_home,
                 stylesheet=stylesheet,
                 body=indent(body.strip().replace(
                     'href="https://baryonos.org/"',

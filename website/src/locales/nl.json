@@ -173,28 +173,8 @@
       "status": "ai-verified"
     },
     "index.intro": {
-      "text": "Autoference vergelijkt instellingen voor een AI-model dat op je eigen computer draait. Je hebt Baryon OS niet nodig voor een proef. Er is nog geen algemene uitgave.",
-      "source": "410357ac",
-      "status": "ai-verified"
-    },
-    "sample.caption": {
-      "text": "Fictieve tijden in seconden tot het eerste woord",
-      "source": "32b90ff3",
-      "status": "ai-verified"
-    },
-    "sample.attempt": {
-      "text": "Poging",
-      "source": "c934cc71",
-      "status": "ai-verified"
-    },
-    "sample.stopped": {
-      "text": "Gestopt",
-      "source": "1a4f630a",
-      "status": "ai-verified"
-    },
-    "sample.result": {
-      "text": "B was de eerste keer twee seconden sneller, de tweede keer twee seconden langzamer en stopte bij de derde poging. Houd voorlopig A. Dit voorbeeld voert geen metingen uit.",
-      "source": "3e3efaa7",
+      "text": "Autoference hoort bij Baryon OS. Met de ontwikkelversie kun je op sommige computers instellingen voor een lokaal AI-model vergelijken. Je hebt Baryon OS niet nodig voor een proef. Er is nog geen algemene uitgave.",
+      "source": "3790e956",
       "status": "ai-verified"
     },
     "design.label": {
@@ -203,18 +183,18 @@
       "status": "ai-verified"
     },
     "device.caption": {
-      "text": "Acht kernen en 32 GB geheugen.",
-      "source": "e9d72039",
+      "text": "Dit zijn voorbeeldgegevens van een apparaat. De website leest je computer niet uit.",
+      "source": "93470854",
       "status": "ai-verified"
     },
     "test.caption": {
-      "text": "De zesde proef vergelijkt instellingen voor een lokaal model. Er is een stopknop te zien.",
-      "source": "da689bda",
+      "text": "Het scherm toont de voortgang van een meting.",
+      "source": "78d3c5e5",
       "status": "ai-verified"
     },
     "result.caption": {
-      "text": "Een apart voorbeeld vergelijkt 41 en 52 woorden per seconde.",
-      "source": "2cba95f4",
+      "text": "De cijfers illustreren het ontwerp. Ze onderbouwen geen snelheidswinst.",
+      "source": "175edd91",
       "status": "ai-verified"
     },
     "hardware.question": {
@@ -233,8 +213,8 @@
       "status": "ai-verified"
     },
     "evidence.question": {
-      "text": "Welke instelling zou jij houden?",
-      "source": "639a0493",
+      "text": "Welke uitkomst telt?",
+      "source": "4f4ba106",
       "status": "ai-verified"
     },
     "privacy.question": {
@@ -272,69 +252,19 @@
       "source": "0032f58d",
       "status": "ai-verified"
     },
-    "sample.question": {
-      "text": "Eén keer sneller. Is dat genoeg?",
-      "source": "166b7536",
-      "status": "ai-verified"
-    },
-    "sample.first": {
-      "text": "Eerste poging",
-      "source": "59cee1af",
-      "status": "ai-verified"
-    },
-    "sample.all": {
-      "text": "Alle pogingen",
-      "source": "b733d8fc",
-      "status": "ai-verified"
-    },
-    "sample.hint": {
-      "text": "B was twee seconden sneller. Had je computer toevallig minder te doen?",
-      "source": "cd95f4c3",
-      "status": "ai-verified"
-    },
     "sharing.question": {
       "text": "Wie ziet het resultaat?",
       "source": "c99af5ca",
       "status": "ai-verified"
     },
     "sharing.intro": {
-      "text": "Deze website voert geen proeven uit. In dit ontwerp kies je per resultaat wat je deelt. Controleer apart of het programma dat je zelf aanlevert om het model te draaien toegang heeft tot internet.",
-      "source": "6d0c22a7",
-      "status": "ai-verified"
-    },
-    "theme.label": {
-      "text": "Weergave",
-      "source": "3907fa7f",
-      "status": "ai-verified"
-    },
-    "theme.auto": {
-      "text": "Systeem",
-      "source": "6725e7bb",
-      "status": "ai-verified"
-    },
-    "theme.light": {
-      "text": "Licht",
-      "source": "dbcd5e7b",
-      "status": "ai-verified"
-    },
-    "theme.dark": {
-      "text": "Donker",
-      "source": "60acc53f",
-      "status": "ai-verified"
-    },
-    "theme.contrast": {
-      "text": "Hoog contrast",
-      "source": "415a8336",
+      "text": "De meting draait op je computer. Of het resultaat je computer verlaat, hangt ook af van het programma dat je gebruikt. Controleer de netwerkinstellingen van dat programma voordat je vertrouwelijke gegevens gebruikt.",
+      "source": "2d3fc634",
       "status": "ai-verified"
     },
     "platform.summary": {
       "text": "Op Linux kun je de processor of één geteste AMD-kaart gebruiken. Op Windows zijn de proeven beperkt tot de processor op x86-64. Op macOS is nog geen snelheidsvergelijking aangetoond.",
       "source": "2788a906",
-      "status": "ai-verified"
-    },
-    "measurement.choice": {
-      "text": "Kies een limiet voor één meting",
-      "source": "aeb7c0b0",
       "status": "ai-verified"
     },
     "index.next": {
@@ -353,23 +283,48 @@
       "status": "ai-verified"
     },
     "use.intro": {
-      "text": "Een of meer modelbestanden in het GGUF-formaat, die al op de computer staan. Een compatibel uitvoerbaar bestand van llama-server, dat al op de computer staat.",
-      "source": "d0c1bb60",
+      "text": "Je zorgt zelf voor een lokaal AI-model en het programma dat het uitvoert. Controleer de herkomst van het model en van llama-server. Noteer de oorspronkelijke instelling en controleer voor je begint hoe je die kunt herstellen.",
+      "source": "371c2cc4",
       "status": "ai-verified"
     },
     "research.intro": {
-      "text": "De beste kandidaten worden opnieuw geladen en gemeten. Kandidaten die zich niet kwalificeren, worden apart vermeld. Er is geen meetresultaat gepubliceerd.",
-      "source": "43f11c22",
+      "text": "Vergelijk bij dezelfde opdracht de wachttijd en de bruikbaarheid van het antwoord. Ook afgebroken pogingen tellen mee. Eventuele winst moet nog worden aangetoond.",
+      "source": "f20cddce",
       "status": "ai-verified"
     },
     "how-it-works.intro": {
-      "text": "De ontwikkelversie voor Linux is nog niet uitgebracht. Ze voert dezelfde gegenereerde taak meermaals uit met verschillende aantallen processorthreads, in drie ronden.",
-      "source": "89032aa6",
+      "text": "Gebruik dezelfde computer, hetzelfde model en dezelfde opdracht. Verander één instelling, wissel de volgorde af en vergelijk de lengte en kwaliteit van de antwoorden. Herhaal de proef en noteer ook de afgebroken pogingen.",
+      "source": "a7c8751e",
       "status": "ai-verified"
     },
     "privacy.intro": {
       "text": "De uitvoer van een run blijft op de computer. In de ontwikkelversie van de desktopapplicatie is externe verzending uitgeschakeld. Ze start AI-software die de gebruiker heeft gekozen en vertrouwd. Die software neemt alleen verbindingen aan vanaf deze computer, maar Autoference sluit haar niet af van het netwerk.",
       "source": "cf5e844a",
+      "status": "ai-verified"
+    },
+    "method.question": {
+      "text": "Wat zegt een kortere wachttijd?",
+      "source": "897ede9f",
+      "status": "ai-verified"
+    },
+    "method.intro": {
+      "text": "De tijd tot het eerste woord is de wachttijd voordat het antwoord begint. Het volledige antwoord kan langer duren. Gebruik voor elke proef dezelfde computer, hetzelfde model en dezelfde opdracht. Vermeld ook de pogingen die voortijdig stopten.",
+      "source": "76ad8691",
+      "status": "ai-verified"
+    },
+    "environment.intro": {
+      "text": "De beperkte Windows-proef gebruikt de processor van een x86-64-computer op netstroom. Een tijdslimiet per poging zegt nog niets over de duur van de volledige vergelijking.",
+      "source": "92ebef4c",
+      "status": "ai-verified"
+    },
+    "evidence.intro": {
+      "text": "Eén snelle poging is onvoldoende om een instelling aan te bevelen. Bepaal eerst of je de wachttijd tot het eerste woord of de tijd voor het volledige antwoord wilt vergelijken.",
+      "source": "d56339c2",
+      "status": "ai-verified"
+    },
+    "evidence.details": {
+      "text": "Noteer het model, de opdracht, de hardware, de softwareversie en de instellingen. Vermeld het aantal herhalingen, de meeteenheid en de tijdslimiet per poging. Vermeld waarom een poging stopte in plaats van een antwoordtijd van nul seconden te noteren.",
+      "source": "098f2da1",
       "status": "ai-verified"
     }
   }
