@@ -42,7 +42,7 @@ fn start_with<'a>(db: &'a mut Connection, home: &Path, meta: Value) -> Result<Se
 }
 
 fn resume<'a>(db: &'a mut Connection, home: &Path, mut meta: Value, previous: &str,
-    cancel: &AtomicBool) -> Result<Session<'a>, SessionError>
+    cancel: &Arc<AtomicBool>) -> Result<Session<'a>, SessionError>
 {
     meta["session_id"] = json!("continued");
     let (scope, funds) = terms(&meta);
@@ -422,7 +422,7 @@ fn resume_excludes_both_attempts_and_recovers_only_the_new_run() {
         .unwrap().collect::<Result<Vec<_>, _>>().unwrap();
     let before = original(&db);
     assert_eq!(before.len(), 2);
-    let cancel = AtomicBool::new(false);
+    let cancel = Arc::new(AtomicBool::new(false));
     let mut session = resume(&mut db, &home, manifest(), "fixture", &cancel).unwrap();
     assert_eq!(session.progress().unwrap(), Progress {
         screens: 0, finals: 0, negatives: 0, last: None, elapsed_ms: 0,
@@ -449,7 +449,7 @@ fn resume_refuses_missing_incompatible_cancelled_or_negative_only_without_insert
     for positive in [true, false] {
         let (mut db, home, first) = database();
         completed_source(&mut db, &home, &first, positive);
-        let cancel = AtomicBool::new(false);
+        let cancel = Arc::new(AtomicBool::new(false));
         if positive {
             let mut incompatible = manifest();
             incompatible["search_space"]["batch"] = json!([64, 128]);
@@ -551,7 +551,7 @@ fn recovery_preserves_terminal_results_and_closes_only_uncertain_receipts() {
 fn resume_keeps_negative_finals_out_of_positive_provenance_and_requires_fresh_screen() {
     let (mut db, home, candidate) = database();
     let config = &candidate.configuration;
-    let cancel = AtomicBool::new(false);
+    let cancel = Arc::new(AtomicBool::new(false));
     let cost = Cost { unit: "ms".into(), upper: 4_000 };
     let mut source = start(&mut db, &home).unwrap();
     let measure = |_: &Value, request, _: Instant| sample(request, 2000.0);
@@ -579,7 +579,7 @@ fn resume_keeps_negative_finals_out_of_positive_provenance_and_requires_fresh_sc
 fn resume_rejects_shadowed_tables_and_broken_membership_before_writing() {
     let (mut db, home, first) = database();
     completed_source(&mut db, &home, &first, true);
-    let cancel = AtomicBool::new(false);
+    let cancel = Arc::new(AtomicBool::new(false));
     db.execute_batch("CREATE TEMP TABLE experiments AS SELECT * FROM main.experiments").unwrap();
     assert!(resume(&mut db, &home, manifest(), "fixture", &cancel).is_err());
     db.execute_batch("DROP TABLE temp.experiments; DELETE FROM campaign_sessions").unwrap();
@@ -591,7 +591,7 @@ fn resume_rejects_shadowed_tables_and_broken_membership_before_writing() {
 fn resume_recovery_requires_original_positive_screen_ids() {
     let (mut db, home, first) = database();
     completed_source(&mut db, &home, &first, true);
-    let cancel = AtomicBool::new(false);
+    let cancel = Arc::new(AtomicBool::new(false));
     let session = resume(&mut db, &home, manifest(), "fixture", &cancel).unwrap();
     let mut meta = session.meta.clone();
     drop(session);
@@ -616,4 +616,22 @@ fn veto_scan_propagates_cancellation_without_mutating_sources() {
     assert_eq!(apply_vetoes(&tx, &mut budget, || Err(SessionError::Cancelled)), Err(SessionError::Cancelled));
     assert_eq!(tx.query_row("SELECT count(*) FROM experiments WHERE status='unsafe'", [],
         |r| r.get::<_, i64>(0)).unwrap(), 1);
+}
+
+#[test]
+fn resume_sql_interruption_rolls_back_and_releases_the_handler() {
+    let (mut db, _, _) = database();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let scan = "WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<5000) SELECT max(i) FROM n";
+    let result = continuation::admit(&mut db, Some(&cancel), Instant::now() + Duration::from_secs(5), |db| {
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute("INSERT INTO runs(id) VALUES ('rollback')", [])?;
+        cancel.store(true, Ordering::Release);
+        let error = tx.query_row(scan, [], |r| r.get::<_, i64>(0)).unwrap_err();
+        assert_eq!(error.sqlite_error_code(), Some(rusqlite::ErrorCode::OperationInterrupted));
+        Err::<(), _>(SessionError::Cancelled)
+    });
+    assert_eq!(result, Err(SessionError::Cancelled));
+    assert_eq!(db.query_row(scan, [], |r| r.get::<_, i64>(0)).unwrap(), 5000);
+    assert_eq!(db.query_row("SELECT count(*) FROM runs", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
 }

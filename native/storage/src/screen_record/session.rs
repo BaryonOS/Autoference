@@ -5,7 +5,7 @@ use super::*;
 use crate::Lock;
 use autoference_core::{historical_learning::compatible::CpuArtifacts,
     research_selection::{inference::{AttemptHistory, ScreenCandidate}, Budget, Cost, ObjectiveScope}};
-use std::path::Path;
+use std::{path::Path, sync::Arc};
 
 mod campaign;
 mod comparison;
@@ -100,11 +100,12 @@ impl<'a> Session<'a> {
     }
 
     /// Continue a selected completed native CPU run with fresh artifacts.
-    /// Prior attempts grant neither a final reservation nor qualification.
+    /// The dedicated engine connection reserves its SQLite progress handler
+    /// for the admission transaction. Prior attempts grant neither a final reservation nor qualification.
     #[allow(clippy::too_many_arguments)]
     pub fn resume(db: &'a mut Connection, home: &Path, meta: Value,
         observed: &CpuArtifacts<'_>, scope: ObjectiveScope, funds: &Budget,
-        deadline_ms: u64, cleanup_ms: u64, previous: &str, cancel: &AtomicBool) -> Result<Self, SessionError>
+        deadline_ms: u64, cleanup_ms: u64, previous: &str, cancel: &Arc<AtomicBool>) -> Result<Self, SessionError>
     {
         Self::begin(db, home, meta, observed, scope, funds, deadline_ms, cleanup_ms, Some((previous, cancel)))
     }
@@ -112,7 +113,7 @@ impl<'a> Session<'a> {
     #[allow(clippy::too_many_arguments)]
     fn begin(db: &'a mut Connection, home: &Path, mut meta: Value,
         observed: &CpuArtifacts<'_>, scope: ObjectiveScope, funds: &Budget,
-        deadline_ms: u64, cleanup_ms: u64, source: Option<(&str, &AtomicBool)>) -> Result<Self, SessionError>
+        deadline_ms: u64, cleanup_ms: u64, source: Option<(&str, &Arc<AtomicBool>)>) -> Result<Self, SessionError>
     {
         let start = Instant::now();
         let id = meta["session_id"].as_str().ok_or(StoreError::InvalidRecord)?;
@@ -131,40 +132,45 @@ impl<'a> Session<'a> {
         meta["objective"] = json!(scope.objective);
         let time = deadline_ms.checked_sub(cleanup_ms).ok_or(StoreError::InvalidRecord)?;
         let deadline = start.checked_add(Duration::from_millis(time)).ok_or(StoreError::InvalidRecord)?;
+        if source.is_some_and(|(run, _)| run.len() > 128) { return Err(StoreError::InvalidRecord.into()); }
         let check = || {
-            if let Some((run, cancel)) = source {
+            if let Some((_, cancel)) = source {
                 if cancel.load(Ordering::Acquire) { return Err(SessionError::Cancelled); }
                 if Instant::now() >= deadline { return Err(SessionError::Deadline); }
-                if run.len() > 128 { return Err(StoreError::InvalidRecord.into()); }
             }
             Ok(())
         };
         check()?;
         let owner = exclusive(home)?;
         db.busy_timeout(Duration::from_millis(250))?;
-        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        check_schema(&tx)?;
-        let stale: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM main.runs WHERE status='running')
-            OR EXISTS(SELECT 1 FROM main.experiments WHERE run_id=? OR status='running')",
-            [meta["session_id"].as_str()], |r| r.get(0))?;
-        if stale { return Err(StoreError::InvalidRecord.into()); }
-        let version = data_version(&tx)?;
-        let previous = if let Some((run, cancel)) = source {
+        let result = continuation::admit(db, source.map(|(_, cancel)| cancel), deadline, |db| {
+            let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            check_schema(&tx)?;
+            let stale: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM main.runs WHERE status='running')
+                OR EXISTS(SELECT 1 FROM main.experiments WHERE run_id=? OR status='running')",
+                [meta["session_id"].as_str()], |r| r.get(0))?;
+            if stale { return Err(StoreError::InvalidRecord.into()); }
+            let version = data_version(&tx)?;
+            let previous = if let Some((run, cancel)) = source {
+                check()?;
+                continuation::load(&tx, run, &mut meta, observed, deadline, cancel)?
+            } else { Vec::new() };
+            let text = meta.to_string();
+            if text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord.into()); }
+            let mut budget = FidelityBudget::new(&text, observed, &scope.objective, funds, deadline_ms, cleanup_ms)
+                .map_err(|_| StoreError::InvalidRecord)?;
             check()?;
-            let result = continuation::load(&tx, run, &mut meta, observed, deadline, cancel);
+            apply_vetoes(&tx, &mut budget, check)?;
             check()?;
-            result?
-        } else { Vec::new() };
-        let text = meta.to_string();
-        if text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord.into()); }
-        let mut budget = FidelityBudget::new(&text, observed, &scope.objective, funds, deadline_ms, cleanup_ms)
-            .map_err(|_| StoreError::InvalidRecord)?;
-        check()?;
-        apply_vetoes(&tx, &mut budget, check)?;
-        check()?;
-        campaign::insert(&tx, &meta, now()?)?;
-        check()?;
-        tx.commit()?;
+            campaign::insert(&tx, &meta, now()?)?;
+            check()?;
+            tx.commit()?;
+            Ok((previous, budget, version))
+        });
+        // A successful commit wins a late cancellation. An interrupted query
+        // must report why it stopped, even when the reader mapped its error.
+        if result.is_err() { check()?; }
+        let (previous, budget, version) = result?;
         Ok(Self { db, _owner: owner, start, meta, scope, previous, budget: Some(budget), version })
     }
 

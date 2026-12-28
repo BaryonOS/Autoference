@@ -2,6 +2,23 @@
 use super::*;
 use crate::historical_learning::selected::read_snapshot;
 
+// A returned row limit cannot bound the number of unrelated rows scanned.
+// The guard outlives the transaction and removes the callback on unwind too.
+pub(super) fn admit<T>(db: &mut Connection, cancel: Option<&Arc<AtomicBool>>, deadline: Instant,
+    run: impl FnOnce(&mut Connection) -> Result<T, SessionError>) -> Result<T, SessionError>
+{
+    let Some(cancel) = cancel.cloned() else { return run(db); };
+    struct Remove<'a>(&'a mut Connection);
+    impl Drop for Remove<'_> {
+        fn drop(&mut self) {
+            let _ = self.0.progress_handler(0, None::<fn() -> bool>);
+        }
+    }
+    db.progress_handler(1000, Some(move || cancel.load(Ordering::Acquire) || Instant::now() >= deadline))?;
+    let guard = Remove(db);
+    run(guard.0)
+}
+
 pub(super) fn load(tx: &rusqlite::Transaction<'_>, run: &str, meta: &mut Value,
     observed: &CpuArtifacts<'_>, deadline: Instant, cancel: &AtomicBool)
     -> Result<Vec<Value>, StoreError>
