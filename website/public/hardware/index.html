@@ -60,7 +60,7 @@
         <div>
           <p class="eyebrow">Hardware and backends</p>
           <h1 id="guide-title">What can I try on my computer?</h1>
-          <p class="lead">Linux can test the processor or one tested AMD card. Windows tests are limited to the processor on x86-64. No speed comparison has been demonstrated on macOS.</p><ul class="guide-links follow-up">          <li><a href="/use/">Install and use</a></li>
+          <p class="lead"><a href="#linux">Linux</a> can test the processor or one tested AMD card. <a href="#windows">Windows</a> tests are limited to the processor on x86-64. No speed comparison has been demonstrated on <a href="#macos">macOS</a>.</p><ul class="guide-links follow-up">          <li><a href="/use/">Install and use</a></li>
           <li><a href="/how-it-works/">How it works</a></li></ul>
         </div>
         <figure><figcaption>Horizon 1.6 · design study in English with fictional data. This example shows device details. The website does not inspect your computer.</figcaption><picture data-scene="apparaat"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/apparaat-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/apparaat-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/apparaat-1366-donker.png"><img fetchpriority="high" src="/assets/apparaat-1366-licht.png" width="1366" height="900" alt=""></picture><button type="button" class="enlarge" aria-haspopup="dialog" hidden>Enlarge design</button><dialog class="design-viewer" aria-labelledby="apparaat-label"><button type="button">Close</button><p id="apparaat-label">Horizon 1.6 · design study in English with fictional data. This example shows device details. The website does not inspect your computer.</p><p id="apparaat-help">Scroll to explore the enlarged design</p><div class="design-scroll" role="region" aria-labelledby="apparaat-help" tabindex="0"></div></dialog></figure>
@@ -68,7 +68,7 @@
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
-        <h2>What runs today?</h2>
+        <h2 id="linux">What runs today?</h2>
         <p><strong>Status: experimental.</strong> The research software runs on Linux, as an ordinary user without administrator rights. It needs Python 3.10 or later, control groups version 2, a working systemd user manager, readable system telemetry, model files in the GGUF format and a compatible llama-server executable. Reference configurations exist for processor-only and for hybrid processor and graphics-card execution.</p>
 
         <h2 id="windows">Autoference Essential · Windows on x86-64</h2>

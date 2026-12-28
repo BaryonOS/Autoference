@@ -117,7 +117,14 @@ class WebsiteTests(unittest.TestCase):
             self.assertIn(f'href="https://baryonos.org/{prefix}"', content)
             if path.parent.name == "baryonos":
                 self.assertIn(f'href="https://baryonos.org/{prefix}autoference/"', content)
-            for slug, anchor in (("use", "stop"), ("privacy", "participation"), ("hardware", "windows")):
+            if path.parent.name == "hardware":
+                lead = content.split('<p class="lead">', 1)[1].split('</p>', 1)[0]
+                for platform in ("Linux", "Windows", "macOS"):
+                    anchor = platform.lower()
+                    self.assertIn(f'<a href="#{anchor}">{platform}</a>', lead)
+                    self.assertEqual(content.count(f'id="{anchor}"'), 1)
+                    self.assertIn(f'<h2 id="{anchor}">', content)
+            for slug, anchor in (("use", "stop"), ("privacy", "participation")):
                 if path.parent.name == slug:
                     self.assertEqual(content.count(f'id="{anchor}"'), 1)
 

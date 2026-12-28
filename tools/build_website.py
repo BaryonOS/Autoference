@@ -352,6 +352,10 @@ def render(notices=None):
                 action = f'<ul class="guide-links follow-up">{choices}</ul>'
                 if slug == "evidence":
                     action = f'<p>{escape(messages["evidence.details"])}</p>' + action
+            lead = escape(messages[intro])
+            if slug == "hardware":
+                for platform in ("Linux", "Windows", "macOS"):
+                    lead = lead.replace(platform, f'<a href="#{platform.lower()}">{platform}</a>', 1)
             outputs[PUBLIC / address.strip("/") / "index.html"] = layout.substitute(
                 texts,
                 lang=lang,
@@ -364,7 +368,7 @@ def render(notices=None):
                 question=escape(messages[f"{slug}.question"]),
                 composition=" paired" if visual else "",
                 illustration=f"\n        {visual}" if visual else "",
-                intro=escape(messages[intro]),
+                intro=lead,
                 description=escape(messages[f"{slug}.description"]),
                 canonical=SITE_URL + address,
                 primary=links(PAGES[:PRIMARY], slug, lang, site, header_label),
