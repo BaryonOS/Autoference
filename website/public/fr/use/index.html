@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Installation et utilisation · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=f277a939">
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -79,7 +79,7 @@
           <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
           <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
         </ol>
-        <p>Choisissez un exécutable et un modèle par leur numéro. Le guide établit d’abord un plan sans charger le modèle. Il propose ensuite de terminer sans charger de modèle, ou d’autoriser un banc d’essai d’une durée choisie, par exemple une validation rapide de 10 minutes au maximum ou une exécution exploratoire de 45 minutes au maximum. Il refuse de démarrer un banc d’essai lorsque le plan a échoué, qu’un autre processus d’inférence est actif ou que la télémétrie signale un état non sûr.</p>
+        <p id="stop">Choisissez un exécutable et un modèle par leur numéro. Le guide établit d’abord un plan sans charger le modèle. Il propose ensuite de terminer sans charger de modèle, ou d’autoriser un banc d’essai d’une durée choisie, par exemple une validation rapide de 10 minutes au maximum ou une exécution exploratoire de 45 minutes au maximum. Il refuse de démarrer un banc d’essai lorsque le plan a échoué, qu’un autre processus d’inférence est actif ou que la télémétrie signale un état non sûr.</p>
 
         <h2>De quoi une première version de test aurait-elle besoin ?</h2>
         <p><strong>État : prévu.</strong> Il s’agirait d’un paquet de l’application de bureau pour Ubuntu 24.04 sur x86-64. Aucune date n’est fixée. Il faudrait :</p>
@@ -125,7 +125,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Code source</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Signaler une vulnérabilité</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Conditions de licence</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/fr/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Langue</h2>
@@ -138,6 +138,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=2c8f58f7" defer></script>
 </body>
 </html>

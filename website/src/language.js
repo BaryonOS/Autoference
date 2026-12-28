@@ -1,0 +1,59 @@
+"use strict";
+
+const menu = document.querySelector(".language-menu details");
+document.addEventListener("click", event => {
+  if (!menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && menu.open) {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  }
+});
+
+const links = document.querySelectorAll("a[hreflang]");
+function updateFragments() {
+  const hash = ["#stop", "#participation"].includes(location.hash) &&
+    document.getElementById(location.hash.slice(1)) ? location.hash : "";
+  for (const link of links) link.hash = hash;
+}
+updateFragments();
+window.addEventListener("hashchange", updateFragments);
+
+function suggest() {
+  const key = "language-answered";
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, "");
+    localStorage.removeItem(key);
+  } catch {
+    return;
+  }
+  function remember() {
+    try {
+      localStorage.setItem(key, "yes");
+    } catch { /* Storage may have been disabled since page load. */ }
+  }
+  for (const link of links) link.addEventListener("click", remember);
+  const preferred = navigator.language.split("-")[0];
+  const choice = Array.from(links).find(link => link.lang === preferred && link.dataset.offer);
+  if (!choice) return;
+  const row = document.createElement("div");
+  row.className = "wrap offer";
+  row.lang = choice.lang;
+  const offer = choice.cloneNode(false);
+  offer.textContent = choice.dataset.offer;
+  offer.addEventListener("click", remember);
+  window.addEventListener("hashchange", () => { offer.hash = choice.hash; });
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = choice.dataset.close;
+  close.addEventListener("click", () => {
+    remember();
+    row.remove();
+    menu.querySelector("summary").focus();
+  });
+  row.append(offer, close);
+  document.querySelector("header").after(row);
+}
+suggest();

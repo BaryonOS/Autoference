@@ -87,7 +87,12 @@ class WebsiteTests(unittest.TestCase):
                 self.assertNotIn("$", content.replace("$HOME", ""))
                 self.assertFalse({"form", "iframe", "style"} & set(page.tags))
                 self.assertEqual(page.tags.count("script"), scripts)
-                self.assertEqual(content.count('<script src="https://baryonos.org/assets/language.js?v=1" defer>'), scripts)
+                self.assertEqual(content.count('<script src="/assets/language.js?v='), scripts)
+                self.assertIn('href="/assets/site.css?v=', content)
+                self.assertNotIn("https://baryonos.org/assets/", content)
+                self.assertIn("style-src 'self'", content)
+                if scripts:
+                    self.assertIn("script-src 'self'", content)
                 self.assertEqual("script-src 'none'" in content, not scripts)
                 self.assertNotRegex(content, r"\son[a-z]+=")
                 self.assertIn('<main id="main"', content)
@@ -104,6 +109,17 @@ class WebsiteTests(unittest.TestCase):
                         self.assertTrue(href.startswith(("https://", "#")), href)
                     if href.startswith(blob):
                         self.assertTrue((ROOT / href[len(blob):]).is_file(), href)
+
+    def test_navigation_targets(self):
+        for path, content in self.pages.items():
+            locale = path.relative_to(self.builder.PUBLIC).parts[0]
+            prefix = f"{locale}/" if locale in self.builder.LANGUAGES else ""
+            self.assertIn(f'href="https://baryonos.org/{prefix}"', content)
+            if path.parent.name == "baryonos":
+                self.assertIn(f'href="https://baryonos.org/{prefix}autoference/"', content)
+            for slug, anchor in (("use", "stop"), ("privacy", "participation")):
+                if path.parent.name == slug:
+                    self.assertEqual(content.count(f'id="{anchor}"'), 1)
 
     def test_sitemap_lists_every_page(self):
         sitemap = self.outputs[self.builder.PUBLIC / "sitemap.xml"]

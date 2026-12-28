@@ -62,9 +62,9 @@ nothing that the repository does not record.
 
 ## Design
 
-The visual design belongs to the design workstream. The pages use the Baryon OS
-site's stylesheet and font directly from `https://baryonos.org/assets/`, so the
-design has one source and this repository holds no copy of it. The header shows
+The visual design belongs to the design workstream. The generator ships the
+Orbital stylesheet from `src/site.css` with the site and uses system fonts.
+The header shows
 the product name as text, in the form the design workstream prescribed, until
 an Autoference mark is supplied. The intro band carries no artwork. A new
 colour, component or drawing is a design decision and is not added here.
@@ -90,6 +90,6 @@ Start the first publication after step 4. Its last job, `verify`, can fail until
 issued the certificate; then repeat only that job.
 
 The pages contain no tracking and no form. With a second language they load one
-script, `https://baryonos.org/assets/language.js`, which closes the menu and shows
+script, `src/language.js`, which closes the menu and shows
 the suggestion. It stores only that the suggestion was answered, in the browser of
 the visitor.

@@ -23,7 +23,6 @@ SOURCE = ROOT / "src"
 PUBLIC = ROOT / "public"
 HOST = "autoference.baryonos.org"
 SITE_URL = f"https://{HOST}"
-LANGUAGE_SCRIPT = "https://baryonos.org/assets/language.js"
 
 # The first four pages also appear in the header.
 PAGES = ["index", "how-it-works", "use", "faq", "research", "hardware", "evidence", "privacy", "baryonos"]
@@ -168,7 +167,7 @@ def title_label(slug, messages):
     return messages["nav.index" if slug == "index" else f"{slug}.title"]
 
 
-def language_parts(slug, lang, site):
+def language_parts(slug, lang, site, language_script):
     """Return the alternates, header menu, footer list and script of one page."""
     offered = [code for code in site if slug in site[code][1]]
     messages = site[lang][0]
@@ -207,8 +206,8 @@ def language_parts(slug, lang, site):
             f'\n      <div id="languages">\n        <h2>{heading}</h2>\n{"".join(listed)}'
             f'        <p>{escape(messages["translation.method"])}</p>\n      </div>'
         ),
-        script=f'\n  <script src="{LANGUAGE_SCRIPT}?v=1" defer></script>',
-        script_source=LANGUAGE_SCRIPT,
+        script=f'\n  <script src="{language_script}" defer></script>',
+        script_source="'self'",
     )
 
 
@@ -226,6 +225,15 @@ def render(notices=None):
         if "index" in bodies:
             site[lang] = messages, bodies
     outputs, addresses = {}, []
+
+    def asset(name):
+        text = (SOURCE / name).read_text(encoding="utf-8")
+        outputs[PUBLIC / "assets" / name] = text
+        return f"/assets/{name}?v={digest(text)}"
+
+    stylesheet = asset("site.css")
+    language_script = asset("language.js") if len(site) > 1 else ""
+
     for lang, (messages, bodies) in site.items():
         texts = {key.replace(".", "_"): escape(text) for key, text in messages.items()}
         for slug, body in bodies.items():
@@ -249,8 +257,13 @@ def render(notices=None):
                 canonical=SITE_URL + address,
                 primary=links(PAGES[:PRIMARY], slug, lang, site, header_label),
                 pages=links(PAGES, slug, lang, site, title_label),
-                body=indent(body.strip(), "        "),
-                **language_parts(slug, lang, site),
+                os_home="https://baryonos.org" + route("index", lang),
+                stylesheet=stylesheet,
+                body=indent(body.strip().replace(
+                    'href="https://baryonos.org/"',
+                    f'href="https://baryonos.org{route("autoference", lang)}"',
+                ), "        "),
+                **language_parts(slug, lang, site, language_script),
             )
     urls = "\n".join(f"  <url><loc>{SITE_URL}{address}</loc></url>" for address in addresses)
     outputs[PUBLIC / "sitemap.xml"] = (

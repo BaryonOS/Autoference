@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Privacy and shared knowledge · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=f277a939">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -68,7 +68,7 @@
         <h2>Does it observe what the user does?</h2>
         <p>No. Experiments run generated workloads on the available hardware. They do not require the user to open applications, and they do not observe actual use. Before a run the software checks system load, temperatures and whether another inference or download program is running; it records only whether such a program was found. Before each run of a comparison, the desktop application also reads for half a second how busy the processor is. It keeps only whether that was above a fixed limit, not which programs were running.</p>
 
-        <h2>What is the intended model for shared knowledge?</h2>
+        <h2 id="participation">What is the intended model for shared knowledge?</h2>
         <p><strong>Status: planned.</strong> Autoference is first of all a distributed scientific research programme. The official application, Autoference Essential, is intended for participants in it, and no separate official edition without participation is planned. Joining is voluntary. The programme rests on reciprocity: participants use knowledge that others helped to build, and can add to it. Reciprocity is a principle, not an access lock.</p>
         <p>Joining, allowing experiments on the computer and sending results are three separate choices. Local experiments and optimisation are meant to work without joining. A participant is to have three options for sending:</p>
         <ul>
@@ -129,6 +129,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=2c8f58f7" defer></script>
 </body>
 </html>

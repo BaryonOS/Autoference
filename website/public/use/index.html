@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Install and use · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=f277a939">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -79,7 +79,7 @@
           <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
           <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
         </ol>
-        <p>Choose an executable and a model by number. The guide first produces a plan without loading the model. It then offers to finish without loading a model, or to authorise a benchmark of a chosen duration, for example a quick validation of up to 10 minutes or an exploratory run of up to 45 minutes. It refuses to start a benchmark when the plan failed, another inference process is active or the telemetry shows an unsafe state.</p>
+        <p id="stop">Choose an executable and a model by number. The guide first produces a plan without loading the model. It then offers to finish without loading a model, or to authorise a benchmark of a chosen duration, for example a quick validation of up to 10 minutes or an exploratory run of up to 45 minutes. It refuses to start a benchmark when the plan failed, another inference process is active or the telemetry shows an unsafe state.</p>
 
         <h2>What would a first test version need?</h2>
         <p><strong>Status: planned.</strong> It would be a package of the desktop application for Ubuntu 24.04 on x86-64. There is no date. It would need:</p>
@@ -138,6 +138,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=2c8f58f7" defer></script>
 </body>
 </html>
