@@ -2,6 +2,8 @@
 //! The application supplies its trusted home directory and verified artifacts.
 //! Neither completion nor recovery authorizes launching or activating a profile.
 use super::*;
+use autoference_core::v6_workload::{required_requests, Phase};
+use std::cell::Cell;
 use crate::Lock;
 use autoference_core::{historical_learning::compatible::CpuArtifacts,
     research_selection::{inference::{AttemptHistory, ScreenCandidate}, Budget, Cost, ObjectiveScope}};
@@ -47,6 +49,97 @@ pub struct Progress {
     pub last: Option<Outcome>,
     /// Elapsed time at the end of the last attempt.
     pub elapsed_ms: u64,
+}
+
+/// A single supervised run including warm-up. Cleanup status and original
+/// runtime evidence are separate from successful token measurements.
+pub struct PhaseRun {
+    pub samples: Result<Vec<ColdSample>, RequestFailure>,
+    pub cleanup_confirmed: bool,
+    pub report: Option<Value>,
+}
+
+#[cfg(target_os = "linux")]
+impl PhaseRun {
+    /// Bind the output of ControlledJob::run_linux_cpu_phase to the selected
+    /// CPU cell. The independent evidence reader must still verify placement,
+    /// context, cache and runtime settings. No log implies no usable report.
+    #[allow(clippy::type_complexity)]
+    pub fn from_linux(
+        expected: &CpuArtifacts<'_>,
+        config: &Value,
+        (run, teardown): (
+            Result<(autoference_core::runtime::RuntimeObservation,
+                autoference_core::supervision::linux_limits::Placement, Vec<ColdSample>),
+                crate::runtime_journal::CpuRunError>,
+            Result<(), crate::runtime_journal::JobError>,
+        ),
+        evidence: impl FnOnce(Result<(&autoference_core::runtime::RuntimeObservation,
+            autoference_core::supervision::linux_limits::Placement), crate::runtime_journal::CpuRunError>) -> Option<Value>,
+    ) -> Self {
+        use autoference_core::runtime::KvPrecision;
+        let rejected = Self { samples: Err(RequestFailure::Invalid),
+            cleanup_confirmed: teardown.is_ok(), report: None };
+        if teardown.is_err() { return rejected; }
+        let (observed, placement, samples) = match run {
+            Ok(data) => data,
+            Err(error) => {
+                use crate::runtime_journal::CpuRunError::{Completion, Ready};
+                use autoference_core::{inference_measurement::GuardedStreamError::Stopped,
+                    runtime::{loopback::{HttpError, ReadyError}, owned_session::CompletionError},
+                    supervision::StopReason};
+                // The runtime guard can expire before the reservation's cleanup margin.
+                let reason = match error {
+                    Ready(ReadyError::Deadline | ReadyError::Http(HttpError::Deadline))
+                    | Completion(CompletionError::Http(HttpError::Deadline)
+                        | CompletionError::Stream(Stopped(StopReason::Deadline))) => RequestFailure::Deadline,
+                    Ready(ReadyError::Cancelled | ReadyError::Http(HttpError::Cancelled))
+                    | Completion(CompletionError::Http(HttpError::Cancelled)
+                        | CompletionError::Stream(Stopped(StopReason::Cancelled | StopReason::ControllerLost)))
+                        => RequestFailure::Aborted,
+                    _ => RequestFailure::Invalid,
+                };
+                return Self { samples: Err(reason), cleanup_confirmed: true, report: evidence(Err(error)) };
+            }
+        };
+        let actual = observed.config;
+        let precision = match actual.precision { KvPrecision::Q8_0 => "q8_0", KvPrecision::F16 => "f16" };
+        if actual.on_card() || config["gpu_layers"] != 0 || config["kv_offload"] != false
+            || observed.binary_sha256 != expected.binary_sha256
+            || observed.model.identity.model_sha256 != expected.model_sha256
+            || u64::from(actual.context) != expected.context_capacity || precision != expected.kv_precision
+            || config["threads"] != actual.threads || config["threads_batch"] != actual.threads_batch
+            || config["batch"] != actual.batch || config["ubatch"] != actual.ubatch
+        { return rejected; }
+        Self { samples: Ok(samples), cleanup_confirmed: true, report: evidence(Ok((&observed, placement))) }
+    }
+}
+
+// Launch only when the ledger requests the first sample, after the durable
+// attempt starts. The recorder still validates each request and the report.
+fn one_run<'r>(
+    phase: Phase,
+    launch: impl FnOnce(&Value, Phase, Instant) -> PhaseRun + 'r,
+    report: &'r Cell<Option<Value>>,
+) -> impl FnMut(&Value, Request, Instant) -> (Result<ColdSample, RequestFailure>, bool) + 'r {
+    let mut launch = Some(launch);
+    let mut remaining = Vec::new().into_iter();
+    move |config, _, deadline| {
+        if let Some(run) = launch.take() {
+            let result = run(config, phase, deadline);
+            report.set(result.report);
+            if !result.cleanup_confirmed { return (Err(RequestFailure::Aborted), false); }
+            let samples = match result.samples {
+                Ok(samples) => samples,
+                Err(reason) => return (Err(reason), true),
+            };
+            if !samples.iter().map(ColdSample::request).eq(required_requests(phase)) {
+                return (Err(RequestFailure::Invalid), true);
+            }
+            remaining = samples.into_iter();
+        }
+        (remaining.next().ok_or(RequestFailure::Invalid), true)
+    }
 }
 
 pub struct Session<'a> {
@@ -208,9 +301,26 @@ impl<'a> Session<'a> {
         self.execute(config, &reservation, "final_validation", cancel, measure, proof)
     }
 
+    /// One owned runtime for the selected screen. An exhausted search never launches.
+    pub fn next_phase(&mut self, observed: &CpuArtifacts<'_>, candidates: &[ScreenCandidate],
+        seed: u64, cancel: &AtomicBool, launch: impl FnOnce(&Value, Phase, Instant) -> PhaseRun)
+        -> Result<Option<Outcome>, StoreError>
+    {
+        let report = Cell::new(None);
+        self.next(observed, candidates, seed, cancel, one_run(Phase::Screen, launch, &report), || report.take())
+    }
+
+    /// The final needs a fresh launch, original quality evidence and its own cleanup.
+    pub fn final_phase(&mut self, observed: &CpuArtifacts<'_>, config: &Value, cost: &Cost,
+        cancel: &AtomicBool, launch: impl FnOnce(&Value, Phase, Instant) -> PhaseRun)
+        -> Result<Outcome, StoreError>
+    {
+        let report = Cell::new(None);
+        self.run_final(observed, config, cost, cancel, one_run(Phase::Final, launch, &report), || report.take())
+    }
+
     /// Does not expose configurations, local keys or individual samples.
     pub fn progress(&self) -> Result<Progress, StoreError> {
-        use autoference_core::v6_workload::Phase;
         let attempts = self.current_budget()?.attempts();
         Ok(Progress {
             screens: attempts.iter().filter(|a| a.phase == Phase::Screen).count(),

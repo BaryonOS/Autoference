@@ -1,5 +1,5 @@
 //! Opt-in: the success path, and the ADR-009 recheck refusal, of
-//! `ControlledJob::run_linux_cpu_reference` on a
+//! `ControlledJob::run_linux_cpu_reference` and `run_linux_cpu_phase` on a
 //! real delegated cgroup v2 parent, with the single-threaded fixture launcher
 //! and runtime from `examples/cpu_reference_fixture.rs`. No model is loaded,
 //! no llama-server and no GPU. Runs only when `AUTOFERENCE_TEST_CGROUP_PARENT`
@@ -10,17 +10,21 @@
 #![forbid(unsafe_code)]
 use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
+    inference_measurement::GuardedStreamError,
     local_model::AuthorizedLocalSelection,
+    research_selection::fidelity::ColdSample,
     runtime::{
+        owned_session::CompletionError,
         import::import_runtime, trust::{ClosureError, RuntimeClosure}, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError,
         RuntimeObservation, RuntimePin, REFERENCE_CONTEXT,
     },
     supervision::{
         linux_limits::{host_resources::DiskBudget, CgroupBudget, CpuReferenceSafety, Placement},
-        GuardBudget, StopToken,
+        ControllerEvent, GuardBudget, StopReason, StopToken,
     },
     task_controller::{JobKind, JobPhase, JobSnapshot, Outcome, TaskController},
     v6_repetition::{Plan, MANIFEST_SCHEMA, MIN_REPETITIONS},
+    v6_workload::{required_requests, Phase},
     ResourceAdmission,
 };
 use serde_json::Value;
@@ -90,27 +94,101 @@ impl Drop for Dir {
     }
 }
 
-type Run = Result<(RuntimeObservation, Placement, Value), CpuRunError>;
+#[derive(Debug)]
+enum Evidence {
+    Reference(Value),
+    Cold(Vec<ColdSample>),
+}
+
+type Run = Result<(RuntimeObservation, Placement, Evidence), CpuRunError>;
 
 #[test]
 fn delegated_cpu_reference_success_path_runs_and_tears_down() {
-    let Some((run, torn, units, last, recorded)) = delegated(Mode::Imported) else { return };
+    let Some((run, torn, units, last, recorded)) = delegated(Mode::Imported, Phase::Reference) else { return };
     let shown = format!("{:?} {torn:?}", run.as_ref().map(|(_, placement, manifest)| (placement, manifest)));
-    let (_, placement, manifest) = run.unwrap();
+    let (_, placement, Evidence::Reference(manifest)) = run.unwrap() else { panic!("missing reference manifest") };
     assert_eq!(placement, Placement::Affinity);
     assert_eq!(manifest["schema"], MANIFEST_SCHEMA, "{manifest}");
     assert_eq!(torn, Ok(()));
-    assert!(!units.is_empty(), "the watcher saw no active job");
-    assert!(units.windows(2).all(|pair| pair[0] <= pair[1]) && units.iter().all(|&u| u <= PLANNED), "{units:?}");
-    assert_eq!((last.phase, last.completed_units), (JobPhase::Terminal(Outcome::Completed), PLANNED));
+    assert_progress(&units, last, PLANNED);
     assert!(!shown.contains(&recorded.2), "the key reached Debug output");
+}
+
+fn assert_progress(units: &[u32], last: JobSnapshot, planned: u32) {
+    assert!(!units.is_empty(), "the watcher saw no active job");
+    assert!(units.windows(2).all(|pair| pair[0] <= pair[1]) && units.iter().all(|&u| u <= planned), "{units:?}");
+    assert_eq!((last.phase, last.completed_units), (JobPhase::Terminal(Outcome::Completed), planned));
+}
+
+#[test]
+fn delegated_cpu_cold_phases_measure_in_order_and_tear_down() {
+    for phase in [Phase::Screen, Phase::Verify, Phase::Final] {
+        let Some((run, torn, units, last, _)) = delegated(Mode::Imported, phase) else { return };
+        let (observation, placement, Evidence::Cold(samples)) = run.unwrap() else { panic!("missing cold samples") };
+        assert_eq!(placement, Placement::Affinity);
+        assert_eq!(torn, Ok(()));
+        let expected = required_requests(phase);
+        assert_eq!(samples.iter().map(ColdSample::request).collect::<Vec<_>>(), expected);
+        assert_progress(&units, last, expected.iter().map(|r| r.generated_tokens()).sum());
+
+        // Reuse the real launch observation. A different selected cell cannot
+        // consume it, even with the same model and executable.
+        let model = observation.model.identity.model_sha256.clone();
+        let binary = observation.binary_sha256.clone();
+        let artifacts = autoference_core::historical_learning::compatible::CpuArtifacts {
+            model_sha256: &model, binary_sha256: &binary,
+            context_capacity: REFERENCE_CONTEXT.into(), kv_precision: "q8_0",
+        };
+        let mismatch = phase == Phase::Verify;
+        let config = serde_json::json!({"affinity":"all","threads":if mismatch { 3 } else { 2 },
+            "threads_batch":4,"batch":256,"ubatch":128,"gpu_layers":0,"kv_offload":false});
+        let mut read = false;
+        let result = autoference_storage::screen_record::session::PhaseRun::from_linux(
+            &artifacts, &config, (Ok((observation, placement, samples)), torn),
+            |outcome| {
+                let (observed, actual) = outcome.unwrap();
+                assert_eq!(actual, placement);
+                assert_eq!(observed.binary_sha256, binary);
+                read = true;
+                None
+            });
+        assert_eq!(read, !mismatch);
+        assert!(result.cleanup_confirmed && result.report.is_none());
+        assert_eq!(result.samples.is_ok(), !mismatch);
+    }
+}
+
+#[test]
+fn delegated_cpu_controller_loss_after_warmup_or_last_sample_discards_the_phase() {
+    for mode in [Mode::Lost, Mode::LostAtEnd] {
+        let Some((run, torn, _, last, _)) = delegated(mode, Phase::Screen) else { return };
+        let error = run.err().expect("controller loss must discard all samples");
+        assert_eq!(error, CpuRunError::Completion(CompletionError::Stream(
+            GuardedStreamError::Stopped(StopReason::ControllerLost)
+        )));
+        assert_eq!(torn, Ok(()));
+        assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed));
+        let artifacts = autoference_core::historical_learning::compatible::CpuArtifacts {
+            model_sha256: "", binary_sha256: "",
+            context_capacity: REFERENCE_CONTEXT.into(), kv_precision: "q8_0",
+        };
+        let report = serde_json::json!({"reason":"controller_lost"});
+        let result = autoference_storage::screen_record::session::PhaseRun::from_linux(
+            &artifacts, &Value::Null, (Err(error), torn), |outcome| {
+                assert_eq!(outcome.err(), Some(error));
+                Some(report.clone())
+            });
+        assert!(result.cleanup_confirmed);
+        assert_eq!(result.report, Some(report));
+        assert_eq!(result.samples, Err(autoference_core::research_selection::fidelity::RequestFailure::Aborted));
+    }
 }
 
 /// ADR-009: a closure member altered during keyed admission refuses at the
 /// post-admission recheck, and the runtime, its leaf and its port are gone.
 #[test]
 fn delegated_cpu_reference_refuses_a_closure_changed_during_admission() {
-    let Some((run, torn, _, last, _)) = delegated(Mode::Tamper) else { return };
+    let Some((run, torn, _, last, _)) = delegated(Mode::Tamper, Phase::Reference) else { return };
     // The appended byte moves the member's stamp before its digest is reread.
     let refused = format!("{:?}", run.as_ref().err());
     assert!(matches!(run, Err(CpuRunError::Closure(RuntimeError::Identity(_)))), "{refused}");
@@ -124,16 +202,21 @@ fn delegated_cpu_reference_refuses_a_closure_changed_during_admission() {
 /// at the post-measurement maps check, and is torn down like any refusal.
 #[test]
 fn delegated_cpu_reference_refuses_a_foreign_mapping_after_measurement() {
-    let Some((run, torn, _, last, _)) = delegated(Mode::Foreign) else { return };
-    let refused = format!("{:?}", run.as_ref().err());
-    assert_eq!(refused, "Some(Closure(Closure(UnmappedLibrary)))");
-    assert!(matches!(run, Err(CpuRunError::Closure(RuntimeError::Closure(ClosureError::UnmappedLibrary)))));
-    assert_eq!(torn, Ok(()));
-    assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed), "{last:?}");
+    for phase in [Phase::Reference, Phase::Final] {
+        let Some((run, torn, _, last, _)) = delegated(Mode::Foreign, phase) else { return };
+        let refused = format!("{:?}", run.as_ref().err());
+        assert_eq!(refused, "Some(Closure(Closure(UnmappedLibrary)))");
+        assert!(matches!(run, Err(CpuRunError::Closure(RuntimeError::Closure(ClosureError::UnmappedLibrary)))));
+        assert_eq!(torn, Ok(()));
+        assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed), "{last:?}");
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Mode {
+    /// Lose the controller after the first eight warm-up tokens.
+    Lost,
+    LostAtEnd,
     /// Imported through `import_runtime`; runs to completion.
     Imported,
     /// A hand-made closure whose member changes during admission.
@@ -148,7 +231,7 @@ enum Mode {
 /// the run, the teardown, the observed progress, the last terminal job and
 /// the runtime's (pid, port, key) record.
 #[allow(clippy::type_complexity)]
-fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnapshot, (String, String, String))> {
+fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnapshot, (String, String, String))> {
     let Some(parent) = std::env::var_os(PARENT).map(PathBuf::from) else {
         // Written past libtest's capture, so a passing skip is visible as one.
         let _ = writeln!(std::io::stderr(), "skip: {PARENT} is not set; run through tools/delegated_scope.py");
@@ -157,11 +240,11 @@ fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnap
     // Built by `cargo test -p autoference-storage`; `--test` alone does not build examples.
     let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap().join("debug/examples/cpu_reference_fixture");
     assert!(fixture.is_file(), "build {} first", fixture.display());
-    let dir = Dir(private_base().join(format!("autoference-cpu-reference-test-{}-{mode:?}", std::process::id())));
+    let dir = Dir(private_base().join(format!("autoference-cpu-reference-test-{}-{mode:?}-{phase:?}", std::process::id())));
     std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700).create(&dir.0).unwrap();
     fs::write(dir.0.join("model"), model()).unwrap();
     let record = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}", std::process::id()));
-    // One run at a time: both share the record path and the delegated parent.
+    // All runs share the record path and the delegated parent.
     static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _serial = SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let cancel = AtomicBool::new(false);
@@ -216,8 +299,11 @@ fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnap
     let db = dir.0.join("intent.sqlite");
     let mut journal = RuntimeJournal::initialize_new(Connection::open(&db).unwrap(), true).unwrap();
     let controller = TaskController::default();
+    let planned = if phase == Phase::Reference { PLANNED } else {
+        required_requests(phase).iter().map(|r| r.generated_tokens()).sum()
+    };
     let mut job = journal
-        .begin_job(&controller, JobStart::New(JobKind::InferenceBenchmark, PLANNED), ResourceAdmission::Admitted, true, [5; 32])
+        .begin_job(&controller, JobStart::New(JobKind::InferenceBenchmark, planned), ResourceAdmission::Admitted, true, [5; 32])
         .unwrap();
     job.prepare_linux_scope(File::open(&parent).unwrap(), true, &limits, deadline, cleanup, &cancel).unwrap();
 
@@ -240,10 +326,26 @@ fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnap
             }
             seen
         });
-        let outcome = job.run_linux_cpu_reference(
-            plan, &estimate, policy, &scratch, disk, &fixture, Stdio::inherit(), &launch, &guard,
-            Plan::new(MIN_REPETITIONS, "q8_0").unwrap(), || (Instant::now(), None), deadline, cleanup, &cancel,
-        );
+        let outcome = if phase == Phase::Reference {
+            let (run, torn) = job.run_linux_cpu_reference(
+                plan, &estimate, policy, &scratch, disk, &fixture, Stdio::inherit(), &launch, &guard,
+                Plan::new(MIN_REPETITIONS, "q8_0").unwrap(), || (Instant::now(), None), deadline, cleanup, &cancel,
+            );
+            (run.map(|(o, p, m)| (o, p, Evidence::Reference(m))), torn)
+        } else {
+            let poll = || {
+                let lost = matches!(mode, Mode::Lost | Mode::LostAtEnd)
+                    && controller.snapshot().unwrap().active.is_some_and(|job| {
+                        job.completed_units >= if mode == Mode::Lost { 8 } else { planned }
+                    });
+                (Instant::now(), lost.then_some(ControllerEvent::ControllerLost))
+            };
+            let (run, torn) = job.run_linux_cpu_phase(
+                plan, &estimate, policy, &scratch, disk, &fixture, Stdio::inherit(), &launch, &guard,
+                phase, poll, deadline, cleanup, &cancel,
+            );
+            (run.map(|(o, p, samples)| (o, p, Evidence::Cold(samples))), torn)
+        };
         done.store(true, Ordering::Release);
         (watcher.join().unwrap(), outcome)
     });
@@ -263,7 +365,7 @@ fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnap
         std::thread::sleep(Duration::from_millis(20));
     }
     assert!(released(), "a removed leaf is still dying");
-    let [pid, port, key, ..] = recorded.split(' ').collect::<Vec<_>>()[..] else { panic!("the runtime left no record") };
+    let [pid, port, key, ..] = recorded.split(' ').collect::<Vec<_>>()[..] else { panic!("the runtime left no record, run error {:?}", run.as_ref().err()) };
     assert!(!Path::new(&format!("/proc/{pid}")).exists(), "runtime not reaped");
     let port: u16 = port.parse().unwrap();
     assert!(std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok(), "port still held");

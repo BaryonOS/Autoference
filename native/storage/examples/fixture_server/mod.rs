@@ -8,7 +8,14 @@ use std::net::{TcpListener, TcpStream};
 /// admission request is answered, `on_completion` before each completion.
 pub fn serve(listener: &TcpListener, key: &str, on_props: impl Fn(), on_completion: impl Fn()) -> Result<(), ()> {
     let bearer = format!("authorization: bearer {key}");
-    let tokens: Vec<i64> = (0..2100).map(|i| 3 * i + 1).collect();
+    // Keep the original 2100 IDs for the 2048 prefix fixture. Each prompt
+    // has extra IDs so the client must still truncate to the exact length.
+    let tokens: Vec<i64> = (0..8192 + 52).map(|i| 3 * i + 1).collect();
+    let prompts = [64, 512, 2048, 8192].map(|n| {
+        (n as usize, json!({"content": prompt_text(n), "add_special": true}))
+    });
+    let verify: Value = serde_json::from_str(VERIFY).map_err(drop)?;
+    let mut repeated = false;
     let vectors: Value = serde_json::from_str(VECTORS).map_err(drop)?;
     for peer in listener.incoming() {
         let Ok(mut peer) = peer else { continue };
@@ -23,18 +30,32 @@ pub fn serve(listener: &TcpListener, key: &str, on_props: impl Fn(), on_completi
                 reply("200 OK", "{}")
             }
             line if line.starts_with("post /tokenize ") && keyed => {
-                if body == json!({"content": prompt_text(2048), "add_special": true}) {
-                    reply("200 OK", &json!({"tokens": tokens}).to_string())
+                if let Some((n, _)) = prompts.iter().find(|(_, request)| request == &body) {
+                    reply("200 OK", &json!({"tokens": tokens[..*n + 52]}).to_string())
                 } else {
                     reply("400 Bad Request", "{}")
                 }
             }
             line if line.starts_with("post /completion ") && keyed => {
                 on_completion();
-                match (body["prompt"] == json!(tokens[..2048]), body["n_predict"].as_u64(), body["cache_prompt"].as_bool()) {
-                    (true, Some(8), Some(true)) => reply("200 OK", &step(&vectors, "populate")),
-                    (true, Some(64), Some(true)) => reply("200 OK", &step(&vectors, "warm")),
-                    (true, Some(64), Some(false)) => reply("200 OK", &step(&vectors, "cold")),
+                let length = body["prompt"].as_array().filter(|ids| {
+                    ids.len() <= tokens.len() && ids.iter().zip(&tokens).all(|(id, &expected)| id.as_i64() == Some(expected))
+                }).map(Vec::len);
+                match (length, body["n_predict"].as_u64(), body["cache_prompt"].as_bool()) {
+                    (Some(2048), Some(8), Some(true)) => reply("200 OK", &step(&vectors, "populate")),
+                    (Some(2048), Some(64), Some(true)) => reply("200 OK", &step(&vectors, "warm")),
+                    (Some(2048), Some(64), Some(false)) => reply("200 OK", &step(&vectors, "cold")),
+                    (Some(8192), Some(64), Some(false)) => {
+                        let cold = step(&vectors, "cold").replacen(r#""prompt_n":2048"#, r#""prompt_n":8192"#, 1);
+                        reply("200 OK", &cold)
+                    }
+                    // Screen uses the first two Verify requests. A new warm-up
+                    // restarts the sequence for the next measured phase.
+                    (Some(64), Some(8), Some(false)) | (Some(512), Some(64), Some(false)) => {
+                        let index: usize = if length == Some(64) { 0 } else if repeated { 2 } else { 1 };
+                        repeated = index != 0;
+                        reply("200 OK", verify["requests"][index]["body"].as_str().ok_or(())?)
+                    }
                     _ => reply("400 Bad Request", "{}"),
                 }
             }
@@ -66,6 +87,7 @@ fn reply(status: &str, body: &str) -> String {
     format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())
 }
 
+const VERIFY: &str = include_str!("../../../contracts/tests/fixtures/o03_1_v6_verify_records.json");
 const VECTORS: &str = include_str!("../../../contracts/tests/fixtures/o03_1_repetition_vectors.json");
 
 /// The first repetition's Python-generated SSE body for `phase`.

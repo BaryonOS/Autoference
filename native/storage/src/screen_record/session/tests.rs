@@ -635,3 +635,75 @@ fn resume_sql_interruption_rolls_back_and_releases_the_handler() {
     assert_eq!(db.query_row(scan, [], |r| r.get::<_, i64>(0)).unwrap(), 5000);
     assert_eq!(db.query_row("SELECT count(*) FROM runs", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
 }
+
+#[test]
+fn one_runtime_per_reserved_phase_preserves_evidence_and_cleanup_rules() {
+    for case in ["pass", "partial", "extra", "reordered", "unclean", "unverified", "stopped"] {
+        let (mut db, home, candidate) = database();
+        let config = candidate.configuration.clone();
+        let cancel = AtomicBool::new(false);
+        let mut session = start(&mut db, &home).unwrap();
+        let run = |chosen: &Value, phase, deadline| {
+            assert_eq!(chosen, &config);
+            assert!(Instant::now() < deadline);
+            let mut samples: Vec<_> = required_requests(phase).into_iter()
+                .map(|r| sample(r, 2000.0).0.unwrap()).collect();
+            match case {
+                "partial" => { samples.pop(); }
+                "extra" => samples.push(samples[1].clone()),
+                "reordered" => samples.swap(0, 1),
+                "stopped" => cancel.store(true, Ordering::Release),
+                _ => {}
+            }
+            PhaseRun { samples: Ok(samples), cleanup_confirmed: case != "unclean",
+                report: match (case, phase) {
+                    ("unverified", _) => None,
+                    (_, Phase::Final) => final_proof(true),
+                    _ => Some(proof()),
+                } }
+        };
+        let screen = session.next_phase(&observed(), std::slice::from_ref(&candidate), 1, &cancel, run);
+        match case {
+            "pass" => {
+                assert_eq!(screen, Ok(Some(Outcome::StructurallyEligibleScreen)));
+                assert_eq!(session.next_phase(&observed(), &[candidate], 2, &cancel,
+                    |_, _, _| panic!("exhausted search launched")), Ok(None));
+                let cost = Cost { unit: "ms".into(), upper: 4_000 };
+                assert_eq!(session.final_phase(&observed(), &config, &cost, &cancel, run),
+                    Ok(Outcome::FinalUnqualified));
+                session.finish().unwrap();
+            }
+            "unclean" => assert_eq!(screen, Ok(Some(Outcome::CleanupUnconfirmed))),
+            "stopped" => assert_eq!(screen, Ok(Some(Outcome::Aborted))),
+            "unverified" => assert_eq!(screen, Err(StoreError::InvalidRecord)),
+            _ => assert_eq!(screen, Ok(Some(Outcome::Invalid))),
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn failed_phase_needs_terminal_evidence_even_after_confirmed_teardown() {
+    use crate::runtime_journal::CpuRunError::{Completion, Ready};
+    use autoference_core::runtime::{loopback::{HttpError, ReadyError}, owned_session::CompletionError};
+    let timeout = Completion(CompletionError::Http(HttpError::Deadline));
+    for (error, verified, outcome, status) in [
+        (timeout, true, Ok(Some(Outcome::DeadlineExceeded)), "timeout"),
+        (Ready(ReadyError::Cancelled), true, Ok(Some(Outcome::Aborted)), "interrupted"),
+        (Completion(CompletionError::Tokens), true, Ok(Some(Outcome::Invalid)), "error"),
+        (timeout, false, Err(StoreError::InvalidRecord), "unsafe"),
+    ] {
+        let (mut db, home, candidate) = database();
+        let mut session = start(&mut db, &home).unwrap();
+        let artifacts = CpuArtifacts { model_sha256: "", binary_sha256: "",
+            context_capacity: 524288, kv_precision: "q8_0" };
+        let result = session.next_phase(&observed(), &[candidate], 1, &AtomicBool::new(false),
+            |config, _, _| PhaseRun::from_linux(&artifacts, config, (Err(error), Ok(())), |execution| {
+                assert_eq!(execution.err(), Some(error));
+                verified.then(proof)
+            }));
+        assert_eq!(result, outcome);
+        assert_eq!(session.db.query_row("SELECT status FROM experiments WHERE phase='screen'",
+            [], |r| r.get::<_, String>(0)).unwrap(), status);
+    }
+}
