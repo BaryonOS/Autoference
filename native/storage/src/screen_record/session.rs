@@ -8,6 +8,8 @@ use autoference_core::{historical_learning::compatible::CpuArtifacts,
 use std::path::Path;
 
 mod campaign;
+mod comparison;
+pub use comparison::Comparison;
 #[cfg(test)]
 mod tests;
 
@@ -30,6 +32,18 @@ fn exclusive(home: &Path) -> Result<Lock, SessionError> {
     if !home.is_absolute() { return Err(StoreError::InvalidRecord.into()); }
     Lock::take(&home.join(".cache/universal-inference-autotuner/run.lock"))
         .map_err(|_| StoreError::Unavailable)?.ok_or(SessionError::Busy)
+}
+
+/// Local ledger totals between attempts. Counts include stopped attempts and
+/// say nothing about qualification, persistence or the remaining search space.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Progress {
+    pub screens: usize,
+    pub finals: usize,
+    pub negatives: usize,
+    pub last: Option<Outcome>,
+    /// Elapsed time at the end of the last attempt.
+    pub elapsed_ms: u64,
 }
 
 pub struct Session<'a> {
@@ -115,9 +129,26 @@ impl<'a> Session<'a> {
         self.execute(config, &reservation, "final_validation", cancel, measure, proof)
     }
 
-    fn check_active(&self) -> Result<(), StoreError> {
+    /// Does not expose configurations, local keys or individual samples.
+    pub fn progress(&self) -> Result<Progress, StoreError> {
+        use autoference_core::v6_workload::Phase;
+        let attempts = self.current_budget()?.attempts();
+        Ok(Progress {
+            screens: attempts.iter().filter(|a| a.phase == Phase::Screen).count(),
+            finals: attempts.iter().filter(|a| a.phase == Phase::Final).count(),
+            negatives: attempts.iter().filter(|a| a.outcome == Outcome::Negative).count(),
+            last: attempts.last().map(|a| a.outcome),
+            elapsed_ms: attempts.last().map_or(0, |a| a.finished_elapsed_ms),
+        })
+    }
+
+    fn current_budget(&self) -> Result<&FidelityBudget, StoreError> {
         if data_version(self.db)? != self.version { return Err(StoreError::InvalidRecord); }
-        let budget = self.budget.as_ref().ok_or(StoreError::InvalidRecord)?;
+        self.budget.as_ref().ok_or(StoreError::InvalidRecord)
+    }
+
+    fn check_active(&self) -> Result<(), StoreError> {
+        let budget = self.current_budget()?;
         // A measured, unpromoted final still allows the next independent configuration.
         if budget.attempts().last().is_some_and(|a|
             !matches!(a.outcome, Outcome::Negative | Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified))

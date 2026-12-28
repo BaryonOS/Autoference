@@ -8,7 +8,8 @@ use autoference_contracts::{
     qualification::{v6_measurement::summarize, v6_workload::{required_requests, Phase, Request}},
 };
 pub use autoference_contracts::{measurement_identity, qualification::{
-    final_validation_pass, guard_valid, quality_complete, valid_screen_observation, v6_measurement::{ColdSample, Timing},
+    final_validation_pass, guard_valid, observed_rate_range, ObservedRateRange,
+    quality_complete, valid_screen_observation, v6_measurement::{ColdSample, Timing},
 }};
 use serde_json::Value;
 use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
@@ -97,7 +98,8 @@ pub struct FidelityBudget {
     elapsed_ms: u64,
     screens: BTreeMap<String, Option<Outcome>>,
     accepted_ids: BTreeSet<i64>,
-    finals: BTreeSet<String>,
+    // Reservation blocks retries. Only run_final can attach a verified record key.
+    finals: BTreeMap<String, Option<String>>,
     active: Option<Reservation>,
     attempts: Vec<Attempt>,
     halted: bool,
@@ -130,7 +132,7 @@ impl FidelityBudget {
             meta, objective: objective.into(), deadline_ms, cleanup_ms,
             protected_left: budget.protected, ordinary_left: budget.total - budget.protected,
             max_screens: budget.max_choices, elapsed_ms: 0, screens: BTreeMap::new(),
-            accepted_ids: BTreeSet::new(), finals: BTreeSet::new(),
+            accepted_ids: BTreeSet::new(), finals: BTreeMap::new(),
             active: None, attempts: Vec::new(), halted: false,
         })
     }
@@ -259,13 +261,35 @@ impl FidelityBudget {
     }
 
     fn reserve_final_key(&mut self, key: String, cost: &Cost) -> Result<Reservation, Refusal> {
-        if self.finals.contains(&key) { return Err(Refusal::Duplicate); }
+        if self.finals.contains_key(&key) { return Err(Refusal::Duplicate); }
         if self.screens.get(&key) != Some(&Some(Outcome::StructurallyEligibleScreen)) {
             return Err(Refusal::ScreenRequired);
         }
         let r = self.reserve(Phase::Final, key.clone(), false, cost)?;
-        self.finals.insert(key);
+        self.finals.insert(key, None);
         Ok(r)
+    }
+
+    /// Resolve the predeclared reference and candidate to exact journal keys.
+    /// The caller still verifies both durable records before comparing rates.
+    pub fn comparison_keys(&self, observed: &CpuArtifacts<'_>, candidate: &Value)
+        -> Result<(String, String), Refusal>
+    {
+        if self.active.is_some() { return Err(Refusal::Busy); }
+        if self.halted || self.attempts.iter().any(|a| !matches!(a.outcome,
+            Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified | Outcome::Negative))
+        { return Err(Refusal::Halted); }
+        verify_current_cpu(&self.meta.to_string(), observed).map_err(|_| Refusal::Scope)?;
+        let baseline = &self.meta["baseline"];
+        let key = |config: &Value| {
+            let effective = self.projected_key(config)?;
+            let stored = self.finals.get(&effective).and_then(Option::as_ref).ok_or(Refusal::Scope)?;
+            if crate::canonical_json(config).as_ref() != Some(stored) { return Err(Refusal::Scope); }
+            Ok(stored.clone())
+        };
+        let pair = (key(baseline)?, key(candidate)?);
+        if pair.0 == pair.1 { return Err(Refusal::Duplicate); }
+        Ok(pair)
     }
 
     fn accept_row(&mut self, phase: Phase, key: &str, row: &Value) -> bool {
@@ -418,7 +442,13 @@ impl FidelityBudget {
             _ => Observation::Invalid,
         };
         let observation = if stopped() { Observation::Aborted } else { observation };
-        self.finish_at(reservation, session_start.elapsed(), observation, true)
+        let outcome = self.finish_at(reservation, session_start.elapsed(), observation, true)?;
+        if outcome == Outcome::FinalUnqualified {
+            // accept_row has already matched this exact key to the projected configuration.
+            let key = stored.as_ref().and_then(|row| row["key"].as_str()).ok_or(Refusal::Scope)?;
+            self.finals.insert(reservation.key.clone(), Some(key.to_owned()));
+        }
+        Ok(outcome)
     }
 
     fn check_active(&self, reservation: &Reservation) -> Result<(), Refusal> {

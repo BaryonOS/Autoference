@@ -111,3 +111,25 @@ fn engine_final_rechecks_artifacts_and_projection_before_spending() {
     assert_eq!(budget.final_metadata(&full, &alias), Err(Refusal::Scope));
     assert_eq!(budget.screen_metadata(&full, &config), Err(Refusal::Scope));
 }
+
+#[test]
+fn direct_final_completion_is_not_a_comparison_receipt() {
+    let mut budget = ledger();
+    let baseline = config(64);
+    let candidate = config(128);
+    budget.meta["baseline"] = baseline.clone();
+    let observed = super::CpuArtifacts {
+        model_sha256: &"b".repeat(64), binary_sha256: &"a".repeat(64),
+        context_capacity: 524288, kv_precision: "q8_0",
+    };
+    for (id, config) in [(1, &baseline), (2, &candidate)] {
+        let screen = budget.reserve_screen(config, SelectionKind::ProtectedExploration, &cost(15), 0).unwrap();
+        let mut record = row(config);
+        record["id"] = json!(id);
+        assert_eq!(budget.finish(&screen, 0, Observation::ScreenRow(&record), true),
+            Ok(Outcome::StructurallyEligibleScreen));
+        let full = budget.reserve_current_final(&observed, config, &cost(35), 0).unwrap();
+        assert_eq!(budget.finish(&full, 0, Observation::FinalFinished, true), Ok(Outcome::FinalUnqualified));
+    }
+    assert_eq!(budget.comparison_keys(&observed, &candidate), Err(Refusal::Scope));
+}
