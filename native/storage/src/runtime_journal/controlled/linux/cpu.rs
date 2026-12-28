@@ -395,7 +395,7 @@ impl ControlledJob<'_> {
             return (Err(CpuMonitorError::Job(JobError::Refused).into()), self.teardown(cleanup_deadline, cancel));
         };
         let cache = RefCell::new(cache);
-        let (run, torn) = self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, std::os::fd::OwnedFd::from(stderr).into(), Some(&cache), budget,
+        let (run, torn) = self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr.into(), Some(&cache), budget,
             guard, workload, poll, deadline, cleanup_deadline, cancel);
         (torn.map_err(|err| CpuMonitorError::Job(err).into()).and(run), torn)
     }

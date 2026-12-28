@@ -1,12 +1,9 @@
 //! Private diagnostics from the owned CPU child. Never forward the raw stream.
 use autoference_core::runtime::KvPrecision;
-use std::{
-    io::{self, Read},
-    os::unix::net::UnixStream,
-};
+use std::io::{self, Read};
 
 pub(super) struct Cache {
-    reader: UnixStream,
+    reader: io::PipeReader,
     remaining: usize,
     line: Vec<u8>,
     kind: &'static str,
@@ -17,9 +14,9 @@ pub(super) struct Cache {
 }
 
 impl Cache {
-    pub(super) fn open(precision: KvPrecision) -> io::Result<(Self, UnixStream)> {
-        let (reader, writer) = UnixStream::pair()?;
-        reader.set_nonblocking(true)?;
+    pub(super) fn open(precision: KvPrecision) -> io::Result<(Self, io::PipeWriter)> {
+        let (reader, writer) = io::pipe()?;
+        rustix::fs::fcntl_setfl(&reader, rustix::fs::OFlags::NONBLOCK)?;
         let kind = match precision {
             KvPrecision::Q8_0 => "(q8_0):",
             KvPrecision::F16 => "(f16):",
@@ -194,7 +191,12 @@ mod tests {
         ] {
             let (mut cache, mut writer) = Cache::open(KvPrecision::F16).unwrap();
             cache.remaining = limit;
-            write!(writer, "{prefix}{summary}").unwrap();
+            for chunk in format!("{prefix}{summary}").as_bytes().chunks(1024) {
+                writer.write_all(chunk).unwrap();
+                if !cache.drain() {
+                    break;
+                }
+            }
             drop(writer);
             assert!(!cache.verified(true));
         }
