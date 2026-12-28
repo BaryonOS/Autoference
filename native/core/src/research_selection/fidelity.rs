@@ -128,13 +128,19 @@ impl FidelityBudget {
             || budget.max_choices > MAX_CANDIDATES
             || budget.total.checked_add(cleanup_ms).is_none_or(|n| n > deadline_ms)
         { return Err(Refusal::Budget); }
-        Ok(Self {
+        let ledger = Self {
             meta, objective: objective.into(), deadline_ms, cleanup_ms,
             protected_left: budget.protected, ordinary_left: budget.total - budget.protected,
             max_screens: budget.max_choices, elapsed_ms: 0, screens: BTreeMap::new(),
             accepted_ids: BTreeSet::new(), finals: BTreeMap::new(),
             active: None, attempts: Vec::new(), halted: false,
-        })
+        };
+        // Screening can run without a baseline. A declared reference must
+        // already use the same representation as its eventual final receipt.
+        if let Some(baseline) = ledger.meta.get("baseline") {
+            ledger.projected_key(baseline)?;
+        }
+        Ok(ledger)
     }
 
     pub fn attempts(&self) -> &[Attempt] { &self.attempts }

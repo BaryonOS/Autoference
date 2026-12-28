@@ -287,6 +287,16 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
 }
 
 #[test]
+fn non_projected_baseline_is_refused_before_session_creation() {
+    let (mut db, home, baseline) = database();
+    let mut meta = manifest();
+    meta["baseline"] = baseline.configuration;
+    meta["baseline"]["cpu_moe"] = json!(false);
+    assert!(start_with(&mut db, &home, meta).is_err());
+    assert_eq!(db.query_row("SELECT COUNT(*) FROM runs", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+}
+
+#[test]
 fn compare_requires_distinct_current_finals_and_unchanged_storage() {
     let (mut db, home, baseline) = database();
     let writer = Connection::open(db.path().unwrap()).unwrap();
