@@ -49,7 +49,7 @@ const DRAWN: &[&str] = &["affinity", "threads", "threads_batch", "batch", "ubatc
 /// Draws per requested candidate before generation stops short.
 const MAX_DRAWS_PER_CANDIDATE: usize = 64;
 
-fn supported(field: &str) -> bool {
+pub(super) fn supported(field: &str) -> bool {
     CORE.contains(&field) || NEUTRAL.contains(&field)
 }
 

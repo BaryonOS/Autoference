@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-28",
+  "task": "O04.3",
+  "source_commit": "b1d2ceaef4fb6839e54964f1e02e54b458dac2f6",
+  "status": "in_progress",
+  "summary": "New native CPU sessions reject a previously unsafe reference and exclude unsafe candidate equivalents across signatures. The writer transaction rejects incomplete or ambiguous veto history. Checked synthetic storage, mixed CPU and hybrid history, direct reservations and delegated execution. No historical qualification, physical validation, activation or instrumentation exception.",
+  "evidence": ["https://github.com/BaryonOS/Autoference/blob/b1d2ceaef4fb6839e54964f1e02e54b458dac2f6/native/storage/src/screen_record/session/tests.rs"]
+}
