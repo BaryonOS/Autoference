@@ -25,9 +25,11 @@ use autoference_core::{
         ControllerEvent, GuardSession, LAUNCHER_ROLE,
     },
     v6_repetition::Plan,
+    v6_workload::{required_requests, Phase},
+    research_selection::fidelity::ColdSample,
 };
 use serde_json::Value;
-use crate::reference_serve::{serve, Check, ServeError};
+use crate::reference_serve::{serve, Check, ServeError, Workload};
 pub use crate::reference_serve::CpuUpdate;
 use crate::runtime_journal::CleanupObservation;
 use std::{
@@ -311,6 +313,14 @@ impl From<ServeError<CpuMonitorError>> for CpuRunError {
     }
 }
 
+// Request I/O uses the guard clock, which must fit inside the reservation.
+fn phase_deadline(phase: Phase, units: u32, guard: &GuardSession, deadline: Instant, cleanup: Instant) -> Option<Instant> {
+    let now = Instant::now();
+    let end = now + guard.remaining(now);
+    (now < end && end <= deadline && deadline < cleanup
+        && units == required_requests(phase).iter().map(|r| r.generated_tokens()).sum::<u32>()).then_some(end)
+}
+
 impl ControlledJob<'_> {
     /// R03 composing caller: one guarded CPU reference measurement on the
     /// prepared leaf (ADR-007, ADR-008). Begins the CPU watch, draws the key
@@ -325,7 +335,7 @@ impl ControlledJob<'_> {
     /// carries, the repetition manifest) and, separately, the teardown result.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn run_linux_cpu_reference(
-        mut self,
+        self,
         plan: CpuReferencePlan,
         estimate: &CpuAllocationEstimate,
         policy: CpuReferenceSafety,
@@ -344,6 +354,66 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, Value), CpuRunError>,
         Result<(), JobError>,
     ) {
+        self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr, budget,
+            guard, workload, poll, deadline, cleanup_deadline, cancel)
+    }
+
+    /// One v6 cold sequence, including its warm-up, on one owned runtime.
+    /// Plan one unit per generated token, including warm-up. No samples
+    /// escape failed teardown. Independent runtime and quality evidence
+    /// is still required before recording a successful experiment.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    pub fn run_linux_cpu_phase(
+        self,
+        plan: CpuReferencePlan,
+        estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety,
+        scratch: &File,
+        disk: DiskBudget,
+        program: &Path,
+        stderr: Stdio,
+        budget: &GuardBudget,
+        guard: &GuardSession,
+        workload: Phase,
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+        deadline: Instant,
+        cleanup_deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> (
+        Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
+        Result<(), JobError>,
+    ) {
+        let Some(deadline) = self.planned_units().ok()
+            .filter(|_| estimate.config.card.is_none() && estimate.config.context == autoference_core::runtime::REFERENCE_CONTEXT)
+            .and_then(|units| phase_deadline(workload, units, guard, deadline, cleanup_deadline)) else {
+            return (Err(CpuMonitorError::Job(JobError::Refused).into()), self.teardown(cleanup_deadline, cancel));
+        };
+        let (run, torn) = self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr, budget,
+            guard, workload, poll, deadline, cleanup_deadline, cancel);
+        (torn.map_err(|err| CpuMonitorError::Job(err).into()).and(run), torn)
+    }
+
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn run_linux_cpu<W: Workload>(
+        mut self,
+        plan: CpuReferencePlan,
+        estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety,
+        scratch: &File,
+        disk: DiskBudget,
+        program: &Path,
+        stderr: Stdio,
+        budget: &GuardBudget,
+        guard: &GuardSession,
+        workload: W,
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+        deadline: Instant,
+        cleanup_deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> (
+        Result<(RuntimeObservation, Placement, W::Output), CpuRunError>,
+        Result<(), JobError>,
+    ) {
         let run = (|| {
             let planned = self.planned_units().map_err(CpuMonitorError::Job)?;
             let (observed, mut hold, start) = self.begin_linux_cpu_watch(
@@ -357,6 +427,9 @@ impl ControlledJob<'_> {
             let role = [OsStr::new(LAUNCHER_ROLE)];
             if estimate.config.card.is_some_and(|card| !card.has_room()) {
                 return Err(CpuRunError::Card);
+            }
+            if Instant::now() >= deadline || cancel.load(Ordering::Acquire) {
+                return Err(CpuMonitorError::Job(JobError::Refused).into());
             }
             let child = spawn_launcher(program, &role, runtime, &key, &args, stderr)
                 .map_err(CpuRunError::Spawn)?;
@@ -702,6 +775,21 @@ mod tests {
     fn guard() -> GuardSession {
         let token = autoference_core::supervision::StopToken::from_bytes([7; 32]).unwrap();
         GuardBudget::new(5_000, token, Duration::from_secs(10)).unwrap().begin(Instant::now()).unwrap()
+    }
+
+    #[test]
+    fn cold_job_covers_exact_requests_and_keeps_cleanup_time() {
+        let start = Instant::now();
+        let guard = guard();
+        let deadline = start + Duration::from_secs(6);
+        let cleanup = deadline + Duration::from_secs(1);
+        let end = phase_deadline(Phase::Screen, 72, &guard, deadline, cleanup).unwrap();
+        assert_eq!(end, start + guard.remaining(start));
+        assert!(end < deadline);
+        assert!(phase_deadline(Phase::Final, 72, &guard, deadline, cleanup).is_none());
+        assert!(phase_deadline(Phase::Screen, 64, &guard, deadline, cleanup).is_none());
+        assert!(phase_deadline(Phase::Screen, 72, &guard, start + Duration::from_secs(1), cleanup).is_none());
+        assert!(phase_deadline(Phase::Screen, 72, &guard, deadline, deadline).is_none());
     }
 
     fn workload() -> Plan {
