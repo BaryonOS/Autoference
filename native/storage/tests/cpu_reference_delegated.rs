@@ -161,7 +161,7 @@ fn delegated_cpu_cold_phases_measure_in_order_and_tear_down() {
 #[test]
 fn delegated_cpu_cold_phase_refuses_wrong_context_before_progress() {
     let Some((run, torn, units, last, _)) = delegated(Mode::WrongContext, Phase::Screen) else { return };
-    assert_eq!(run.err(), Some(CpuRunError::Completion(CompletionError::Slot)));
+    assert_eq!(run.err(), Some(CpuRunError::Completion(CompletionError::Http(autoference_core::runtime::loopback::HttpError::Malformed))));
     assert!(!units.is_empty() && units.iter().all(|&u| u == 0));
     assert_eq!(last.completed_units, 0);
     assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed));

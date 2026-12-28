@@ -59,8 +59,6 @@ pub enum CompletionError<E> {
     Unmeasured,
     /// `/tokenize` answered without a bounded JSON `tokens` array of integers.
     Tokens,
-    /// The keyed properties did not establish the single v6 slot.
-    Slot,
 }
 
 // At REVIEWED_REVISION, tools/server/server-context.cpp builds /props
@@ -193,7 +191,7 @@ where
         cancel: &AtomicBool,
         poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
     ) -> Result<(), CompletionError<E>> {
-        self.read_guarded(guard, cancel, Request::Props, poll, || CompletionError::Slot,
+        self.read_guarded(guard, cancel, Request::Props, poll, || CompletionError::Http(HttpError::Malformed),
             |bytes| reference_slot(bytes).then_some(()))
     }
 
@@ -244,7 +242,8 @@ where
                 Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {
                     waiting().map_err(CompletionError::Stream)?
                 }
-                _ => return Err(invalid()),
+                Err(error) => return Err(CompletionError::Http(HttpError::Io(error.kind()))),
+                Ok(_) => return Err(CompletionError::Http(HttpError::TooLarge)),
             }
         }
         let value = decode(&bytes).ok_or_else(invalid)?;
