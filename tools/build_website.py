@@ -282,13 +282,13 @@ def home_sections(messages, lang, bodies):
         f'<p>{escape(messages["sharing.intro"])}</p>{jump("privacy")}</div>'
         f'{illustration("privacy", messages, first=False)}</section>'
     )
+    action = jump("hardware", "index.platform") + f'<div class="guide-links follow-up">{jump("evidence")}</div>'
     onward = (
-        '<div class="sky"><div class="wrap chapter">'
         f'<h2>{escape(messages["index.next"])}</h2><div class="guide-links">'
-        + "".join(jump(slug) for slug in ("how-it-works", "research", "faq", "baryonos"))
-        + "</div></div></div>"
+        + "".join(jump(slug) for slug in ("hardware", "use", "how-it-works", "research", "faq", "baryonos"))
+        + f'<a href="https://github.com/BaryonOS/Autoference">{escape(messages["footer.source"])}</a></div>'
     )
-    return jump("hardware", "index.platform"), method + environment + sharing + onward
+    return action, method + environment + sharing, onward
 
 
 def render(notices=None):
@@ -337,7 +337,8 @@ def render(notices=None):
             sections = ""
             if slug == "index":
                 intro = "index.intro"
-                action, sections = home_sections(messages, lang, bodies)
+                action, sections, onward = home_sections(messages, lang, bodies)
+                body = body.rstrip() + "\n\n" + onward
             else:
                 intro, follow_up = FOLLOW_UP[slug]
                 choices = links(follow_up, slug, lang, site, title_label)

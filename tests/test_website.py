@@ -147,6 +147,22 @@ class WebsiteTests(unittest.TestCase):
                 self.assertEqual(content.count('media="(prefers-color-scheme: dark)"'), 4)
                 self.assertNotIn('<table>', content)
 
+    def test_home_answers_platform_and_evidence_before_the_final_routes(self):
+        for lang in self.builder.LANGUAGES:
+            path = self.builder.PUBLIC / self.builder.route("index", lang).strip("/") / "index.html"
+            with self.subTest(lang=lang):
+                main = self.pages[path].split("<main", 1)[1].split("</main>", 1)[0]
+                intro = main.split("</section>", 1)[0]
+                for slug in ("hardware", "evidence"):
+                    self.assertIn(f'href="{self.builder.route(slug, lang)}"', intro)
+                article = main.split("<article", 1)[1].split("</article>", 1)[0]
+                self.assertEqual(main.count('class="guide-links"'), 1)
+                detail, onward = article.split('class="guide-links"')
+                self.assertIn("<h2>", detail)
+                self.assertNotIn("<h2>", onward)
+                for slug in ("hardware", "use", "how-it-works", "research", "faq", "baryonos"):
+                    self.assertIn(f'href="{self.builder.route(slug, lang)}"', onward)
+
     def test_follow_up_links_stay_on_topic_in_the_current_language(self):
         for path, content in self.pages.items():
             slug = path.parent.name
