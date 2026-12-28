@@ -4,10 +4,13 @@ use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 
-/// Answers on `listener` until it is ended. `on_props` runs while the last
-/// admission request is answered, `on_completion` before each completion.
+/// Answers on `listener` until it is ended. `on_props` runs for each keyed
+/// properties request, `on_completion` before each completion.
 pub fn serve(listener: &TcpListener, key: &str, on_props: impl Fn(), on_completion: impl Fn()) -> Result<(), ()> {
     let bearer = format!("authorization: bearer {key}");
+    let wrong_context = std::env::current_exe().map_err(drop)?.with_file_name("wrong-context").exists();
+    let context = if wrong_context { 4096 } else { autoference_core::runtime::REFERENCE_CONTEXT };
+    let props = json!({"total_slots":1,"default_generation_settings":{"n_ctx":context}}).to_string();
     // Keep the original 2100 IDs for the 2048 prefix fixture. Each prompt
     // has extra IDs so the client must still truncate to the exact length.
     let tokens: Vec<i64> = (0..8192 + 52).map(|i| 3 * i + 1).collect();
@@ -27,7 +30,7 @@ pub fn serve(listener: &TcpListener, key: &str, on_props: impl Fn(), on_completi
             line if line.starts_with("get /health ") => reply("200 OK", "{}"),
             line if line.starts_with("get /props ") && keyed => {
                 on_props();
-                reply("200 OK", "{}")
+                reply("200 OK", &props)
             }
             line if line.starts_with("post /tokenize ") && keyed => {
                 if let Some((n, _)) = prompts.iter().find(|(_, request)| request == &body) {

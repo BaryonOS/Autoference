@@ -5,7 +5,7 @@
 use super::loopback::{
     await_ready, deadline_passed, pause, ApiKey, HttpError, LoopbackClient, ReadyError, Request, MAX_BODY_BYTES,
 };
-use super::stream::StreamError;
+use super::stream::{Object, StreamError};
 use crate::inference_measurement::{
     run_guarded_stream, ColdMeasurement, Finish, GuardedStreamError, MeasurementError,
 };
@@ -50,7 +50,7 @@ pub enum Ownership<E> {
 pub enum CompletionError<E> {
     Ownership(Ownership<E>),
     Http(HttpError),
-    /// `/completion` answered other than 200.
+    /// A keyed runtime request answered other than 200.
     Status(u16),
     Stream(GuardedStreamError<E>),
     /// An earlier completion failed; the session can neither measure nor complete.
@@ -59,6 +59,19 @@ pub enum CompletionError<E> {
     Unmeasured,
     /// `/tokenize` answered without a bounded JSON `tokens` array of integers.
     Tokens,
+}
+
+// At REVIEWED_REVISION, tools/server/server-context.cpp builds /props
+// with meta.slot_n_ctx. Ignore unrelated properties and reject duplicate
+// proof fields rather than selecting the last value.
+fn reference_slot(bytes: &[u8]) -> bool {
+    #[derive(serde::Deserialize)]
+    struct Settings { n_ctx: u32 }
+    #[derive(serde::Deserialize)]
+    struct Properties { total_slots: u32, default_generation_settings: Object<Settings> }
+    serde_json::from_slice::<Object<Properties>>(bytes).is_ok_and(|Object(props)| {
+        props.total_slots == 1 && props.default_generation_settings.0.n_ctx == super::REFERENCE_CONTEXT
+    })
 }
 
 /// An admitted runtime: its listener was proven owned before any request,
@@ -162,21 +175,39 @@ where
         body: &[u8],
         poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
     ) -> Result<Vec<i64>, CompletionError<E>> {
-        if self.poisoned {
-            return Err(CompletionError::Poisoned);
-        }
-        let result = self.tokenize_once(guard, cancel, body, poll);
-        self.poisoned = result.is_err();
-        result
+        self.read_guarded(guard, cancel, Request::Tokenize(body), poll, || CompletionError::Tokens, |bytes| {
+            let value: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+            // adapter.py Server.tokens: a non-empty list of integers.
+            let tokens: Vec<i64> = value.get("tokens")?.as_array()?.iter().map(|v| v.as_i64()).collect::<Option<_>>()?;
+            (!tokens.is_empty()).then_some(tokens)
+        })
     }
 
-    fn tokenize_once(
+    /// Check the running server's slot before any cold prompt. This does
+    /// not attest to cache placement or precision. Never retain the body.
+    pub fn verify_reference_slot(
         &mut self,
         guard: &GuardSession,
         cancel: &AtomicBool,
-        body: &[u8],
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    ) -> Result<(), CompletionError<E>> {
+        self.read_guarded(guard, cancel, Request::Props, poll, || CompletionError::Http(HttpError::Malformed),
+            |bytes| reference_slot(bytes).then_some(()))
+    }
+
+    fn read_guarded<T>(
+        &mut self,
+        guard: &GuardSession,
+        cancel: &AtomicBool,
+        request: Request<'_>,
         mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
-    ) -> Result<Vec<i64>, CompletionError<E>> {
+        invalid: impl Fn() -> CompletionError<E>,
+        decode: impl FnOnce(&[u8]) -> Option<T>,
+    ) -> Result<T, CompletionError<E>> {
+        if self.poisoned {
+            return Err(CompletionError::Poisoned);
+        }
+        self.poisoned = true;
         let deadline = self.checked(guard, cancel, &mut poll)?;
         let update = &mut self.update;
         let mut last = None;
@@ -196,7 +227,7 @@ where
         };
         let response = self
             .client
-            .send_waiting(Request::Tokenize(body), Some(self.key), deadline, cancel, &mut waiting)
+            .send_waiting(request, Some(self.key), deadline, cancel, &mut waiting)
             .map_err(http)?
             .map_err(CompletionError::Stream)?;
         if response.status != 200 {
@@ -211,13 +242,13 @@ where
                 Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {
                     waiting().map_err(CompletionError::Stream)?
                 }
-                _ => return Err(CompletionError::Tokens),
+                Err(error) => return Err(CompletionError::Http(HttpError::Io(error.kind()))),
+                Ok(_) => return Err(CompletionError::Http(HttpError::TooLarge)),
             }
         }
-        let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| CompletionError::Tokens)?;
-        // adapter.py `Server.tokens`: a non-empty list of integers.
-        let tokens: Option<Vec<i64>> = value.get("tokens").and_then(|t| t.as_array()?.iter().map(|v| v.as_i64()).collect());
-        tokens.filter(|t| !t.is_empty()).ok_or(CompletionError::Tokens)
+        let value = decode(&bytes).ok_or_else(invalid)?;
+        self.poisoned = false;
+        Ok(value)
     }
 
     /// Guard, `cancel` and ownership before a request; its deadline.
@@ -359,5 +390,24 @@ fn wait_for_bind<E>(
             _ => ReadyError::Deadline,
         })?;
         backoff = (backoff * 2).min(POLL_INTERVAL);
+    }
+}
+
+#[test]
+fn keyed_properties_require_exactly_one_reference_slot() {
+    assert!(reference_slot(br#"{"total_slots":1,"default_generation_settings":{"params":{},"n_ctx":524288},"other":true}"#));
+    for raw in [
+        r#"{}"#,
+        r#"[1,{"n_ctx":524288}]"#,
+        r#"{"total_slots":1,"default_generation_settings":[524288]}"#,
+        r#"{"total_slots":2,"default_generation_settings":{"n_ctx":524288}}"#,
+        r#"{"total_slots":1,"n_ctx":524288}"#,
+        r#"{"total_slots":1,"default_generation_settings":{"n_ctx":"524288"}}"#,
+        r#"{"total_slots":1,"default_generation_settings":{"n_ctx":4096}}"#,
+        r#"{"total_slots":2,"total_slots":1,"default_generation_settings":{"n_ctx":524288}}"#,
+        r#"{"total_slots":1,"default_generation_settings":{"n_ctx":1,"n_ctx":524288}}"#,
+        r#"{"total_slots":1,"default_generation_settings":{"n_ctx":524288}}{}"#,
+    ] {
+        assert!(!reference_slot(raw.as_bytes()));
     }
 }

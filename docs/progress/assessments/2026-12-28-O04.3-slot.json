@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-28",
+  "task": "O04.3",
+  "source_commit": "d36d24702b9e5820461ede5078880df546c92967",
+  "status": "in_progress",
+  "summary": "Check the single v6 slot and its actual reported context before a cold CPU prompt. The synthetic runtime with a 4096-token slot stopped before progress and confirmed teardown in a delegated Linux cgroup. The authenticated response is discarded. Cache precision, placement, live model quality and activation remain unverified.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/d36d24702b9e5820461ede5078880df546c92967/native/core/src/runtime/owned_session.rs",
+    "https://github.com/BaryonOS/Autoference/blob/d36d24702b9e5820461ede5078880df546c92967/native/storage/tests/cpu_reference_delegated.rs"
+  ]
+}

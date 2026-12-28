@@ -109,6 +109,10 @@ fn child_role(mode: &str, port: u16, flag: &Path) -> io::Result<()> {
         } else if mode == "reject" {
             reply("503 Service Unavailable", "{}")
         } else if line.starts_with("POST /tokenize ") {
+            if mode == "truncated" {
+                peer.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 42\r\n\r\n{")?;
+                continue;
+            }
             reply("200 OK", if mode == "bad_tokens" { r#"{"tokens":[]}"# } else { r#"{"tokens":[1,-2,3]}"# })
         } else if mode == "slow_head" {
             thread::sleep(HEAD_DELAY);
@@ -323,6 +327,7 @@ fn child_exiting_before_or_while_loading_never_receives_the_key() {
 #[test]
 fn tokenize_returns_the_runtime_ids_and_an_unusable_reply_poisons_the_session() {
     for (mode, expected) in [("serve", Ok(vec![1, -2, 3])), ("bad_tokens", Err(CompletionError::Tokens)),
+        ("truncated", Err(CompletionError::Http(HttpError::Io(io::ErrorKind::UnexpectedEof)))),
         ("reject", Err(CompletionError::Status(503)))]
     {
         let mut runtime = Runtime::spawn(mode);

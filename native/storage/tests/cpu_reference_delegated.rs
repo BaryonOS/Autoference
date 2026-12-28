@@ -159,6 +159,16 @@ fn delegated_cpu_cold_phases_measure_in_order_and_tear_down() {
 }
 
 #[test]
+fn delegated_cpu_cold_phase_refuses_wrong_context_before_progress() {
+    let Some((run, torn, units, last, _)) = delegated(Mode::WrongContext, Phase::Screen) else { return };
+    assert_eq!(run.err(), Some(CpuRunError::Completion(CompletionError::Http(autoference_core::runtime::loopback::HttpError::Malformed))));
+    assert!(!units.is_empty() && units.iter().all(|&u| u == 0));
+    assert_eq!(last.completed_units, 0);
+    assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed));
+    assert_eq!(torn, Ok(()));
+}
+
+#[test]
 fn delegated_cpu_controller_loss_after_warmup_or_last_sample_discards_the_phase() {
     for mode in [Mode::Lost, Mode::LostAtEnd] {
         let Some((run, torn, _, last, _)) = delegated(mode, Phase::Screen) else { return };
@@ -221,6 +231,7 @@ enum Mode {
     Imported,
     /// A hand-made closure whose member changes during admission.
     Tamper,
+    WrongContext,
     /// Imported; the fixture maps a non-member file after measurement.
     Foreign,
 }
@@ -252,7 +263,7 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
     let cleanup = deadline + Duration::from_secs(10);
 
     let foreign = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}.map", std::process::id()));
-    let closure = if mode == Mode::Tamper {
+    let closure = if matches!(mode, Mode::Tamper | Mode::WrongContext) {
         // ADR-009: the runtime closure is a private copy of the fixture alone; the
         // cargo output directory is shared and may be group-writable.
         let closure_dir = dir.0.join("runtime");
@@ -262,7 +273,8 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
         fs::set_permissions(&runtime_copy, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
         fs::write(closure_dir.join("libextra.so"), b"unloaded").unwrap();
         fs::set_permissions(closure_dir.join("libextra.so"), std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
-        fs::write(closure_dir.join("tamper"), b"").unwrap();
+        let marker = if mode == Mode::Tamper { "tamper" } else { "wrong-context" };
+        fs::write(closure_dir.join(marker), b"").unwrap();
         let size = fs::metadata(&runtime_copy).unwrap().len() + 64;
         RuntimeClosure::inspect(
             File::open(&closure_dir).unwrap(), &File::open(&runtime_copy).unwrap(), size, deadline, &cancel,
