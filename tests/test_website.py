@@ -117,7 +117,7 @@ class WebsiteTests(unittest.TestCase):
             self.assertIn(f'href="https://baryonos.org/{prefix}"', content)
             if path.parent.name == "baryonos":
                 self.assertIn(f'href="https://baryonos.org/{prefix}autoference/"', content)
-            for slug, anchor in (("use", "stop"), ("privacy", "participation")):
+            for slug, anchor in (("use", "stop"), ("privacy", "participation"), ("hardware", "windows")):
                 if path.parent.name == slug:
                     self.assertEqual(content.count(f'id="{anchor}"'), 1)
 

@@ -1,6 +1,13 @@
-<!-- source: 0de6854e status: ai-verified -->
+<!-- source: f5a0f710 status: ai-verified -->
 <h2>Wat draait er nu?</h2>
 <p><strong>Status: experimenteel.</strong> De onderzoekssoftware draait op Linux, als gewone gebruiker zonder beheerdersrechten. Nodig zijn Python 3.10 of nieuwer, control groups versie 2, een werkende gebruikersinstantie van systemd, leesbare systeemtelemetrie, modelbestanden in het GGUF-formaat en een compatibel uitvoerbaar bestand van llama-server. Er zijn referentieconfiguraties voor uitvoering op alleen de processor en voor hybride uitvoering op processor en grafische kaart.</p>
+
+<h2 id="windows">Autoference Essential · Windows op x86-64</h2>
+<p>Laat de computer op netstroom aangesloten. De ontwikkelversie gebruikt voor deze metingen alleen de processor. Als Windows batterijvoeding meldt of netstroom niet kan bevestigen, start Autoference de meting niet of stopt het de lopende meting.</p>
+<p>De app kan op Windows de processortemperatuur niet uitlezen. Voor elke meting geldt een limiet van 2 minuten. Wacht voor een nieuwe poging minstens zo lang als de meting duurde en minstens 30 seconden. Deze grenzen garanderen geen veilige temperatuur.</p>
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/native/storage/src/run_limits.rs">Tijdsgrenzen voor metingen op Windows <span aria-hidden="true">↗</span></a>
+</div>
 
 <h2>Voor welke platforms is Autoference Essential bedoeld?</h2>
 <p><strong>Status: gepland.</strong> De desktopapplicatie noemt Linux, Windows en macOS als doelplatforms, op zowel x86-64- als ARM-processors, met mobiele platforms als latere routes. Geen enkel platform is geverifieerd voor gebruik. De ontwikkelversie kan een model draaien op Linux en op Windows met een x86-64-processor. Op Windows gebruikt ze alleen de processor. Op Linux gebruikt ze de processor, of één grafische kaart van AMD met genoeg vrij geheugen voor het hele model. Er is maar één zo’n kaart geprobeerd.</p>

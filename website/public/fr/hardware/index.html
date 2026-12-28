@@ -81,6 +81,13 @@
         <h2>Qu’est-ce qui fonctionne aujourd’hui ?</h2>
         <p><strong>État : expérimental.</strong> Le logiciel de recherche fonctionne sous Linux, avec un compte d’utilisateur ordinaire, sans droits d’administrateur. Il nécessite Python 3.10 ou une version ultérieure, les groupes de contrôle version 2, un gestionnaire utilisateur systemd fonctionnel, une télémétrie du système lisible, des fichiers de modèle au format GGUF et un exécutable llama-server compatible. Des configurations de référence existent pour l’exécution sur le processeur seul et pour l’exécution hybride sur le processeur et la carte graphique.</p>
 
+        <h2 id="windows">Autoference Essential · Windows sur x86-64</h2>
+        <p>Laissez l’ordinateur branché sur le secteur. La version de développement utilise uniquement le processeur pour ces mesures. Si Windows signale une alimentation sur batterie ou ne peut pas confirmer le branchement sur secteur, Autoference refuse de lancer la mesure ou l’interrompt.</p>
+        <p>Sous Windows, l’application ne peut pas lire la température du processeur. Chaque mesure est limitée à 2 minutes. Avant de réessayer, attendez au moins aussi longtemps que la durée de la mesure et au minimum 30 secondes. Ces limites ne garantissent pas une température sans danger.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/main/native/storage/src/run_limits.rs">Limites des mesures sous Windows <span aria-hidden="true">↗</span></a>
+        </div>
+
         <h2>À quelles plateformes Autoference Essential est-il destiné ?</h2>
         <p><strong>État : prévu.</strong> L’application de bureau mentionne Linux, Windows et macOS comme cibles, sur des processeurs x86-64 et ARM, et les plateformes mobiles comme des voies ultérieures. Aucune plateforme n’est vérifiée pour l’utilisation. La version de développement peut exécuter un modèle sous Linux et sous Windows avec un processeur x86-64. Sous Windows, elle utilise uniquement le processeur. Sous Linux, elle utilise le processeur, ou une carte graphique AMD disposant d’assez de mémoire libre pour le modèle entier. Une seule carte de ce type a été essayée.</p>
 
@@ -132,6 +139,6 @@
       </div>
     </div>
   </footer>
-  <script src="/assets/language.js?v=0fb6dbb6" defer></script>
+  <script src="/assets/language.js?v=8689d71c" defer></script>
 </body>
 </html>

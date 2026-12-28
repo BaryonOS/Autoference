@@ -13,7 +13,7 @@ document.addEventListener("keydown", event => {
 
 const links = document.querySelectorAll("a[hreflang]");
 function updateFragments() {
-  const hash = ["#stop", "#participation", "#results", "#sharing", "#budgettime"].includes(location.hash) &&
+  const hash = ["#windows", "#stop", "#participation", "#results", "#sharing", "#budgettime"].includes(location.hash) &&
     document.getElementById(location.hash.slice(1)) ? location.hash : "";
   for (const link of links) link.hash = hash;
 }

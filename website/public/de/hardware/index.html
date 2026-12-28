@@ -81,6 +81,13 @@
         <h2>Was läuft heute?</h2>
         <p><strong>Status: experimentell.</strong> Die Forschungssoftware läuft unter Linux mit einem gewöhnlichen Benutzerkonto ohne Administratorrechte. Sie benötigt Python 3.10 oder neuer, Control Groups Version 2, einen funktionierenden systemd-Benutzermanager, lesbare Systemtelemetrie, Modelldateien im GGUF-Format und eine kompatible ausführbare Datei von llama-server. Referenzkonfigurationen gibt es für die Ausführung nur auf dem Prozessor und für die hybride Ausführung auf Prozessor und Grafikkarte.</p>
 
+        <h2 id="windows">Autoference Essential · Windows auf x86-64</h2>
+        <p>Lassen Sie den Computer am Stromnetz angeschlossen. Die Entwicklungsversion verwendet für diese Messungen nur den Prozessor. Meldet Windows Akkubetrieb oder kann es den Netzbetrieb nicht bestätigen, startet Autoference die Messung nicht oder stoppt sie.</p>
+        <p>Unter Windows kann die App die Prozessortemperatur nicht auslesen. Für jede Messung gilt ein Zeitlimit von 2 Minuten. Warten Sie vor dem nächsten Versuch mindestens so lange, wie die Messung gedauert hat, und mindestens 30 Sekunden. Diese Grenzen garantieren keine unbedenkliche Temperatur.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/main/native/storage/src/run_limits.rs">Messgrenzen unter Windows <span aria-hidden="true">↗</span></a>
+        </div>
+
         <h2>Für welche Plattformen ist Autoference Essential vorgesehen?</h2>
         <p><strong>Status: geplant.</strong> Die Desktop-Anwendung nennt Linux, Windows und macOS als Zielplattformen, jeweils auf x86-64- und ARM-Prozessoren, und mobile Plattformen als spätere Ausbauschritte. Keine Plattform ist für die Nutzung bestätigt. Die Entwicklungsversion kann ein Modell unter Linux und unter Windows mit einem x86-64-Prozessor ausführen. Unter Windows nutzt sie nur den Prozessor. Unter Linux nutzt sie den Prozessor oder eine AMD-Grafikkarte mit genug freiem Speicher für das ganze Modell. Erprobt wurde nur eine solche Karte.</p>
 
@@ -132,6 +139,6 @@
       </div>
     </div>
   </footer>
-  <script src="/assets/language.js?v=0fb6dbb6" defer></script>
+  <script src="/assets/language.js?v=8689d71c" defer></script>
 </body>
 </html>
