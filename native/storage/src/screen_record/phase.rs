@@ -30,12 +30,13 @@ pub(super) fn manifest() -> Value {
 #[test]
 fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
     let guard_cases = ["valid", "missing", "guard", "unsafe", "cleanup", "watchdog"];
-    let success_cases = ["synthetic", "unstarted", "foreign", "late", "ack_cancel", "campaign_write", "context_verified",
+    let success_cases = ["standalone", "synthetic", "unstarted", "foreign", "late", "ack_cancel", "campaign_write", "context_verified",
         "gpu_placement_verified", "kv_precision_log_evidence", "kv_placement_verified"];
     for (negative, case) in guard_cases.into_iter().chain(success_cases).map(|c| (false, c))
         .chain(guard_cases.into_iter().map(|c| (true, c))) {
         let (mut db, _, config) = fixture();
-        let meta = manifest();
+        let mut meta = manifest();
+        if case == "standalone" { meta["native_screen_version"] = json!(1); }
         let text = meta.to_string();
         db.execute("UPDATE runs SET metadata=?1", [&text]).unwrap();
         let fresh_budget = || FidelityBudget::new(&text, &CpuArtifacts {
@@ -59,6 +60,12 @@ fn only_a_screen_with_confirmed_guard_evidence_can_open_final_work() {
         }
         let screen = Screen { reservation: &reservation, config: &config, category: "random",
             session_start: Instant::now(), cancel: &cancel };
+        if case == "standalone" {
+            assert!(matches!(screen.run(&mut db, budget, |_, _| unreachable!(), || unreachable!()),
+                Err(super::StoreError::InvalidRecord)));
+            assert_eq!(db.query_row("SELECT count(*) FROM experiments", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+            continue;
+        }
         let mut writer = (case == "campaign_write").then(|| {
             db.execute_batch("CREATE TABLE research_campaigns(id TEXT PRIMARY KEY, measurement_signature TEXT NOT NULL, created REAL NOT NULL, metadata TEXT NOT NULL);
                 INSERT INTO research_campaigns VALUES('campaign-fixture','fixture',1,'{}');").unwrap();

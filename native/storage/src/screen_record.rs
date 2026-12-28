@@ -74,6 +74,19 @@ fn data_version(db: &Connection) -> Result<i64, StoreError> {
     Ok(db.query_row("PRAGMA main.data_version", [], |r| r.get(0))?)
 }
 
+// A subsequent reservation or a clean close proves the ledger accepted
+// the previous receipt. Until then it cannot be read as a completed result.
+fn confirm_previous(tx: &Connection, meta: &Value) -> Result<(), StoreError> {
+    if meta["native_screen_version"] == 1 {
+        tx.execute("UPDATE main.experiments SET status=CASE status
+            WHEN 'pending_ok' THEN 'ok' ELSE 'negative' END
+            WHERE run_id=? AND signature=? AND ended IS NOT NULL
+              AND status IN ('pending_ok','pending_negative')",
+            params![meta["session_id"].as_str(), meta["signature"].as_str()])?;
+    }
+    Ok(())
+}
+
 impl<'a> ScreenRecord<'a> {
     #[cfg(test)]
     fn begin(conn: &mut Connection, meta: &'a Value, config: &Value, category: &'a str)
@@ -101,6 +114,7 @@ impl<'a> ScreenRecord<'a> {
             WHERE run_id=?1 AND (status='running' OR (phase=?3 AND config_key=?2)))",
             params![meta["session_id"].as_str(), key, phase], |r| r.get(0))?;
         if conflict { return Err(StoreError::InvalidRecord); }
+        confirm_previous(&tx, meta)?;
         let started = now()?;
         tx.execute("INSERT INTO main.experiments
             (run_id,signature,phase,category,config_key,config,started,status,data)
@@ -179,6 +193,7 @@ pub struct Screen<'a> {
 }
 
 impl Screen<'_> {
+    /// Standalone screens only. Managed runs use Session::next and Session::run_final.
     /// The proof adapter reports execution provenance, terminal guard state
     /// and runtime evidence. A measured rate alone cannot establish any of them.
     /// Storage failure consumes the ledger. Leave the session incomplete for
@@ -188,12 +203,11 @@ impl Screen<'_> {
         proof: impl FnOnce() -> Option<Value>) -> Result<(Outcome, FidelityBudget), StoreError>
     {
         if self.category == "final_validation" { return Err(StoreError::InvalidRecord); }
-        let version = data_version(conn)?;
-        self.run_at(conn, version, budget, measure, proof)
+        self.run_at(conn, None, budget, measure, proof)
     }
 
     // BEGIN IMMEDIATE excludes other writers from each version check through commit.
-    fn run_at(self, conn: &mut Connection, version: i64, mut budget: FidelityBudget,
+    fn run_at(self, conn: &mut Connection, session_version: Option<i64>, mut budget: FidelityBudget,
         measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
         proof: impl FnOnce() -> Option<Value>) -> Result<(Outcome, FidelityBudget), StoreError>
     {
@@ -203,6 +217,11 @@ impl Screen<'_> {
         } else {
             budget.screen_metadata(self.reservation, self.config)
         }.map_err(|_| StoreError::InvalidRecord)?.clone();
+        let version = match session_version {
+            Some(version) => version,
+            None if meta.get("native_screen_version").is_some() => return Err(StoreError::InvalidRecord),
+            None => data_version(conn)?,
+        };
         conn.busy_timeout(Duration::from_millis(250))?;
         let record = ScreenRecord::begin_at(conn, version, &meta, self.config, self.category)?;
         let mut committed = None;
@@ -242,10 +261,15 @@ impl Screen<'_> {
                 Ok(row) => {
                     // The ledger samples cancellation and elapsed time after this
                     // callback returns, including both durable writes.
+                    let stored = match (meta["native_screen_version"].as_u64(), status) {
+                        (Some(1), "ok") => "pending_ok",
+                        (Some(1), "negative") => "pending_negative",
+                        _ => status,
+                    };
                     let settled = allowed().then(|| record.transition(conn, &data,
-                        "running", status, allowed));
+                        "running", stored, allowed));
                     match settled {
-                        Some(Ok(true)) => { committed = Some((status, data)); Some(row) }
+                        Some(Ok(true)) => { committed = Some((stored, data)); Some(row) }
                         Some(Err(error)) => { write_error = Some(error); None }
                         _ => { committed = Some(("running", data)); None }
                     }
@@ -265,7 +289,7 @@ impl Screen<'_> {
                 proof_missing = !terminal().is_some_and(|report| guard_valid(&report["guard"]));
             }
         }
-        let negative = matches!((&result, &committed), (Ok(Outcome::Negative), Some(("negative", _))));
+        let negative = matches!((&result, &committed), (Ok(Outcome::Negative), Some(("negative" | "pending_negative", _))));
         if let Some(error) = write_error { return Err(error); }
         if !negative && !matches!(result, Ok(Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified)) {
             let (status, reason) = match result {

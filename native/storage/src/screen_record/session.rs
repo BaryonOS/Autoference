@@ -115,6 +115,7 @@ impl<'a> Session<'a> {
     fn check_active(&self) -> Result<(), StoreError> {
         if data_version(self.db)? != self.version { return Err(StoreError::InvalidRecord); }
         let budget = self.budget.as_ref().ok_or(StoreError::InvalidRecord)?;
+        // A measured, unpromoted final still allows the next independent configuration.
         if budget.attempts().last().is_some_and(|a|
             !matches!(a.outcome, Outcome::Negative | Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified))
         { return Err(StoreError::InvalidRecord); }
@@ -130,7 +131,7 @@ impl<'a> Session<'a> {
         let ledger = self.budget.take().ok_or(StoreError::InvalidRecord)?;
         let screen = Screen { reservation, config, category,
             session_start: self.start, cancel };
-        let (outcome, ledger) = screen.run_at(self.db, self.version, ledger,
+        let (outcome, ledger) = screen.run_at(self.db, Some(self.version), ledger,
             |request, deadline| measure(config, request, deadline), proof)?;
         self.budget = Some(ledger);
         Ok(outcome)
@@ -144,6 +145,7 @@ impl<'a> Session<'a> {
         campaign::check(&tx, &self.meta)?;
         let id = self.meta["session_id"].as_str().ok_or(StoreError::InvalidRecord)?;
         if data_version(&tx)? != self.version { return Err(StoreError::InvalidRecord); }
+        confirm_previous(&tx, &self.meta)?;
         let count: i64 = tx.query_row("SELECT count(*) FROM main.experiments
             WHERE run_id=? AND ended IS NOT NULL AND status!='running'", [id], |r| r.get(0))?;
         if count != ledger.attempts().len() as i64 { return Err(StoreError::InvalidRecord); }
@@ -179,12 +181,10 @@ pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), Session
     { return Err(StoreError::InvalidRecord.into()); }
     check_run(&tx, &meta)?;
     campaign::check(&tx, &meta)?;
-    // Only the last receipt can still be awaiting the post-commit verdict.
-    // A subsequent attempt proves that the previous verdict returned. Retain
-    // the original samples even when the last verdict cannot be established.
-    tx.execute("UPDATE main.experiments SET status='abandoned'
-        WHERE id=(SELECT max(id) FROM main.experiments WHERE run_id=?)
-          AND phase IN ('screen','final') AND status IN ('ok','negative')", [id])?;
+    tx.execute("UPDATE main.experiments SET status='abandoned',ended=COALESCE(ended,?)
+        WHERE run_id=? AND phase IN ('screen','final') AND
+        (status IN ('pending_ok','pending_negative') OR (ended IS NULL AND status IN ('ok','negative')))",
+        params![now()?, id])?;
     tx.execute("UPDATE main.experiments SET status='abandoned',ended=?,
         data=CASE WHEN data='{}' OR data IS NULL THEN ? ELSE data END
         WHERE run_id=? AND status='running'",

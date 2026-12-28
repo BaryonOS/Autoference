@@ -95,7 +95,7 @@ class CampaignTests(unittest.TestCase):
                 meta.update(session_id=rid,native_screen_version=1,campaign_source_kind='fresh')
             db.new_run(rid,'full',meta)
             self.insert(db,rid,'full')
-            self.insert(db,rid,'full')
+            self.insert(db,rid,'full','pending_ok' if rid=='native' else 'ok')
         db.end_run('complete','completed')
         before=db.rows(rid='native')[1]['data']
         db.recover()
@@ -104,6 +104,21 @@ class CampaignTests(unittest.TestCase):
             expected='abandoned' if rid=='native' else 'ok'
             self.assertEqual([x['status'] for x in db.rows(rid=rid)],['ok',expected])
         self.assertEqual(db.rows(rid='native')[1]['data'],before)
+
+    def test_native_recovery_keeps_terminal_results_and_closes_missing_end_time(self):
+        db=self.open()
+        for rid in ('ok','negative','unfinished'):
+            meta=manifest('full')
+            meta.update(session_id=rid,native_screen_version=1,campaign_source_kind='fresh')
+            db.new_run(rid,'full',meta)
+            item=self.insert(db,rid,'full','negative' if rid=='negative' else 'ok')
+            if rid=='unfinished':
+                db.db.execute('UPDATE experiments SET ended=NULL WHERE id=?',(item,))
+        db.recover()
+        for rid in ('ok','negative','unfinished'):
+            row=db.rows(rid=rid)[0]
+            self.assertEqual(row['status'],'abandoned' if rid=='unfinished' else rid)
+            self.assertIsNotNone(row['ended'])
 
     def test_recover_preserves_provisional_receipt_bytes(self):
         db=self.open()
@@ -119,6 +134,7 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(row['status'],'abandoned')
         self.assertIsNotNone(row['ended'])
         self.assertEqual(row['data'],raw)
+        self.assertEqual(db.rows(rid='s1')[0]['recovery_reason'],'interrupted_session')
 
     def test_campaign_transaction_and_interruption_recovery(self):
         db=Database(self.path)

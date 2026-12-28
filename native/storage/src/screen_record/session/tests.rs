@@ -267,3 +267,19 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
                 AND ended IS NOT NULL AND status=?)", [status], |r| r.get::<_, bool>(0)).unwrap());
     }
 }
+
+#[test]
+fn recovery_preserves_terminal_results_and_closes_only_uncertain_receipts() {
+    for (status, ended, expected) in [
+        ("ok", Some(2.0), "ok"), ("negative", Some(2.0), "negative"),
+        ("ok", None, "abandoned"), ("pending_negative", Some(2.0), "abandoned"),
+        ("pending_ok", Some(2.0), "abandoned"),
+    ] {
+        let (mut db, home, _) = database();
+        drop(start(&mut db, &home).unwrap());
+        db.execute("INSERT INTO experiments(run_id,phase,started,ended,status,data)
+            VALUES('fixture','final',1.0,?1,?2,'{}')", params![ended, status]).unwrap();
+        recover(&mut db, &home, "fixture").unwrap();
+        assert_eq!(statuses(&db), ("abandoned".into(), expected.into()));
+    }
+}
