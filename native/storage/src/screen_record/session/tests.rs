@@ -221,7 +221,12 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
         if matches!(case, "failed_retraction" | "settle_failure") {
             assert!(result.is_err());
             assert!(session.finish().is_err());
+            let receipt = |db: &Connection| db.query_row(
+                "SELECT data FROM experiments WHERE phase='final'", [], |row| row.get::<_, String>(0)).unwrap();
+            let saved = receipt(&db);
+            assert_ne!(saved, "{}");
             recover(&mut db, &home, "fixture").unwrap();
+            assert_eq!(receipt(&db), saved);
             assert!(db.query_row("SELECT status='abandoned' FROM runs WHERE ended IS NOT NULL",
                 [], |r| r.get::<_, bool>(0)).unwrap());
         } else if late_stop {

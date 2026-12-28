@@ -105,6 +105,21 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual([x['status'] for x in db.rows(rid=rid)],['ok',expected])
         self.assertEqual(db.rows(rid='native')[1]['data'],before)
 
+    def test_recover_preserves_provisional_receipt_bytes(self):
+        db=self.open()
+        meta=manifest('full')
+        meta.update(session_id='s1',native_screen_version=1,campaign_source_kind='fresh')
+        db.new_run('s1','full',meta)
+        item=self.insert(db,'s1','full','running')
+        raw=json.dumps(dict(sample(),quality=[{'name':'logic','status':'fail'}]))
+        db.db.execute("UPDATE experiments SET data=? WHERE id=?",(raw,item))
+        db.db.commit()
+        db.recover()
+        row=db.db.execute("SELECT status,ended,data FROM experiments WHERE id=?",(item,)).fetchone()
+        self.assertEqual(row['status'],'abandoned')
+        self.assertIsNotNone(row['ended'])
+        self.assertEqual(row['data'],raw)
+
     def test_campaign_transaction_and_interruption_recovery(self):
         db=Database(self.path)
         meta=manifest('full'); ident=measurement_identity(meta)['signature']

@@ -145,19 +145,18 @@ impl<'a> ScreenRecord<'a> {
     // Change only this receipt. Rejection can follow either the provisional
     // write or a cancellation inside the acknowledgement commit.
     fn transition(&self, conn: &mut Connection, data: &Value, from: &str, status: &str,
-        reason: Option<&str>, allowed: impl Fn() -> bool) -> Result<bool, StoreError>
+        allowed: impl Fn() -> bool) -> Result<bool, StoreError>
     {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         if data_version(&tx)? != self.version { return Err(StoreError::InvalidRecord); }
         check_run(&tx, self.meta)?;
-        let replacement = reason.map(|r| json!({"config":data["config"],"reason":r}).to_string());
-        let changed = tx.execute("UPDATE main.experiments SET status=?1,data=COALESCE(?2,data),ended=?11
+        let changed = tx.execute("UPDATE main.experiments SET status=?1,ended=?2
             WHERE id=?3 AND run_id=?4 AND signature=?5 AND phase=?10
               AND category=?6 AND config_key=?7 AND config=?7 AND started=?8
-              AND status=?12 AND (ended IS NULL)=(?12='running') AND data=?9",
-            params![status, replacement, self.id, self.meta["session_id"].as_str(),
+              AND status=?11 AND (ended IS NULL)=(?11='running') AND data=?9",
+            params![status, now()?, self.id, self.meta["session_id"].as_str(),
                 self.meta["signature"].as_str(), self.category, self.key, self.started,
-                data.to_string(), self.phase, now()?, from])?;
+                data.to_string(), self.phase, from])?;
         if changed != 1 { return Err(StoreError::InvalidRecord); }
         if !allowed() { return Ok(false); }
         tx.commit()?;
@@ -244,7 +243,7 @@ impl Screen<'_> {
                     // The ledger samples cancellation and elapsed time after this
                     // callback returns, including both durable writes.
                     let settled = allowed().then(|| record.transition(conn, &data,
-                        "running", status, None, allowed));
+                        "running", status, allowed));
                     match settled {
                         Some(Ok(true)) => { committed = Some((status, data)); Some(row) }
                         Some(Err(error)) => { write_error = Some(error); None }
@@ -278,7 +277,7 @@ impl Screen<'_> {
                 _ => ("error", "invalid"),
             };
             if let Some((original, data)) = committed {
-                record.transition(conn, &data, original, status, Some(reason), || true)?;
+                record.transition(conn, &data, original, status, || true)?;
             } else {
                 record.finish(conn, status, &json!({"config":self.config,"reason":reason}), || true)?;
             }

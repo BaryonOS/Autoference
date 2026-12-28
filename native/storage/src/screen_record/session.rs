@@ -185,7 +185,8 @@ pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), Session
     tx.execute("UPDATE main.experiments SET status='abandoned'
         WHERE id=(SELECT max(id) FROM main.experiments WHERE run_id=?)
           AND phase IN ('screen','final') AND status IN ('ok','negative')", [id])?;
-    tx.execute("UPDATE main.experiments SET status='abandoned',ended=?,data=?
+    tx.execute("UPDATE main.experiments SET status='abandoned',ended=?,
+        data=CASE WHEN data='{}' OR data IS NULL THEN ? ELSE data END
         WHERE run_id=? AND status='running'",
         params![now()?, json!({"reason":"interrupted_session"}).to_string(), id])?;
     Ok(end(tx, id, "abandoned")?)

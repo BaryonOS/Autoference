@@ -41,10 +41,10 @@ class Database:
         return row[0] if row else None
     def recover(self):
         with self.db:
-            self.db.execute("UPDATE experiments SET status='abandoned',ended=?,data=? WHERE status='running'",(time.time(),json.dumps({'reason':'Vorige sessie onderbroken; processtatus niet aangenomen'})))
+            self.db.execute("UPDATE experiments SET status='abandoned',ended=?,data=CASE WHEN data='{}' OR data IS NULL THEN ? ELSE data END WHERE status='running'",(time.time(),json.dumps({'reason':'Vorige sessie onderbroken; processtatus niet aangenomen'})))
             # Native v1 can stop between a durable receipt and the ledger verdict.
             # Only the last attempt lacks a subsequent confirmation. Keep its data.
-            for rid,raw in self.db.execute("""SELECT id,metadata FROM runs WHERE status='running'
+            for rid,raw in self.db.execute("""SELECT id,CAST(metadata AS BLOB) FROM runs WHERE status='running'
                     AND typeof(metadata)='text' AND length(CAST(metadata AS BLOB))<=1048576"""):
                 try:
                     meta=json.loads(raw)
