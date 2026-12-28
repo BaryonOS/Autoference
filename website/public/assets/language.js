@@ -64,8 +64,10 @@ for (const preview of document.querySelectorAll("figure")) {
   const dialog = preview.querySelector("dialog");
   const enlarge = preview.querySelector(".enlarge");
   const viewport = dialog.querySelector(".design-scroll");
-  enlarge.hidden = false;
-  enlarge.addEventListener("click", () => {
+  enlarge.setAttribute("aria-haspopup", "dialog");
+  enlarge.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
     viewport.replaceChildren(preview.querySelector("picture").cloneNode(true));
     dialog.showModal();
     viewport.scrollTo(0, 0);

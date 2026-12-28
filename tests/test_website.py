@@ -26,12 +26,15 @@ def load_builder():
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
+        self.enlargements = []
         self.links, self.tags, self.meta, self.title, self.in_title = [], [], {}, "", False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         self.tags.append(tag)
-        if tag == "a":
+        if tag == "a" and attrs.get("class") == "enlarge":
+            self.enlargements.append(attrs["href"])
+        elif tag == "a":
             self.links.append(attrs.get("href", ""))
         if tag == "link" and attrs.get("rel") == "canonical":
             self.meta["canonical"] = attrs["href"]
@@ -103,6 +106,16 @@ class WebsiteTests(unittest.TestCase):
                 self.assertEqual(page.meta["og:title"], page.title)
                 self.assertEqual(page.meta["og:description"], page.meta["description"])
                 self.assertTrue(page.meta["canonical"].startswith(self.builder.SITE_URL + "/"))
+                slug = path.parent.name if path.parent.name in self.builder.PAGES else "index"
+                scenes = ["index", "evidence", "hardware", "privacy"] if slug == "index" else [slug]
+                expected = [
+                    f"/assets/{self.builder.DESIGNS[scene][0]}-1366-licht.png"
+                    for scene in scenes if scene in self.builder.DESIGNS
+                ]
+                self.assertEqual(page.enlargements, expected)
+                for image in expected:
+                    self.assertIn(f'src="{image}"', content)
+                    self.assertTrue((self.builder.SOURCE / "horizon" / Path(image).name).is_file())
                 for href in page.links:
                     if href.startswith("/"):
                         self.assertIn(href, routes)

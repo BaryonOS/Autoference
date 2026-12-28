@@ -82,3 +82,17 @@ test.describe("system preferences while reading a design", () => {
     });
   }
 });
+
+test.describe("reading a design without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the enlargement link opens the original image by keyboard", async ({ page }) => {
+    await page.goto(origin + "/nl/");
+    const figure = page.locator("figure").first();
+    const image = await figure.locator("img").getAttribute("src");
+    const link = figure.locator(".enlarge");
+    await expect(link).toBeVisible();
+    await link.press("Enter");
+    await expect(page).toHaveURL(origin + image);
+  });
+});

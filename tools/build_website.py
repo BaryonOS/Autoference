@@ -234,7 +234,7 @@ def illustration(slug, messages, *, first=True):
             'width="780" height="1688">'
             f'<source media="(prefers-color-scheme: dark)" srcset="/assets/{name}-1366-donker.png">'
             f'<img {priority} src="/assets/{name}-1366-licht.png" width="1366" height="900" alt=""></picture>'
-            f'<button type="button" class="enlarge" aria-haspopup="dialog" hidden>{escape(messages["design.enlarge"])}</button>'
+            f'<a class="enlarge" href="/assets/{name}-1366-licht.png">{escape(messages["design.enlarge"])}</a>'
             f'<dialog class="design-viewer" aria-labelledby="{name}-label">'
             f'<button type="button">{escape(messages["language.close"])}</button>'
             f'<p id="{name}-label">{escape(messages["design.label"])}. {escape(messages[caption])}</p>'
