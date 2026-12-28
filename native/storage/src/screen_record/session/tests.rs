@@ -281,5 +281,8 @@ fn recovery_preserves_terminal_results_and_closes_only_uncertain_receipts() {
             VALUES('fixture','final',1.0,?1,?2,'{}')", params![ended, status]).unwrap();
         recover(&mut db, &home, "fixture").unwrap();
         assert_eq!(statuses(&db), ("abandoned".into(), expected.into()));
+        let marked: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM interrupted_experiments)",
+            [], |r| r.get(0)).unwrap();
+        assert_eq!(marked, expected == "abandoned");
     }
 }

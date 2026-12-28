@@ -125,6 +125,7 @@ class CampaignTests(unittest.TestCase):
         meta=manifest('full')
         meta.update(session_id='s1',native_screen_version=1,campaign_source_kind='fresh')
         db.new_run('s1','full',meta)
+        self.insert(db,'s1','full','abandoned')
         item=self.insert(db,'s1','full','running')
         raw=json.dumps(dict(sample(),quality=[{'name':'logic','status':'fail'}]))
         db.db.execute("UPDATE experiments SET data=? WHERE id=?",(raw,item))
@@ -134,7 +135,11 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(row['status'],'abandoned')
         self.assertIsNotNone(row['ended'])
         self.assertEqual(row['data'],raw)
-        self.assertEqual(db.rows(rid='s1')[0]['recovery_reason'],'interrupted_session')
+        reopened=self.open()
+        reopened.recover()
+        old,recovered=reopened.rows(rid='s1')
+        self.assertNotIn('recovery_reason',old)
+        self.assertEqual(recovered['recovery_reason'],'interrupted_session')
 
     def test_campaign_transaction_and_interruption_recovery(self):
         db=Database(self.path)

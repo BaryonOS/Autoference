@@ -46,7 +46,7 @@ fn check_schema(tx: &Connection) -> Result<(), StoreError> {
     }
     let triggers: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM main.sqlite_schema WHERE type='trigger'
-            AND lower(tbl_name) IN ('runs','experiments','research_campaigns','campaign_sessions'))
+            AND lower(tbl_name) IN ('runs','experiments','research_campaigns','campaign_sessions','interrupted_experiments'))
          OR EXISTS(SELECT 1 FROM temp.sqlite_schema WHERE type='trigger')", [], |r| r.get(0))?;
     if triggers { return Err(StoreError::WrongSchema); }
     for (name, expected) in [

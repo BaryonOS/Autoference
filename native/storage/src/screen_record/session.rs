@@ -181,10 +181,17 @@ pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), Session
     { return Err(StoreError::InvalidRecord.into()); }
     check_run(&tx, &meta)?;
     campaign::check(&tx, &meta)?;
-    tx.execute("UPDATE main.experiments SET status='abandoned',ended=COALESCE(ended,?)
-        WHERE run_id=? AND phase IN ('screen','final') AND
-        (status IN ('pending_ok','pending_negative') OR (ended IS NULL AND status IN ('ok','negative')))",
-        params![now()?, id])?;
+    // Older v1 journals have no recovery marker. Never infer one from status alone.
+    tx.execute("CREATE TABLE IF NOT EXISTS main.interrupted_experiments(experiment_id INTEGER PRIMARY KEY
+        REFERENCES experiments(id) ON DELETE CASCADE)", [])?;
+    check_table(&tx, "interrupted_experiments", "CREATE TABLE interrupted_experiments(experiment_id INTEGER PRIMARY KEY
+        REFERENCES experiments(id) ON DELETE CASCADE)")?;
+    const UNCERTAIN: &str = "phase IN ('screen','final') AND
+        (status IN ('pending_ok','pending_negative') OR (ended IS NULL AND status IN ('ok','negative')))";
+    tx.execute(&format!("INSERT INTO main.interrupted_experiments SELECT id FROM main.experiments
+        WHERE run_id=? AND (status='running' OR ({UNCERTAIN}))"), [id])?;
+    tx.execute(&format!("UPDATE main.experiments SET status='abandoned',ended=COALESCE(ended,?)
+        WHERE run_id=? AND {UNCERTAIN}"), params![now()?, id])?;
     tx.execute("UPDATE main.experiments SET status='abandoned',ended=?,
         data=CASE WHEN data='{}' OR data IS NULL THEN ? ELSE data END
         WHERE run_id=? AND status='running'",
