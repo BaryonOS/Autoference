@@ -23,7 +23,10 @@ fn observed() -> CpuArtifacts<'static> {
 }
 
 fn start<'a>(db: &'a mut Connection, home: &Path) -> Result<Session<'a>, SessionError> {
-    let meta = manifest();
+    start_with(db, home, manifest())
+}
+
+fn start_with<'a>(db: &'a mut Connection, home: &Path, meta: Value) -> Result<Session<'a>, SessionError> {
     let scope = ObjectiveScope { domain: "inference".into(),
         workload: "v6-cold-screen-512-64".into(),
         protocol: meta["protocol"].as_str().unwrap().into(), objective: "gen".into(),
@@ -44,6 +47,9 @@ fn negative_exhausts_the_only_candidate_but_abort_interrupts_the_run() {
     for abort in [false, true] {
         let (mut db, home, candidate) = database();
         let mut session = start(&mut db, &home).unwrap();
+        let initial = session.progress().unwrap();
+        assert_eq!((initial.screens, initial.finals, initial.negatives, initial.last, initial.elapsed_ms),
+            (0, 0, 0, None, 0));
         let candidates = [candidate];
         let cancel = AtomicBool::new(false);
         let outcome = session.next(&observed(), &candidates, 1, &cancel, |_, _, _| {
@@ -57,6 +63,9 @@ fn negative_exhausts_the_only_candidate_but_abort_interrupts_the_run() {
             "guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,
                 "watchdog_returncode":0}}))).unwrap();
         assert_eq!(outcome, Some(if abort { Outcome::Aborted } else { Outcome::Negative }));
+        let progress = session.progress().unwrap();
+        assert_eq!((progress.screens, progress.finals, progress.negatives, progress.last),
+            (1, 0, usize::from(!abort), outcome));
         let again = session.next(&observed(), &candidates, 2, &AtomicBool::new(false),
             |_, _, _| panic!("measured twice"), || panic!("duplicate proof"));
         if abort { assert!(again.is_err()); } else { assert_eq!(again.unwrap(), None); }
@@ -159,10 +168,38 @@ fn empty_search_releases_the_run_without_claiming_measurements() {
     assert!(empty);
 }
 
+fn sample(request: Request, native_generation_ms: f64) -> (Result<ColdSample, RequestFailure>, bool) {
+    use autoference_core::{research_selection::fidelity::Timing, v6_workload::Counters};
+    let count = u64::from(request.generated_tokens());
+    let counts = Counters { evaluated_prompt: Some(request.prompt_tokens().into()),
+        cached_prompt: Some(0), generated: Some(count), streamed: Some(count),
+        truncated: Some(false), ..Counters::default() };
+    let ids: Vec<_> = (0..request.generated_tokens()).collect();
+    let timing = Timing { native_prompt_ms: 1000.0, native_generation_ms,
+        first_chunk_seconds: 0.5, wall_seconds: 3.0 };
+    (Ok(ColdSample::from_observation(request, counts, &ids, timing).unwrap()), true)
+}
+
+fn proof() -> Value {
+    json!({"source":"autoference","synthetic":false,"physical_execution_started":true,
+        "guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,
+            "watchdog_returncode":0},
+        "evidence":{"context_verified":true,"gpu_placement_verified":true,
+            "kv_precision_log_evidence":true,"kv_placement_verified":true}})
+}
+
+fn final_proof(quality: bool) -> Option<Value> {
+    let mut report = proof();
+    if quality {
+        report["quality"] = Value::Array(["arithmetic", "instruction", "rust", "logic",
+            "refactor", "recall", "tool_use"].into_iter()
+            .map(|name| json!({"name":name, "status":"pass"})).collect());
+    }
+    Some(report)
+}
+
 #[test]
 fn final_requires_a_screen_and_its_own_quality_evidence() {
-    use autoference_core::{research_selection::fidelity::Timing, v6_workload::Counters};
-
     // Leave room for a second final so a budget refusal cannot mask a duplicate.
     let cost = Cost { unit: "ms".into(), upper: 4_000 };
     for case in ["pass", "missing", "cancel", "fail", "spread", "failed_retraction", "settle_cancel", "settle_failure"] {
@@ -188,33 +225,14 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
         let mut short = 0;
         let mut measure = |chosen: &Value, request: Request, _: Instant| {
             assert_eq!(chosen, &config);
-            let count = u64::from(request.generated_tokens());
-            let counts = Counters { evaluated_prompt: Some(request.prompt_tokens().into()),
-                cached_prompt: Some(0), generated: Some(count), streamed: Some(count),
-                truncated: Some(false), ..Counters::default() };
-            let ids: Vec<_> = (0..request.generated_tokens()).collect();
-            // The screen and first short final yield 32 tokens/s. Vary only the second short final.
             if request.prompt_tokens() == 512 { short += 1; }
             let faster = case == "spread" && request.prompt_tokens() == 512 && short == 3;
-            let timing = Timing { native_prompt_ms: 1000.0,
-                native_generation_ms: if faster { 1000.0 } else { 2000.0 },
-                first_chunk_seconds: 0.5, wall_seconds: 3.0 };
-            (Ok(ColdSample::from_observation(request, counts, &ids, timing).unwrap()), true)
+            sample(request, if faster { 1000.0 } else { 2000.0 })
         };
-        let proof = || json!({"source":"autoference","synthetic":false,"physical_execution_started":true,
-            "guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,
-                "watchdog_returncode":0},
-            "evidence":{"context_verified":true,"gpu_placement_verified":true,
-                "kv_precision_log_evidence":true,"kv_placement_verified":true}});
         assert_eq!(session.next(&observed(), &[candidate], 1, &cancel, &mut measure, || Some(proof())),
             Ok(Some(Outcome::StructurallyEligibleScreen)));
         let result = session.run_final(&observed(), &config, &cost, &cancel, measure, || {
-            let mut report = proof();
-            if case != "missing" {
-                report["quality"] = Value::Array(["arithmetic", "instruction", "rust", "logic",
-                    "refactor", "recall", "tool_use"].into_iter()
-                    .map(|name| json!({"name":name, "status":"pass"})).collect());
-            }
+            let mut report = final_proof(case != "missing")?;
             if case == "fail" { report["quality"][0]["status"] = json!("fail"); }
             Some(report)
         });
@@ -266,6 +284,57 @@ fn final_requires_a_screen_and_its_own_quality_evidence() {
             AND EXISTS(SELECT 1 FROM experiments WHERE phase='final' AND category='final_validation'
                 AND ended IS NOT NULL AND status=?)", [status], |r| r.get::<_, bool>(0)).unwrap());
     }
+}
+
+#[test]
+fn non_projected_baseline_is_refused_before_session_creation() {
+    let (mut db, home, baseline) = database();
+    let mut meta = manifest();
+    meta["baseline"] = baseline.configuration;
+    meta["baseline"]["cpu_moe"] = json!(false);
+    assert!(start_with(&mut db, &home, meta).is_err());
+    assert_eq!(db.query_row("SELECT COUNT(*) FROM runs", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+}
+
+#[test]
+fn compare_requires_distinct_current_finals_and_unchanged_storage() {
+    let (mut db, home, baseline) = database();
+    let writer = Connection::open(db.path().unwrap()).unwrap();
+    let mut meta = manifest();
+    meta["baseline"] = baseline.configuration.clone();
+    let mut candidate = baseline.configuration.clone();
+    candidate["batch"] = json!(128);
+    let mut session = start_with(&mut db, &home, meta).unwrap();
+    let cancel = AtomicBool::new(false);
+    let cost = Cost { unit: "ms".into(), upper: 4_000 };
+    for (config, ms) in [(&baseline.configuration, 2000.0), (&candidate, 1000.0)] {
+        let cell = ScreenCandidate { configuration: config.clone(), cost: baseline.cost.clone() };
+        let measure = |chosen: &Value, request: Request, _: Instant| {
+            assert_eq!(chosen, config);
+            sample(request, ms)
+        };
+        assert_eq!(session.next(&observed(), &[cell], 1, &cancel, measure, || Some(proof())),
+            Ok(Some(Outcome::StructurallyEligibleScreen)));
+        assert!(session.compare(&observed(), &candidate).is_err());
+        assert_eq!(session.run_final(&observed(), config, &cost, &cancel, measure, || final_proof(true)),
+            Ok(Outcome::FinalUnqualified));
+    }
+    assert!(session.compare(&observed(), &baseline.configuration).is_err());
+    let mut changed = observed();
+    changed.model_sha256 = changed.binary_sha256;
+    assert!(session.compare(&changed, &candidate).is_err());
+    let pair = session.compare(&observed(), &candidate).unwrap();
+    let progress = session.progress().unwrap();
+    assert_eq!((progress.screens, progress.finals, progress.negatives, progress.last),
+        (2, 2, 0, Some(Outcome::FinalUnqualified)));
+    for (range, expected) in [(pair.baseline, 32.0), (pair.candidate, 64.0)] {
+        for value in [range.lower, range.score, range.upper] {
+            assert!((value - expected).abs() < 1e-9);
+        }
+    }
+    assert_eq!(writer.execute("UPDATE experiments SET data='{}' WHERE phase='final'", []).unwrap(), 2);
+    assert!(session.compare(&observed(), &candidate).is_err());
+    assert!(session.progress().is_err());
 }
 
 #[test]
