@@ -398,8 +398,12 @@ pub fn analyze_direct_cpu_run(
         // A terminal negative attempt remains an attempt. Do not let an
         // unlinked, unknown-origin or synthetic row certify complete history.
         let linked = known_attempt(row)
-            && matches!(row.status.as_str(),
+            && (matches!(row.status.as_str(),
                 "ok" | "unsafe" | "error" | "timeout" | "interrupted" | "skipped")
+                // A settled native final can fail quality. It is an attempt
+                // only. The positive screen gate below remains unchanged.
+                || (prior["native_screen_version"] == 1 && row.phase == "final"
+                    && row.status == "negative"))
             && crate::canonical_json(&config).as_deref() == Some(row.key.as_str())
             && parse_record(&row.data).is_some_and(|data|
                 known_origin(&data) && data["config"] == config);

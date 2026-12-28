@@ -1,4 +1,4 @@
-//! Fresh CPU exploration in a caller-authorized, dedicated v1 engine database.
+//! CPU exploration in a caller-authorized, dedicated v1 engine database.
 //! The application supplies its trusted home directory and verified artifacts.
 //! Neither completion nor recovery authorizes launching or activating a profile.
 use super::*;
@@ -9,6 +9,7 @@ use std::path::Path;
 
 mod campaign;
 mod comparison;
+mod continuation;
 pub use comparison::Comparison;
 #[cfg(test)]
 mod tests;
@@ -52,13 +53,15 @@ pub struct Session<'a> {
     start: Instant,
     meta: Value,
     scope: ObjectiveScope,
+    previous: Vec<Value>,
     budget: Option<FidelityBudget>,
     version: i64,
 }
 
 // Read under the same writer transaction as the session version and campaign.
 // Prior vetoes apply across signatures. Never import them as measured results.
-fn apply_vetoes(tx: &rusqlite::Transaction<'_>, budget: &mut FidelityBudget) -> Result<(), StoreError> {
+fn apply_vetoes(tx: &rusqlite::Transaction<'_>, budget: &mut FidelityBudget,
+    stopped: impl Fn() -> bool) -> Result<(), StoreError> {
     use autoference_core::historical_learning::{parse_record, MAX_BYTES, MAX_ROWS};
     let mut stmt = tx.prepare("SELECT config_key, config FROM main.experiments
         WHERE status='unsafe' LIMIT ?1")?;
@@ -67,7 +70,7 @@ fn apply_vetoes(tx: &rusqlite::Transaction<'_>, budget: &mut FidelityBudget) -> 
     let mut count = 0;
     while let Some(row) = rows.next()? {
         count += 1;
-        if count > MAX_ROWS { return Err(StoreError::InvalidRecord); }
+        if stopped() || count > MAX_ROWS { return Err(StoreError::InvalidRecord); }
         let field = |i| row.get_ref(i)?.as_str().map_err(|_| StoreError::InvalidRecord);
         let key = field(0)?;
         let text = field(1)?;
@@ -86,9 +89,27 @@ fn apply_vetoes(tx: &rusqlite::Transaction<'_>, budget: &mut FidelityBudget) -> 
 
 impl<'a> Session<'a> {
     #[allow(clippy::too_many_arguments)]
-    pub fn start(db: &'a mut Connection, home: &Path, mut meta: Value,
+    pub fn start(db: &'a mut Connection, home: &Path, meta: Value,
         observed: &CpuArtifacts<'_>, scope: ObjectiveScope, funds: &Budget,
         deadline_ms: u64, cleanup_ms: u64) -> Result<Self, SessionError>
+    {
+        Self::begin(db, home, meta, observed, scope, funds, deadline_ms, cleanup_ms, None)
+    }
+
+    /// Continue a selected completed native CPU run with fresh artifacts.
+    /// Prior attempts grant neither a final reservation nor qualification.
+    #[allow(clippy::too_many_arguments)]
+    pub fn resume(db: &'a mut Connection, home: &Path, meta: Value,
+        observed: &CpuArtifacts<'_>, scope: ObjectiveScope, funds: &Budget,
+        deadline_ms: u64, cleanup_ms: u64, previous: &str, cancel: &AtomicBool) -> Result<Self, SessionError>
+    {
+        Self::begin(db, home, meta, observed, scope, funds, deadline_ms, cleanup_ms, Some((previous, cancel)))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn begin(db: &'a mut Connection, home: &Path, mut meta: Value,
+        observed: &CpuArtifacts<'_>, scope: ObjectiveScope, funds: &Budget,
+        deadline_ms: u64, cleanup_ms: u64, source: Option<(&str, &AtomicBool)>) -> Result<Self, SessionError>
     {
         let start = Instant::now();
         let id = meta["session_id"].as_str().ok_or(StoreError::InvalidRecord)?;
@@ -105,10 +126,9 @@ impl<'a> Session<'a> {
         meta["same_protocol_resume_enabled"] = json!(false);
         meta["resume_sources"] = json!([]);
         meta["objective"] = json!(scope.objective);
-        let text = meta.to_string();
-        if text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord.into()); }
-        let mut budget = FidelityBudget::new(&text, observed, &scope.objective, funds, deadline_ms, cleanup_ms)
-            .map_err(|_| StoreError::InvalidRecord)?;
+        if source.is_some_and(|(run, cancel)| run.len() > 128 || cancel.load(Ordering::Acquire)) {
+            return Err(StoreError::InvalidRecord.into());
+        }
         let owner = exclusive(home)?;
         db.busy_timeout(Duration::from_millis(250))?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -118,10 +138,24 @@ impl<'a> Session<'a> {
             [meta["session_id"].as_str()], |r| r.get(0))?;
         if stale { return Err(StoreError::InvalidRecord.into()); }
         let version = data_version(&tx)?;
-        apply_vetoes(&tx, &mut budget)?;
+        let previous = if let Some((run, cancel)) = source {
+            let time = deadline_ms.checked_sub(cleanup_ms).ok_or(StoreError::InvalidRecord)?;
+            let deadline = start.checked_add(Duration::from_millis(time)).ok_or(StoreError::InvalidRecord)?;
+            continuation::load(&tx, run, &mut meta, observed, deadline, cancel)?
+        } else { Vec::new() };
+        let text = meta.to_string();
+        if text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord.into()); }
+        let mut budget = FidelityBudget::new(&text, observed, &scope.objective, funds, deadline_ms, cleanup_ms)
+            .map_err(|_| StoreError::InvalidRecord)?;
+        let stopped = || source.is_some_and(|(_, cancel)| cancel.load(Ordering::Acquire)
+            || start.elapsed() >= Duration::from_millis(deadline_ms - cleanup_ms));
+        if stopped() { return Err(StoreError::InvalidRecord.into()); }
+        apply_vetoes(&tx, &mut budget, stopped)?;
+        if stopped() { return Err(StoreError::InvalidRecord.into()); }
         campaign::insert(&tx, &meta, now()?)?;
+        if stopped() { return Err(StoreError::InvalidRecord.into()); }
         tx.commit()?;
-        Ok(Self { db, _owner: owner, start, meta, scope, budget: Some(budget), version })
+        Ok(Self { db, _owner: owner, start, meta, scope, previous, budget: Some(budget), version })
     }
 
     /// The caller enforces independent supervision and cancellation through cleanup.
@@ -137,7 +171,7 @@ impl<'a> Session<'a> {
         let budget = self.budget.as_mut().ok_or(StoreError::InvalidRecord)?;
         let elapsed = self.start.elapsed().as_millis().try_into().unwrap_or(u64::MAX);
         let Some((config, reservation)) = budget.reserve_next_protected(observed, &self.scope,
-            AttemptHistory::Complete(&[]), candidates, seed, elapsed)
+            AttemptHistory::Complete(&self.previous), candidates, seed, elapsed)
             .map_err(|_| StoreError::InvalidRecord)? else { return Ok(None); };
         self.execute(&config, &reservation, "random", cancel, measure, proof).map(Some)
     }
@@ -241,12 +275,10 @@ pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), Session
         FROM main.runs WHERE id=? AND length(CAST(metadata AS BLOB))<=? AND length(CAST(signature AS BLOB))<=?2
         AND ((status='running' AND ended IS NULL) OR (status='abandoned' AND ended IS NOT NULL))",
         params![id, MAX_FIELD as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
-    let meta: Value = serde_json::from_str(&text).map_err(|_| StoreError::InvalidRecord)?;
-    if meta["session_id"] != id || meta["native_screen_version"] != 1
-        || meta["campaign_id"] != format!("campaign-{id}") || meta["campaign_source_kind"] != "fresh"
-        || meta["campaign_storage_signature"] != meta["measurement_identity"]["signature"]
-    { return Err(StoreError::InvalidRecord.into()); }
-    if meta["signature"] != signature { return Err(StoreError::InvalidRecord.into()); }
+    let meta = autoference_core::historical_learning::parse_record(&text).ok_or(StoreError::InvalidRecord)?;
+    if meta["session_id"] != id || meta["native_screen_version"] != 1 || meta["signature"] != signature {
+        return Err(StoreError::InvalidRecord.into());
+    }
     campaign::check(&tx, &meta)?;
     // Older v1 journals have no recovery marker. Never infer one from status alone.
     tx.execute("CREATE TABLE IF NOT EXISTS main.interrupted_experiments(experiment_id INTEGER PRIMARY KEY

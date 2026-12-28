@@ -107,7 +107,7 @@ fn read_source(conn:&Connection,run_id:&str,deadline:Instant,cancel:&AtomicBool)
     Ok(OwnedSource{run_id:run_id.to_owned(),status,signature,metadata})
 }
 
-const ROW_FIELDS:&str="id, CASE WHEN length(CAST(signature AS BLOB))<=64 THEN signature END,
+pub(crate) const ROW_FIELDS:&str="id, CASE WHEN length(CAST(signature AS BLOB))<=64 THEN signature END,
          CASE WHEN length(CAST(phase AS BLOB))<=128 THEN phase END,
          CASE WHEN length(CAST(category AS BLOB))<=128 THEN category END,
          CASE WHEN length(CAST(status AS BLOB))<=128 THEN status END,
@@ -115,7 +115,7 @@ const ROW_FIELDS:&str="id, CASE WHEN length(CAST(signature AS BLOB))<=64 THEN si
          CASE WHEN length(CAST(config AS BLOB))<=?2 THEN config END,
          CASE WHEN length(CAST(data AS BLOB))<=?2 THEN data END";
 
-fn read_row(row:&rusqlite::Row<'_>,bytes:&mut usize)->Result<(u64,StoredRow),LookupError>{
+pub(crate) fn read_row(row:&rusqlite::Row<'_>,bytes:&mut usize)->Result<(u64,StoredRow),LookupError>{
     let id:i64=row.get(0).map_err(|_|LookupError::InvalidSnapshot)?;
     let id=u64::try_from(id).ok().filter(|id|*id>0).ok_or(LookupError::InvalidSnapshot)?;
     let mut values=Vec::with_capacity(7);
@@ -131,7 +131,7 @@ fn read_row(row:&rusqlite::Row<'_>,bytes:&mut usize)->Result<(u64,StoredRow),Loo
         status:v.next().unwrap(),key:v.next().unwrap(),config:v.next().unwrap(),data:v.next().unwrap()}))
 }
 
-fn read_snapshot(
+pub(crate) fn read_snapshot(
     conn:&Connection,run_id:&str,current_metadata:&str,artifacts:&CpuArtifacts<'_>,
     deadline:Instant,cancel:&AtomicBool,
 )->Result<CompatibleRun,LookupError> {
