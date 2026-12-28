@@ -328,8 +328,8 @@
       "status": "ai-verified"
     },
     "evidence.details": {
-      "text": "Noteer het model, de opdracht, de hardware, de softwareversie en de instellingen. Vermeld het aantal herhalingen, de meeteenheid en de tijdslimiet per poging. Vermeld waarom een poging stopte in plaats van een antwoordtijd van nul seconden te noteren.",
-      "source": "098f2da1",
+      "text": "Noteer het model, de opdracht, de hardware, de softwareversie en de instellingen. Vermeld het aantal herhalingen, de meeteenheid en de tijdslimiet per poging. Tel de voltooide pogingen. Zijn dat er minstens twee? Noteer dan de kortste en langste tijd om de spreiding te laten zien. Vermeld waarom een poging stopte in plaats van een antwoordtijd van nul seconden te noteren.",
+      "source": "c006fe90",
       "status": "ai-verified"
     },
     "index.availability": {

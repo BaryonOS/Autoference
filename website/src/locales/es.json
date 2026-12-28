@@ -328,8 +328,8 @@
       "status": "ai-verified"
     },
     "evidence.details": {
-      "text": "Anota el modelo, la instrucción, el hardware, la versión del programa y los ajustes. Indica el número de repeticiones, la unidad de medida y el límite de tiempo de cada intento. Explica por qué se interrumpió un intento en lugar de registrar un tiempo de respuesta de cero segundos.",
-      "source": "098f2da1",
+      "text": "Anota el modelo, la instrucción, el hardware, la versión del programa y los ajustes. Indica el número de repeticiones, la unidad de medida y el límite de tiempo de cada intento. Cuenta los intentos completados. Si se completaron al menos dos, indica el tiempo más corto y el más largo para mostrar la dispersión. Explica por qué se interrumpió un intento en lugar de registrar un tiempo de respuesta de cero segundos.",
+      "source": "c006fe90",
       "status": "ai-verified"
     },
     "index.availability": {

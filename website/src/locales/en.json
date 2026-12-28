@@ -278,7 +278,7 @@
       "context": "Autoference evidence section"
     },
     "evidence.details": {
-      "text": "Record the model, prompt, hardware, software version and settings. Include the number of repetitions, unit and time limit per attempt. Report why an attempt stopped instead of counting it as a zero-second response.",
+      "text": "Record the model, prompt, hardware, software version and settings. Include the number of repetitions, unit and time limit per attempt. Count the completed attempts. If at least two finished, report their shortest and longest times to show the spread. Report why an attempt stopped instead of counting it as a zero-second response.",
       "context": "Autoference evidence section"
     },
     "index.availability": {

@@ -328,8 +328,8 @@
       "status": "ai-verified"
     },
     "evidence.details": {
-      "text": "Notez le modèle, la consigne, le matériel, la version du logiciel et les réglages. Indiquez le nombre de répétitions, l’unité de mesure et la durée maximale de chaque essai. Expliquez pourquoi un essai a été interrompu au lieu de compter un temps de réponse de zéro seconde.",
-      "source": "098f2da1",
+      "text": "Notez le modèle, la consigne, le matériel, la version du logiciel et les réglages. Indiquez le nombre de répétitions, l’unité de mesure et la durée maximale de chaque essai. Comptez les essais terminés. Si au moins deux essais ont abouti, indiquez le temps le plus court et le temps le plus long pour montrer la dispersion. Expliquez pourquoi un essai a été interrompu au lieu de compter un temps de réponse de zéro seconde.",
+      "source": "c006fe90",
       "status": "ai-verified"
     },
     "index.availability": {

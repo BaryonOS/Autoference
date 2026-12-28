@@ -328,8 +328,8 @@
       "status": "ai-verified"
     },
     "evidence.details": {
-      "text": "Notieren Sie Modell, Eingabe, Hardware, Softwareversion und Einstellungen. Geben Sie die Zahl der Wiederholungen, die Maßeinheit und das Zeitlimit pro Versuch an. Nennen Sie den Grund für einen Abbruch, statt eine Antwortzeit von null Sekunden einzutragen.",
-      "source": "098f2da1",
+      "text": "Notieren Sie Modell, Eingabe, Hardware, Softwareversion und Einstellungen. Geben Sie die Zahl der Wiederholungen, die Maßeinheit und das Zeitlimit pro Versuch an. Zählen Sie die abgeschlossenen Versuche. Bei mindestens zwei abgeschlossenen Versuchen geben Sie die kürzeste und die längste Zeit an, um die Streuung zu zeigen. Nennen Sie den Grund für einen Abbruch, statt eine Antwortzeit von null Sekunden einzutragen.",
+      "source": "c006fe90",
       "status": "ai-verified"
     },
     "index.availability": {
