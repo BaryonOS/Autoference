@@ -8,7 +8,7 @@ use autoference_contracts::{
     qualification::{v6_measurement::summarize, v6_workload::{required_requests, Phase, Request}},
 };
 pub use autoference_contracts::{measurement_identity, qualification::{
-    guard_valid, valid_screen_observation, v6_measurement::{ColdSample, Timing},
+    final_validation_pass, guard_valid, valid_screen_observation, v6_measurement::{ColdSample, Timing},
 }};
 use serde_json::Value;
 use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
@@ -245,7 +245,20 @@ impl FidelityBudget {
         -> Result<Reservation, Refusal>
     {
         self.tick(elapsed_ms)?;
-        let key = self.key(config)?;
+        self.reserve_final_key(self.key(config)?, cost)
+    }
+
+    /// Recheck current artifacts and require the exact persisted configuration
+    /// before charging an engine final. Planning alone may use neutral aliases.
+    pub fn reserve_current_final(&mut self, observed: &CpuArtifacts<'_>, config: &Value,
+        cost: &Cost, elapsed_ms: u64) -> Result<Reservation, Refusal>
+    {
+        self.tick(elapsed_ms)?;
+        verify_current_cpu(&self.meta.to_string(), observed).map_err(|_| Refusal::Scope)?;
+        self.reserve_final_key(self.projected_key(config)?, cost)
+    }
+
+    fn reserve_final_key(&mut self, key: String, cost: &Cost) -> Result<Reservation, Refusal> {
         if self.finals.contains(&key) { return Err(Refusal::Duplicate); }
         if self.screens.get(&key) != Some(&Some(Outcome::StructurallyEligibleScreen)) {
             return Err(Refusal::ScreenRequired);
@@ -274,7 +287,7 @@ impl FidelityBudget {
             Phase::Final => row["category"] == "final_validation"
                 && data["source"] == "autoference" && data["synthetic"] == false
                 && projected == row["config"]
-                && autoference_contracts::qualification::final_validation_pass(row, row),
+                && final_validation_pass(row, row),
             _ => false,
         };
         valid && row["run_id"] == self.meta["session_id"]
@@ -288,16 +301,32 @@ impl FidelityBudget {
 
     /// Bind an engine transaction to this ledger's active CPU configuration.
     pub fn screen_metadata(&self, reservation: &Reservation, config: &Value) -> Result<&Value, Refusal> {
+        self.phase_metadata(Phase::Screen, reservation, config)
+    }
+
+    /// Bind a final transaction only to the current full validation.
+    pub fn final_metadata(&self, reservation: &Reservation, config: &Value) -> Result<&Value, Refusal> {
+        self.phase_metadata(Phase::Final, reservation, config)
+    }
+
+    fn phase_metadata(&self, phase: Phase, reservation: &Reservation, config: &Value)
+        -> Result<&Value, Refusal>
+    {
         self.check_active(reservation)?;
         if self.halted { return Err(Refusal::Halted); }
+        if reservation.phase != phase || self.projected_key(config)? != reservation.key {
+            return Err(Refusal::Scope);
+        }
+        Ok(&self.meta)
+    }
+
+    fn projected_key(&self, config: &Value) -> Result<String, Refusal> {
         // The engine persists only the selector's projected representation.
         // Neutral aliases remain valid for planning, never as new stored keys.
         let (key, projected) = inference::effective(&self.meta, config, &self.objective)
             .map_err(|_| Refusal::Scope)?;
-        if reservation.phase != Phase::Screen || key != reservation.key || &projected != config {
-            return Err(Refusal::Scope);
-        }
-        Ok(&self.meta)
+        if &projected != config { return Err(Refusal::Scope); }
+        Ok(key)
     }
 
     /// Drive one reserved screen through a trusted, independently guarded adapter.

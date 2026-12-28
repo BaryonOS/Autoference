@@ -1,4 +1,4 @@
-use super::{tests::{config, cost, ledger, row}, ColdSample, FidelityBudget, Observation,
+use super::{tests::{config, cost, ledger, row}, ColdSample, FidelityBudget, Refusal, Observation,
     Outcome, Request, RequestFailure, Reservation, SelectionKind, Timing};
 use autoference_contracts::qualification::{final_validation_pass, v6_workload::Counters};
 use serde_json::{json, Value};
@@ -85,4 +85,29 @@ fn an_aborted_final_stops_after_one_request_and_unconfirmed_cleanup_halts_planni
         assert_eq!(result, Ok(if cleaned { Outcome::Aborted } else { Outcome::CleanupUnconfirmed }));
         assert_eq!(budget.halted(), !cleaned);
     }
+}
+
+#[test]
+fn engine_final_rechecks_artifacts_and_projection_before_spending() {
+    let mut budget = ledger();
+    let config = config(64);
+    let screen = budget.reserve_screen(&config, SelectionKind::ProtectedExploration, &cost(30), 0).unwrap();
+    assert!(budget.screen_metadata(&screen, &config).is_ok());
+    assert_eq!(budget.final_metadata(&screen, &config), Err(Refusal::Scope));
+    budget.finish(&screen, 0, Observation::ScreenRow(&row(&config)), true).unwrap();
+    let observed = super::CpuArtifacts {
+        model_sha256: &"b".repeat(64), binary_sha256: &"a".repeat(64),
+        context_capacity: 524288, kv_precision: "q8_0",
+    };
+    let mut alias = config.clone();
+    alias["cpu_moe"] = json!(false);
+    for changed in [super::CpuArtifacts { model_sha256: observed.binary_sha256, ..observed },
+        super::CpuArtifacts { binary_sha256: observed.model_sha256, ..observed }] {
+        assert_eq!(budget.reserve_current_final(&changed, &config, &cost(70), 0).unwrap_err(), Refusal::Scope);
+    }
+    assert_eq!(budget.reserve_current_final(&observed, &alias, &cost(70), 0).unwrap_err(), Refusal::Scope);
+    let full = budget.reserve_current_final(&observed, &config, &cost(70), 0).unwrap();
+    assert!(budget.final_metadata(&full, &config).is_ok());
+    assert_eq!(budget.final_metadata(&full, &alias), Err(Refusal::Scope));
+    assert_eq!(budget.screen_metadata(&full, &config), Err(Refusal::Scope));
 }

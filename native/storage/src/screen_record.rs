@@ -2,7 +2,7 @@
 //! its dedicated writable connection. No database discovery or migration.
 pub mod session;
 use autoference_core::{research_selection::fidelity::{
-    guard_valid, valid_screen_observation, ColdSample, FidelityBudget, Outcome, RequestFailure, Reservation,
+    final_validation_pass, guard_valid, valid_screen_observation, ColdSample, FidelityBudget, Outcome, RequestFailure, Reservation,
 }, v6_workload::Request};
 use std::{sync::atomic::{AtomicBool, Ordering}, time::{Duration, Instant}};
 use crate::workload_measurement::StoreError;
@@ -15,6 +15,7 @@ struct ScreenRecord<'a> {
     id: i64,
     version: i64,
     meta: &'a Value,
+    phase: &'static str,
     category: &'a str,
     key: String,
     started: f64,
@@ -85,9 +86,11 @@ impl<'a> ScreenRecord<'a> {
     fn begin_at(conn: &mut Connection, version: i64, meta: &'a Value, config: &Value, category: &'a str)
         -> Result<Self, StoreError>
     {
-        if !matches!(category, "random" | "novelty" | "interaction" | "exploit") {
-            return Err(StoreError::InvalidRecord);
-        }
+        let phase = match category {
+            "random" | "novelty" | "interaction" | "exploit" => "screen",
+            "final_validation" => "final",
+            _ => return Err(StoreError::InvalidRecord),
+        };
         let key = canonical_json(config).ok_or(StoreError::InvalidRecord)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         if data_version(&tx)? != version { return Err(StoreError::InvalidRecord); }
@@ -95,18 +98,18 @@ impl<'a> ScreenRecord<'a> {
         // Repeat the conflict check inside the writer transaction. The
         // selector's history can predate a concurrent start or interruption.
         let conflict: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM main.experiments
-            WHERE run_id=?1 AND (status='running' OR (phase='screen' AND config_key=?2)))",
-            params![meta["session_id"].as_str(), key], |r| r.get(0))?;
+            WHERE run_id=?1 AND (status='running' OR (phase=?3 AND config_key=?2)))",
+            params![meta["session_id"].as_str(), key, phase], |r| r.get(0))?;
         if conflict { return Err(StoreError::InvalidRecord); }
         let started = now()?;
         tx.execute("INSERT INTO main.experiments
             (run_id,signature,phase,category,config_key,config,started,status,data)
-            VALUES(?1,?2,'screen',?3,?4,?4,?5,'running','{}')",
-            params![meta["session_id"].as_str(), meta["signature"].as_str(), category, key, started])?;
+            VALUES(?1,?2,?6,?3,?4,?4,?5,'running','{}')",
+            params![meta["session_id"].as_str(), meta["signature"].as_str(), category, key, started, phase])?;
         let id = tx.last_insert_rowid();
         if id <= 0 { return Err(StoreError::InvalidRecord); }
         tx.commit()?;
-        Ok(Self { id, version, meta, category, key, started })
+        Ok(Self { id, version, meta, phase, category, key, started })
     }
 
     fn finish(&self, conn: &mut Connection, status: &str, data: &Value,
@@ -120,14 +123,14 @@ impl<'a> ScreenRecord<'a> {
             return Err(StoreError::InvalidRecord);
         }
         let row = json!({"id":self.id,"run_id":self.meta["session_id"],"signature":self.meta["signature"],
-            "phase":"screen","category":self.category,"key":self.key,"config":config,
+            "phase":self.phase,"category":self.category,"key":self.key,"config":config,
             "status":status,"data":data});
         let changed = tx.execute("UPDATE main.experiments SET status=?1,data=?2,ended=?3
-            WHERE id=?4 AND run_id=?5 AND signature=?6 AND phase='screen'
+            WHERE id=?4 AND run_id=?5 AND signature=?6 AND phase=?10
               AND category=?7 AND config_key=?8 AND config=?8 AND started=?9
               AND status='running' AND ended IS NULL AND data='{}'",
             params![status, encoded, now()?, self.id, self.meta["session_id"].as_str(),
-                self.meta["signature"].as_str(), self.category, self.key, self.started])?;
+                self.meta["signature"].as_str(), self.category, self.key, self.started, self.phase])?;
         if changed != 1 || !still_valid() { return Err(StoreError::InvalidRecord); }
         tx.commit()?;
         Ok(row)
@@ -141,12 +144,12 @@ impl<'a> ScreenRecord<'a> {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         check_run(&tx, self.meta)?;
         let changed = tx.execute("UPDATE main.experiments SET status=?1,data=?2
-            WHERE id=?3 AND run_id=?4 AND signature=?5 AND phase='screen'
+            WHERE id=?3 AND run_id=?4 AND signature=?5 AND phase=?10
               AND category=?6 AND config_key=?7 AND config=?7 AND started=?8
               AND status='ok' AND ended IS NOT NULL AND data=?9",
             params![status, json!({"config":data["config"],"reason":reason}).to_string(),
                 self.id, self.meta["session_id"].as_str(), self.meta["signature"].as_str(),
-                self.category, self.key, self.started, data.to_string()])?;
+                self.category, self.key, self.started, data.to_string(), self.phase])?;
         if changed != 1 { return Err(StoreError::InvalidRecord); }
         tx.commit()?;
         Ok(())
@@ -176,6 +179,7 @@ impl Screen<'_> {
         measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
         proof: impl FnOnce() -> Option<Value>) -> Result<(Outcome, FidelityBudget), StoreError>
     {
+        if self.category == "final_validation" { return Err(StoreError::InvalidRecord); }
         let version = data_version(conn)?;
         self.run_at(conn, version, budget, measure, proof)
     }
@@ -185,8 +189,12 @@ impl Screen<'_> {
         measure: impl FnMut(Request, Instant) -> (Result<ColdSample, RequestFailure>, bool),
         proof: impl FnOnce() -> Option<Value>) -> Result<(Outcome, FidelityBudget), StoreError>
     {
-        let meta = budget.screen_metadata(self.reservation, self.config)
-            .map_err(|_| StoreError::InvalidRecord)?.clone();
+        let is_final = self.category == "final_validation";
+        let meta = if is_final {
+            budget.final_metadata(self.reservation, self.config)
+        } else {
+            budget.screen_metadata(self.reservation, self.config)
+        }.map_err(|_| StoreError::InvalidRecord)?.clone();
         conn.busy_timeout(Duration::from_millis(250))?;
         let record = ScreenRecord::begin_at(conn, version, &meta, self.config, self.category)?;
         let mut committed = None;
@@ -195,33 +203,40 @@ impl Screen<'_> {
         let mut attempted = false;
         let mut measure = measure;
         let mut proof = Some(proof);
-        let result = budget.run_screen(self.reservation, self.session_start, self.cancel,
-            |request, deadline| {
-                attempted = true;
-                measure(request, deadline)
-            },
-            |summary| {
-                proof_missing = true;
-                let report = (proof.take()?)()?;
-                if report["physical_execution_started"] != true || report["synthetic"] != false
-                    || report["source"] != "autoference" { return None; }
-                let mut data = summary.clone();
-                data["config"] = self.config.clone();
-                for field in ["guard", "evidence", "physical_execution_started", "source", "synthetic"] {
-                    data[field] = report[field].clone();
-                }
-                let allowed = || !self.cancel.load(Ordering::Acquire)
-                    && self.session_start.elapsed() < Duration::from_millis(self.reservation.not_after_ms());
-                if !valid_screen_observation(&json!({"config":self.config, "status":"ok",
-                    "phase":"screen","key":record.key,"data":data}))
-                { return None; }
-                proof_missing = false;
-                if !allowed() { return None; }
-                match record.finish(conn, "ok", &data, allowed) {
-                    Ok(row) => { committed = Some(data); Some(row) },
-                    Err(error) => { write_error = Some(error); None }
-                }
-            });
+        let guarded = |request, deadline| {
+            attempted = true;
+            measure(request, deadline)
+        };
+        let persist = |summary: &Value| {
+            proof_missing = true;
+            let report = (proof.take()?)()?;
+            if report["physical_execution_started"] != true || report["synthetic"] != false
+                || report["source"] != "autoference" { return None; }
+            let mut data = summary.clone();
+            data["config"] = self.config.clone();
+            for field in ["guard", "evidence", "physical_execution_started", "source", "synthetic"] {
+                data[field] = report[field].clone();
+            }
+            let allowed = || !self.cancel.load(Ordering::Acquire)
+                && self.session_start.elapsed() < Duration::from_millis(self.reservation.not_after_ms());
+            if is_final { data["quality"] = report["quality"].clone(); }
+            let row = json!({"config":self.config, "status":"ok",
+                "phase":record.phase,"key":record.key,"data":data});
+            if is_final {
+                if !final_validation_pass(&row, &row) { return None; }
+            } else if !valid_screen_observation(&row) { return None; }
+            proof_missing = false;
+            if !allowed() { return None; }
+            match record.finish(conn, "ok", &data, allowed) {
+                Ok(row) => { committed = Some(data); Some(row) },
+                Err(error) => { write_error = Some(error); None }
+            }
+        };
+        let result = if is_final {
+            budget.run_final(self.reservation, self.session_start, self.cancel, guarded, persist)
+        } else {
+            budget.run_screen(self.reservation, self.session_start, self.cancel, guarded, persist)
+        };
         // A failed request skips summarization but still needs a stopped
         // supervisor. A reaped process alone cannot establish that fact.
         if attempted {
@@ -229,7 +244,7 @@ impl Screen<'_> {
                 proof_missing = !terminal().is_some_and(|report| guard_valid(&report["guard"]));
             }
         }
-        if result != Ok(Outcome::StructurallyEligibleScreen) {
+        if !matches!(result, Ok(Outcome::StructurallyEligibleScreen | Outcome::FinalUnqualified)) {
             let (status, reason) = match result {
                 Ok(Outcome::CleanupUnconfirmed) => ("unsafe", "cleanup_unconfirmed"),
                 _ if proof_missing => ("unsafe", "unverified_execution"),

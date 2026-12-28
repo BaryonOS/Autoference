@@ -158,3 +158,77 @@ fn empty_search_releases_the_run_without_claiming_measurements() {
         [], |r| r.get(0)).unwrap();
     assert!(empty);
 }
+
+#[test]
+fn final_requires_a_screen_and_its_own_quality_evidence() {
+    use autoference_core::{research_selection::fidelity::Timing, v6_workload::Counters};
+
+    // Leave room for a second final so a budget refusal cannot mask a duplicate.
+    let cost = Cost { unit: "ms".into(), upper: 4_000 };
+    for (quality, late_stop) in [(true, false), (false, false), (true, true)] {
+        let (mut db, home, candidate) = database();
+        let cancel = std::sync::Arc::new(AtomicBool::new(false));
+        if late_stop {
+            let stop = cancel.clone();
+            let mut commits = 0;
+            db.commit_hook(Some(move || {
+                // Session start, screen start/end, final start/end.
+                commits += 1;
+                if commits == 5 { stop.store(true, Ordering::Release); }
+                false
+            })).unwrap();
+        }
+        let config = candidate.configuration.clone();
+        let mut session = start(&mut db, &home).unwrap();
+        assert!(session.run_final(&observed(), &config, &cost, &cancel,
+            |_, _, _| panic!("unscreened"), || panic!("never launched")).is_err());
+        let measure = |chosen: &Value, request: Request, _: Instant| {
+            assert_eq!(chosen, &config);
+            let count = u64::from(request.generated_tokens());
+            let counts = Counters { evaluated_prompt: Some(request.prompt_tokens().into()),
+                cached_prompt: Some(0), generated: Some(count), streamed: Some(count),
+                truncated: Some(false), ..Counters::default() };
+            let ids: Vec<_> = (0..request.generated_tokens()).collect();
+            let timing = Timing { native_prompt_ms: 1000.0, native_generation_ms: 2000.0,
+                first_chunk_seconds: 0.5, wall_seconds: 3.0 };
+            (Ok(ColdSample::from_observation(request, counts, &ids, timing).unwrap()), true)
+        };
+        let proof = || json!({"source":"autoference","synthetic":false,"physical_execution_started":true,
+            "guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,
+                "watchdog_returncode":0},
+            "evidence":{"context_verified":true,"gpu_placement_verified":true,
+                "kv_precision_log_evidence":true,"kv_placement_verified":true}});
+        assert_eq!(session.next(&observed(), &[candidate], 1, &cancel, measure, || Some(proof())),
+            Ok(Some(Outcome::StructurallyEligibleScreen)));
+        let result = session.run_final(&observed(), &config, &cost, &cancel, measure, || {
+            let mut report = proof();
+            if quality {
+                report["quality"] = Value::Array(["arithmetic", "instruction", "rust", "logic",
+                    "refactor", "recall", "tool_use"].into_iter()
+                    .map(|name| json!({"name":name, "status":"pass"})).collect());
+            }
+            Some(report)
+        });
+        if late_stop {
+            assert_eq!(result, Ok(Outcome::Aborted));
+            session.finish().unwrap();
+            assert!(db.query_row("SELECT status='interrupted' FROM runs WHERE ended IS NOT NULL",
+                [], |r| r.get::<_, bool>(0)).unwrap());
+        } else if quality {
+            assert_eq!(result, Ok(Outcome::FinalUnqualified));
+            assert!(session.run_final(&observed(), &config, &cost, &cancel,
+                |_, _, _| panic!("duplicate"), || panic!("duplicate proof")).is_err());
+            session.finish().unwrap();
+            assert_eq!(db.query_row("SELECT status FROM runs WHERE ended IS NOT NULL",
+                [], |r| r.get::<_, String>(0)).unwrap(), "completed");
+        } else {
+            assert_eq!(result, Err(StoreError::InvalidRecord));
+            assert!(session.finish().is_err());
+        }
+        let status = if late_stop { "interrupted" } else if quality { "ok" } else { "unsafe" };
+        assert!(db.query_row("SELECT (SELECT count(*) FROM experiments)=2
+            AND EXISTS(SELECT 1 FROM experiments WHERE phase='screen' AND status='ok')
+            AND EXISTS(SELECT 1 FROM experiments WHERE phase='final' AND category='final_validation'
+                AND ended IS NOT NULL AND status=?)", [status], |r| r.get::<_, bool>(0)).unwrap());
+    }
+}
