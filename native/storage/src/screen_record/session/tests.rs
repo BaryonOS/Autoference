@@ -455,9 +455,15 @@ fn resume_refuses_missing_incompatible_cancelled_or_negative_only_without_insert
             incompatible["search_space"]["batch"] = json!([64, 128]);
             assert!(resume(&mut db, &home, incompatible, "fixture", &cancel).is_err());
             assert!(resume(&mut db, &home, manifest(), "missing", &cancel).is_err());
+            let mut meta = manifest();
+            meta["session_id"] = json!("continued");
+            let (scope, funds) = terms(&meta);
+            assert!(matches!(Session::resume(&mut db, &home, meta, &observed(), scope, &funds,
+                1_000, 1_000, "fixture", &cancel), Err(SessionError::Deadline)));
             cancel.store(true, Ordering::Release);
         }
-        assert!(resume(&mut db, &home, manifest(), "fixture", &cancel).is_err());
+        let expected = if positive { SessionError::Cancelled } else { SessionError::Store(StoreError::InvalidRecord) };
+        assert_eq!(resume(&mut db, &home, manifest(), "fixture", &cancel).err(), Some(expected));
         for table in ["runs", "campaign_sessions", "research_campaigns"] {
             assert_eq!(db.query_row(&format!("SELECT COUNT(*) FROM {table}"), [],
                 |r| r.get::<_, i64>(0)).unwrap(), 1);
@@ -597,4 +603,17 @@ fn resume_recovery_requires_original_positive_screen_ids() {
         assert!(db.query_row("SELECT status='running' AND ended IS NULL FROM runs WHERE id='continued'",
             [], |r| r.get::<_, bool>(0)).unwrap());
     }
+}
+
+#[test]
+fn veto_scan_propagates_cancellation_without_mutating_sources() {
+    let (mut db, _, candidate) = database();
+    prior_unsafe(&db, candidate.configuration);
+    let meta = manifest();
+    let (_, funds) = terms(&meta);
+    let mut budget = FidelityBudget::new(&meta.to_string(), &observed(), "gen", &funds, 41_000, 1_000).unwrap();
+    let tx = db.transaction().unwrap();
+    assert_eq!(apply_vetoes(&tx, &mut budget, || Err(SessionError::Cancelled)), Err(SessionError::Cancelled));
+    assert_eq!(tx.query_row("SELECT count(*) FROM experiments WHERE status='unsafe'", [],
+        |r| r.get::<_, i64>(0)).unwrap(), 1);
 }

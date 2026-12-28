@@ -18,6 +18,8 @@ mod tests;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SessionError {
     Busy,
+    Cancelled,
+    Deadline,
     Store(StoreError),
 }
 
@@ -61,7 +63,7 @@ pub struct Session<'a> {
 // Read under the same writer transaction as the session version and campaign.
 // Prior vetoes apply across signatures. Never import them as measured results.
 fn apply_vetoes(tx: &rusqlite::Transaction<'_>, budget: &mut FidelityBudget,
-    stopped: impl Fn() -> bool) -> Result<(), StoreError> {
+    check: impl Fn() -> Result<(), SessionError>) -> Result<(), SessionError> {
     use autoference_core::historical_learning::{parse_record, MAX_BYTES, MAX_ROWS};
     let mut stmt = tx.prepare("SELECT config_key, config FROM main.experiments
         WHERE status='unsafe' LIMIT ?1")?;
@@ -69,16 +71,17 @@ fn apply_vetoes(tx: &rusqlite::Transaction<'_>, budget: &mut FidelityBudget,
     let mut bytes = 0;
     let mut count = 0;
     while let Some(row) = rows.next()? {
+        check()?;
         count += 1;
-        if stopped() || count > MAX_ROWS { return Err(StoreError::InvalidRecord); }
+        if count > MAX_ROWS { return Err(StoreError::InvalidRecord.into()); }
         let field = |i| row.get_ref(i)?.as_str().map_err(|_| StoreError::InvalidRecord);
         let key = field(0)?;
         let text = field(1)?;
-        if key.len() > MAX_FIELD || text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord); }
+        if key.len() > MAX_FIELD || text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord.into()); }
         bytes += key.len() + text.len();
-        if bytes > MAX_BYTES { return Err(StoreError::InvalidRecord); }
+        if bytes > MAX_BYTES { return Err(StoreError::InvalidRecord.into()); }
         let config = parse_record(text).ok_or(StoreError::InvalidRecord)?;
-        if canonical_json(&config).as_deref() != Some(key) { return Err(StoreError::InvalidRecord); }
+        if canonical_json(&config).as_deref() != Some(key) { return Err(StoreError::InvalidRecord.into()); }
         // Match analyze_direct_cpu_run: a positive layer count belongs
         // to the separate hybrid domain. Missing or invalid counts refuse.
         if config["gpu_layers"].as_u64().is_some_and(|n| n > 0) { continue; }
@@ -126,9 +129,17 @@ impl<'a> Session<'a> {
         meta["same_protocol_resume_enabled"] = json!(false);
         meta["resume_sources"] = json!([]);
         meta["objective"] = json!(scope.objective);
-        if source.is_some_and(|(run, cancel)| run.len() > 128 || cancel.load(Ordering::Acquire)) {
-            return Err(StoreError::InvalidRecord.into());
-        }
+        let time = deadline_ms.checked_sub(cleanup_ms).ok_or(StoreError::InvalidRecord)?;
+        let deadline = start.checked_add(Duration::from_millis(time)).ok_or(StoreError::InvalidRecord)?;
+        let check = || {
+            if let Some((run, cancel)) = source {
+                if cancel.load(Ordering::Acquire) { return Err(SessionError::Cancelled); }
+                if Instant::now() >= deadline { return Err(SessionError::Deadline); }
+                if run.len() > 128 { return Err(StoreError::InvalidRecord.into()); }
+            }
+            Ok(())
+        };
+        check()?;
         let owner = exclusive(home)?;
         db.busy_timeout(Duration::from_millis(250))?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -139,21 +150,20 @@ impl<'a> Session<'a> {
         if stale { return Err(StoreError::InvalidRecord.into()); }
         let version = data_version(&tx)?;
         let previous = if let Some((run, cancel)) = source {
-            let time = deadline_ms.checked_sub(cleanup_ms).ok_or(StoreError::InvalidRecord)?;
-            let deadline = start.checked_add(Duration::from_millis(time)).ok_or(StoreError::InvalidRecord)?;
-            continuation::load(&tx, run, &mut meta, observed, deadline, cancel)?
+            check()?;
+            let result = continuation::load(&tx, run, &mut meta, observed, deadline, cancel);
+            check()?;
+            result?
         } else { Vec::new() };
         let text = meta.to_string();
         if text.len() > MAX_FIELD { return Err(StoreError::InvalidRecord.into()); }
         let mut budget = FidelityBudget::new(&text, observed, &scope.objective, funds, deadline_ms, cleanup_ms)
             .map_err(|_| StoreError::InvalidRecord)?;
-        let stopped = || source.is_some_and(|(_, cancel)| cancel.load(Ordering::Acquire)
-            || start.elapsed() >= Duration::from_millis(deadline_ms - cleanup_ms));
-        if stopped() { return Err(StoreError::InvalidRecord.into()); }
-        apply_vetoes(&tx, &mut budget, stopped)?;
-        if stopped() { return Err(StoreError::InvalidRecord.into()); }
+        check()?;
+        apply_vetoes(&tx, &mut budget, check)?;
+        check()?;
         campaign::insert(&tx, &meta, now()?)?;
-        if stopped() { return Err(StoreError::InvalidRecord.into()); }
+        check()?;
         tx.commit()?;
         Ok(Self { db, _owner: owner, start, meta, scope, previous, budget: Some(budget), version })
     }
