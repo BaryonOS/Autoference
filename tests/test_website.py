@@ -8,6 +8,7 @@ import shutil
 import tempfile
 import unittest
 import unittest.mock
+from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -127,6 +128,19 @@ class WebsiteTests(unittest.TestCase):
             for slug, anchor in (("use", "stop"), ("privacy", "participation")):
                 if path.parent.name == slug:
                     self.assertEqual(content.count(f'id="{anchor}"'), 1)
+
+    def test_privacy_limits_precede_the_sharing_design(self):
+        for lang in self.builder.LANGUAGES:
+            messages = self.builder.load_messages(lang, self.builder.load_catalogue(), [])
+            path = self.builder.PUBLIC / self.builder.route("privacy", lang).strip("/") / "index.html"
+            page = self.pages[path]
+            lead = escape(messages["privacy.intro"])
+            network = escape(messages["privacy.network"])
+            with self.subTest(lang=lang):
+                self.assertEqual(page.count(network), 1)
+                self.assertLess(page.index(lead), page.index(network))
+                self.assertLess(page.index(network), page.index('<ul class="guide-links follow-up">'))
+                self.assertLess(page.index(network), page.index("<figure"))
 
     def test_studio_examples(self):
         for path, content in self.pages.items():

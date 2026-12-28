@@ -298,8 +298,13 @@
       "status": "ai-verified"
     },
     "privacy.intro": {
-      "text": "De uitvoer van een run blijft op de computer. In de ontwikkelversie van de desktopapplicatie is externe verzending uitgeschakeld. Ze start AI-software die de gebruiker heeft gekozen en vertrouwd. Die software neemt alleen verbindingen aan vanaf deze computer, maar Autoference sluit haar niet af van het netwerk.",
-      "source": "cf5e844a",
+      "text": "De uitvoer van een run blijft op de computer. Die bevat privépaden, procesargumenten, tijdelijke aanmeldgegevens voor de lokale server, hardware-identificatoren en logboeken; controleer de uitvoer dus voordat je die deelt.",
+      "source": "47f187e9",
+      "status": "ai-verified"
+    },
+    "privacy.network": {
+      "text": "In de ontwikkelversie van de desktopapplicatie is externe verzending uitgeschakeld. Ze start AI-software die de gebruiker heeft gekozen en vertrouwd. Die software neemt alleen verbindingen aan vanaf deze computer, maar Autoference sluit haar niet af van het netwerk.",
+      "source": "70186fbe",
       "status": "ai-verified"
     },
     "method.question": {

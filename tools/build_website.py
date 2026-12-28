@@ -350,8 +350,9 @@ def render(notices=None):
                 if slug == "baryonos":
                     choices = f'<li><a href="{os_home}">Baryon OS</a></li>' + choices
                 action = f'<ul class="guide-links follow-up">{choices}</ul>'
-                if slug == "evidence":
-                    action = f'<p>{escape(messages["evidence.details"])}</p>' + action
+                detail = {"evidence": "evidence.details", "privacy": "privacy.network"}.get(slug)
+                if detail:
+                    action = f'<p>{escape(messages[detail])}</p>' + action
             lead = escape(messages[intro])
             if slug == "hardware":
                 for platform in ("Linux", "Windows", "macOS"):

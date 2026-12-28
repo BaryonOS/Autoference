@@ -298,8 +298,13 @@
       "status": "ai-verified"
     },
     "privacy.intro": {
-      "text": "Les données de sortie d’une exécution restent sur l’ordinateur. Dans la version de développement de l’application de bureau, la transmission vers l’extérieur est désactivée. Elle démarre un logiciel d’IA que l’utilisateur a choisi et auquel il a accordé sa confiance. Ce logiciel n’accepte que des connexions depuis cet ordinateur, mais Autoference ne le coupe pas du réseau.",
-      "source": "cf5e844a",
+      "text": "Les données de sortie d’une exécution restent sur l’ordinateur. Elles contiennent des chemins privés, des arguments de processus, des identifiants d’accès temporaires pour le serveur local, des identifiants matériels et des journaux ; examinez-les donc avant de les partager.",
+      "source": "47f187e9",
+      "status": "ai-verified"
+    },
+    "privacy.network": {
+      "text": "Dans la version de développement de l’application de bureau, la transmission vers l’extérieur est désactivée. Elle démarre un logiciel d’IA que l’utilisateur a choisi et auquel il a accordé sa confiance. Ce logiciel n’accepte que des connexions depuis cet ordinateur, mais Autoference ne le coupe pas du réseau.",
+      "source": "70186fbe",
       "status": "ai-verified"
     },
     "method.question": {

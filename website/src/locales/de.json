@@ -298,8 +298,13 @@
       "status": "ai-verified"
     },
     "privacy.intro": {
-      "text": "Die Ausgabe eines Laufs bleibt auf dem Computer. In der Entwicklungsversion der Desktop-Anwendung ist die Übertragung nach außen deaktiviert. Sie startet KI-Software, die der Nutzer ausgewählt hat und der er vertraut. Diese Software nimmt nur Verbindungen von diesem Computer an, aber Autoference trennt sie nicht vom Netzwerk.",
-      "source": "cf5e844a",
+      "text": "Die Ausgabe eines Laufs bleibt auf dem Computer. Sie enthält private Pfade, Prozessargumente, temporäre Zugangsdaten für den lokalen Server, Hardwarekennungen und Protokolle und ist deshalb vor einer Weitergabe zu prüfen.",
+      "source": "47f187e9",
+      "status": "ai-verified"
+    },
+    "privacy.network": {
+      "text": "In der Entwicklungsversion der Desktop-Anwendung ist die Übertragung nach außen deaktiviert. Sie startet KI-Software, die der Nutzer ausgewählt hat und der er vertraut. Diese Software nimmt nur Verbindungen von diesem Computer an, aber Autoference trennt sie nicht vom Netzwerk.",
+      "source": "70186fbe",
       "status": "ai-verified"
     },
     "method.question": {

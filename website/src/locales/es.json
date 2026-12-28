@@ -298,8 +298,13 @@
       "status": "ai-verified"
     },
     "privacy.intro": {
-      "text": "La salida de una ejecución se queda en el ordenador. La versión de desarrollo de la aplicación de escritorio tiene desactivada la transmisión al exterior. Inicia el software de IA que el usuario ha elegido y en el que ha decidido confiar. Ese software solo acepta conexiones desde este ordenador, pero Autoference no lo aísla de la red.",
-      "source": "cf5e844a",
+      "text": "La salida de una ejecución se queda en el ordenador. Contiene rutas privadas, argumentos de procesos, credenciales temporales del servidor local, identificadores de hardware y registros, así que revísala antes de compartirla.",
+      "source": "47f187e9",
+      "status": "ai-verified"
+    },
+    "privacy.network": {
+      "text": "La versión de desarrollo de la aplicación de escritorio tiene desactivada la transmisión al exterior. Inicia el software de IA que el usuario ha elegido y en el que ha decidido confiar. Ese software solo acepta conexiones desde este ordenador, pero Autoference no lo aísla de la red.",
+      "source": "70186fbe",
       "status": "ai-verified"
     },
     "method.question": {

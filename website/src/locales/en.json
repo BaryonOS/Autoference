@@ -253,8 +253,13 @@
       "context": "Autoference how-it-works section"
     },
     "privacy.intro": {
-      "text": "The output of a run stays on the computer. The development build of the desktop application has external transmission disabled. It starts AI software that the user has chosen and trusted. That software accepts connections only from this computer, but Autoference does not cut it off from the network.",
+      "text": "The output of a run stays on the computer. It contains private paths, process arguments, temporary credentials for the local server, hardware identifiers and logs, so review it before sharing it.",
       "context": "Direct answer from the privacy page",
+      "critical": true
+    },
+    "privacy.network": {
+      "text": "The development build of the desktop application has external transmission disabled. It starts AI software that the user has chosen and trusted. That software accepts connections only from this computer, but Autoference does not cut it off from the network.",
+      "context": "Network boundary for Autoference and user-selected AI software",
       "critical": true
     },
     "method.question": {
