@@ -17,6 +17,7 @@
 //!   `/tmp/autoference-cpu-reference-<supervisor pid>` so the test can check
 //!   that the child is reaped, the port is free, its leaf is gone and no
 //!   output shows the key.
+//!   With `wrong-context` beside its executable it reports a 4096-token slot.
 //!   With a `tamper` file beside its executable it appends to the unloaded
 //!   closure member `libextra.so` while answering the keyed `/props`, the
 //!   last admission request, so only the post-admission recheck can see it.

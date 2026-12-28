@@ -174,6 +174,7 @@ impl Workload for autoference_core::v6_workload::Phase {
         mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
         finished: impl Fn(),
     ) -> Result<Self::Output, ServeError<E>> {
+        runtime.verify_reference_slot(guard, cancel, &mut poll).map_err(ServeError::Completion)?;
         let requests = autoference_core::v6_workload::required_requests(self);
         let mut samples = Vec::with_capacity(requests.len());
         for request in requests {

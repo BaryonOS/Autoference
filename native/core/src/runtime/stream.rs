@@ -146,7 +146,7 @@ pub struct CompletionAccounting {
 // Deserialize only JSON objects, never a positional representation of a
 // struct. The map deserializer preserves duplicate-field detection for the
 // recognized schema, including nested accounting fields.
-struct Object<T>(T);
+pub(super) struct Object<T>(pub(super) T);
 
 impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
