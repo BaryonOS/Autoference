@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-28",
+  "task": "O04.3",
+  "source_commit": "67c08b9f704d4f234f5992ab81914202260a58c6",
+  "status": "in_progress",
+  "summary": "The native session rechecks CPU artifacts and the selected configuration before reserving a complete final. Its transaction records the independent samples, quality evidence and guard result. Missing proof, a duplicate final or a late cancellation cannot authorize use. Synthetic tests include reference reader interoperability. Live authorization, independent reference comparison, compatible continuation and activation remain open.",
+  "evidence": ["https://github.com/BaryonOS/Autoference/blob/67c08b9f704d4f234f5992ab81914202260a58c6/native/storage/src/screen_record/session/tests.rs"]
+}
