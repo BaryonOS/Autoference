@@ -1,0 +1,55 @@
+// Run offline with Playwright Test against the generated site.
+const { test, expect } = require("@playwright/test");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "../website/public");
+const origin = "https://autoference.baryonos.org";
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    const file = path.resolve(root, "." + url.pathname, url.pathname.endsWith("/") ? "index.html" : "");
+    if (url.origin !== origin || !file.startsWith(root + path.sep)) return route.abort();
+    return route.fulfill({ path: file });
+  });
+});
+
+test("an enlarged header keeps every primary link in view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(origin + "/fr/");
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  const primary = page.locator("header nav > ul:first-child a");
+  await expect(primary).toHaveCount(4);
+  expect(await primary.evaluateAll(links => links.every(link => {
+    const rect = link.getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= innerWidth && rect.height >= 44;
+  }))).toBe(true);
+});
+
+test("a deferred dialog close does not undo the Tab following Escape", async ({ page }) => {
+  await page.goto(origin + "/");
+  const opener = page.locator(".enlarge").first();
+  const next = page.locator("#results a").first();
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("dialog[open] .design-scroll")).toBeFocused();
+  // Hold just the notification so the browser always handles Tab before it arrives.
+  await page.evaluate(() => {
+    const dialog = document.querySelector("dialog[open]");
+    window.deferredClose = new Promise(resolve => {
+      dialog.addEventListener("close", event => {
+        event.stopImmediatePropagation();
+        resolve();
+      }, { capture: true, once: true });
+    });
+  });
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(next).toBeFocused();
+  await page.evaluate(async () => {
+    await window.deferredClose;
+    document.querySelector("dialog").dispatchEvent(new Event("close"));
+  });
+  await expect(next).toBeFocused();
+});

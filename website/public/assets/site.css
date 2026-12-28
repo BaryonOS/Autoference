@@ -87,16 +87,28 @@ code { background: var(--mist) }
   .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .45rem; min-height: 44px }
   .header-inner nav { justify-content: space-between; gap: 0 .75rem; width: 100% }
   .nav-list { font-size: .925rem; column-gap: .85rem }
-  .language-menu ul { left: 0; right: auto; min-width: max-content }
+  .language-menu ul { min-width: max-content }
+}
+@media (46rem < width <= 52rem) {
+  .language-menu ul { position: static }
 }
 @media (max-width: 46rem) {
+  .header-inner nav { container-type: inline-size }
+  .language-menu ul { left: 0; right: auto }
   .nav-list { width: 100%; justify-content: space-between; gap: 0 .45rem }
-  .nav-list:first-child { flex-wrap: nowrap; line-height: 1.25; overflow-wrap: normal }
+  .nav-list:first-child { line-height: 1.25 }
   .nav-list:first-child a { display: flex; align-items: center }
   .languages { border-top: 1px solid var(--edge); padding-top: .3rem }
 }
-@media (max-width: 24rem) {
-  .nav-list:first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: anywhere }
+/* Let enlarged text change the layout even when the viewport stays the same. */
+@container (min-width: 22rem) {
+  .nav-list:first-child { flex-wrap: nowrap; overflow-wrap: normal }
+}
+@container (width < 22rem) {
+  .nav-list:first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@container (width < 14rem) {
+  .nav-list:first-child { grid-template-columns: minmax(0, 1fr) }
 }
 @media (max-width: 19rem) {
   .language-menu ul { position: static; min-width: 0 }

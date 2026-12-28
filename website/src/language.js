@@ -72,5 +72,8 @@ for (const preview of document.querySelectorAll("figure")) {
     viewport.focus();
   });
   dialog.querySelector("button").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => enlarge.focus());
+  dialog.addEventListener("close", () => {
+    // The browser may already have restored focus and processed the next Tab.
+    if (document.activeElement === document.body) enlarge.focus();
+  });
 }
