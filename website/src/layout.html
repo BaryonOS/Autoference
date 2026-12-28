@@ -26,9 +26,11 @@ $alternates  <meta property="og:type" content="website">
       <a class="brand brand-name" href="$home">Autoference <small>${brand_by}</small></a>
       <nav aria-label="${nav_label}">
         <ul class="nav-list">
-$primary$language_menu
+$primary
+        </ul>
+        <ul class="nav-list preferences">$language_menu
           <li class="appearance" hidden>
-            <label>$theme_label
+            <label><span>$theme_label</span>
               <select autocomplete="off">
                 <option value="auto">$theme_auto</option>
                 <option value="light">$theme_light</option>
