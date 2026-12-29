@@ -1,11 +1,11 @@
 {
   "date": "2026-12-29",
   "task": "O04.3",
-  "source_commit": "fa0fed560c9baa77f39c7ebf23d28fbe15c9a53f",
+  "source_commit": "f9102b09844381b922a858f63233f129e8448765",
   "status": "in_progress",
   "summary": "Resolve the affinity label from the session manifest for screens and finals. The selected Linux launch path compares the exact logical CPU set with the retained scope budget before launch. The delegated synthetic test refused a same-size set containing a reserved CPU without starting the child and confirmed teardown. Physical isolation, live model quality and application wiring remain unverified.",
   "evidence": [
-    "https://github.com/BaryonOS/Autoference/blob/fa0fed560c9baa77f39c7ebf23d28fbe15c9a53f/native/storage/src/screen_record/session/tests.rs",
-    "https://github.com/BaryonOS/Autoference/blob/fa0fed560c9baa77f39c7ebf23d28fbe15c9a53f/native/storage/tests/cpu_reference_delegated.rs"
+    "https://github.com/BaryonOS/Autoference/blob/f9102b09844381b922a858f63233f129e8448765/native/storage/src/screen_record/session/tests.rs",
+    "https://github.com/BaryonOS/Autoference/blob/f9102b09844381b922a858f63233f129e8448765/native/storage/tests/cpu_reference_delegated.rs"
   ]
 }
