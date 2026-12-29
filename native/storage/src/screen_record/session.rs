@@ -86,7 +86,7 @@ pub(crate) fn matches_cpu_cell(expected: &CpuArtifacts<'_>, config: &Value,
 use {autoference_core::{runtime::RuntimeObservation, supervision::linux_limits::Placement},
     crate::runtime_journal::{CpuRunError, JobError}};
 
-/// Raw outcome of ControlledJob::run_linux_cpu_phase_for, including teardown.
+/// Raw outcome of ControlledJob::run_linux_cpu_cell, including teardown.
 #[cfg(target_os = "linux")]
 pub type LinuxRun = (Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
     Result<(), JobError>);
@@ -367,7 +367,7 @@ impl<'a> Session<'a> {
         self.final_placed_phase(observed, config, cost, cancel, linux_launch(observed, cancel, run, evidence))
     }
 
-    /// Pass the selected logical CPUs to run_linux_cpu_phase_for. The adapter
+    /// Pass the selected logical CPUs to run_linux_cpu_cell. The adapter
     /// must still supply independent terminal and original quality evidence.
     pub fn next_placed_phase(&mut self, observed: &CpuArtifacts<'_>, candidates: &[ScreenCandidate],
         seed: u64, cancel: &AtomicBool, launch: impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun)

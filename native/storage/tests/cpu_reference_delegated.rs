@@ -488,7 +488,14 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
                 "threads_batch":4,"batch":256,"ubatch":128,"gpu_layers":0,"kv_offload":false});
             let launch_cell = |cell: autoference_storage::screen_record::session::CpuCell<'_>,
                                phase, end: Instant, cancel: &AtomicBool| {
-                job.run_linux_cpu_phase_for(
+                // Keep the original slice-based API exercised by an actual launch.
+                if phase == Phase::Verify {
+                    return job.run_linux_cpu_phase_for(
+                        plan, &estimate, policy, &scratch, disk, &fixture, cell.selected, &launch, &guard,
+                        phase, poll, deadline.min(end), cleanup, cancel,
+                    );
+                }
+                job.run_linux_cpu_cell(
                     plan, &estimate, policy, &scratch, disk, &fixture, cell, &launch, &guard,
                     phase, poll, deadline.min(end), cleanup, cancel,
                 )

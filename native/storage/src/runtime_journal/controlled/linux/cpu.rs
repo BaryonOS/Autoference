@@ -324,6 +324,12 @@ fn phase_deadline(phase: Phase, units: u32, guard: &GuardSession, deadline: Inst
         && units == required_requests(phase).iter().map(|r| r.generated_tokens()).sum::<u32>()).then_some(end)
 }
 
+enum Selection<'a> {
+    Unplaced,
+    Cpus(&'a [u32]),
+    Cell(CpuCell<'a>),
+}
+
 impl ControlledJob<'_> {
     /// R03 composing caller: one guarded CPU reference measurement on the
     /// prepared leaf (ADR-007, ADR-008). Begins the CPU watch, draws the key
@@ -361,11 +367,37 @@ impl ControlledJob<'_> {
             guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
+    /// Execute a phase on the exact selected logical CPU set.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    pub fn run_linux_cpu_phase_for(
+        self,
+        plan: CpuReferencePlan,
+        estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety,
+        scratch: &File,
+        disk: DiskBudget,
+        program: &Path,
+        selected: &[u32],
+        budget: &GuardBudget,
+        guard: &GuardSession,
+        workload: Phase,
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+        deadline: Instant,
+        cleanup_deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> (
+        Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
+        Result<(), JobError>,
+    ) {
+        self.cold_phase(plan, estimate, policy, scratch, disk, program, Selection::Cpus(selected),
+            budget, guard, workload, poll, deadline, cleanup_deadline, cancel)
+    }
+
     /// Check the selected CPU set, artifacts and settings before starting the child.
     /// A mismatch tears down the prepared leaf without starting the launcher.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn run_linux_cpu_phase_for(
-        mut self,
+    pub fn run_linux_cpu_cell(
+        self,
         plan: CpuReferencePlan,
         estimate: &CpuAllocationEstimate,
         policy: CpuReferenceSafety,
@@ -384,11 +416,7 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
         Result<(), JobError>,
     ) {
-        let checked = self.linux_scope().and_then(|scope| scope.check_cpu_set(cell.selected).map_err(JobError::Scope));
-        if let Err(error) = checked {
-            return (Err(CpuMonitorError::Job(error).into()), self.teardown(cleanup_deadline, cancel));
-        }
-        self.cold_phase(plan, estimate, policy, scratch, disk, program, Some(cell),
+        self.cold_phase(plan, estimate, policy, scratch, disk, program, Selection::Cell(cell),
             budget, guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
@@ -418,20 +446,20 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
         Result<(), JobError>,
     ) {
-        self.cold_phase(plan, estimate, policy, scratch, disk, program, None,
+        self.cold_phase(plan, estimate, policy, scratch, disk, program, Selection::Unplaced,
             budget, guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     fn cold_phase(
-        self,
+        mut self,
         plan: CpuReferencePlan,
         estimate: &CpuAllocationEstimate,
         policy: CpuReferenceSafety,
         scratch: &File,
         disk: DiskBudget,
         program: &Path,
-        cell: Option<CpuCell<'_>>,
+        selection: Selection<'_>,
         budget: &GuardBudget,
         guard: &GuardSession,
         workload: Phase,
@@ -443,6 +471,17 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
         Result<(), JobError>,
     ) {
+        let (selected, cell) = match selection {
+            Selection::Unplaced => (None, None),
+            Selection::Cpus(ids) => (Some(ids), None),
+            Selection::Cell(cell) => (Some(cell.selected), Some(cell)),
+        };
+        if let Some(ids) = selected {
+            let checked = self.linux_scope().and_then(|scope| scope.check_cpu_set(ids).map_err(JobError::Scope));
+            if let Err(error) = checked {
+                return (Err(CpuMonitorError::Job(error).into()), self.teardown(cleanup_deadline, cancel));
+            }
+        }
         let Some(deadline) = self.planned_units().ok()
             .filter(|_| estimate.config.card.is_none() && estimate.config.context == autoference_core::runtime::REFERENCE_CONTEXT)
             .and_then(|units| phase_deadline(workload, units, guard, deadline, cleanup_deadline)) else {
