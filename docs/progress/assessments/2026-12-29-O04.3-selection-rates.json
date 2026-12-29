@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "951fa16bb3ee01a87c5afbd9f389abc129b9499c",
+  "status": "in_progress",
+  "summary": "The desktop clears completed comparison results on selection changes and inventory refresh. Late success cannot repopulate stale results. A language change alone preserves rates. Offline fixture evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/951fa16bb3ee01a87c5afbd9f389abc129b9499c/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/951fa16bb3ee01a87c5afbd9f389abc129b9499c/tools/essential_onboarding_probe.py"
+  ]
+}

@@ -1822,3 +1822,12 @@ The 36 session tests and ten desktop measurement tests passed. An offline
 IPC fixture checked English and Dutch rendering, rejection of malformed
 ranges and layout at 320, 768 and 1440 pixels. Live model performance,
 physical hardware and human review remain unverified.
+
+### Comparison results and selection changes, 2026-12-29
+
+At 951fa16b completed rates disappear when the context, model or
+runtime folder changes or the inventory is refreshed. A late successful
+reply cannot restore a previous comparison. The stored history is unchanged.
+An offline Chromium check reproduced the context issue before the fix.
+The `probe_cold_rates` regression verified the corrected transitions with synthetic IPC. Changing language alone reformats results
+without a measurement request. A live model switch remains unverified.
