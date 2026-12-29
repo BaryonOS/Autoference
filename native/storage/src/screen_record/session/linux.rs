@@ -75,6 +75,11 @@ pub(super) fn check_session(meta: &Value, session: &Session) -> Result<(), Store
     }
 }
 
+fn desktop_id(id: &str) -> bool {
+    id.len() == 20 && id.strip_prefix("cpu-").is_some_and(|s|
+        s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+}
+
 /// Reconcile exactly one unfinished desktop run under the same writer
 /// transaction that selected it. Ambiguous ownership requires explicit repair.
 pub(super) fn reconcile<G>(db: &mut Connection, home: &Path,
@@ -89,8 +94,7 @@ pub(super) fn reconcile<G>(db: &mut Connection, home: &Path,
         let mut rows = query.query([])?;
         let Some(row) = rows.next()? else { return Ok(()); };
         let id = row.get::<_, Option<String>>(0)?.ok_or(StoreError::InvalidRecord)?;
-        if rows.next()?.is_some() || !id.strip_prefix("cpu-").is_some_and(|s|
-            s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))) {
+        if rows.next()?.is_some() || !desktop_id(&id) {
             return Err(StoreError::InvalidRecord.into());
         }
         id
@@ -101,6 +105,7 @@ pub(super) fn reconcile<G>(db: &mut Connection, home: &Path,
 }
 
 impl<'a> CpuPlan<'a> {
+    /// Desktop run IDs use `cpu-` followed by 16 lowercase hexadecimal digits.
     pub fn observe(selection: &'a ReferenceSelection, held: Handover<'a>, id: &str,
         deadline: Instant, cancel: &AtomicBool) -> Result<Self, SessionError>
     {
@@ -110,7 +115,7 @@ impl<'a> CpuPlan<'a> {
             else { Ok(()) }
         };
         check()?;
-        if id.is_empty() || id.len() > 128 || !id.bytes().all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c)) {
+        if !desktop_id(id) {
             return Err(StoreError::InvalidRecord.into());
         }
         let binary = inspect(&held, selection, deadline, cancel);

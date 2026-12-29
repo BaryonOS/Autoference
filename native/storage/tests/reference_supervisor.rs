@@ -271,7 +271,7 @@ fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::Cpu
     session.finish().unwrap();
     drop(db);
     let db = open_cpu_ledger(state).unwrap();
-    let status: String = db.query_row("SELECT status FROM runs WHERE id='held' AND ended IS NOT NULL", [], |row| row.get(0)).unwrap();
+    let status: String = db.query_row("SELECT status FROM runs WHERE id='cpu-0000000000000002' AND ended IS NOT NULL", [], |row| row.get(0)).unwrap();
     assert_eq!(status, "not_run");
     let count: i64 = db.query_row("SELECT count(*) FROM experiments", [], |row| row.get(0)).unwrap();
     assert_eq!(count, 0);
@@ -341,13 +341,15 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
         if phase == Phase::Screen {
             use autoference_storage::{reference_run::ReferenceSelection, screen_record::session::linux::CpuPlan};
             let mut selected = ReferenceSelection { model_sha256: digest.clone(), runtime_identity: identity };
-            let plan = CpuPlan::observe(&selected, Handover { ..handover }, "held", deadline, &cancel).unwrap();
+            assert!(CpuPlan::observe(&selected, Handover { ..handover }, "held", deadline, &cancel).is_err());
+            let plan = CpuPlan::observe(&selected, Handover { ..handover },
+                "cpu-0000000000000002", deadline, &cancel).unwrap();
             assert_eq!(plan.configurations().first(), Some(&config));
             let previous = CpuPlan::observe(&selected, Handover { ..handover },
                 "cpu-0000000000000001", deadline, &cancel).unwrap();
             cancelled_plan(&plan, &previous, &dir.0, &state.0, &fixture, deadline);
             selected.runtime_identity = "a".repeat(64);
-            assert!(CpuPlan::observe(&selected, Handover { ..handover }, "changed", deadline, &cancel).is_err());
+            assert!(CpuPlan::observe(&selected, Handover { ..handover }, "cpu-0000000000000003", deadline, &cancel).is_err());
         }
         let expected = CpuArtifacts {
             model_sha256: &digest, binary_sha256: closure.executable_sha256(),
