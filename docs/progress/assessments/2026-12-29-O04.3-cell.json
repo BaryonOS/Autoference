@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "9074009c67e96bfa02df640a05f5d5d097f83ba0",
+  "status": "in_progress",
+  "summary": "The placed Linux session binds the reserved configuration, CPU set and artifacts to both launch and result checks. The slice-based launch remains available. A delegated synthetic screen completed measurement and teardown but lacked independent evidence. The session stored an unsafe attempt. A separate final test confirms that uncertain cleanup precludes quality assessment. Desktop integration and live quality remain unverified.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/9074009c67e96bfa02df640a05f5d5d097f83ba0/native/storage/src/runtime_journal/controlled/linux/cpu.rs",
+    "https://github.com/BaryonOS/Autoference/blob/9074009c67e96bfa02df640a05f5d5d097f83ba0/native/storage/src/screen_record/session/tests.rs",
+    "https://github.com/BaryonOS/Autoference/blob/9074009c67e96bfa02df640a05f5d5d097f83ba0/native/storage/tests/cpu_reference_delegated.rs"
+  ]
+}

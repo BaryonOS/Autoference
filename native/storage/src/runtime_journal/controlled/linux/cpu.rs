@@ -1,5 +1,6 @@
 //! One independent supervisor, from the empty-scope baseline to the final sample.
 mod cache;
+use crate::screen_record::session::{matches_cpu_cell, CpuCell};
 use std::cell::RefCell;
 use super::super::{while_current, BackendTicket, IntentTicket, RuntimeJournal, TaskController};
 use super::{ControlledJob, JobError, Parts, Scope, ScopeReadError, Worker};
@@ -323,6 +324,12 @@ fn phase_deadline(phase: Phase, units: u32, guard: &GuardSession, deadline: Inst
         && units == required_requests(phase).iter().map(|r| r.generated_tokens()).sum::<u32>()).then_some(end)
 }
 
+enum Selection<'a> {
+    Unplaced,
+    Cpus(&'a [u32]),
+    Cell(CpuCell<'a>),
+}
+
 impl ControlledJob<'_> {
     /// R03 composing caller: one guarded CPU reference measurement on the
     /// prepared leaf (ADR-007, ADR-008). Begins the CPU watch, draws the key
@@ -356,15 +363,14 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, Value), CpuRunError>,
         Result<(), JobError>,
     ) {
-        self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr, None, budget,
+        self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr, None, None, budget,
             guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
-    /// Execute a session selection only on its exact logical CPU set.
-    /// A mismatch tears down the prepared leaf without starting the launcher.
+    /// Execute a phase on the exact selected logical CPU set.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn run_linux_cpu_phase_for(
-        mut self,
+        self,
         plan: CpuReferencePlan,
         estimate: &CpuAllocationEstimate,
         policy: CpuReferenceSafety,
@@ -383,11 +389,34 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
         Result<(), JobError>,
     ) {
-        let checked = self.linux_scope().and_then(|scope| scope.check_cpu_set(selected).map_err(JobError::Scope));
-        if let Err(error) = checked {
-            return (Err(CpuMonitorError::Job(error).into()), self.teardown(cleanup_deadline, cancel));
-        }
-        self.run_linux_cpu_phase(plan, estimate, policy, scratch, disk, program, Stdio::null(),
+        self.cold_phase(plan, estimate, policy, scratch, disk, program, Selection::Cpus(selected),
+            budget, guard, workload, poll, deadline, cleanup_deadline, cancel)
+    }
+
+    /// Check the selected CPU set, artifacts and settings before starting the child.
+    /// A mismatch tears down the prepared leaf without starting the launcher.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    pub fn run_linux_cpu_cell(
+        self,
+        plan: CpuReferencePlan,
+        estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety,
+        scratch: &File,
+        disk: DiskBudget,
+        program: &Path,
+        cell: CpuCell<'_>,
+        budget: &GuardBudget,
+        guard: &GuardSession,
+        workload: Phase,
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+        deadline: Instant,
+        cleanup_deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> (
+        Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
+        Result<(), JobError>,
+    ) {
+        self.cold_phase(plan, estimate, policy, scratch, disk, program, Selection::Cell(cell),
             budget, guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
@@ -417,6 +446,42 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
         Result<(), JobError>,
     ) {
+        self.cold_phase(plan, estimate, policy, scratch, disk, program, Selection::Unplaced,
+            budget, guard, workload, poll, deadline, cleanup_deadline, cancel)
+    }
+
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn cold_phase(
+        mut self,
+        plan: CpuReferencePlan,
+        estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety,
+        scratch: &File,
+        disk: DiskBudget,
+        program: &Path,
+        selection: Selection<'_>,
+        budget: &GuardBudget,
+        guard: &GuardSession,
+        workload: Phase,
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+        deadline: Instant,
+        cleanup_deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> (
+        Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
+        Result<(), JobError>,
+    ) {
+        let (selected, cell) = match selection {
+            Selection::Unplaced => (None, None),
+            Selection::Cpus(ids) => (Some(ids), None),
+            Selection::Cell(cell) => (Some(cell.selected), Some(cell)),
+        };
+        if let Some(ids) = selected {
+            let checked = self.linux_scope().and_then(|scope| scope.check_cpu_set(ids).map_err(JobError::Scope));
+            if let Err(error) = checked {
+                return (Err(CpuMonitorError::Job(error).into()), self.teardown(cleanup_deadline, cancel));
+            }
+        }
         let Some(deadline) = self.planned_units().ok()
             .filter(|_| estimate.config.card.is_none() && estimate.config.context == autoference_core::runtime::REFERENCE_CONTEXT)
             .and_then(|units| phase_deadline(workload, units, guard, deadline, cleanup_deadline)) else {
@@ -426,7 +491,7 @@ impl ControlledJob<'_> {
             return (Err(CpuMonitorError::Job(JobError::Refused).into()), self.teardown(cleanup_deadline, cancel));
         };
         let cache = RefCell::new(cache);
-        let (run, torn) = self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr.into(), Some(&cache), budget,
+        let (run, torn) = self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr.into(), Some(&cache), cell, budget,
             guard, workload, poll, deadline, cleanup_deadline, cancel);
         (torn.map_err(|err| CpuMonitorError::Job(err).into()).and(run), torn)
     }
@@ -442,6 +507,7 @@ impl ControlledJob<'_> {
         program: &Path,
         stderr: Stdio,
         cache: Option<&RefCell<cache::Cache>>,
+        cell: Option<CpuCell<'_>>,
         budget: &GuardBudget,
         guard: &GuardSession,
         workload: W,
@@ -459,6 +525,9 @@ impl ControlledJob<'_> {
                 plan, estimate, policy, scratch, disk, deadline, cancel,
             )?;
             // Dropping `start` on any refusal below faults or cancels the attempt.
+            if cell.is_some_and(|c| !matches_cpu_cell(c.expected, c.config, &observed)) {
+                return Err(CpuRunError::Closure(RuntimeError::InvalidConfiguration));
+            }
             let key = ApiKey::generate().map_err(|_| CpuRunError::Entropy)?;
             let port = draw_port().map_err(|_| CpuRunError::Entropy)?;
             let args = hold.launch_args(port).map_err(CpuRunError::Args)?;

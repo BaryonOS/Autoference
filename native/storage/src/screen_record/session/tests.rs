@@ -696,13 +696,22 @@ fn failed_phase_needs_terminal_evidence_even_after_confirmed_teardown() {
     ] {
         let (mut db, home, candidate) = database();
         let mut session = start(&mut db, &home).unwrap();
-        let artifacts = CpuArtifacts { model_sha256: "", binary_sha256: "",
-            context_capacity: 524288, kv_precision: "q8_0" };
-        let result = session.next_phase(&observed(), &[candidate], 1, &AtomicBool::new(false),
-            |config, _, _| PhaseRun::from_linux(&artifacts, config, (Err(error), Ok(())), |execution| {
+        let artifacts = observed();
+        let cancel = AtomicBool::new(false);
+        let config = candidate.configuration.clone();
+        let result = session.next_linux_phase(&artifacts, &[candidate], 1, &cancel,
+            |cell, phase, deadline, stop| {
+                assert!(std::ptr::eq(cell.expected, &artifacts));
+                assert!(std::ptr::eq(stop, &cancel));
+                assert_eq!(cell.config, &config);
+                assert_eq!(cell.selected, &[0, 1, 2]);
+                assert_eq!(phase, Phase::Screen);
+                assert!(deadline > Instant::now());
+                (Err(error), Ok(()))
+            }, |execution| {
                 assert_eq!(execution.err(), Some(error));
                 verified.then(proof)
-            }));
+            });
         assert_eq!(result, outcome);
         assert_eq!(session.db.query_row("SELECT status FROM experiments WHERE phase='screen'",
             [], |r| r.get::<_, String>(0)).unwrap(), status);
@@ -718,4 +727,34 @@ fn placement_requires_the_selected_group_without_fallback_or_id_truncation() {
         assert!(matches!(result.samples, Err(RequestFailure::Invalid)));
         assert!(result.report.is_none());
     }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn linux_final_requires_a_screen_and_confirmed_teardown_before_reading_proof() {
+    let (mut db, home, candidate) = database();
+    let mut session = start(&mut db, &home).unwrap();
+    let cancel = AtomicBool::new(false);
+    let cost = Cost { unit: "ms".into(), upper: 4_000 };
+    let config = candidate.configuration.clone();
+    let artifacts = observed();
+    assert!(session.final_linux_phase(&artifacts, &config, &cost, &cancel,
+        |_, _, _, _| panic!("unscreened"), |_| panic!("never launched")).is_err());
+    assert_eq!(session.next(&artifacts, &[candidate], 1, &cancel,
+        |_, request, _| sample(request, 2000.0), || Some(proof())),
+        Ok(Some(Outcome::StructurallyEligibleScreen)));
+    assert_eq!(session.final_linux_phase(&artifacts, &config, &cost, &cancel,
+        |cell, phase, _, stop| {
+            assert_eq!(phase, Phase::Final);
+            assert_eq!(cell.config, &config);
+            assert_eq!(cell.selected, &[0, 1, 2]);
+            assert!(std::ptr::eq(stop, &cancel));
+            (Err(CpuRunError::Entropy), Err(JobError::Refused))
+        }, |_| panic!("uncertain teardown")),
+        Err(StoreError::InvalidRecord));
+    let (status, data): (String, String) = session.db.query_row(
+        "SELECT status, data FROM experiments WHERE phase='final'", [],
+        |row| Ok((row.get(0)?, row.get(1)?))).unwrap();
+    assert_eq!(status, "unsafe");
+    assert_eq!(serde_json::from_str::<Value>(&data).unwrap()["reason"], "cleanup_unconfirmed");
 }

@@ -59,25 +59,63 @@ pub struct PhaseRun {
     pub report: Option<Value>,
 }
 
+/// The reviewed artifacts and the configuration and CPUs reserved by a placed phase.
+#[cfg(target_os = "linux")]
+pub struct CpuCell<'a> {
+    pub expected: &'a CpuArtifacts<'a>,
+    pub config: &'a Value,
+    pub selected: &'a [u32],
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn matches_cpu_cell(expected: &CpuArtifacts<'_>, config: &Value,
+    observed: &autoference_core::runtime::RuntimeObservation) -> bool
+{
+    use autoference_core::runtime::KvPrecision;
+    let actual = observed.config;
+    let precision = match actual.precision { KvPrecision::Q8_0 => "q8_0", KvPrecision::F16 => "f16" };
+    !actual.on_card() && config["gpu_layers"] == 0 && config["kv_offload"] == false
+        && observed.binary_sha256 == expected.binary_sha256
+        && observed.model.identity.model_sha256 == expected.model_sha256
+        && u64::from(actual.context) == expected.context_capacity && precision == expected.kv_precision
+        && config["threads"] == actual.threads && config["threads_batch"] == actual.threads_batch
+        && config["batch"] == actual.batch && config["ubatch"] == actual.ubatch
+}
+
+#[cfg(target_os = "linux")]
+use {autoference_core::{runtime::RuntimeObservation, supervision::linux_limits::Placement},
+    crate::runtime_journal::{CpuRunError, JobError}};
+
+/// Raw outcome of ControlledJob::run_linux_cpu_cell, including teardown.
+#[cfg(target_os = "linux")]
+pub type LinuxRun = (Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
+    Result<(), JobError>);
+
+#[cfg(target_os = "linux")]
+pub type LinuxObservation<'a> = Result<(&'a RuntimeObservation, Placement), CpuRunError>;
+
+#[cfg(target_os = "linux")]
+fn linux_launch<'a>(expected: &'a CpuArtifacts<'a>, cancel: &'a AtomicBool,
+    run: impl FnOnce(CpuCell<'_>, Phase, Instant, &AtomicBool) -> LinuxRun + 'a,
+    evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value> + 'a,
+) -> impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun + 'a {
+    move |config, selected, phase, deadline| {
+        let cell = CpuCell { expected, config, selected };
+        PhaseRun::from_linux(expected, config, run(cell, phase, deadline, cancel), evidence)
+    }
+}
+
 #[cfg(target_os = "linux")]
 impl PhaseRun {
     /// Bind the output of ControlledJob::run_linux_cpu_phase to the selected
     /// CPU cell. The independent evidence reader must still verify placement,
     /// context, cache and runtime settings. No log implies no usable report.
-    #[allow(clippy::type_complexity)]
     pub fn from_linux(
         expected: &CpuArtifacts<'_>,
         config: &Value,
-        (run, teardown): (
-            Result<(autoference_core::runtime::RuntimeObservation,
-                autoference_core::supervision::linux_limits::Placement, Vec<ColdSample>),
-                crate::runtime_journal::CpuRunError>,
-            Result<(), crate::runtime_journal::JobError>,
-        ),
-        evidence: impl FnOnce(Result<(&autoference_core::runtime::RuntimeObservation,
-            autoference_core::supervision::linux_limits::Placement), crate::runtime_journal::CpuRunError>) -> Option<Value>,
+        (run, teardown): LinuxRun,
+        evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value>,
     ) -> Self {
-        use autoference_core::runtime::KvPrecision;
         let rejected = Self { samples: Err(RequestFailure::Invalid),
             cleanup_confirmed: teardown.is_ok(), report: None };
         if teardown.is_err() { return rejected; }
@@ -102,15 +140,7 @@ impl PhaseRun {
                 return Self { samples: Err(reason), cleanup_confirmed: true, report: evidence(Err(error)) };
             }
         };
-        let actual = observed.config;
-        let precision = match actual.precision { KvPrecision::Q8_0 => "q8_0", KvPrecision::F16 => "f16" };
-        if actual.on_card() || config["gpu_layers"] != 0 || config["kv_offload"] != false
-            || observed.binary_sha256 != expected.binary_sha256
-            || observed.model.identity.model_sha256 != expected.model_sha256
-            || u64::from(actual.context) != expected.context_capacity || precision != expected.kv_precision
-            || config["threads"] != actual.threads || config["threads_batch"] != actual.threads_batch
-            || config["batch"] != actual.batch || config["ubatch"] != actual.ubatch
-        { return rejected; }
+        if !matches_cpu_cell(expected, config, &observed) { return rejected; }
         Self { samples: Ok(samples), cleanup_confirmed: true, report: evidence(Ok((&observed, placement))) }
     }
 }
@@ -316,7 +346,28 @@ impl<'a> Session<'a> {
         self.execute(config, &reservation, "final_validation", cancel, measure, proof)
     }
 
-    /// Pass the selected logical CPUs to run_linux_cpu_phase_for. The adapter
+    /// Hand the prepared job the reserved screen only after its durable start.
+    /// Check its return against the very same artifacts and configuration.
+    #[cfg(target_os = "linux")]
+    pub fn next_linux_phase(&mut self, observed: &CpuArtifacts<'_>, candidates: &[ScreenCandidate],
+        seed: u64, cancel: &AtomicBool,
+        run: impl FnOnce(CpuCell<'_>, Phase, Instant, &AtomicBool) -> LinuxRun,
+        evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value>,
+    ) -> Result<Option<Outcome>, StoreError> {
+        self.next_placed_phase(observed, candidates, seed, cancel, linux_launch(observed, cancel, run, evidence))
+    }
+
+    /// The final needs a new controlled launch and its own terminal and quality evidence.
+    #[cfg(target_os = "linux")]
+    pub fn final_linux_phase(&mut self, observed: &CpuArtifacts<'_>, config: &Value, cost: &Cost,
+        cancel: &AtomicBool,
+        run: impl FnOnce(CpuCell<'_>, Phase, Instant, &AtomicBool) -> LinuxRun,
+        evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value>,
+    ) -> Result<Outcome, StoreError> {
+        self.final_placed_phase(observed, config, cost, cancel, linux_launch(observed, cancel, run, evidence))
+    }
+
+    /// Pass the selected logical CPUs to run_linux_cpu_cell. The adapter
     /// must still supply independent terminal and original quality evidence.
     pub fn next_placed_phase(&mut self, observed: &CpuArtifacts<'_>, candidates: &[ScreenCandidate],
         seed: u64, cancel: &AtomicBool, launch: impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun)
