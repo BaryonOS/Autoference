@@ -774,7 +774,11 @@ async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
       const result = await bridge.invoke<unknown>("choose_settings", {undo: action === "undo", viewId: before.viewId});
       if (!stillSelected()) return;
       const next = parseChosen(result);
-      if (!next || next.viewId === null || next.viewId === before.viewId) throw "reference_changed";
+      if (!next || next.viewId === null || next.viewId === before.viewId) {
+        // An invalid success reply cannot establish which revision was committed.
+        chosen = changedChoice(before, "invalid");
+        return;
+      }
       chosen = next;
     }
   } catch (reason) {

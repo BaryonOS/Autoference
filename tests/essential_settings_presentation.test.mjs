@@ -59,11 +59,12 @@ test("copy needs the same current options for the same model, runtime and contex
   Object.assign(view.comparison, {model_sha256: "a".repeat(64), runtime_identity: "b".repeat(64)});
   const before = parseChosen(view);
   const refused = changedChoice(before, "copy");
+  assert.deepEqual(changedChoice(before, "save"), refused);
   assert.equal(refused.current, false);
   assert.equal(refused.canSave, false);
   assert.equal(refused.viewId, 1);
   assert.equal(refused.saved, before.saved);
-  for (const action of ["save", "undo"]) assert.equal(changedChoice(before, action).viewId, null);
+  for (const action of ["undo", "invalid"]) assert.equal(changedChoice(before, action).viewId, null);
   const checked = structuredClone(view);
   delete checked.view_id;
   assert.ok(matchingOptions(before, checked));
