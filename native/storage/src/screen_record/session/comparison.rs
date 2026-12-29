@@ -14,6 +14,21 @@ impl Session<'_> {
     pub fn compare(&mut self, observed: &CpuArtifacts<'_>, config: &Value)
         -> Result<Comparison, StoreError>
     {
+        self.with_finals(observed, config, ranges)
+    }
+
+    #[cfg(any(target_os = "linux", test))]
+    pub(super) fn compare_rates(&mut self, observed: &CpuArtifacts<'_>, config: &Value)
+        -> Result<[Comparison; 2], StoreError>
+    {
+        self.with_finals(observed, config, |baseline, candidate, _| {
+            Ok([ranges(baseline, candidate, "gen")?, ranges(baseline, candidate, "prefill")?])
+        })
+    }
+
+    fn with_finals<T>(&mut self, observed: &CpuArtifacts<'_>, config: &Value,
+        project: impl FnOnce(&Value, &Value, &str) -> Result<T, StoreError>) -> Result<T, StoreError>
+    {
         let ledger = self.budget.as_ref().ok_or(StoreError::InvalidRecord)?;
         let (baseline_key, candidate_key) = ledger.comparison_keys(observed, config)
             .map_err(|_| StoreError::InvalidRecord)?;
@@ -25,12 +40,15 @@ impl Session<'_> {
         confirm_previous(&tx, &self.meta)?;
         let baseline = final_row(&tx, &self.meta, &baseline_key)?;
         let candidate = final_row(&tx, &self.meta, &candidate_key)?;
-        let range = |row| observed_rate_range(row, &baseline, &self.scope.objective)
-            .ok_or(StoreError::InvalidRecord);
-        let result = Comparison { baseline: range(&baseline)?, candidate: range(&candidate)? };
+        let result = project(&baseline, &candidate, &self.scope.objective)?;
         tx.commit()?;
         Ok(result)
     }
+}
+
+fn ranges(baseline: &Value, candidate: &Value, objective: &str) -> Result<Comparison, StoreError> {
+    let range = |row| observed_rate_range(row, baseline, objective).ok_or(StoreError::InvalidRecord);
+    Ok(Comparison { baseline: range(baseline)?, candidate: range(candidate)? })
 }
 
 fn final_row(db: &Connection, meta: &Value, key: &str) -> Result<Value, StoreError> {

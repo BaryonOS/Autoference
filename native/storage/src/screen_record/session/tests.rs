@@ -339,13 +339,19 @@ fn empty_search_releases_the_run_without_claiming_measurements() {
 }
 
 fn sample(request: Request, native_generation_ms: f64) -> (Result<ColdSample, RequestFailure>, bool) {
+    timed_sample(request, native_generation_ms, 1000.0)
+}
+
+fn timed_sample(request: Request, native_generation_ms: f64, native_prompt_ms: f64)
+    -> (Result<ColdSample, RequestFailure>, bool)
+{
     use autoference_core::{research_selection::fidelity::Timing, v6_workload::Counters};
     let count = u64::from(request.generated_tokens());
     let counts = Counters { evaluated_prompt: Some(request.prompt_tokens().into()),
         cached_prompt: Some(0), generated: Some(count), streamed: Some(count),
         truncated: Some(false), ..Counters::default() };
     let ids: Vec<_> = (0..request.generated_tokens()).collect();
-    let timing = Timing { native_prompt_ms: 1000.0, native_generation_ms,
+    let timing = Timing { native_prompt_ms, native_generation_ms,
         first_chunk_seconds: 0.5, wall_seconds: 3.0 };
     (Ok(ColdSample::from_observation(request, counts, &ids, timing).unwrap()), true)
 }
@@ -563,11 +569,12 @@ fn compare_requires_distinct_current_finals_and_unchanged_storage() {
         let cell = ScreenCandidate { configuration: config.clone(), cost: baseline.cost.clone() };
         let measure = |chosen: &Value, request: Request, _: Instant| {
             assert_eq!(chosen, config);
-            sample(request, ms)
+            timed_sample(request, ms, if config == &candidate { 500.0 } else { 1000.0 })
         };
         assert_eq!(session.next(&observed(), &[cell], 1, &cancel, measure, || Some(proof())),
             Ok(Some(Outcome::StructurallyEligibleScreen)));
         assert!(session.compare(&observed(), &candidate).is_err());
+        assert!(session.compare_rates(&observed(), &candidate).is_err());
         assert_eq!(session.run_final(&observed(), config, &cost, &cancel, measure, || final_proof(true)),
             Ok(Outcome::FinalUnqualified));
     }
@@ -576,16 +583,22 @@ fn compare_requires_distinct_current_finals_and_unchanged_storage() {
     changed.model_sha256 = changed.binary_sha256;
     assert!(session.compare(&changed, &candidate).is_err());
     let pair = session.compare(&observed(), &candidate).unwrap();
+    let [generation, prefill] = session.compare_rates(&observed(), &candidate).unwrap();
+    assert_eq!(generation, pair);
     let progress = session.progress().unwrap();
     assert_eq!((progress.screens, progress.finals, progress.negatives, progress.last),
         (2, 2, 0, Some(Outcome::FinalUnqualified)));
-    for (range, expected) in [(pair.baseline, 32.0), (pair.candidate, 64.0)] {
+    // Weighted geometric mean of 512, 2048 and 8192 prompt tokens in one second.
+    let prompt = 512_f64.powf(0.2) * 2048_f64.powf(0.3) * 8192_f64.powf(0.5);
+    for (range, expected) in [(pair.baseline, 32.0), (pair.candidate, 64.0),
+        (prefill.baseline, prompt), (prefill.candidate, 2.0 * prompt)] {
         for value in [range.lower, range.score, range.upper] {
             assert!((value - expected).abs() < 1e-9);
         }
     }
     assert_eq!(writer.execute("UPDATE experiments SET data='{}' WHERE phase='final'", []).unwrap(), 2);
     assert!(session.compare(&observed(), &candidate).is_err());
+    assert!(session.compare_rates(&observed(), &candidate).is_err());
     assert!(session.progress().is_err());
 }
 

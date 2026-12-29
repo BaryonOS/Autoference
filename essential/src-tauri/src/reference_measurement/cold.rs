@@ -63,19 +63,39 @@ pub(super) fn measure(selection: &ReferenceSelection, held: Handover<'_>,
             }
         }
         check()?;
-        let rates = plan.compare(&mut session, &pair[1]).map_err(|_| FAILED)?;
-        Ok(json!({"schema":"essential-cold-comparison-v1",
-            "baseline":[rates.baseline.lower, rates.baseline.upper],
-            "candidate":[rates.candidate.lower, rates.candidate.upper]}))
+        let rates = plan.compare_rates(&mut session, &pair[1]).map_err(|_| FAILED)?;
+        Ok(comparison_result(rates))
     })();
     session.finish().map_err(|_| FAILED)?;
     check()?;
     result
 }
 
+fn comparison_result([generation, prefill]: [autoference_storage::screen_record::session::Comparison; 2]) -> Value {
+    use autoference_core::research_selection::fidelity::ObservedRateRange;
+    let bounds = |rate: ObservedRateRange| [rate.lower, rate.upper];
+    json!({"schema":"essential-cold-comparison-v2",
+        "baseline":{"generation":bounds(generation.baseline),"prefill":bounds(prefill.baseline)},
+        "candidate":{"generation":bounds(generation.candidate),"prefill":bounds(prefill.candidate)}})
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn comparison_keeps_each_rate_with_its_setting_and_omits_scores() {
+        use autoference_core::research_selection::fidelity::ObservedRateRange;
+        use autoference_storage::screen_record::session::Comparison;
+        let rate = |lower| ObservedRateRange { lower, score: lower + 0.5, upper: lower + 1.0 };
+        let result = comparison_result([
+            Comparison { baseline: rate(11.0), candidate: rate(13.0) },
+            Comparison { baseline: rate(101.0), candidate: rate(201.0) },
+        ]);
+        assert_eq!(result, json!({"schema":"essential-cold-comparison-v2",
+            "baseline":{"generation":[11.0,12.0],"prefill":[101.0,102.0]},
+            "candidate":{"generation":[13.0,14.0],"prefill":[201.0,202.0]}}));
+    }
 
     #[test]
     fn comparison_never_spends_cleanup_or_extends_the_launcher_limit() {
