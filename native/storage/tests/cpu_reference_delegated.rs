@@ -477,9 +477,18 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
     let controller = std::sync::Arc::new(TaskController::default());
     if matches!(mode, Mode::CancelOnCleanup | Mode::StopFlagOnCleanup) {
         let stop = cancel.clone();
-        // Cancel after all units finish but before the terminal report.
+        // WorkComplete also commits an immediate transaction. Only the
+        // cleanup transaction updates the intent while draining completion.
+        let updated = std::sync::Arc::new(AtomicBool::new(false));
+        let mark = updated.clone();
+        conn.update_hook(Some(move |action, _: &str, table: &str, _: i64| {
+            if action == rusqlite::hooks::Action::SQLITE_UPDATE && table == "runtime_intent" {
+                mark.store(true, Ordering::Release);
+            }
+        })).unwrap();
         let control = controller.clone();
         conn.commit_hook(Some(move || {
+            if !updated.swap(false, Ordering::AcqRel) { return false; }
             if let Some(active) = control.snapshot().ok().and_then(|state| state.active)
                 .filter(|job| job.phase == JobPhase::Draining(DrainReason::Complete))
             {
@@ -583,7 +592,7 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
                             result
                         },
                         |result| {
-                            assert!(result.is_ok());
+                            assert!(result.is_ok(), "session observation failed: {:?}", result.err());
                             observed = true;
                             None
                         });
