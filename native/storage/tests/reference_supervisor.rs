@@ -236,6 +236,33 @@ fn supervised(trust: Trust) -> Option<Outcome> {
     supervised_phase(trust, None)
 }
 
+/// A refused start must not leave the baseline vetoed for subsequent sessions.
+fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::CpuPlan<'_>,
+    home: &Path, state: &Path, fixture: &Path)
+{
+    use autoference_core::research_selection::{Budget, Cost, Direction, Metric, ObjectiveScope};
+    use autoference_storage::screen_record::open_cpu_ledger;
+
+    let scope = ObjectiveScope { domain: "inference".into(),
+        workload: "v6-cold-screen-512-64".into(),
+        protocol: "native-sse-cold512-gen64-v6-evidence-log4-q8_0".into(), objective: "gen".into(),
+        metrics: vec![Metric { name: "gen".into(), unit: "tokens/s".into(),
+            direction: Direction::Maximize, limit: None }] };
+    let funds = Budget { unit: "ms".into(), total: 200_000, protected: 150_000, max_choices: 3 };
+    let mut db = open_cpu_ledger(state).unwrap();
+    let mut session = plan.start(&mut db, home, scope, &funds, 201_000, 1_000).unwrap();
+    let cost = Cost { unit: "ms".into(), upper: 40_000 };
+    let before = records();
+    assert!(plan.screen(&mut session, fixture, &cost, 123, &AtomicBool::new(true)).is_err());
+    assert_eq!(session.progress().unwrap().screens, 0);
+    assert_eq!(records(), before);
+    session.finish().unwrap();
+    drop(db);
+    let db = open_cpu_ledger(state).unwrap();
+    let count: i64 = db.query_row("SELECT count(*) FROM experiments", [], |row| row.get(0)).unwrap();
+    assert_eq!(count, 0);
+}
+
 fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
     if !user_manager() {
         skip(&format!("{SYSTEMD_RUN} cannot reach a user manager"));
@@ -302,6 +329,7 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
             let mut selected = ReferenceSelection { model_sha256: digest.clone(), runtime_identity: identity };
             let plan = CpuPlan::observe(&selected, Handover { ..handover }, "held", deadline, &cancel).unwrap();
             assert_eq!(plan.configurations().first(), Some(&config));
+            cancelled_plan(&plan, &dir.0, &state.0, &fixture);
             selected.runtime_identity = "a".repeat(64);
             assert!(CpuPlan::observe(&selected, Handover { ..handover }, "changed", deadline, &cancel).is_err());
         }
