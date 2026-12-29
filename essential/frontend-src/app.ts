@@ -672,7 +672,8 @@ type ReferencePart = {key: string; heading?: boolean} | {range: [number, number]
 let referenceParts: ReferencePart[] = [];
 // Clear only displayed results. Preserve active progress, safety notices and local history.
 function clearReferenceResult(): void {
-  if (referenceParts.some(part => "key" in part && part.key === "reference_done")) {
+  if (referenceParts.some(part => "key" in part &&
+      (part.key === "reference_done" || part.key === "reference_time_needed"))) {
     referenceParts = [];
   }
 }
@@ -843,6 +844,8 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   const runId = Array.from(crypto.getRandomValues(new Uint32Array(2)));
   const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement", {runId}));
   const turn = rememberedTurn, revision = inventoryRevision;
+  const stillSelected = () => turn === rememberedTurn && revision === inventoryRevision &&
+    context === Number((element("reference-context") as HTMLSelectElement).value);
   referenceCancel = stop;
   referenceBusy = true;
   paintReference([{key: "pending"}]);
@@ -889,8 +892,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
       referenceCancel = undefined;
       await stop.finish();
     }
-    if (turn !== rememberedTurn || revision !== inventoryRevision ||
-        context !== Number((element("reference-context") as HTMLSelectElement).value)) {
+    if (!stillSelected()) {
       referenceParts = [];
       return;
     }
@@ -927,7 +929,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
       const progress = await bridge.invoke<unknown>("reference_measurement_progress").catch(() => null);
       const needed = objectRecord(progress) ? retryMinutes(progress.completed, progress.planned,
         measuredMs, budget, referenceLimits?.manual_minutes[1] ?? 0) : null;
-      if (needed !== null) parts.push({key: "reference_time_needed"}, {minutes: needed});
+      if (needed !== null && stillSelected()) parts.push({key: "reference_time_needed"}, {minutes: needed});
     }
     referenceBusy = false;
     paintReference(parts);

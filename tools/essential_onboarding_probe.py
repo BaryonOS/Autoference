@@ -923,9 +923,18 @@ def probe_cold_rates(page, url):
           manual_minutes:[1,1440], contexts:[4096,524288], recommended:"standard",
           inference_enabled:true, cold_cpu:true};
       }
+      if (command === "reference_measurement_progress") {
+        window.__fixture.calls.push(command);
+        return {running:false, completed:1, planned:4};
+      }
       if (command === "run_reference_measurement") {
         window.__fixture.calls.push(command);
         window.__fixture.sent = args;
+        if (args.compare) {
+          const now = performance.now.bind(performance);
+          performance.now = () => now() + 180000;
+          throw "reference_deadline";
+        }
         if (window.__fixture.hold) await new Promise(resolve => window.__fixture.release = resolve);
         return {schema:"essential-cold-comparison-v2", baseline:{generation:[11,12], prefill:[101,102]},
           candidate:{generation:[13,14], prefill:[201,202]}};
@@ -980,6 +989,11 @@ def probe_cold_rates(page, url):
     assert calls.count("run_reference_measurement") == 4
     expected |= {"inspect_selected_gguf", "use_temporary_runtime_folder"}
     assert set(calls) - {"reference_measurement_progress"} == expected
+    page.locator("#language").select_option("en")
+    page.locator("#compare-run").click()
+    expect(state).to_contain_text("Time to choose, as an estimate")
+    context.select_option("4096")
+    expect(state).to_be_empty()
 
 
 def probe_service_refresh(page, url):
