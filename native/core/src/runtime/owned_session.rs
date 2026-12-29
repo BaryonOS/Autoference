@@ -2,8 +2,9 @@
 //! its port, admit it through `await_ready`, then measure completions while the
 //! listener stays the witnessed socket. Composition only: the caller owns the
 //! child, its cleanup, the key and the monitor; no process, signal or port choice.
+mod quality;
 use super::loopback::{
-    await_ready, deadline_passed, pause, ApiKey, HttpError, LoopbackClient, ReadyError, Request, MAX_BODY_BYTES,
+    await_ready, deadline_passed, pause, ApiKey, HttpError, LoopbackClient, ReadyError, Request, Route, MAX_BODY_BYTES,
 };
 use super::stream::{Object, StreamError};
 use crate::inference_measurement::{
@@ -175,7 +176,7 @@ where
         body: &[u8],
         poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
     ) -> Result<Vec<i64>, CompletionError<E>> {
-        self.read_guarded(guard, cancel, Request::Tokenize(body), poll, || CompletionError::Tokens, |bytes| {
+        self.read_guarded(guard, cancel, Route::Standard(Request::Tokenize(body)), poll, || CompletionError::Tokens, |bytes| {
             let value: serde_json::Value = serde_json::from_slice(bytes).ok()?;
             // adapter.py Server.tokens: a non-empty list of integers.
             let tokens: Vec<i64> = value.get("tokens")?.as_array()?.iter().map(|v| v.as_i64()).collect::<Option<_>>()?;
@@ -191,15 +192,36 @@ where
         cancel: &AtomicBool,
         poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
     ) -> Result<(), CompletionError<E>> {
-        self.read_guarded(guard, cancel, Request::Props, poll, || CompletionError::Http(HttpError::Malformed),
+        self.read_guarded(guard, cancel, Route::Standard(Request::Props), poll, || CompletionError::Http(HttpError::Malformed),
             |bytes| reference_slot(bytes).then_some(()))
+    }
+
+    /// Run the original v6 smoke checks on the measured runtime. Keep only
+    /// names and verdicts. A missing or malformed response poisons the run.
+    pub fn check_quality(
+        &mut self,
+        guard: &GuardSession,
+        cancel: &AtomicBool,
+        mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    ) -> Result<Vec<serde_json::Value>, CompletionError<E>> {
+        if self.poisoned { return Err(CompletionError::Poisoned); }
+        if !self.measured { return Err(CompletionError::Unmeasured); }
+        let mut results = Vec::with_capacity(quality::NAMES.len());
+        for (index, &name) in quality::NAMES.iter().enumerate() {
+            let body = quality::request(index);
+            let request = Route::Quality { body: &body, tool: name == "tool_use" };
+            let pass = self.read_guarded(guard, cancel, request, &mut poll,
+                || CompletionError::Http(HttpError::Malformed), |bytes| quality::passed(index, bytes))?;
+            results.push(serde_json::json!({"name": name, "status": if pass { "pass" } else { "fail" }}));
+        }
+        Ok(results)
     }
 
     fn read_guarded<T>(
         &mut self,
         guard: &GuardSession,
         cancel: &AtomicBool,
-        request: Request<'_>,
+        request: Route<'_>,
         mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
         invalid: impl Fn() -> CompletionError<E>,
         decode: impl FnOnce(&[u8]) -> Option<T>,
@@ -209,6 +231,18 @@ where
         }
         self.poisoned = true;
         let deadline = self.checked(guard, cancel, &mut poll)?;
+        let (deadline, limit) = if let Route::Quality { tool, .. } = request {
+            // adapter.py reserves 12 s per text check and strictly over 15 s
+            // for the tool check. Neither request can extend the guard.
+            let now = Instant::now();
+            let remaining = deadline.saturating_duration_since(now);
+            if (tool && remaining <= Duration::from_secs(15)) || remaining < Duration::from_secs(12) {
+                return Err(stopped(StopReason::Deadline));
+            }
+            (deadline.min(now + Duration::from_secs(if tool { 90 } else { 100 })), MAX_BODY_BYTES.min(65536))
+        } else {
+            (deadline, MAX_BODY_BYTES)
+        };
         let update = &mut self.update;
         let mut last = None;
         let mut waiting = || {
@@ -227,7 +261,7 @@ where
         };
         let response = self
             .client
-            .send_waiting(request, Some(self.key), deadline, cancel, &mut waiting)
+            .send_route(request, Some(self.key), deadline, cancel, &mut waiting)
             .map_err(http)?
             .map_err(CompletionError::Stream)?;
         if response.status != 200 {
@@ -237,7 +271,7 @@ where
         loop {
             match reply.read(&mut chunk) {
                 Ok(0) => break,
-                Ok(count) if (bytes.len() + count) as u64 <= MAX_BODY_BYTES => bytes.extend_from_slice(&chunk[..count]),
+                Ok(count) if (bytes.len() + count) as u64 <= limit => bytes.extend_from_slice(&chunk[..count]),
                 Err(error) if deadline_passed(&error) => return Err(stopped(StopReason::Deadline)),
                 Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {
                     waiting().map_err(CompletionError::Stream)?
@@ -245,6 +279,10 @@ where
                 Err(error) => return Err(CompletionError::Http(HttpError::Io(error.kind()))),
                 Ok(_) => return Err(CompletionError::Http(HttpError::TooLarge)),
             }
+        }
+        if matches!(request, Route::Quality { .. }) {
+            waiting().map_err(CompletionError::Stream)?;
+            if Instant::now() >= deadline { return Err(stopped(StopReason::Deadline)); }
         }
         let value = decode(&bytes).ok_or_else(invalid)?;
         self.poisoned = false;
