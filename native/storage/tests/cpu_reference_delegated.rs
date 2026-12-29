@@ -453,9 +453,18 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
     let controller = std::sync::Arc::new(TaskController::default());
     if matches!(mode, Mode::CancelOnCleanup | Mode::StopFlagOnCleanup) {
         let stop = cancel.clone();
-        // Cancel after all units finish but before the terminal report.
+        // WorkComplete also commits an immediate transaction. Only the
+        // cleanup transaction updates the intent while draining completion.
+        let updated = std::sync::Arc::new(AtomicBool::new(false));
+        let mark = updated.clone();
+        conn.update_hook(Some(move |action, _: &str, table: &str, _: i64| {
+            if action == rusqlite::hooks::Action::SQLITE_UPDATE && table == "runtime_intent" {
+                mark.store(true, Ordering::Release);
+            }
+        })).unwrap();
         let control = controller.clone();
         conn.commit_hook(Some(move || {
+            if !updated.swap(false, Ordering::AcqRel) { return false; }
             if let Some(active) = control.snapshot().ok().and_then(|state| state.active)
                 .filter(|job| job.phase == JobPhase::Draining(DrainReason::Complete))
             {
@@ -483,13 +492,16 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
     let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).unwrap();
     let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
     let scratch = File::open(&dir.0).unwrap();
-    let done = AtomicBool::new(false);
     let (units, (run, torn)) = std::thread::scope(|scope| {
         // Every observed progress value, from the controller's own snapshot.
-        let watcher = scope.spawn(|| {
+        // Disconnect on unwind too. Otherwise a failed assertion leaves the
+        // scope waiting forever for its progress observer.
+        let (watch, end) = std::sync::mpsc::channel::<()>();
+        let watched = &controller;
+        let watcher = scope.spawn(move || {
             let mut seen = Vec::new();
-            while !done.load(Ordering::Acquire) {
-                if let Some(active) = controller.snapshot().unwrap().active {
+            while end.try_recv() == Err(std::sync::mpsc::TryRecvError::Empty) {
+                if let Some(active) = watched.snapshot().unwrap().active {
                     seen.push(active.completed_units);
                 }
                 std::thread::sleep(Duration::from_micros(200));
@@ -548,7 +560,7 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
                         result
                     },
                     |result| {
-                        assert!(result.is_ok());
+                        assert!(result.is_ok(), "session observation failed: {:?}", result.err());
                         observed = true;
                         None
                     });
@@ -566,7 +578,7 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
                 (Some(run.map(|(o, p, samples)| (o, p, Evidence::Cold(samples)))), torn)
             }
         };
-        done.store(true, Ordering::Release);
+        drop(watch);
         (watcher.join().unwrap(), outcome)
     });
 
