@@ -153,6 +153,13 @@ fn finish_scope(outcome: Result<Value, &'static str>, release: Result<(), user_s
     // takes precedence over both cancellation and a completed measurement.
     release.map_err(|_| "reference_teardown_failed")?;
     if !matches!(outcome, Err("reference_teardown_failed")) && cancel.load(Ordering::Acquire) {
+        // Preserve only the binding after a stopped cold run. The parent
+        // still checks EOF and exit status before accepting cleanup.
+        if let Ok(reply) = &outcome {
+            if let Some(binding) = reply.get("cold_v1") {
+                return Ok(json!({"cold_v1":binding,"cancelled":true}));
+            }
+        }
         return Err("reference_cancelled");
     }
     outcome
@@ -272,6 +279,12 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
         )
     });
     torn.map_err(|_| "reference_teardown_failed")?;
+    if cold.is_some() && cancel.load(Ordering::Acquire) && run.as_ref().is_err_and(|error|
+        matches!(error, CpuRunError::Closure(autoference_core::runtime::RuntimeError::IDENTITY_CANCELLED))
+        || crate::screen_record::session::request_cancelled(*error))
+    {
+        return Ok(json!({"cold_v1":request["cold_v1"],"cancelled":true}));
+    }
     let (observation, placement, manifest) = run.map_err(run_code)?;
     let placement = match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" };
     if cold.is_some() {
@@ -523,7 +536,7 @@ mod tests {
         let running = AtomicBool::new(false);
         let failed = Err("reference_teardown_failed");
         for stop in [&running, &cancelled] {
-            for result in [Ok(json!({})), Err("reference_job_refused")] {
+            for result in [Ok(json!({})), Ok(json!({"cold_v1":{},"cancelled":true})), Err("reference_job_refused")] {
                 assert_eq!(finish_scope(result, Err(user_scope::ScopeRefusal::Io), stop), failed);
             }
             assert_eq!(finish_scope(failed.clone(), Ok(()), stop), failed);

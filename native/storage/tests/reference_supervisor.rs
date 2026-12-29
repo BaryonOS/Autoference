@@ -236,10 +236,21 @@ fn supervised(trust: Trust) -> Option<Outcome> {
     supervised_phase(trust, None)
 }
 
-/// Cancellation before the first screen must persist not_run and no attempts.
+#[test]
+#[ignore = "requires a delegated Linux user manager and sufficient resources for a synthetic screen"]
+fn cancelled_baseline_is_unscored_and_can_be_started_again() {
+    let (result, _, record) = supervised_phase(Trust::Cancelled, Some(Phase::Screen))
+        .expect("the fixture must run");
+    let (pid, port, _, leaf) = record.expect("the baseline runtime must start");
+    assert_torn_down(&pid, port, &leaf);
+    let data = result.unwrap();
+    assert_eq!(data["reason"], "aborted");
+    assert!(data.get("score").is_none());
+}
+
 fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::CpuPlan<'_>,
     previous: &autoference_storage::screen_record::session::linux::CpuPlan<'_>,
-    home: &Path, state: &Path, fixture: &Path, deadline: Instant)
+    home: &Path, state: &Path, fixture: &Path, deadline: Instant, during_screen: bool) -> Option<Value>
 {
     use autoference_core::research_selection::{Budget, Cost, Direction, Metric, ObjectiveScope};
     use autoference_storage::screen_record::open_cpu_ledger;
@@ -252,8 +263,32 @@ fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::Cpu
     let funds = Budget { unit: "ms".into(), total: 200_000, protected: 150_000, max_choices: 3 };
     let cancel = AtomicBool::new(false);
     let mut db = previous.open_for_comparison(home, state, deadline, &cancel).unwrap();
-    // Simulate exit between committing the session and reserving the first phase.
-    drop(previous.start(&mut db, home, scope.clone(), &funds, 201_000, 1_000).unwrap());
+    let mut previous_session = previous.start(&mut db, home, scope.clone(), &funds, 201_000, 1_000).unwrap();
+    let cost = Cost { unit: "ms".into(), upper: 40_000 };
+    if during_screen {
+        use autoference_core::research_selection::fidelity::Outcome;
+        let before = records();
+        let stop = AtomicBool::new(false);
+        std::thread::scope(|group| {
+            group.spawn(|| {
+                let until = Instant::now() + Duration::from_secs(10);
+                while Instant::now() < until {
+                    if records().difference(&before).any(|p| fs::metadata(p).is_ok_and(|m| m.len() > 0)) {
+                        stop.store(true, Ordering::Release);
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                panic!("no runtime record appeared");
+            });
+            let baseline = &previous.configurations()[0];
+            let result = previous.screen_setting(&mut previous_session, fixture, baseline, &cost, &stop);
+            assert!(stop.load(Ordering::Acquire));
+            assert_eq!(result, Ok(Some(Outcome::Aborted)));
+        });
+    }
+    // Exit without finishing the session, either before launch or after a confirmed stop.
+    drop(previous_session);
     drop(db);
     assert!(plan.open_for_comparison(home, home, deadline, &cancel).is_err());
     assert!(plan.open_for_comparison(home, state, deadline, &AtomicBool::new(true)).is_err());
@@ -262,8 +297,14 @@ fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::Cpu
     let prior: String = db.query_row("SELECT status FROM runs WHERE id='cpu-0000000000000001'",
         [], |row| row.get(0)).unwrap();
     assert_eq!(prior, "abandoned");
+    if during_screen {
+        let data: String = db.query_row("SELECT data FROM experiments
+            WHERE run_id='cpu-0000000000000001' AND phase='screen' AND status='interrupted'",
+            [], |row| row.get(0)).unwrap();
+        plan.start(&mut db, home, scope, &funds, 201_000, 1_000).unwrap().finish().unwrap();
+        return Some(serde_json::from_str(&data).unwrap());
+    }
     let mut session = plan.start(&mut db, home, scope, &funds, 201_000, 1_000).unwrap();
-    let cost = Cost { unit: "ms".into(), upper: 40_000 };
     let before = records();
     assert!(plan.screen(&mut session, fixture, &cost, 123, &AtomicBool::new(true)).is_err());
     assert_eq!(session.progress().unwrap().screens, 0);
@@ -275,6 +316,7 @@ fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::Cpu
     assert_eq!(status, "not_run");
     let count: i64 = db.query_row("SELECT count(*) FROM experiments", [], |row| row.get(0)).unwrap();
     assert_eq!(count, 0);
+    None
 }
 
 fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
@@ -347,7 +389,12 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
             assert_eq!(plan.configurations().first(), Some(&config));
             let previous = CpuPlan::observe(&selected, Handover { ..handover },
                 "cpu-0000000000000001", deadline, &cancel).unwrap();
-            cancelled_plan(&plan, &previous, &dir.0, &state.0, &fixture, deadline);
+            if let Some(data) = cancelled_plan(&plan, &previous, &dir.0, &state.0, &fixture,
+                deadline, trust == Trust::Cancelled)
+            {
+                let new = records().difference(&before).cloned().collect();
+                return Some(finish_fixture(trust, state.0.join(JOURNAL_FILE), new, Ok(data), progress));
+            }
             selected.runtime_identity = "a".repeat(64);
             assert!(CpuPlan::observe(&selected, Handover { ..handover }, "cpu-0000000000000003", deadline, &cancel).is_err());
         }
@@ -415,6 +462,12 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
         skip("fewer than three allowed physical cores");
         return None;
     }
+    Some(finish_fixture(trust, journal, new, result, progress))
+}
+
+fn finish_fixture(trust: Trust, journal: PathBuf, new: Vec<PathBuf>,
+    result: Result<Value, &'static str>, progress: Vec<(u32, u32)>) -> Outcome
+{
     let record = match &new[..] {
         [] => None,
         [path] => {
@@ -434,7 +487,7 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
         let status = RuntimeJournal::open_existing(connection).unwrap().status();
         assert!(matches!(status, Ok(RecoveryStatus::Clean { .. })), "{status:?}");
     }
-    Some((result, progress, record))
+    (result, progress, record)
 }
 
 fn trial_program() -> PathBuf {

@@ -159,10 +159,23 @@ fn finish_reply(reply: Result<Value, &'static str>, program: &Path, phase: Phase
     // Only the installed application's own authorized supervisor can produce
     // eligible evidence. External test programs remain synthetic.
     let synthetic = !autoference_core::INFERENCE_ENABLED || std::env::current_exe().ok().as_deref() != Some(program);
-    let measured = decode(phase, &reply, synthetic).ok_or(FAILED)?;
-    if cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
+    let measured = if reply.get("cancelled").is_some() {
+        if !reply["cold_v1"].is_object() || reply["cancelled"] != true
+            || reply.as_object().map(|o| o.len()) != Some(2) { return Err(FAILED); }
+        None
+    } else {
+        Some(decode(phase, &reply, synthetic).ok_or(FAILED)?)
+    };
+    if cancel.load(Ordering::Acquire) {
+        return Ok(PhaseRun { samples: Err(RequestFailure::Aborted), cleanup_confirmed: true,
+            report: Some(json!({"synthetic":synthetic,"guard":stopped_guard()})) });
+    }
     if Instant::now() >= end { return Err("reference_deadline"); }
-    Ok(measured)
+    measured.ok_or(FAILED)
+}
+
+fn stopped_guard() -> Value {
+    json!({"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,"watchdog_returncode":0})
 }
 
 // Called only after drive checked the exact binding, EOF, exit and cancellation.
@@ -179,7 +192,7 @@ fn decode(phase: Phase, reply: &Value, synthetic: bool) -> Option<PhaseRun> {
     let mut report = json!({"source":"autoference", "synthetic":synthetic,
         "physical_execution_started":!synthetic,
         "placement":placement, "isolation_weaker":placement != "cpuset",
-        "guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,"watchdog_returncode":0},
+        "guard":stopped_guard(),
         "evidence":{"placement":placement,"isolation_weaker":placement != "cpuset",
             "context_verified":true,"gpu_placement_verified":true,
             "kv_precision_log_evidence":true,"kv_placement_verified":true}});
@@ -218,6 +231,43 @@ fn only_the_supervisors_actual_cpu_plan_can_start_the_phase() {
     request["config"]["threads"] = json!(2);
     request["placement"] = json!(digest(&json!([0, 2, 3])));
     assert_eq!(check(&request), Err(INVALID));
+}
+
+#[test]
+fn a_stop_receipt_is_bound_to_the_cancelled_request_and_carries_no_result() {
+    use std::process::{Command, Stdio};
+    let mut request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0,
+        context: REFERENCE_CONTEXT, card: false }.to_json();
+    request["cold_v1"] = json!({"phase":"screen"});
+    let receipt = json!({"cold_v1":request["cold_v1"],"cancelled":true});
+    for (response, tail, exit) in [
+        (receipt.clone(), "", "0"),
+        (receipt.clone(), "x", "0"),
+        (receipt.clone(), "", "1"),
+        (json!({"cold_v1":{"phase":"final"},"cancelled":true}), "", "0"),
+        (json!({"cold_v1":request["cold_v1"],"cancelled":true,"measurement":{}}), "", "0"),
+    ] {
+        let mut child = Command::new("/bin/sh").env_clear()
+            .args(["-c", r#"read -r request && printf '%s\n%s' "$1" "$2"; exit "$3""#, "fixture"])
+            .arg(json!({"result":response}).to_string()).arg(tail).arg(exit)
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let cancel = AtomicBool::new(true);
+        let end = Instant::now() + Duration::from_secs(10);
+        let (reply, _) = super::drive_until(&mut child, &request, &cancel, &mut |_, _| {}, Some(end));
+        let finish = |reply, stop| finish_reply(reply, Path::new("/unused"), Phase::Screen, stop, end);
+        let measured = finish(reply.unwrap(), &cancel);
+        if response == receipt && tail.is_empty() && exit == "0" {
+            let run = measured.unwrap();
+            assert!(matches!(run.samples, Err(RequestFailure::Aborted)));
+            assert!(run.cleanup_confirmed);
+            let report = run.report.unwrap();
+            assert_eq!(report["synthetic"], true);
+            assert!(report.get("measurement").is_none());
+            assert!(finish(Ok(receipt.clone()), &AtomicBool::new(false)).is_err());
+        } else {
+            assert!(measured.is_err());
+        }
+    }
 }
 
 #[test]
