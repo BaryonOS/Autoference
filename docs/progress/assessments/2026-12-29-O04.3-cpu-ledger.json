@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "6a04e39ad297841bdae8b285887459e1839af0c9",
+  "status": "in_progress",
+  "summary": "Linux cold CPU sessions have a dedicated private ledger with checked v1 tables. Cancellation before reservation leaves zero attempts after reopening. Existing incompatible files are refused. Desktop scheduling and physical qualification remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/6a04e39ad297841bdae8b285887459e1839af0c9/native/storage/src/screen_record/ledger.rs",
+    "https://github.com/BaryonOS/Autoference/blob/6a04e39ad297841bdae8b285887459e1839af0c9/native/storage/src/screen_record/ledger/tests.rs",
+    "https://github.com/BaryonOS/Autoference/blob/6a04e39ad297841bdae8b285887459e1839af0c9/native/storage/tests/reference_supervisor.rs"
+  ]
+}
