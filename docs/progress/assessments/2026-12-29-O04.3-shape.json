@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "9ec9e9836fb856628b3f6978298e1d229a48545a",
+  "status": "in_progress",
+  "summary": "Check the reported sequence count, total and per-sequence context, batch and microbatch before a cold phase. A changed batch or missing microbatch stopped the synthetic runtime before progress and teardown succeeded. This does not verify thread affinity, live model quality or activation.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/9ec9e9836fb856628b3f6978298e1d229a48545a/native/storage/src/runtime_journal/controlled/linux/cpu/cache.rs",
+    "https://github.com/BaryonOS/Autoference/blob/9ec9e9836fb856628b3f6978298e1d229a48545a/native/storage/tests/cpu_reference_delegated.rs"
+  ]
+}
