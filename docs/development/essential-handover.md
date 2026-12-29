@@ -1720,3 +1720,23 @@ integration were pending at this checkpoint.
 Next, derive the cold session manifest from the checked selection and
 observed hardware. Normal reference comparisons still use their own workload.
 No live model, quality qualification or profile activation is established.
+
+### Linux CPU session inputs, 2026-12-29
+
+Desktop selection #537 landed at 142b837a. On codex/cpu-manifest,
+287d63656278b1a21649643331c3d0fa7cfd691e derives the private v1 ledger
+manifest and exact CPU configurations from the inspected selection and
+observed platform. The build identifier is the verified closure digest.
+It makes no upstream version claim. The child checks the selected identity
+again. Only local synthetic tests ran (8 topology, 56 session and reference,
+6 supervisor). Integration was pending at this checkpoint.
+
+Next, exercise a complete ledger attempt through the supervisor fixture
+before connecting the desktop scheduler. Keep inference disabled when
+unavailable. No live model qualification, activation or export was tested.
+
+Review update 8a56426aa2b418150fb7de4e1fa62f5214874cf9 moves platform checks ahead of
+attempt creation and distinguishes platform displays from PCI cards.
+A local ledger probe observed zero attempts on early cancellation and
+an unsafe row for synthetic supervisor evidence. No physical score was
+accepted. The next step is desktop scheduling with explicit authorization.

@@ -297,6 +297,14 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
         let selection = AuthorizedLocalSelection::from_open_files(true,
             vec![File::open(dir.0.join("model")).unwrap()], 1024).unwrap();
         let digest = selection.observe(deadline, &cancel).unwrap().identity.model_sha256;
+        if phase == Phase::Screen {
+            use autoference_storage::{reference_run::ReferenceSelection, screen_record::session::linux::CpuPlan};
+            let mut selected = ReferenceSelection { model_sha256: digest.clone(), runtime_identity: identity };
+            let plan = CpuPlan::observe(&selected, Handover { ..handover }, "held", deadline, &cancel).unwrap();
+            assert_eq!(plan.configurations().first(), Some(&config));
+            selected.runtime_identity = "a".repeat(64);
+            assert!(CpuPlan::observe(&selected, Handover { ..handover }, "changed", deadline, &cancel).is_err());
+        }
         let expected = CpuArtifacts {
             model_sha256: &digest, binary_sha256: closure.executable_sha256(),
             context_capacity: REFERENCE_CONTEXT.into(), kv_precision: "q8_0",

@@ -10,6 +10,14 @@ pub use autoference_cpu_reserve::{from_masks, load_above_v1, CpuReserve};
 // known CPU has more than a handful. Raise if one does.
 const CACHE_INDEXES: u32 = 16;
 
+/// Local topology and reserve from one affinity-filtered sysfs walk.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CpuLayout {
+    pub reserve: CpuReserve,
+    pub cores: Vec<Vec<u32>>,
+    pub l3: Vec<(Vec<u32>, String)>,
+}
+
 /// `allowed` CPUs (any order); `read(relative)` is a file below
 /// `/sys/devices/system/cpu/`, trimmed, or `None` when absent. Defaults as in
 /// Python: package and die `0`, core the CPU number, an L3 list the CPU.
@@ -29,39 +37,67 @@ pub fn plan(allowed: &[u32], read: impl Fn(&str) -> Option<String>) -> Option<Cp
             None => cores.push((key, vec![cpu])),
         }
     }
-    with_caches(&allowed, cores.into_iter().map(|(_, members)| members).collect(), read)
+    with_caches(&allowed, cores.into_iter().map(|(_, members)| members).collect(), read, false).map(|layout| layout.reserve)
 }
 
 // Live supervision must not manufacture physical cores from missing core IDs.
 #[cfg(any(target_os = "linux", test))]
-fn observed_plan(allowed: &[u32], read: impl Fn(&str) -> Option<String>) -> Option<CpuReserve> {
+fn observed_plan(
+    allowed: &[u32], read: impl Fn(&str) -> Option<String>, manifest: bool,
+) -> Option<CpuLayout> {
     let groups = super::topology::linux::core_groups(
         &|path| read(path.strip_prefix("cpu/")?), &allowed.iter().copied().collect(),
     )?;
-    with_caches(allowed, groups.into_iter().map(|group| group.into_iter().collect()).collect(), read)
+    with_caches(allowed, groups.into_iter().map(|group| group.into_iter().collect()).collect(), read, manifest)
 }
 
 fn with_caches(
-    allowed: &[u32], cores: Vec<Vec<u32>>, read: impl Fn(&str) -> Option<String>,
-) -> Option<CpuReserve> {
-    let mut caches: Vec<(String, Vec<u32>)> = Vec::new();
+    allowed: &[u32], cores: Vec<Vec<u32>>, read: impl Fn(&str) -> Option<String>, manifest: bool,
+) -> Option<CpuLayout> {
+    let mut l3 = Vec::new();
+    let mut reports = 0;
     for &cpu in allowed {
+        let mut reported = false;
         for index in 0..CACHE_INDEXES {
             let file = |name: &str| read(&format!("cpu{cpu}/cache/index{index}/{name}"));
             if file("level").as_deref() != Some("3") {
                 continue;
             }
-            let list = file("shared_cpu_list").unwrap_or(cpu.to_string());
+            let list = file("shared_cpu_list");
+            let list = if manifest { list? } else { list.unwrap_or_else(|| cpu.to_string()) };
             let ranges = cpu_list(&list)?;
-            let members = allowed.iter().copied().filter(|c| ranges.iter().any(|(lo, hi)| (lo..=hi).contains(&c))).collect();
-            match caches.iter_mut().find(|(k, _)| *k == list) {
-                Some(entry) => entry.1 = members,
-                None => caches.push((list, members)),
+            let members: Vec<_> = allowed.iter().copied()
+                .filter(|c| ranges.iter().any(|(lo, hi)| (lo..=hi).contains(&c))).collect();
+            let mut size = String::new();
+            if manifest {
+                if reported || !members.contains(&cpu) || ranges.iter().any(|(lo, hi)| lo > hi) {
+                    return None;
+                }
+                reported = true;
+                reports += 1;
+                size = file("size")?;
+                let count = size.strip_suffix(['K', 'M', 'G'])?;
+                if !count.bytes().all(|b| b.is_ascii_digit()) || count.parse::<u64>().ok()? == 0 {
+                    return None;
+                }
+            }
+            let group = (members, size);
+            if !l3.contains(&group) {
+                l3.push(group);
             }
         }
     }
-    autoference_cpu_reserve::plan(allowed, cores,
-        caches.into_iter().map(|(_, members)| members).collect())
+    // A reported L3 must partition the allowed CPUs into whole cores.
+    // Different sizes for the same members would count those CPUs twice.
+    if manifest && !l3.is_empty() && (reports != allowed.len()
+        || l3.iter().map(|(members, _)| members.len()).sum::<usize>() != allowed.len()
+        || cores.iter().any(|core| !l3.iter().any(|(members, _)| core.iter().all(|c| members.contains(c)))))
+    {
+        return None;
+    }
+    let reserve = autoference_cpu_reserve::plan(allowed, cores.clone(),
+        l3.iter().map(|(members, _)| members.clone()).collect())?;
+    Some(CpuLayout { reserve, cores, l3 })
 }
 
 /// Python `cpulist`: comma-separated `n` or `a-b`; an empty or non-numeric
@@ -76,6 +112,17 @@ fn cpu_list(text: &str) -> Option<Vec<(u32, u32)>> {
 /// This process's allowed CPUs and the local sysfs topology.
 #[cfg(target_os = "linux")]
 pub fn observe() -> Option<CpuReserve> {
+    observe_linux(false).map(|layout| layout.reserve)
+}
+
+/// Require complete, consistent L3 reports when L3 is present.
+#[cfg(target_os = "linux")]
+pub fn observe_layout() -> Option<CpuLayout> {
+    observe_linux(true)
+}
+
+#[cfg(target_os = "linux")]
+fn observe_linux(manifest: bool) -> Option<CpuLayout> {
     let set = rustix::thread::sched_getaffinity(None).ok()?;
     // shortcut: CPU_SETSIZE (1024) CPUs at most; larger hosts refuse to plan
     // beyond it. Upgrade to a dynamic mask if one is supported.
@@ -83,7 +130,7 @@ pub fn observe() -> Option<CpuReserve> {
         .filter_map(|cpu| u32::try_from(cpu).ok()).collect();
     observed_plan(&allowed, |relative| {
         Some(super::topology::linux::read_attribute(&format!("cpu/{relative}"))?.trim().to_owned())
-    })
+    }, manifest)
 }
 
 #[cfg(test)]
@@ -130,7 +177,7 @@ mod tests {
                 }
             };
             let sysfs = plan(&allowed, read);
-            assert_eq!(observed_plan(&allowed, read), sysfs, "{mask:#x}");
+            assert_eq!(observed_plan(&allowed, read, false).map(|layout| layout.reserve), sysfs, "{mask:#x}");
             assert_eq!(from_masks(mask, &[48, 3, 192, 12], &[240, 15]), sysfs, "{mask:#x}");
         }
     }
@@ -148,13 +195,46 @@ mod tests {
                 _ => return None,
             };
             Some(value.to_owned())
-        });
+        }, false).map(|layout| layout.reserve);
         assert_eq!(observe(Some("0-1"), "0"), from_masks(15, &[3, 4, 8], &[]));
         for first in [None, Some("bad"), Some("0"), Some("0-2")] {
             assert_eq!(observe(first, "0"), None);
         }
         assert_eq!(observe(Some("0-1"), "-1"), None);
         assert_eq!(observe(Some("0-1"), "1"), None);
+    }
+
+    #[test]
+    fn manifest_uses_one_filtered_walk_and_requires_consistent_l3() {
+        let layout = |first: Option<&str>, size: Option<&str>, second: &str, manifest| {
+            let seen = std::cell::RefCell::new(std::collections::BTreeSet::new());
+            observed_plan(&[0, 1, 2, 3], |path| {
+                assert!(seen.borrow_mut().insert(path.to_owned()));
+                Some(match path {
+                    p if p.ends_with("/physical_package_id") => "0",
+                    "cpu0/topology/core_cpus_list" | "cpu1/topology/core_cpus_list" => "0-1,8",
+                    "cpu2/topology/core_cpus_list" => "2",
+                    "cpu3/topology/core_cpus_list" => "3",
+                    p if p.ends_with("index3/level") => "3",
+                    "cpu0/cache/index3/shared_cpu_list" => first?,
+                    "cpu1/cache/index3/shared_cpu_list" => second,
+                    p if p.ends_with("/shared_cpu_list") => "2-3,9",
+                    "cpu0/cache/index3/size" => size?,
+                    p if p.ends_with("/size") => "8192K",
+                    _ => return None,
+                }.to_owned())
+            }, manifest)
+        };
+        let found = layout(Some("0-1,8"), Some("8192K"), "0-1,8", true).unwrap();
+        assert_eq!(found.cores, vec![vec![0, 1], vec![2], vec![3]]);
+        assert_eq!(found.l3, vec![(vec![0, 1], "8192K".into()), (vec![2, 3], "8192K".into())]);
+        assert_eq!(found.reserve, layout(Some("0-1,8"), None, "0-1,8", false).unwrap().reserve);
+        for size in [None, Some("?"), Some("0K"), Some("8192K extra"), Some("4096K")] {
+            assert!(layout(Some("0-1"), size, "0-1", true).is_none());
+        }
+        for (first, second) in [(None, "0-1"), (Some("0"), "1"), (Some("0-2"), "0-1")] {
+            assert!(layout(first, Some("8192K"), second, true).is_none());
+        }
     }
 
     use serde_json::Value;
