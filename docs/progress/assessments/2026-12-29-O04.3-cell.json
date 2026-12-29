@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "edaf342d25a659d8520625500c219e4ace325505",
+  "status": "in_progress",
+  "summary": "Check the selected Linux CPU configuration and artifact identities after observation and before launching the runtime. Reuse the same check before accepting samples. In a delegated Linux scope the synthetic fixture refused a different model and a different thread count with no launch record, zero progress and confirmed teardown. Application wiring and live quality remain unverified.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/edaf342d25a659d8520625500c219e4ace325505/native/storage/src/runtime_journal/controlled/linux/cpu.rs",
+    "https://github.com/BaryonOS/Autoference/blob/edaf342d25a659d8520625500c219e4ace325505/native/storage/tests/cpu_reference_delegated.rs"
+  ]
+}
