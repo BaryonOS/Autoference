@@ -1687,6 +1687,6 @@ results cannot authorize activation.
 
 The first queue run reached the comparison fixture deadline on Windows.
 The fixture now budgets two full final slots without changing production
-limits. Review follow-up  checks the prepared CPU configuration before
+limits. Review follow-up `87433d53` checks the prepared CPU configuration before
 launch. The comparison, plan mismatch and delegated two-phase tests passed
 locally on Linux. Recheck Windows and the protected merge group before landing.
