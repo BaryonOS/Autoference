@@ -3622,6 +3622,31 @@
       "text": "Kirjed on kustutatud.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Võrdle kaht protsessori sätet",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Katsetab vaikesätet ja üht alternatiivi uute viipade ja kvaliteedikontrollidega. Salvestab testide ajaloo koos riistvara andmetega kohalikku seadmesse. Midagi ei rakendata ega saadeta.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Vaikesäte (tokenit/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternatiiv (tokenit/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Täielik võrdlus puudub. Kontrolli mudelit, käituskeskkonda ja ajapiirangut.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

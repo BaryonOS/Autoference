@@ -3622,6 +3622,31 @@
       "text": "I resoconti sono stati eliminati.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Confronta due impostazioni della CPU",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Prova l’impostazione predefinita e un’alternativa con nuove richieste e controlli di qualità. Salva in locale la cronologia dei test, inclusi i dettagli hardware. Non applica né invia nulla.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Impostazione predefinita (token/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternativa (token/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Non è disponibile un confronto completo. Controlla il modello, l’ambiente di esecuzione e il limite di tempo.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

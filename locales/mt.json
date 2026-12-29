@@ -3622,6 +3622,31 @@
       "text": "Ir-rekords tħassru.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Qabbel żewġ settings tas-CPU",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Jittestja s-setting standard u alternattiva waħda bi prompts ġodda u kontrolli tal-kwalità. Isalva l-istorja tat-testijiet lokalment, inklużi d-dettalji tal-ħardwer. Ma jiġi applikat jew mibgħut xejn.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Setting standard (tokens/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternattiva (tokens/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "M’hemmx paragun sħiħ disponibbli. Iċċekkja l-mudell, l-ambjent tal-eżekuzzjoni u l-limitu taż-żmien.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

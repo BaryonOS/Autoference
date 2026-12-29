@@ -3622,6 +3622,31 @@
       "text": "Οι καταγραφές έχουν διαγραφεί.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Σύγκριση δύο ρυθμίσεων επεξεργαστή",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Δοκιμάζει την προεπιλεγμένη ρύθμιση και μία εναλλακτική με νέες προτροπές και ελέγχους ποιότητας. Αποθηκεύει τοπικά το ιστορικό δοκιμών μαζί με στοιχεία του υλικού. Δεν εφαρμόζεται ούτε αποστέλλεται τίποτα.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Προεπιλογή (token/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Εναλλακτική (token/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Δεν υπάρχει πλήρης σύγκριση. Ελέγξτε το μοντέλο, το περιβάλλον εκτέλεσης και το χρονικό όριο.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

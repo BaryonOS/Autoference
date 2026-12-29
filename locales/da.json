@@ -3622,6 +3622,31 @@
       "text": "Rapporterne er slettet.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Sammenlign to CPU-indstillinger",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Tester standardindstillingen og ét alternativ med nye forespørgsler og kvalitetskontrol. Gemmer testhistorikken lokalt, inklusive hardwareoplysninger. Intet anvendes eller sendes.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Standardindstilling (tokens/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternativ (tokens/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Der er ingen fuldstændig sammenligning. Kontrollér modellen, kørselsmiljøet og tidsgrænsen.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

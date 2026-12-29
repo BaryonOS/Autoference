@@ -688,7 +688,12 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Running tests that belong to this stop first.",
     "research_keep": "Keep",
     "research_deleted": "Records deleted:",
-    "research_deleted_all": "The records are deleted."
+    "research_deleted_all": "The records are deleted.",
+    "cold_run": "Compare two CPU settings",
+    "cold_note": "Runs the standard setting and one alternative with fresh prompts and quality checks. Saves the local test history, including hardware details. Nothing is applied or sent.",
+    "cold_baseline": "Standard setting (tokens/s)",
+    "cold_candidate": "Alternative (tokens/s)",
+    "cold_unavailable": "No complete comparison is available. Check the model, runtime and time limit."
   },
   "bg": {
     "skip": "Към съдържанието",
@@ -1349,7 +1354,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Изпълняващите се тестове, които са част от това, първо спират.",
     "research_keep": "Без изтриване",
     "research_deleted": "Изтрити записи:",
-    "research_deleted_all": "Записите са изтрити."
+    "research_deleted_all": "Записите са изтрити.",
+    "cold_run": "Сравняване на две настройки на процесора",
+    "cold_baseline": "Стандартна настройка (токени/с)",
+    "cold_candidate": "Алтернатива (токени/с)",
+    "cold_unavailable": "Няма пълно сравнение. Проверете модела, средата за изпълнение и ограничението за време."
   },
   "cs": {
     "skip": "Přejít k obsahu",
@@ -2010,7 +2019,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Běžící testy, které k tomu patří, se nejdřív zastaví.",
     "research_keep": "Ponechat",
     "research_deleted": "Smazané záznamy:",
-    "research_deleted_all": "Záznamy jsou smazány."
+    "research_deleted_all": "Záznamy jsou smazány.",
+    "cold_run": "Porovnat dvě nastavení procesoru",
+    "cold_baseline": "Výchozí nastavení (tokeny/s)",
+    "cold_candidate": "Alternativa (tokeny/s)",
+    "cold_unavailable": "Úplné porovnání není k dispozici. Zkontrolujte model, běhové prostředí a časový limit."
   },
   "da": {
     "skip": "Spring til indhold",
@@ -2671,7 +2684,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Kørende tests, der hører til dette, stopper først.",
     "research_keep": "Behold",
     "research_deleted": "Slettede rapporter:",
-    "research_deleted_all": "Rapporterne er slettet."
+    "research_deleted_all": "Rapporterne er slettet.",
+    "cold_run": "Sammenlign to CPU-indstillinger",
+    "cold_baseline": "Standardindstilling (tokens/s)",
+    "cold_candidate": "Alternativ (tokens/s)",
+    "cold_unavailable": "Der er ingen fuldstændig sammenligning. Kontrollér modellen, kørselsmiljøet og tidsgrænsen."
   },
   "de": {
     "skip": "Zum Inhalt springen",
@@ -3332,7 +3349,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Laufende Tests, die dazugehören, werden zuerst gestoppt.",
     "research_keep": "Behalten",
     "research_deleted": "Gelöschte Protokolle:",
-    "research_deleted_all": "Die Protokolle sind gelöscht."
+    "research_deleted_all": "Die Protokolle sind gelöscht.",
+    "cold_run": "Zwei CPU-Einstellungen vergleichen",
+    "cold_baseline": "Standardeinstellung (Token/s)",
+    "cold_candidate": "Alternative (Token/s)",
+    "cold_unavailable": "Kein vollständiger Vergleich verfügbar. Prüfen Sie Modell, Laufzeitumgebung und Zeitlimit."
   },
   "el": {
     "skip": "Μετάβαση στο περιεχόμενο",
@@ -3993,7 +4014,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Οι δοκιμές που εκτελούνται και ανήκουν σε αυτό σταματούν πρώτα.",
     "research_keep": "Διατήρηση",
     "research_deleted": "Διαγραμμένες καταγραφές:",
-    "research_deleted_all": "Οι καταγραφές έχουν διαγραφεί."
+    "research_deleted_all": "Οι καταγραφές έχουν διαγραφεί.",
+    "cold_run": "Σύγκριση δύο ρυθμίσεων επεξεργαστή",
+    "cold_baseline": "Προεπιλογή (token/s)",
+    "cold_candidate": "Εναλλακτική (token/s)",
+    "cold_unavailable": "Δεν υπάρχει πλήρης σύγκριση. Ελέγξτε το μοντέλο, το περιβάλλον εκτέλεσης και το χρονικό όριο."
   },
   "es": {
     "skip": "Saltar al contenido",
@@ -4654,7 +4679,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Primero se detienen las pruebas en curso que forman parte de esto.",
     "research_keep": "Conservar",
     "research_deleted": "Registros eliminados:",
-    "research_deleted_all": "Los registros se han eliminado."
+    "research_deleted_all": "Los registros se han eliminado.",
+    "cold_run": "Comparar dos ajustes de CPU",
+    "cold_baseline": "Ajuste predeterminado (tokens/s)",
+    "cold_candidate": "Alternativa (tokens/s)",
+    "cold_unavailable": "No hay una comparación completa. Comprueba el modelo, el entorno de ejecución y el límite de tiempo."
   },
   "et": {
     "skip": "Liigu sisu juurde",
@@ -5315,7 +5344,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Siia kuuluvad käimasolevad testid peatuvad enne.",
     "research_keep": "Jäta alles",
     "research_deleted": "Kustutatud kirjeid:",
-    "research_deleted_all": "Kirjed on kustutatud."
+    "research_deleted_all": "Kirjed on kustutatud.",
+    "cold_run": "Võrdle kaht protsessori sätet",
+    "cold_baseline": "Vaikesäte (tokenit/s)",
+    "cold_candidate": "Alternatiiv (tokenit/s)",
+    "cold_unavailable": "Täielik võrdlus puudub. Kontrolli mudelit, käituskeskkonda ja ajapiirangut."
   },
   "fi": {
     "skip": "Siirry sisältöön",
@@ -5976,7 +6009,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Tähän kuuluvat käynnissä olevat testit pysähtyvät ensin.",
     "research_keep": "Säilytä",
     "research_deleted": "Poistettuja tietueita:",
-    "research_deleted_all": "Tietueet on poistettu."
+    "research_deleted_all": "Tietueet on poistettu.",
+    "cold_run": "Vertaa kahta suoritinasetusta",
+    "cold_baseline": "Oletusasetus (tokenia/s)",
+    "cold_candidate": "Vaihtoehto (tokenia/s)",
+    "cold_unavailable": "Täydellistä vertailua ei ole saatavilla. Tarkista malli, suoritusympäristö ja aikaraja."
   },
   "fr": {
     "skip": "Aller au contenu",
@@ -6637,7 +6674,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Les tests en cours qui en font partie s'arrêtent d'abord.",
     "research_keep": "Conserver",
     "research_deleted": "Fiches supprimées :",
-    "research_deleted_all": "Les fiches sont supprimées."
+    "research_deleted_all": "Les fiches sont supprimées.",
+    "cold_run": "Comparer deux réglages du processeur",
+    "cold_baseline": "Réglage par défaut (jetons/s)",
+    "cold_candidate": "Autre option (jetons/s)",
+    "cold_unavailable": "Aucune comparaison complète n’est disponible. Vérifiez le modèle, l’environnement d’exécution et la limite de temps."
   },
   "ga": {
     "skip": "Léim go dtí an t-inneachar",
@@ -7298,7 +7339,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Stoptar ar dtús aon tástáil atá ar siúl agus a bhaineann leis seo.",
     "research_keep": "Coinnigh",
     "research_deleted": "Taifid scriosta:",
-    "research_deleted_all": "Tá na taifid scriosta."
+    "research_deleted_all": "Tá na taifid scriosta.",
+    "cold_run": "Cuir dhá shocrú LAP i gcomparáid",
+    "cold_baseline": "Socrú caighdeánach (comharthaí/s)",
+    "cold_candidate": "Rogha eile (comharthaí/s)",
+    "cold_unavailable": "Níl comparáid iomlán ar fáil. Seiceáil an tsamhail, an timpeallacht ama rite agus an teorainn ama."
   },
   "hr": {
     "skip": "Preskoči na sadržaj",
@@ -7959,7 +8004,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Testovi u tijeku koji pripadaju tome prvo se zaustavljaju.",
     "research_keep": "Zadrži",
     "research_deleted": "Izbrisani zapisi:",
-    "research_deleted_all": "Zapisi su izbrisani."
+    "research_deleted_all": "Zapisi su izbrisani.",
+    "cold_run": "Usporedi dvije postavke procesora",
+    "cold_baseline": "Zadana postavka (tokena/s)",
+    "cold_candidate": "Alternativa (tokena/s)",
+    "cold_unavailable": "Potpuna usporedba nije dostupna. Provjerite model, izvršno okruženje i vremensko ograničenje."
   },
   "hu": {
     "skip": "Ugrás a tartalomra",
@@ -8620,7 +8669,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Az ide tartozó futó tesztek előbb leállnak.",
     "research_keep": "Megtartás",
     "research_deleted": "Törölt bejegyzések:",
-    "research_deleted_all": "A bejegyzések törölve vannak."
+    "research_deleted_all": "A bejegyzések törölve vannak.",
+    "cold_run": "Két processzorbeállítás összehasonlítása",
+    "cold_baseline": "Alapértelmezett beállítás (token/s)",
+    "cold_candidate": "Másik beállítás (token/s)",
+    "cold_unavailable": "Nincs teljes összehasonlítás. Ellenőrizze a modellt, a futtatókörnyezetet és az időkorlátot."
   },
   "it": {
     "skip": "Vai al contenuto",
@@ -9281,7 +9334,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Prima si fermano i test in corso che ne fanno parte.",
     "research_keep": "Conserva",
     "research_deleted": "Resoconti eliminati:",
-    "research_deleted_all": "I resoconti sono stati eliminati."
+    "research_deleted_all": "I resoconti sono stati eliminati.",
+    "cold_run": "Confronta due impostazioni della CPU",
+    "cold_baseline": "Impostazione predefinita (token/s)",
+    "cold_candidate": "Alternativa (token/s)",
+    "cold_unavailable": "Non è disponibile un confronto completo. Controlla il modello, l’ambiente di esecuzione e il limite di tempo."
   },
   "lt": {
     "skip": "Pereiti prie turinio",
@@ -9942,7 +9999,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Vykstantys bandymai, kurie tam priklauso, pirmiausia sustabdomi.",
     "research_keep": "Palikti",
     "research_deleted": "Ištrinta įrašų:",
-    "research_deleted_all": "Įrašai ištrinti."
+    "research_deleted_all": "Įrašai ištrinti.",
+    "cold_run": "Palyginti dvi procesoriaus nuostatas",
+    "cold_baseline": "Numatytoji nuostata (žetonai/s)",
+    "cold_candidate": "Alternatyva (žetonai/s)",
+    "cold_unavailable": "Išsamaus palyginimo nėra. Patikrinkite modelį, vykdymo aplinką ir laiko ribą."
   },
   "lv": {
     "skip": "Pāriet uz saturu",
@@ -10603,7 +10664,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Notiekošie testi, kas pie tā pieder, vispirms tiek apturēti.",
     "research_keep": "Paturēt",
     "research_deleted": "Dzēsto ierakstu skaits:",
-    "research_deleted_all": "Ieraksti ir izdzēsti."
+    "research_deleted_all": "Ieraksti ir izdzēsti.",
+    "cold_run": "Salīdzināt divus procesora iestatījumus",
+    "cold_baseline": "Noklusējuma iestatījums (marķieri/s)",
+    "cold_candidate": "Alternatīva (marķieri/s)",
+    "cold_unavailable": "Pilns salīdzinājums nav pieejams. Pārbaudiet modeli, izpildvidi un laika ierobežojumu."
   },
   "mt": {
     "skip": "Aqbeż għall-kontenut",
@@ -11264,7 +11329,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "It-testijiet għaddejjin li huma parti minn dan jieqfu l-ewwel.",
     "research_keep": "Żomm",
     "research_deleted": "Rekords imħassra:",
-    "research_deleted_all": "Ir-rekords tħassru."
+    "research_deleted_all": "Ir-rekords tħassru.",
+    "cold_run": "Qabbel żewġ settings tas-CPU",
+    "cold_baseline": "Setting standard (tokens/s)",
+    "cold_candidate": "Alternattiva (tokens/s)",
+    "cold_unavailable": "M’hemmx paragun sħiħ disponibbli. Iċċekkja l-mudell, l-ambjent tal-eżekuzzjoni u l-limitu taż-żmien."
   },
   "nl": {
     "skip": "Naar inhoud",
@@ -11925,7 +11994,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Lopende tests die hierbij horen, stoppen eerst.",
     "research_keep": "Behouden",
     "research_deleted": "Verslagen verwijderd:",
-    "research_deleted_all": "De verslagen zijn verwijderd."
+    "research_deleted_all": "De verslagen zijn verwijderd.",
+    "cold_run": "Twee CPU-instellingen vergelijken",
+    "cold_baseline": "Standaardinstelling (tokens/s)",
+    "cold_candidate": "Alternatief (tokens/s)",
+    "cold_unavailable": "Er is geen volledige vergelijking beschikbaar. Controleer het model, de runtime en de tijdslimiet."
   },
   "pl": {
     "skip": "Przejdź do treści",
@@ -12586,7 +12659,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Trwające testy, które do tego należą, zostaną najpierw zatrzymane.",
     "research_keep": "Zachowaj",
     "research_deleted": "Liczba usuniętych wpisów:",
-    "research_deleted_all": "Wpisy zostały usunięte."
+    "research_deleted_all": "Wpisy zostały usunięte.",
+    "cold_run": "Porównaj dwa ustawienia procesora",
+    "cold_baseline": "Ustawienie domyślne (tokeny/s)",
+    "cold_candidate": "Alternatywa (tokeny/s)",
+    "cold_unavailable": "Pełne porównanie jest niedostępne. Sprawdź model, środowisko uruchomieniowe i limit czasu."
   },
   "pt": {
     "skip": "Saltar para o conteúdo",
@@ -13247,7 +13324,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Primeiro param os testes em curso que fazem parte disto.",
     "research_keep": "Manter",
     "research_deleted": "Registos eliminados:",
-    "research_deleted_all": "Os registos foram eliminados."
+    "research_deleted_all": "Os registos foram eliminados.",
+    "cold_run": "Comparar duas definições do processador",
+    "cold_baseline": "Predefinição (tokens/s)",
+    "cold_candidate": "Alternativa (tokens/s)",
+    "cold_unavailable": "Não há uma comparação completa disponível. Verifique o modelo, o ambiente de execução e o limite de tempo."
   },
   "ro": {
     "skip": "Salt la conținut",
@@ -13908,7 +13989,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Testele în curs care fac parte din acestea se opresc mai întâi.",
     "research_keep": "Păstrați",
     "research_deleted": "Înregistrări șterse:",
-    "research_deleted_all": "Înregistrările au fost șterse."
+    "research_deleted_all": "Înregistrările au fost șterse.",
+    "cold_run": "Comparați două setări ale procesorului",
+    "cold_baseline": "Setare implicită (tokeni/s)",
+    "cold_candidate": "Alternativă (tokeni/s)",
+    "cold_unavailable": "Nu este disponibilă o comparație completă. Verificați modelul, mediul de execuție și limita de timp."
   },
   "sk": {
     "skip": "Preskočiť na obsah",
@@ -14569,7 +14654,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Bežiace testy, ktoré k tomu patria, sa najprv zastavia.",
     "research_keep": "Ponechať",
     "research_deleted": "Vymazané záznamy:",
-    "research_deleted_all": "Záznamy sú vymazané."
+    "research_deleted_all": "Záznamy sú vymazané.",
+    "cold_run": "Porovnať dve nastavenia procesora",
+    "cold_baseline": "Predvolené nastavenie (tokeny/s)",
+    "cold_candidate": "Alternatíva (tokeny/s)",
+    "cold_unavailable": "Úplné porovnanie nie je k dispozícii. Skontrolujte model, prostredie spustenia a časový limit."
   },
   "sl": {
     "skip": "Preskoči na vsebino",
@@ -15230,7 +15319,11 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Potekajoči preskusi, ki spadajo k temu, se najprej ustavijo.",
     "research_keep": "Obdrži",
     "research_deleted": "Izbrisani zapisi:",
-    "research_deleted_all": "Zapisi so izbrisani."
+    "research_deleted_all": "Zapisi so izbrisani.",
+    "cold_run": "Primerjaj dve nastavitvi procesorja",
+    "cold_baseline": "Privzeta nastavitev (žetoni/s)",
+    "cold_candidate": "Druga nastavitev (žetoni/s)",
+    "cold_unavailable": "Celotna primerjava ni na voljo. Preverite model, izvajalno okolje in časovno omejitev."
   },
   "sv": {
     "skip": "Hoppa till innehåll",
@@ -15891,6 +15984,10 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_delete_running": "Pågående tester som hör till detta stoppas först.",
     "research_keep": "Behåll",
     "research_deleted": "Raderade protokoll:",
-    "research_deleted_all": "Protokollen är raderade."
+    "research_deleted_all": "Protokollen är raderade.",
+    "cold_run": "Jämför två processorinställningar",
+    "cold_baseline": "Standardinställning (token/s)",
+    "cold_candidate": "Alternativ (token/s)",
+    "cold_unavailable": "Ingen fullständig jämförelse är tillgänglig. Kontrollera modellen, körmiljön och tidsgränsen."
   }
 };

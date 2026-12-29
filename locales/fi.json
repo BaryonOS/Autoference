@@ -3622,6 +3622,31 @@
       "text": "Tietueet on poistettu.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Vertaa kahta suoritinasetusta",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Testaa oletusasetuksen ja yhden vaihtoehdon uusilla kehotteilla ja laaduntarkistuksilla. Tallentaa testihistorian ja laitteistotiedot paikallisesti. Mitään ei oteta käyttöön eikä lähetetä.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Oletusasetus (tokenia/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Vaihtoehto (tokenia/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Täydellistä vertailua ei ole saatavilla. Tarkista malli, suoritusympäristö ja aikaraja.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

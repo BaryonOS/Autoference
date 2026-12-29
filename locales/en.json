@@ -2599,6 +2599,22 @@
     },
     "research_deleted_all": {
       "text": "The records are deleted."
+    },
+    "cold_run": {
+      "text": "Compare two CPU settings"
+    },
+    "cold_note": {
+      "text": "Runs the standard setting and one alternative with fresh prompts and quality checks. Saves the local test history, including hardware details. Nothing is applied or sent.",
+      "critical": true
+    },
+    "cold_baseline": {
+      "text": "Standard setting (tokens/s)"
+    },
+    "cold_candidate": {
+      "text": "Alternative (tokens/s)"
+    },
+    "cold_unavailable": {
+      "text": "No complete comparison is available. Check the model, runtime and time limit."
     }
   }
 }

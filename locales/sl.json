@@ -3622,6 +3622,31 @@
       "text": "Zapisi so izbrisani.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Primerjaj dve nastavitvi procesorja",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Preizkusi privzeto in eno drugo nastavitev z novimi pozivi in preverjanjem kakovosti. Lokalno shrani zgodovino preizkusov, vključno s podatki o strojni opremi. Ničesar ne uveljavi ali pošlje.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Privzeta nastavitev (žetoni/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Druga nastavitev (žetoni/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Celotna primerjava ni na voljo. Preverite model, izvajalno okolje in časovno omejitev.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }
