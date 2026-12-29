@@ -4,12 +4,12 @@ use super::{run_request, CpuReserve, Handover, ReferenceInputs};
 use crate::screen_record::session::{CpuCell, PhaseRun};
 use autoference_core::{
     digest, historical_learning::compatible::CpuArtifacts,
-    research_selection::fidelity::{quality_complete, ColdSample},
+    research_selection::fidelity::{quality_complete, ColdSample, RequestFailure},
     runtime::{CpuReferenceConfig, KvPrecision, REFERENCE_CONTEXT},
     v6_workload::{required_requests, Phase},
 };
 use serde_json::{json, Value};
-use std::{path::Path, sync::atomic::{AtomicBool, Ordering}};
+use std::{path::Path, time::{Duration, Instant}, sync::atomic::{AtomicBool, Ordering}};
 
 const INVALID: &str = "reference_request_invalid";
 const FAILED: &str = "reference_supervisor_failed";
@@ -65,23 +65,90 @@ pub fn run_supervised_cold(
     program: &Path, handover: Handover, inputs: &ReferenceInputs, cell: CpuCell<'_>, phase: Phase,
     cancel: &AtomicBool, progress: impl FnMut(u32, u32),
 ) -> Result<PhaseRun, &'static str> {
+    run_until(program, handover, (inputs, None), cell, phase, cancel, progress)
+}
+
+/// Launch for Session::next_placed_phase or Session::final_placed_phase.
+/// Keep the refusal available to the caller without turning an uncertain
+/// teardown into permission to continue the search.
+pub fn supervised_cpu_launch<'a>(
+    program: &'a Path, handover: Handover<'a>, inputs: &'a ReferenceInputs,
+    expected: &'a CpuArtifacts<'a>, cancel: &'a AtomicBool,
+    progress: impl FnMut(u32, u32) + 'a, refusal: &'a mut Option<&'static str>,
+) -> impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun + 'a {
+    *refusal = None;
+    move |config, selected, phase, end| {
+        let cell = CpuCell { expected, config, selected };
+        run_until(program, handover, (inputs, Some(end)), cell, phase, cancel, progress)
+            .unwrap_or_else(|reason| {
+                *refusal = Some(reason);
+                PhaseRun { samples: Err(RequestFailure::Aborted), cleanup_confirmed: false, report: None }
+            })
+    }
+}
+
+// The parent and its delegated child share CLOCK_MONOTONIC. Only their
+// local request carries this cutoff. Instant has no portable wire format.
+fn monotonic() -> Result<Duration, &'static str> {
+    use rustix::time::{clock_gettime, ClockId};
+    clock_gettime(ClockId::Monotonic).try_into().map_err(|_| INVALID)
+}
+
+fn cutoff_ns(end: Instant) -> Result<u64, &'static str> {
+    // Read the shared clock first in the parent and last in the child.
+    // Time between readings can only shorten the reservation.
+    let base = monotonic()?;
+    let left = end.checked_duration_since(Instant::now()).ok_or("reference_deadline")?;
+    let cutoff = base.checked_add(left).ok_or(INVALID)?;
+    u64::try_from(cutoff.as_nanos()).map_err(|_| INVALID)
+}
+
+pub(super) fn remaining(request: &Value, ceiling: Duration) -> Result<Duration, &'static str> {
+    let end = Duration::from_nanos(request["cutoff_ns"].as_u64().ok_or(INVALID)?);
+    let left = end.saturating_sub(monotonic()?).min(ceiling);
+    if left.is_zero() { return Err("reference_deadline"); }
+    Ok(left)
+}
+
+fn run_until(
+    program: &Path, handover: Handover, (inputs, reservation): (&ReferenceInputs, Option<Instant>),
+    cell: CpuCell<'_>, phase: Phase, cancel: &AtomicBool, progress: impl FnMut(u32, u32),
+) -> Result<PhaseRun, &'static str> {
+    let now = Instant::now();
+    let limit = now.checked_add(inputs.deadline).ok_or(INVALID)?;
+    let end = reservation.map_or(limit, |deadline| deadline.min(limit));
+    if cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
+    if end <= now { return Err("reference_deadline"); }
     if cell.expected.context_capacity != u64::from(REFERENCE_CONTEXT) || cell.expected.kv_precision != "q8_0"
         || cell.selected.is_empty() || cell.config.as_object().map(|m| m.len()) != Some(7) {
         return Err(INVALID);
     }
     let name = match phase { Phase::Screen => "screen", Phase::Final => "final", _ => return Err(INVALID) };
     let mut request = inputs.to_json();
+    request["cutoff_ns"] = json!(cutoff_ns(end)?);
     request["cold_v1"] = json!({"phase":name,"config":cell.config,
         "placement":digest(&json!(cell.selected)).ok_or(INVALID)?,
         "model":cell.expected.model_sha256,"binary":cell.expected.binary_sha256});
     Binding::parse(&request["cold_v1"], inputs)?;
     if cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
-    let reply = run_request(program, handover, &request, cancel, progress)?;
+    let reply = run_request(program, handover, request, Some(end), cancel, progress);
+    finish_reply(reply, program, phase, cancel, end)
+}
+
+fn finish_reply(reply: Result<Value, &'static str>, program: &Path, phase: Phase,
+    cancel: &AtomicBool, end: Instant) -> Result<PhaseRun, &'static str> {
+    // Refusals, especially unconfirmed teardown, survive concurrent stops.
+    // Closing stdin at the deadline looks like cancellation to the child.
+    if matches!(reply, Err("reference_cancelled")) && !cancel.load(Ordering::Acquire) && Instant::now() >= end {
+        return Err("reference_deadline");
+    }
+    let reply = reply?;
     // Only the installed application's own authorized supervisor can produce
     // eligible evidence. External test programs remain synthetic.
     let synthetic = !autoference_core::INFERENCE_ENABLED || std::env::current_exe().ok().as_deref() != Some(program);
     let measured = decode(phase, &reply, synthetic).ok_or(FAILED)?;
     if cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
+    if Instant::now() >= end { return Err("reference_deadline"); }
     Ok(measured)
 }
 
@@ -100,7 +167,8 @@ fn decode(phase: Phase, reply: &Value, synthetic: bool) -> Option<PhaseRun> {
         "physical_execution_started":!synthetic,
         "placement":placement, "isolation_weaker":placement != "cpuset",
         "guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,"watchdog_returncode":0},
-        "evidence":{"context_verified":true,"gpu_placement_verified":true,
+        "evidence":{"placement":placement,"isolation_weaker":placement != "cpuset",
+            "context_verified":true,"gpu_placement_verified":true,
             "kv_precision_log_evidence":true,"kv_placement_verified":true}});
     if phase == Phase::Final {
         if !quality_complete(&json!({"data":{"quality":quality}}))
@@ -137,4 +205,65 @@ fn only_the_supervisors_actual_cpu_plan_can_start_the_phase() {
     request["config"]["threads"] = json!(2);
     request["placement"] = json!(digest(&json!([0, 2, 3])));
     assert_eq!(check(&request), Err(INVALID));
+}
+
+#[test]
+fn teardown_refusal_survives_deadline_and_cancellation() {
+    for stopped in [false, true] {
+        let reply = finish_reply(Err("reference_teardown_failed"), Path::new("/unused"),
+            Phase::Screen, &AtomicBool::new(stopped), Instant::now());
+        assert_eq!(reply.err(), Some("reference_teardown_failed"));
+    }
+}
+
+#[test]
+fn an_expired_reservation_closes_the_pipe_without_sending_a_request() {
+    use std::process::{Command, Stdio};
+    let mut child = Command::new("/bin/sh").env_clear()
+        .args(["-c", "if read -r request; then exit 1; fi"])
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let result = super::drive_until(&mut child, &json!({}), &AtomicBool::new(false),
+        &mut |_, _| panic!("no request"), Some(Instant::now()));
+    assert_eq!(result, (None, true));
+}
+
+#[test]
+fn the_deadline_closes_a_running_request_without_setting_user_cancel() {
+    use std::{process::{Command, Stdio}, time::Duration};
+    let mut child = Command::new("/bin/sh").env_clear()
+        .args(["-c", r#"read -r request || exit 1
+            read -r until_eof
+            printf '%s\n' '{"refused":"reference_cancelled"}'"#])
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0,
+        context: REFERENCE_CONTEXT, card: false };
+    let cancel = AtomicBool::new(false);
+    let end = Instant::now() + Duration::from_millis(250);
+    let (done, wait) = std::sync::mpsc::channel::<()>();
+    let (reply, clean) = std::thread::scope(|scope| {
+        let stop = &cancel;
+        scope.spawn(move || {
+            if wait.recv_timeout(Duration::from_secs(5)).is_err() {
+                stop.store(true, Ordering::Release);
+            }
+        });
+        let result = super::drive_until(&mut child, &request.to_json(), &cancel, &mut |_, _| {}, Some(end));
+        let _ = done.send(());
+        result
+    });
+    assert!(clean && !cancel.load(Ordering::Acquire));
+    assert_eq!(finish_reply(reply.unwrap(), Path::new("/unused"), Phase::Screen, &cancel, end).err(),
+        Some("reference_deadline"));
+}
+
+#[test]
+fn the_child_cannot_restart_the_reservation_after_scope_startup() {
+    let ceiling = Duration::from_secs(60);
+    let end = Instant::now() + ceiling;
+    let request = json!({"cutoff_ns":cutoff_ns(end).unwrap()});
+    let start = Instant::now();
+    assert!(start + remaining(&request, ceiling).unwrap() <= end);
+    assert_eq!(remaining(&request, Duration::from_secs(1)), Ok(Duration::from_secs(1)));
+    assert_eq!(remaining(&json!({"cutoff_ns":0}), ceiling), Err("reference_deadline"));
+    assert_eq!(remaining(&json!({}), ceiling), Err(INVALID));
 }

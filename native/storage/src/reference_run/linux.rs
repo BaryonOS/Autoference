@@ -56,7 +56,9 @@ use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use super::{drive, emit, memory_ceiling, prepare, read_request, runtime_code, watch_stdin, Host, Prepared, ReferenceInputs, PROGRESS_POLL};
+#[cfg(test)]
+use super::drive;
+use super::{drive_until, emit, memory_ceiling, prepare, read_request, runtime_code, watch_stdin, Host, Prepared, ReferenceInputs, PROGRESS_POLL};
 
 /// The run journal, beside the trust store in the folder handed over.
 pub const JOURNAL_FILE: &str = "runtime-journal-v1.sqlite3";
@@ -78,7 +80,7 @@ pub struct Handover<'a> {
 }
 
 mod cold;
-pub use cold::run_supervised_cold;
+pub use cold::{run_supervised_cold, supervised_cpu_launch};
 
 /// Application side: run one supervised measurement and wait for it.
 /// `program` is the application's own absolute executable. `progress`
@@ -92,10 +94,10 @@ pub fn run_comparison_step(
     cancel: &AtomicBool,
     progress: impl FnMut(u32, u32),
 ) -> Result<Value, &'static str> {
-    run_request(program, handover, &inputs.to_json(), cancel, progress)
+    run_request(program, handover, inputs.to_json(), None, cancel, progress)
 }
 
-fn run_request(program: &Path, handover: Handover, inputs: &Value, cancel: &AtomicBool,
+fn run_request(program: &Path, handover: Handover, inputs: Value, deadline: Option<Instant>, cancel: &AtomicBool,
     mut progress: impl FnMut(u32, u32)) -> Result<Value, &'static str> {
     if !Path::new(SYSTEMD_RUN).is_file() {
         return Err("reference_systemd_run_missing");
@@ -113,7 +115,7 @@ fn run_request(program: &Path, handover: Handover, inputs: &Value, cancel: &Atom
         .env_clear().envs(session.iter().filter_map(|name| Some((name, std::env::var_os(name)?))))
         .current_dir("/").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = command.spawn().map_err(|_| "reference_scope_unavailable")?;
-    let (outcome, ended_well) = drive(&mut child, inputs, cancel, &mut progress);
+    let (outcome, ended_well) = drive_until(&mut child, &inputs, cancel, &mut progress, deadline);
     // No result line: systemd-run itself refused (no user manager, no bus).
     outcome.ok_or(if ended_well { "reference_supervisor_failed" } else { "reference_scope_unavailable" })?
 }
@@ -169,7 +171,11 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     inputs.deadline = inputs.deadline.min(LAUNCHER_CEILING);
     watch_stdin(cancel.clone());
     let cancel: &AtomicBool = cancel;
-    let deadline = Instant::now() + inputs.deadline;
+    let start = Instant::now();
+    if cold.is_some() {
+        inputs.deadline = cold::remaining(&request, inputs.deadline)?;
+    }
+    let deadline = start + inputs.deadline;
     let cleanup = deadline + CLEANUP;
     // The trust store and journal are read only from a folder that passes the walk.
     autoference_core::runtime::trust::check_private_folder(&state).map_err(runtime_code)?;

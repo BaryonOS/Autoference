@@ -1690,3 +1690,18 @@ The fixture now budgets two full final slots without changing production
 limits. Review follow-up `87433d53` checks the prepared CPU configuration before
 launch. The comparison, plan mismatch and delegated two-phase tests passed
 locally on Linux. Recheck Windows and the protected merge group before landing.
+
+## O04.3 session limits · 2026-12-29
+
+The protected queue merged #535 at `3830800f` with nine successful jobs.
+On `codex/session-supervisor`, `38b5d622` adds `supervised_cpu_launch` for
+both placed phases. The remaining deadline includes scope startup and exit.
+A late stop cannot hide a teardown failure. Linux passed 52 session and
+reference tests and five supervisor tests including both synthetic phases.
+Two live tests were excluded. Protected integration is pending.
+
+Next, bind a desktop-authorized selection to the session manifest and verify
+the no-model and cancellation paths. Keep activation unavailable without
+live qualification and a separate, verified rollback path.
+
+Review follow-up `4d6d0ab0` passes the absolute Linux monotonic cutoff through the local request. The supervisor subtracts startup time. The 53 targeted Linux tests and five applicable supervisor tests passed.

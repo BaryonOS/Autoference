@@ -20,10 +20,9 @@ use autoference_core::supervision::user_scope::SYSTEMD_RUN;
 use autoference_core::thread_settings::{self, Threads};
 use autoference_core::v6_workload::{Phase, required_requests};
 use autoference_core::research_selection::fidelity::{ColdSample, guard_valid};
-use autoference_storage::screen_record::session::CpuCell;
 use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::reference_compare;
-use autoference_storage::reference_run::{run_comparison_step, run_supervised, run_supervised_cold, Handover, ReferenceInputs, JOURNAL_FILE};
+use autoference_storage::reference_run::{run_comparison_step, run_supervised, supervised_cpu_launch, Handover, ReferenceInputs, JOURNAL_FILE};
 use autoference_storage::runtime_trust::{offer_import, Answer, RuntimeTrustStore, STORE_FILE};
 use autoference_storage::runtime_journal::{RecoveryStatus, RuntimeJournal};
 use serde_json::Value;
@@ -83,6 +82,8 @@ fn supervised_cold_phases_keep_guard_evidence_and_the_failed_arithmetic_verdict(
         assert!(guard_valid(&report["guard"]));
         assert!(matches!(report["placement"].as_str(), Some("cpuset" | "affinity")));
         assert_eq!(report["isolation_weaker"], report["placement"] == "affinity");
+        assert_eq!(report["evidence"]["placement"], report["placement"]);
+        assert_eq!(report["evidence"]["isolation_weaker"], report["isolation_weaker"]);
         assert_eq!(report["synthetic"], true);
         assert_eq!(report["physical_execution_started"], false);
         let planned: u32 = required_requests(phase).iter().map(|r| r.generated_tokens()).sum();
@@ -289,13 +290,19 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
             model_sha256: &digest, binary_sha256: closure.executable_sha256(),
             context_capacity: REFERENCE_CONTEXT.into(), kv_precision: "q8_0",
         };
-        let cell = CpuCell { expected: &expected, config: &config, selected: &cpus.all };
-        run_supervised_cold(&fixture, handover, &inputs(), cell, phase, &cancel, update).map(|run| {
+        let mut refusal = None;
+        let limits = inputs();
+        let launch = supervised_cpu_launch(&fixture, handover, &limits, &expected, &cancel, update, &mut refusal);
+        let run = launch(&config, &cpus.all, phase, deadline);
+        if let Some(reason) = refusal {
+            assert!(!run.cleanup_confirmed && run.report.is_none() && run.samples.is_err());
+            Err(reason)
+        } else {
             assert!(run.cleanup_confirmed);
             let samples = run.samples.unwrap();
             assert_eq!(samples.iter().map(ColdSample::request).collect::<Vec<_>>(), required_requests(phase));
-            run.report.expect("missing terminal guard report")
-        })
+            Ok(run.report.expect("missing terminal guard report"))
+        }
     } else {
         run_supervised(&fixture, handover, &inputs(), &cancel, update)
     };
