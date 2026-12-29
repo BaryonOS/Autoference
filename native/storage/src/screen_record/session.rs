@@ -59,6 +59,29 @@ pub struct PhaseRun {
     pub report: Option<Value>,
 }
 
+/// The reviewed artifacts and the configuration and CPUs reserved by a placed phase.
+#[cfg(target_os = "linux")]
+pub struct CpuCell<'a> {
+    pub expected: &'a CpuArtifacts<'a>,
+    pub config: &'a Value,
+    pub selected: &'a [u32],
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn matches_cpu_cell(expected: &CpuArtifacts<'_>, config: &Value,
+    observed: &autoference_core::runtime::RuntimeObservation) -> bool
+{
+    use autoference_core::runtime::KvPrecision;
+    let actual = observed.config;
+    let precision = match actual.precision { KvPrecision::Q8_0 => "q8_0", KvPrecision::F16 => "f16" };
+    !actual.on_card() && config["gpu_layers"] == 0 && config["kv_offload"] == false
+        && observed.binary_sha256 == expected.binary_sha256
+        && observed.model.identity.model_sha256 == expected.model_sha256
+        && u64::from(actual.context) == expected.context_capacity && precision == expected.kv_precision
+        && config["threads"] == actual.threads && config["threads_batch"] == actual.threads_batch
+        && config["batch"] == actual.batch && config["ubatch"] == actual.ubatch
+}
+
 #[cfg(target_os = "linux")]
 impl PhaseRun {
     /// Bind the output of ControlledJob::run_linux_cpu_phase to the selected
@@ -77,7 +100,6 @@ impl PhaseRun {
         evidence: impl FnOnce(Result<(&autoference_core::runtime::RuntimeObservation,
             autoference_core::supervision::linux_limits::Placement), crate::runtime_journal::CpuRunError>) -> Option<Value>,
     ) -> Self {
-        use autoference_core::runtime::KvPrecision;
         let rejected = Self { samples: Err(RequestFailure::Invalid),
             cleanup_confirmed: teardown.is_ok(), report: None };
         if teardown.is_err() { return rejected; }
@@ -102,15 +124,7 @@ impl PhaseRun {
                 return Self { samples: Err(reason), cleanup_confirmed: true, report: evidence(Err(error)) };
             }
         };
-        let actual = observed.config;
-        let precision = match actual.precision { KvPrecision::Q8_0 => "q8_0", KvPrecision::F16 => "f16" };
-        if actual.on_card() || config["gpu_layers"] != 0 || config["kv_offload"] != false
-            || observed.binary_sha256 != expected.binary_sha256
-            || observed.model.identity.model_sha256 != expected.model_sha256
-            || u64::from(actual.context) != expected.context_capacity || precision != expected.kv_precision
-            || config["threads"] != actual.threads || config["threads_batch"] != actual.threads_batch
-            || config["batch"] != actual.batch || config["ubatch"] != actual.ubatch
-        { return rejected; }
+        if !matches_cpu_cell(expected, config, &observed) { return rejected; }
         Self { samples: Ok(samples), cleanup_confirmed: true, report: evidence(Ok((&observed, placement))) }
     }
 }

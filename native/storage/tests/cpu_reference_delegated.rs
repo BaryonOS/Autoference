@@ -159,21 +159,27 @@ fn delegated_cpu_cold_phases_measure_in_order_and_tear_down() {
 }
 
 #[test]
-fn delegated_cpu_cold_phase_refuses_reserved_cpu_before_launch() {
-    let Some((run, torn, units, last, key)) = delegated(Mode::WrongPlacement, Phase::Screen) else { return };
+fn delegated_cpu_cold_phase_refuses_reserved_cpu_or_mismatched_cell_before_launch() {
     use autoference_core::supervision::linux_limits::{
         Field, LimitRefusal, scope::{ScopeReadError, prepare::SetupError},
     };
     use autoference_storage::runtime_journal::CpuMonitorError;
     let mismatch = ScopeReadError::Limit(LimitRefusal::Mismatch(Field::EffectiveCpus));
-    assert_eq!(run.err(), Some(CpuRunError::Monitor(CpuMonitorError::Job(
-        JobError::Scope(SetupError::Readback(mismatch))))));
-    assert!(key.is_none());
-    // Refusal can precede the watcher's first snapshot.
-    assert!(units.iter().all(|&u| u == 0));
-    assert_eq!(last.completed_units, 0);
-    assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed));
-    assert_eq!(torn, Ok(()));
+    for (mode, expected) in [
+        (Mode::WrongPlacement, CpuRunError::Monitor(CpuMonitorError::Job(
+            JobError::Scope(SetupError::Readback(mismatch))))),
+        (Mode::WrongModel, CpuRunError::Closure(RuntimeError::InvalidConfiguration)),
+        (Mode::WrongThreads, CpuRunError::Closure(RuntimeError::InvalidConfiguration)),
+    ] {
+        let Some((run, torn, units, last, key)) = delegated(mode, Phase::Screen) else { return };
+        assert_eq!(run.err(), Some(expected), "{mode:?}");
+        assert!(key.is_none());
+        // Refusal can precede the watcher's first snapshot.
+        assert!(units.iter().all(|&u| u == 0));
+        assert_eq!(last.completed_units, 0);
+        assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed));
+        assert_eq!(torn, Ok(()));
+    }
 }
 
 #[test]
@@ -277,6 +283,8 @@ enum Mode {
     /// A hand-made closure whose member changes during admission.
     Tamper,
     WrongPlacement,
+    WrongModel,
+    WrongThreads,
     WrongContext,
     WrongBatch,
     MissingUbatch,
@@ -351,6 +359,7 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
         let imported = import_runtime(&source, "cpu_reference_fixture", &File::open(&dir.0).unwrap(), size, &cancel).unwrap();
         RuntimeClosure::inspect(imported.directory, &imported.executable, size, deadline, &cancel).unwrap()
     };
+    let binary = closure.executable_sha256().to_owned();
     let runtime_identity = closure.identity().to_owned();
     let trust = RuntimeTrustStore::open(Connection::open(dir.0.join("trust.sqlite")).unwrap()).unwrap();
     trust.grant(Some(TrustOffer::new(&closure)), Answer { identity: &runtime_identity, confirmed: true }).unwrap();
@@ -366,7 +375,7 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
     // The budget is the kernel-normalized readback: page-rounded (linux_limits.rs CgroupBudget).
     // shortcut: assumes 4 KiB pages, use the real page size if this runs on 16/64 KiB-page hosts.
     let estimate = CpuAllocationEstimate {
-        model_sha256: Some(identity), runtime_sha256: runtime_identity, config, required_host_bytes: required,
+        model_sha256: Some(identity.clone()), runtime_sha256: runtime_identity, config, required_host_bytes: required,
     };
     let limits = CgroupBudget::new((required * 100).div_ceil(91).next_multiple_of(4096), 100_000, 100_000, 16, &[1, 2, 3, 4], &[0]).unwrap();
 
@@ -415,8 +424,17 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
                 (Instant::now(), lost.then_some(ControllerEvent::ControllerLost))
             };
             let selected: &[_] = if mode == Mode::WrongPlacement { &[0, 3, 2, 1] } else { &[4, 3, 2, 1] };
+            let artifacts = autoference_core::historical_learning::compatible::CpuArtifacts {
+                model_sha256: if mode == Mode::WrongModel { &binary } else { &identity },
+                binary_sha256: &binary, context_capacity: REFERENCE_CONTEXT.into(), kv_precision: "q8_0",
+            };
+            let cell_config = serde_json::json!({"affinity":"all","threads":if mode == Mode::WrongThreads { 3 } else { 2 },
+                "threads_batch":4,"batch":256,"ubatch":128,"gpu_layers":0,"kv_offload":false});
+            let cell = autoference_storage::screen_record::session::CpuCell {
+                expected: &artifacts, config: &cell_config, selected,
+            };
             let (run, torn) = job.run_linux_cpu_phase_for(
-                plan, &estimate, policy, &scratch, disk, &fixture, selected, &launch, &guard,
+                plan, &estimate, policy, &scratch, disk, &fixture, cell, &launch, &guard,
                 phase, poll, deadline, cleanup, &cancel,
             );
             (run.map(|(o, p, samples)| (o, p, Evidence::Cold(samples))), torn)
@@ -441,8 +459,8 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
         std::thread::sleep(Duration::from_millis(20));
     }
     assert!(released(), "a removed leaf is still dying");
-    if mode == Mode::WrongPlacement {
-        assert!(matches!(recorded, Err(e) if e.kind() == std::io::ErrorKind::NotFound), "a refused placement launched the runtime");
+    if matches!(mode, Mode::WrongPlacement | Mode::WrongThreads | Mode::WrongModel) {
+        assert!(matches!(recorded, Err(e) if e.kind() == std::io::ErrorKind::NotFound), "a refused cell launched the runtime");
         return Some((run, torn, units, last, None));
     }
     let recorded = recorded.unwrap_or_default();
