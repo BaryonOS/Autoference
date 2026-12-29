@@ -1705,3 +1705,18 @@ the no-model and cancellation paths. Keep activation unavailable without
 live qualification and a separate, verified rollback path.
 
 Review follow-up `4d6d0ab0` passes the absolute Linux monotonic cutoff through the local request. The supervisor subtracts startup time. The 53 targeted Linux tests and five applicable supervisor tests passed.
+
+## O04.3 inspected desktop selection · 2026-12-29
+
+The protected queue merged #536 at `b4ff72bc` with nine successful jobs.
+On `codex/held-selection`, `bda24540` binds each reference run to the
+inspected GGUF and trusted runtime. Recheck a legacy choice without a digest.
+A pending inspection cannot restore a forgotten choice. Linux passed 33
+desktop tests, 23 reference units, six supervisor tests and the isolated
+WebView startup probe. Build the frontend before compiling the application
+so embedded assets include the generated scripts. Windows and protected
+integration were pending at this checkpoint.
+
+Next, derive the cold session manifest from the checked selection and
+observed hardware. Normal reference comparisons still use their own workload.
+No live model, quality qualification or profile activation is established.

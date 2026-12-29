@@ -54,6 +54,40 @@ pub(crate) fn model_memory(selection: AuthorizedLocalSelection, context: u32, de
     memory.ok_or("reference_estimate_unavailable")
 }
 
+/// Digests from the inspected model and the granted runtime, captured
+/// together with the desktop's open handles. Neither grants authority.
+pub struct ReferenceSelection {
+    pub model_sha256: String,
+    pub runtime_identity: String,
+}
+
+impl ReferenceSelection {
+    fn read(request: &Value) -> Result<Option<Self>, &'static str> {
+        let Some(value) = request.get("selection") else { return Ok(None) };
+        let digest = |field: &str| value[field].as_str()
+            .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .map(str::to_owned).ok_or("reference_changed");
+        Ok(Some(Self { model_sha256: digest("model")?, runtime_identity: digest("runtime")? }))
+    }
+
+    pub fn measure(&self, program: &std::path::Path, handover: Handover, inputs: &ReferenceInputs,
+        compare: bool, cancel: &AtomicBool, progress: impl FnMut(u32, u32),
+    ) -> Result<Value, &'static str> {
+        let mut request = inputs.to_json();
+        request["selection"] = json!({"model":self.model_sha256,"runtime":self.runtime_identity});
+        Self::read(&request)?;
+        #[cfg(target_os = "linux")]
+        let mut result = linux::run_request(program, handover, request, None, cancel, progress)?;
+        #[cfg(windows)]
+        let mut result = windows::run_request(program, handover, request, cancel, progress)?;
+        if result["model_sha256"] != self.model_sha256 || result["runtime_identity"] != self.runtime_identity {
+            return Err("reference_changed");
+        }
+        if !compare { result.as_object_mut().ok_or("reference_supervisor_failed")?.remove("standard_threads"); }
+        Ok(result)
+    }
+}
+
 /// A standalone measurement retains its fixed result fields. Only a comparison
 /// needs the standard counts alongside a nonstandard thread choice.
 pub fn run_supervised(

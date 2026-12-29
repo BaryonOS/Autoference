@@ -384,7 +384,7 @@ async fn choose(
     };
 
     let progress_label = if model_required { text.checking_session } else if copy { text.saving_copy } else { text.checking_gguf };
-    if !model_required { super::reference_measurement::release_model(&app)?; }
+    let ticket = (!model_required).then(|| super::reference_measurement::release_model(&app)).transpose()?;
     let (progress, cancelled) = progress_dialog(parent, progress_label, cancel);
     let token = cancelled.clone();
     let supplied = !expected.is_empty();
@@ -392,8 +392,12 @@ async fn choose(
     let repair = copy.then(|| local_copy::repair_prompt(&progress, text, deadline, token.clone()));
     // `app` moves into the worker; this handle keeps the held model afterwards.
     let holder = app.clone();
+    // Keep inspection exclusive through reporting and publication, even if
+    // the async caller goes away while the blocking worker is still alive.
+    let permit = Arc::new(permit);
+    let worker_permit = Arc::clone(&permit);
     let result = spawn_blocking(move || {
-        let _permit = permit;
+        let _permit = worker_permit;
         let sources = (copy || stored.is_some()).then(|| selected.copy_sources(true)).transpose()?;
         if let Some(saved) = &stored {
             saved.check_selection(sources.as_deref().ok_or(ObservationError::InvalidSelection)?, deadline, &token)
@@ -462,9 +466,8 @@ async fn choose(
         return Ok(details);
     }
     if let Some(model) = held.and_then(|mut files| files.pop()) {
-        super::reference_measurement::hold_model(&holder, model, observation.identity.model_sha256.clone());
+        super::reference_measurement::hold_model(&holder, ticket.ok_or("unavailable")?, model, observation.identity.model_sha256.clone())?;
     }
-    super::reference_measurement::remember(&holder);
     let shortfall = details;
     Ok(super::gguf_report(&observation, estimate.as_ref(), &shortfall, bytes, count, supplied))
 }

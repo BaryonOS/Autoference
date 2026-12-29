@@ -6,7 +6,7 @@ mod support;
 #[path = "support/loadable.rs"]
 mod loadable;
 use autoference_core::runtime::{import::{open_fixed, ImportedRuntime}, trust::{private_folder, private_folder_at}, REFERENCE_CONTEXT};
-use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
+use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs, ReferenceSelection};
 use autoference_storage::reference_compare::cooled;
 use autoference_storage::run_limits::{LEAST_REST, RECORD_FILE, RUN};
 use autoference_storage::runtime_trust::{offer_import, Answer, RuntimeTrustStore, STORE_FILE};
@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 const PROGRAM: &str = "windows_run_fixture.exe";
 
-struct Trial { root: PathBuf, runtime: PathBuf, program: &'static str, cancel: AtomicBool }
+struct Trial { root: PathBuf, runtime: PathBuf, program: &'static str, cancel: AtomicBool, identity: String }
 
 impl Trial {
     fn new(name: &str, trusted: bool) -> Self { Self::of(name, trusted, None, &support::model()) }
@@ -38,14 +38,14 @@ impl Trial {
         let (_, state) = private_folder_at(&root.join("state")).unwrap();
         let (offer, copy) = offer_import(server.unwrap_or(&root.join("app").join(PROGRAM)), &state.join("runtimes"), deadline, &cancel).unwrap();
         let runtime = path_of(&copy.directory).unwrap();
+        let identity = offer.identity().to_owned();
         if trusted {
             // Allowed here: a fixture, never a real runtime.
-            let identity = offer.identity().to_owned();
             RuntimeTrustStore::open_at(&state.join(STORE_FILE)).unwrap()
                 .grant(Some(offer), Answer { identity: &identity, confirmed: true }).unwrap();
         }
         let program = if server.is_some() { "llama-server.exe" } else { PROGRAM };
-        let trial = Self { root, runtime, program, cancel };
+        let trial = Self { root, runtime, program, cancel, identity };
         trial.app("power", "mains");
         trial
     }
@@ -55,6 +55,10 @@ impl Trial {
     fn port(&self) -> Option<u16> { fs::read_to_string(self.root.join("model").join("port")).ok()?.parse().ok() }
 
     fn run(&self) -> (Result<Value, &'static str>, Vec<(u32, u32)>) {
+        self.run_with(None)
+    }
+
+    fn run_with(&self, selected: Option<ReferenceSelection>) -> (Result<Value, &'static str>, Vec<(u32, u32)>) {
         let mut progress = Vec::new();
         let inputs = ReferenceInputs { deadline: Duration::from_secs(60 * 60), setting: 0, context: REFERENCE_CONTEXT, card: false };
         // As the application holds them, and only during the run.
@@ -62,8 +66,13 @@ impl Trial {
         let runtime = ImportedRuntime {
             directory: private_folder(&self.runtime).unwrap(), executable: open_fixed(&self.runtime.join(self.program)).unwrap(),
         };
-        let result = run_supervised(&self.root.join("app").join(PROGRAM), Handover { model: &model, runtime: &runtime },
-            &inputs, &self.cancel, |done, planned| progress.push((done, planned)));
+        let app = self.root.join("app").join(PROGRAM);
+        let held = Handover { model: &model, runtime: &runtime };
+        let update = |done, planned| progress.push((done, planned));
+        let result = match selected {
+            Some(selection) => selection.measure(&app, held, &inputs, false, &self.cancel, update),
+            None => run_supervised(&app, held, &inputs, &self.cancel, update),
+        };
         (result, progress)
     }
 
@@ -105,6 +114,14 @@ impl Trial {
 
 impl Drop for Trial {
     fn drop(&mut self) { let _ = fs::remove_dir_all(&self.root); }
+}
+
+#[test]
+fn a_different_model_is_refused_before_the_windows_job_starts() {
+    let trial = Trial::new("other-model", true);
+    let selected = ReferenceSelection { model_sha256: "a".repeat(64), runtime_identity: trial.identity.clone() };
+    assert_eq!(trial.run_with(Some(selected)).0, Err("reference_changed"));
+    assert_eq!(trial.port(), None);
 }
 
 #[test]
