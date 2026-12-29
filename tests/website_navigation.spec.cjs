@@ -96,3 +96,22 @@ test.describe("reading a design without scripts", () => {
     await expect(page).toHaveURL(origin + image);
   });
 });
+
+test.describe("platform links when switching language", () => {
+  test.use({ locale: "nl-NL" });
+
+  test("the menu, footer and language offer follow the selected section", async ({ page }) => {
+    await page.goto(origin + "/hardware/#linux");
+    const links = page.locator('a[hreflang="nl"]');
+    await expect(links).toHaveCount(3);
+    for (const section of ["linux", "windows", "macos"]) {
+      if (section !== "linux") await page.locator(`a[href="#${section}"]`).click();
+      for (const link of await links.all()) {
+        await expect(link).toHaveJSProperty("href", origin + "/nl/hardware/#" + section);
+      }
+    }
+    await page.locator(".offer a").click();
+    await expect(page).toHaveURL(origin + "/nl/hardware/#macos");
+    await expect(page.locator("#macos")).toBeInViewport();
+  });
+});
