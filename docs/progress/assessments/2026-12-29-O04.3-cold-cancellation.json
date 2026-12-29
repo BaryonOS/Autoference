@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "42bc52225a4be935d3d88ebb55b788df22222421",
+  "status": "in_progress",
+  "summary": "An explicitly cancelled Linux CPU comparison can retain confirmed teardown without samples. A launched synthetic baseline was interrupted and fresh admission succeeded. Missing or conflicting proof remains ineligible. Hardware and model trials remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/42bc52225a4be935d3d88ebb55b788df22222421/native/storage/src/reference_run/linux.rs",
+    "https://github.com/BaryonOS/Autoference/blob/42bc52225a4be935d3d88ebb55b788df22222421/native/storage/src/reference_run/linux/cold.rs",
+    "https://github.com/BaryonOS/Autoference/blob/42bc52225a4be935d3d88ebb55b788df22222421/native/storage/tests/reference_supervisor.rs"
+  ]
+}
