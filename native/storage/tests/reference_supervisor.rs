@@ -81,6 +81,8 @@ fn supervised_cold_phases_keep_guard_evidence_and_the_failed_arithmetic_verdict(
         let (pid, port, _, leaf) = record.expect("the runtime left no record");
         assert_torn_down(&pid, port, &leaf);
         assert!(guard_valid(&report["guard"]));
+        assert!(matches!(report["placement"].as_str(), Some("cpuset" | "affinity")));
+        assert_eq!(report["isolation_weaker"], report["placement"] == "affinity");
         assert_eq!(report["synthetic"], true);
         assert_eq!(report["physical_execution_started"], false);
         let planned: u32 = required_requests(phase).iter().map(|r| r.generated_tokens()).sum();
@@ -143,9 +145,6 @@ fn successful((result, progress, record): Outcome) -> Option<Outcome<Value>> {
     // A host whose free memory above the reserve (max(8 GiB, 15%)) cannot hold
     // the fixture's ceiling, such as a 16 GiB hosted runner, must refuse.
     if result == Err("reference_memory_insufficient") {
-        // Checked independently, so a regression that refuses every host fails.
-        let free = free_above_reserve();
-        assert!(free < 8 << 30, "refused for memory with {free} bytes free above the reserve");
         if let Some((pid, port, _, leaf)) = record {
             assert_torn_down(&pid, port, &leaf);
         }
@@ -309,15 +308,18 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
     // starting a runtime. Verify that path independently of a later stop.
     let journal = state.0.join(JOURNAL_FILE);
     if matches!(trust, Trust::Granted | Trust::Cancelled)
-        && result == Err("reference_memory_insufficient") && !journal.try_exists().unwrap()
+        && result == Err("reference_memory_insufficient")
     {
         // One layer, one 32-value Q8_0 block each for keys and values.
         let cache = u64::from(REFERENCE_CONTEXT) * 2 * 34;
         let required = (5 << 30) + (model.metadata().unwrap().len() + cache) * 112 / 100;
         assert!(free_above_reserve() * 91 / 100 < required, "unexpected memory refusal");
-        assert!(new.is_empty() && progress.is_empty(), "work started after a preflight refusal");
-        skip("insufficient memory before launch; runtime and cancellation were not exercised");
-        return None;
+        if !journal.try_exists().unwrap() {
+            assert!(new.is_empty() && progress.is_empty(), "work started after a preflight refusal");
+            skip("insufficient memory before launch; runtime and cancellation were not exercised");
+            return None;
+        }
+        // A later refusal must still leave a clean journal and no live runtime.
     }
     // Below three physical cores the Python reserve rule refuses before the
     // journal opens or a runtime starts (a hosted runner may have two cores

@@ -260,11 +260,12 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     });
     torn.map_err(|_| "reference_teardown_failed")?;
     let (observation, placement, manifest) = run.map_err(run_code)?;
+    let placement = match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" };
     if cold.is_some() {
-        return Ok(json!({"cold_v1":request["cold_v1"], "measurement":manifest}));
+        return Ok(json!({"cold_v1":request["cold_v1"], "placement":placement, "measurement":manifest}));
     }
     Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt],
-        "standard_threads": [cpus.physical, cpus.all.len()], "settings": settings, "card": inputs.card, "placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
+        "standard_threads": [cpus.physical, cpus.all.len()], "settings": settings, "card": inputs.card, "placement": placement,
         "runtime_identity": observation.runtime_identity, "model_sha256": observation.model.identity.model_sha256,
         "measurement": manifest}))
 }

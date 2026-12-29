@@ -80,14 +80,16 @@ pub fn run_supervised_cold(
     // Only the installed application's own authorized supervisor can produce
     // eligible evidence. External test programs remain synthetic.
     let synthetic = !autoference_core::INFERENCE_ENABLED || std::env::current_exe().ok().as_deref() != Some(program);
-    let measured = decode(phase, &reply["measurement"], synthetic).ok_or(FAILED)?;
+    let measured = decode(phase, &reply, synthetic).ok_or(FAILED)?;
     if cancel.load(Ordering::Acquire) { return Err("reference_cancelled"); }
     Ok(measured)
 }
 
 // Called only after drive checked the exact binding, EOF, exit and cancellation.
 // The child sends measurements only after cache, placement and teardown checks.
-fn decode(phase: Phase, measurement: &Value, synthetic: bool) -> Option<PhaseRun> {
+fn decode(phase: Phase, reply: &Value, synthetic: bool) -> Option<PhaseRun> {
+    let placement = reply["placement"].as_str().filter(|p| matches!(*p, "cpuset" | "affinity"))?;
+    let measurement = &reply["measurement"];
     let records = measurement["samples"].as_array()?;
     let required = required_requests(phase);
     if records.len() != required.len() { return None; }
@@ -96,6 +98,7 @@ fn decode(phase: Phase, measurement: &Value, synthetic: bool) -> Option<PhaseRun
     let quality = measurement["quality"].as_array()?;
     let mut report = json!({"source":"autoference", "synthetic":synthetic,
         "physical_execution_started":!synthetic,
+        "placement":placement, "isolation_weaker":placement != "cpuset",
         "guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,"watchdog_returncode":0},
         "evidence":{"context_verified":true,"gpu_placement_verified":true,
             "kv_precision_log_evidence":true,"kv_placement_verified":true}});
