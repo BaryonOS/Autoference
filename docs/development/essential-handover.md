@@ -1667,3 +1667,20 @@ The Linux regression tests failed before the change and passed afterwards. A sep
 The protected merge of #490 at `54c35b9a5281731f907257094f1228d294b5270f` closed #457 after #491. The Windows merge-group job passed the failed-import tests. A later review identified the same cleanup requirement for folders opened with permission to create them when missing.
 
 On `codex/create-outcome`, `57f9a747d28aa334382f427bbd53578613e51d84` preserves the creation result returned by Windows. A failed check attempts non-recursive removal only for a newly created folder. Existing directories remain in place. Eight portable tests passed on Linux. Verify both modes in the Windows job and confirm protected integration. Filesystem errors can prevent cleanup.
+
+## O04.3 supervised Linux CPU phases · 2026-12-29
+
+On top of #534 (`a0610fa7`), #535 (`codex/cold-supervised`, implementation
+`a3ba652c`) adds `run_supervised_cold`. The supervisor checks the CPU plan and
+artifact identities. The parent accepts the bound screen or final only after
+cleanup, end of output and successful exit. The synthetic final retained a
+failed arithmetic verdict. Linux checks passed for qualification (17),
+reference units (19), supervisor integration (5) and 311 other storage tests.
+Clippy exited successfully with warnings outside the changed lines.
+Hosted review and protected integration were pending at this checkpoint.
+
+Next, pass the remaining session deadline into the supervisor from
+`next_placed_phase` and `final_placed_phase`. Verify cancellation and missing
+cleanup evidence before desktop use. Only the all-work-CPU placement is
+supported here. Neither live model nor GPU qualification was run. Synthetic
+results cannot authorize activation.
