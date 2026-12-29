@@ -86,9 +86,21 @@ pub(crate) fn matches_cpu_cell(expected: &CpuArtifacts<'_>, config: &Value,
 use {autoference_core::{runtime::RuntimeObservation, supervision::linux_limits::Placement},
     crate::runtime_journal::{CpuRunError, JobError}};
 
+/// Cold samples and the seven verdicts from the same owned final.
+#[cfg(target_os = "linux")]
+pub struct CheckedSamples {
+    pub(crate) samples: Vec<ColdSample>,
+    pub(crate) quality: Vec<Value>,
+}
+
+#[cfg(target_os = "linux")]
+impl CheckedSamples {
+    pub fn quality(&self) -> &[Value] { &self.quality }
+}
+
 /// Raw outcome of ControlledJob::run_linux_cpu_cell, including teardown.
 #[cfg(target_os = "linux")]
-pub type LinuxRun = (Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
+pub type LinuxRun<T = Vec<ColdSample>> = (Result<(RuntimeObservation, Placement, T), CpuRunError>,
     Result<(), JobError>);
 
 #[cfg(target_os = "linux")]
@@ -365,6 +377,31 @@ impl<'a> Session<'a> {
         evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value>,
     ) -> Result<Outcome, StoreError> {
         self.final_placed_phase(observed, config, cost, cancel, linux_launch(observed, cancel, run, evidence))
+    }
+
+    /// Bind the seven original verdicts to this final. The independent
+    /// terminal report cannot supply or override the measured verdicts.
+    #[cfg(target_os = "linux")]
+    pub fn final_linux_checked(&mut self, observed: &CpuArtifacts<'_>, config: &Value, cost: &Cost,
+        cancel: &AtomicBool,
+        run: impl FnOnce(CpuCell<'_>, Instant, &AtomicBool) -> LinuxRun<CheckedSamples>,
+        evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value>,
+    ) -> Result<Outcome, StoreError> {
+        self.final_placed_phase(observed, config, cost, cancel, |chosen, selected, _, end| {
+            let (result, cleanup) = run(CpuCell { expected: observed, config: chosen, selected }, end, cancel);
+            let mut quality = None;
+            let measured = result.map(|(actual, placement, checked)| {
+                quality = Some(checked.quality);
+                (actual, placement, checked.samples)
+            });
+            PhaseRun::from_linux(observed, chosen, (measured, cleanup), |execution| {
+                let mut report = evidence(execution)?;
+                if let Some(items) = quality {
+                    report.as_object_mut()?.insert("quality".into(), Value::Array(items));
+                }
+                Some(report)
+            })
+        })
     }
 
     /// Pass the selected logical CPUs to run_linux_cpu_cell. The adapter

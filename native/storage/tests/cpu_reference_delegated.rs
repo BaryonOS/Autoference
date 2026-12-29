@@ -98,6 +98,7 @@ impl Drop for Dir {
 enum Evidence {
     Reference(Value),
     Cold(Vec<ColdSample>),
+    Quality(Vec<Value>),
 }
 
 type Run = Result<(RuntimeObservation, Placement, Evidence), CpuRunError>;
@@ -220,6 +221,27 @@ fn delegated_cpu_incomplete_terminal_cache_record_faults_even_after_full_progres
 }
 
 #[test]
+fn delegated_final_keeps_only_the_seven_verdicts_and_honors_the_remaining_budget() {
+    let Some((run, torn, units, last, _)) = delegated(Mode::CheckedFinal, Phase::Final) else { return };
+    assert_eq!(torn, Ok(()));
+    assert_progress(&units, last, required_requests(Phase::Final).iter().map(|r| r.generated_tokens()).sum());
+    let (_, _, Evidence::Quality(items)) = run.unwrap() else { panic!("missing quality") };
+    let names = ["arithmetic", "instruction", "rust", "logic", "refactor", "recall", "tool_use"];
+    assert_eq!(items.len(), names.len());
+    for (item, name) in items.iter().zip(names) {
+        let status = if name == "arithmetic" { "fail" } else { "pass" };
+        assert_eq!(*item, serde_json::json!({"name": name, "status": status}));
+    }
+
+    let (run, torn, _, last, _) = delegated(Mode::ShortFinal, Phase::Final).unwrap();
+    assert_eq!(torn, Ok(()));
+    assert_eq!(run.err(), Some(CpuRunError::Completion(CompletionError::Stream(
+        GuardedStreamError::Stopped(StopReason::Deadline)
+    ))));
+    assert_ne!(last.phase, JobPhase::Terminal(Outcome::Completed));
+}
+
+#[test]
 fn delegated_cpu_cancellation_during_cleanup_commit_discards_all_samples() {
     for (mode, phase) in [(Mode::CancelOnCleanup, Phase::Screen), (Mode::StopFlagOnCleanup, Phase::Reference)] {
         let Some((run, torn, _, last, _)) = delegated(mode, phase) else { return };
@@ -289,6 +311,8 @@ enum Mode {
     /// Lose the controller after the first eight warm-up tokens.
     Lost,
     LostAtEnd,
+    CheckedFinal,
+    ShortFinal,
     CancelOnCleanup,
     StopFlagOnCleanup,
     /// Imported through `import_runtime`; runs to completion.
@@ -479,17 +503,20 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
 
     let token = || StopToken::from_bytes([7; 32]).unwrap();
     let launch = GuardBudget::new(30_000, token(), Duration::from_secs(60)).unwrap();
-    let guard = GuardBudget::new(30_000, token(), Duration::from_secs(60)).unwrap().begin(Instant::now()).unwrap();
+    let guard = GuardBudget::new(if mode == Mode::ShortFinal { 11_000 } else { 30_000 }, token(), Duration::from_secs(60)).unwrap().begin(Instant::now()).unwrap();
     let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).unwrap();
     let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
     let scratch = File::open(&dir.0).unwrap();
-    let done = AtomicBool::new(false);
     let (units, (run, torn)) = std::thread::scope(|scope| {
         // Every observed progress value, from the controller's own snapshot.
-        let watcher = scope.spawn(|| {
+        // Disconnect on unwind too. Otherwise a failed assertion leaves the
+        // scope waiting forever for its progress observer.
+        let (watch, end) = std::sync::mpsc::channel::<()>();
+        let watched = &controller;
+        let watcher = scope.spawn(move || {
             let mut seen = Vec::new();
-            while !done.load(Ordering::Acquire) {
-                if let Some(active) = controller.snapshot().unwrap().active {
+            while end.try_recv() == Err(std::sync::mpsc::TryRecvError::Empty) {
+                if let Some(active) = watched.snapshot().unwrap().active {
                     seen.push(active.completed_units);
                 }
                 std::thread::sleep(Duration::from_micros(200));
@@ -517,56 +544,65 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
             };
             let cell_config = serde_json::json!({"affinity":"all","threads":if mode == Mode::WrongThreads { 3 } else { 2 },
                 "threads_batch":4,"batch":256,"ubatch":128,"gpu_layers":0,"kv_offload":false});
-            let launch_cell = |cell: autoference_storage::screen_record::session::CpuCell<'_>,
-                               phase, end: Instant, cancel: &AtomicBool| {
-                // Keep the original slice-based API exercised by an actual launch.
-                if phase == Phase::Verify {
-                    return job.run_linux_cpu_phase_for(
-                        plan, &estimate, policy, &scratch, disk, &fixture, cell.selected, &launch, &guard,
-                        phase, poll, deadline.min(end), cleanup, cancel,
-                    );
-                }
-                job.run_linux_cpu_cell(
-                    plan, &estimate, policy, &scratch, disk, &fixture, cell, &launch, &guard,
-                    phase, poll, deadline.min(end), cleanup, cancel,
-                )
-            };
-            if mode == Mode::Session {
-                use autoference_storage::{screen_record::session::Session, workload_measurement::StoreError};
-                let (mut db, meta, scope, funds) = session_fixture(&dir.0, &artifacts);
-                let mut session = Session::start(&mut db, &dir.0, meta, &artifacts, scope, &funds, 201_000, 1_000).unwrap();
-                let candidate = ScreenCandidate { configuration: cell_config,
-                    cost: Some(Cost { unit: "ms".into(), upper: 50_000 }) };
-                let mut teardown = None;
-                let mut observed = false;
-                let outcome = session.next_linux_phase(&artifacts, &[candidate], 1, &cancel,
-                    |cell, stage, end, stop| {
-                        assert_eq!(stage, phase);
-                        assert_eq!(cell.selected, &[1, 2, 3, 4]);
-                        let result = launch_cell(cell, stage, end, stop);
-                        teardown = Some(result.1);
-                        result
-                    },
-                    |result| {
-                        assert!(result.is_ok());
-                        observed = true;
-                        None
-                    });
-                assert!(observed);
-                assert_eq!(outcome, Err(StoreError::InvalidRecord));
-                drop(session);
-                let status: String = db.query_row("SELECT group_concat(status) FROM experiments", [], |row| row.get(0)).unwrap();
-                assert_eq!(status, "unsafe");
-                (None, teardown.unwrap())
-            } else {
+            if matches!(mode, Mode::CheckedFinal | Mode::ShortFinal) {
                 let cell = autoference_storage::screen_record::session::CpuCell {
                     expected: &artifacts, config: &cell_config, selected,
                 };
-                let (run, torn) = launch_cell(cell, phase, deadline, &cancel);
-                (Some(run.map(|(o, p, samples)| (o, p, Evidence::Cold(samples)))), torn)
+                let (run, torn) = job.run_linux_cpu_final(plan, &estimate, policy, &scratch, disk,
+                    &fixture, cell, &launch, &guard, poll, deadline, cleanup, &cancel);
+                (Some(run.map(|(o, p, checked)| (o, p, Evidence::Quality(checked.quality().to_vec())))), torn)
+            } else {
+                let launch_cell = |cell: autoference_storage::screen_record::session::CpuCell<'_>,
+                                   phase, end: Instant, cancel: &AtomicBool| {
+                    // Keep the original slice-based API exercised by an actual launch.
+                    if phase == Phase::Verify {
+                        return job.run_linux_cpu_phase_for(
+                            plan, &estimate, policy, &scratch, disk, &fixture, cell.selected, &launch, &guard,
+                            phase, poll, deadline.min(end), cleanup, cancel,
+                        );
+                    }
+                    job.run_linux_cpu_cell(
+                        plan, &estimate, policy, &scratch, disk, &fixture, cell, &launch, &guard,
+                        phase, poll, deadline.min(end), cleanup, cancel,
+                    )
+                };
+                if mode == Mode::Session {
+                    use autoference_storage::{screen_record::session::Session, workload_measurement::StoreError};
+                    let (mut db, meta, scope, funds) = session_fixture(&dir.0, &artifacts);
+                    let mut session = Session::start(&mut db, &dir.0, meta, &artifacts, scope, &funds, 201_000, 1_000).unwrap();
+                    let candidate = ScreenCandidate { configuration: cell_config,
+                        cost: Some(Cost { unit: "ms".into(), upper: 50_000 }) };
+                    let mut teardown = None;
+                    let mut observed = false;
+                    let outcome = session.next_linux_phase(&artifacts, &[candidate], 1, &cancel,
+                        |cell, stage, end, stop| {
+                            assert_eq!(stage, phase);
+                            assert_eq!(cell.selected, &[1, 2, 3, 4]);
+                            let result = launch_cell(cell, stage, end, stop);
+                            teardown = Some(result.1);
+                            result
+                        },
+                        |result| {
+                            assert!(result.is_ok());
+                            observed = true;
+                            None
+                        });
+                    assert!(observed);
+                    assert_eq!(outcome, Err(StoreError::InvalidRecord));
+                    drop(session);
+                    let status: String = db.query_row("SELECT group_concat(status) FROM experiments", [], |row| row.get(0)).unwrap();
+                    assert_eq!(status, "unsafe");
+                    (None, teardown.unwrap())
+                } else {
+                    let cell = autoference_storage::screen_record::session::CpuCell {
+                        expected: &artifacts, config: &cell_config, selected,
+                    };
+                    let (run, torn) = launch_cell(cell, phase, deadline, &cancel);
+                    (Some(run.map(|(o, p, samples)| (o, p, Evidence::Cold(samples)))), torn)
+                }
             }
         };
-        done.store(true, Ordering::Release);
+        drop(watch);
         (watcher.join().unwrap(), outcome)
     });
 

@@ -187,3 +187,28 @@ impl Workload for autoference_core::v6_workload::Phase {
         Ok(samples)
     }
 }
+
+
+#[cfg(target_os = "linux")]
+pub(crate) struct CheckedFinal;
+
+#[cfg(target_os = "linux")]
+impl Workload for CheckedFinal {
+    type Output = crate::screen_record::session::CheckedSamples;
+
+    fn run<E>(
+        self,
+        runtime: &mut OwnedRuntime<'_, impl FnMut() -> bool,
+            impl FnMut(u16) -> Result<OwnedLoopbackListener, OwnedListenerError>,
+            impl FnMut(Report) -> Result<(), E>>,
+        guard: &GuardSession,
+        cancel: &AtomicBool,
+        mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+        finished: impl Fn(),
+    ) -> Result<Self::Output, ServeError<E>> {
+        let samples = autoference_core::v6_workload::Phase::Final.run(
+            runtime, guard, cancel, &mut poll, finished)?;
+        let quality = runtime.check_quality(guard, cancel, poll).map_err(ServeError::Completion)?;
+        Ok(Self::Output { samples, quality })
+    }
+}
