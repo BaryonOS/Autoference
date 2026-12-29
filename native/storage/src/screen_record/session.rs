@@ -115,6 +115,21 @@ impl PhaseRun {
     }
 }
 
+// Resolve the label only for the reserved configuration in this manifest.
+fn placed_launch<'b>(groups: Value,
+    launch: impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun + 'b,
+) -> impl FnOnce(&Value, Phase, Instant) -> PhaseRun + 'b {
+    move |config, phase, deadline| {
+        let selected = config["affinity"].as_str().and_then(|label| groups.get(label))
+            .and_then(Value::as_array).filter(|ids| !ids.is_empty())
+            .and_then(|ids| ids.iter().map(|id| u32::try_from(id.as_u64()?).ok()).collect::<Option<Vec<_>>>());
+        match selected {
+            Some(ids) => launch(config, &ids, phase, deadline),
+            None => PhaseRun { samples: Err(RequestFailure::Invalid), cleanup_confirmed: true, report: None },
+        }
+    }
+}
+
 // Launch only when the ledger requests the first sample, after the durable
 // attempt starts. The recorder still validates each request and the report.
 fn one_run<'r>(
@@ -299,6 +314,25 @@ impl<'a> Session<'a> {
         let reservation = budget.reserve_current_final(observed, config, cost, elapsed)
             .map_err(|_| StoreError::InvalidRecord)?;
         self.execute(config, &reservation, "final_validation", cancel, measure, proof)
+    }
+
+    /// Pass the selected logical CPUs to run_linux_cpu_phase_for. The adapter
+    /// must still supply independent terminal and original quality evidence.
+    pub fn next_placed_phase(&mut self, observed: &CpuArtifacts<'_>, candidates: &[ScreenCandidate],
+        seed: u64, cancel: &AtomicBool, launch: impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun)
+        -> Result<Option<Outcome>, StoreError>
+    {
+        self.next_phase(observed, candidates, seed, cancel,
+            placed_launch(self.meta["hardware"]["affinity"].clone(), launch))
+    }
+
+    /// Resolve the final independently using the same session manifest.
+    pub fn final_placed_phase(&mut self, observed: &CpuArtifacts<'_>, config: &Value, cost: &Cost,
+        cancel: &AtomicBool, launch: impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun)
+        -> Result<Outcome, StoreError>
+    {
+        self.final_phase(observed, config, cost, cancel,
+            placed_launch(self.meta["hardware"]["affinity"].clone(), launch))
     }
 
     /// One owned runtime for the selected screen. An exhausted search never launches.

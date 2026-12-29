@@ -506,6 +506,12 @@ impl<'a> CpuWatch<'a> {
 }
 
 impl PreparedScope {
+    /// Compare a selected CPU group with the retained budget. This does not
+    /// replace live cgroup or per-thread readback during the guarded run.
+    pub fn matches_cpu_set(&self, selected: &[u32]) -> bool {
+        super::super::cpu_set(selected).is_ok_and(|set| set == self.budget.allowed)
+    }
+
     /// Observe the exact reviewed plan before acquiring the fresh host
     /// baseline. File observations are consumed here and cannot launch a child.
     pub fn watch_linux_cpu_plan<'a>(&'a self, plan: CpuReferencePlan, estimate: &CpuAllocationEstimate,
