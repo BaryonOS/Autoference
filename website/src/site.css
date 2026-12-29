@@ -27,7 +27,7 @@ body {
 .wrap { width: min(91%, 72rem); margin-inline: auto }
 a, summary { color: var(--link); text-underline-offset: .2em; cursor: pointer }
 a:hover, summary:hover { text-decoration-thickness: .14em }
-:focus-visible { outline: 3px solid var(--link); outline-offset: 3px }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; scroll-margin-block: 8px }
 .visually-hidden, .skip-link:not(:focus) {
   position: absolute;
   inline-size: 1px;

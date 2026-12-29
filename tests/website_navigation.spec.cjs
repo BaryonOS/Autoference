@@ -100,6 +100,25 @@ test.describe("reading a design without scripts", () => {
 test.describe("platform links when switching language", () => {
   test.use({ locale: "nl-NL" });
 
+  test("the focus ring fits when suggesting and dismissing a language", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(origin + "/");
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    const menu = page.locator(".language-menu summary");
+    await menu.focus();
+    for (const [key, target] of [["Tab", ".offer a"], ["Tab", ".offer button"], ["Enter", ".language-menu summary"]]) {
+      await page.keyboard.press(key);
+      const control = page.locator(target);
+      await expect(control).toBeFocused();
+      expect(await control.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+        return ring > 0 && rect.top >= ring && rect.bottom + ring <= innerHeight;
+      }), target).toBe(true);
+    }
+  });
+
   test("the menu, footer and language offer follow the selected section", async ({ page }) => {
     await page.goto(origin + "/hardware/#linux");
     const links = page.locator('a[hreflang="nl"]');
