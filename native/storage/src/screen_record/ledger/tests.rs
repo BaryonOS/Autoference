@@ -1,4 +1,4 @@
-use super::open_cpu_ledger;
+use super::{open_cpu_ledger, StoreError};
 use rusqlite::Connection;
 use std::fs;
 use std::os::unix::fs::{symlink, DirBuilderExt, PermissionsExt};
@@ -18,19 +18,28 @@ impl State {
                     .unwrap()
                     .to_owned()
             });
-        let path = base.join(format!("autoference-ledger-{tag}-{}", std::process::id()));
-        fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
-        Self(path)
+        for suffix in 0..128 {
+            let path = base.join(format!(
+                "autoference-ledger-{tag}-{}-{suffix}",
+                std::process::id()
+            ));
+            match fs::DirBuilder::new().mode(0o700).create(&path) {
+                Ok(()) => return Self(path),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("ledger test setup failed: {e}"),
+            }
+        }
+        panic!("no unused ledger fixture name")
     }
 
     fn file(&self) -> PathBuf {
         self.0.join("cold-cpu.sqlite3")
     }
 
-    fn refuse_without_changes(&self, original: &Path) {
+    fn refuse_without_changes(&self, original: &Path, expected: StoreError) {
         let bytes = fs::read(original).unwrap();
         let permissions = fs::metadata(original).unwrap().permissions();
-        assert!(open_cpu_ledger(&self.0).is_err());
+        assert_eq!(open_cpu_ledger(&self.0).unwrap_err(), expected);
         assert_eq!(fs::read(original).unwrap(), bytes);
         assert_eq!(fs::metadata(original).unwrap().permissions(), permissions);
     }
@@ -52,7 +61,7 @@ fn private_ledger_reopens_with_campaign_and_run_intact() {
     );
     db.execute_batch(
         "INSERT INTO runs(id, signature, started, status, metadata)
-        VALUES ('trial','signature',1,'running','{}');
+        VALUES ('trial','signature',1,'interrupted','{}');
         INSERT INTO research_campaigns VALUES ('campaign','signature',1,'{}');
         INSERT INTO campaign_sessions VALUES ('trial','campaign','local');",
     )
@@ -63,7 +72,7 @@ fn private_ledger_reopens_with_campaign_and_run_intact() {
         .query_row(
             "SELECT count(*) FROM runs r JOIN campaign_sessions s ON s.run_id=r.id
          JOIN research_campaigns c ON c.id=s.campaign_id
-         WHERE r.id='trial' AND c.id='campaign' AND NOT EXISTS (SELECT 1 FROM experiments)",
+         WHERE r.id='trial' AND r.status='interrupted' AND c.id='campaign' AND NOT EXISTS (SELECT 1 FROM experiments)",
             [],
             |row| row.get(0),
         )
@@ -79,7 +88,7 @@ fn foreign_database_is_not_adopted() {
     db.execute_batch("CREATE TABLE unrelated(data TEXT); INSERT INTO unrelated VALUES('keep'); PRAGMA user_version=1;").unwrap();
     drop(db);
     fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
-    state.refuse_without_changes(&file);
+    state.refuse_without_changes(&file, StoreError::WrongSchema);
 }
 
 #[test]
@@ -89,7 +98,7 @@ fn symlink_to_valid_ledger_is_not_followed_or_replaced() {
     let original = state.0.join("original");
     fs::rename(state.file(), &original).unwrap();
     symlink(&original, state.file()).unwrap();
-    state.refuse_without_changes(&original);
+    state.refuse_without_changes(&original, StoreError::Unavailable);
     assert_eq!(fs::read_link(state.file()).unwrap(), original);
 }
 
@@ -99,10 +108,10 @@ fn public_ledger_and_public_directory_are_refused() {
     drop(open_cpu_ledger(&state.0).unwrap());
     let file = state.file();
     fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).unwrap();
-    state.refuse_without_changes(&file);
+    state.refuse_without_changes(&file, StoreError::Unavailable);
     fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
     fs::set_permissions(&state.0, fs::Permissions::from_mode(0o755)).unwrap();
-    state.refuse_without_changes(&file);
+    state.refuse_without_changes(&file, StoreError::Unavailable);
     assert_eq!(
         fs::metadata(&state.0).unwrap().permissions().mode() & 0o777,
         0o755
@@ -115,12 +124,40 @@ fn existing_empty_file_and_exposed_helpers_are_not_adopted() {
     let file = state.file();
     fs::write(&file, []).unwrap();
     fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
-    state.refuse_without_changes(&file);
+    state.refuse_without_changes(&file, StoreError::WrongSchema);
     fs::remove_file(&file).unwrap();
     drop(open_cpu_ledger(&state.0).unwrap());
     let helper = state.0.join("cold-cpu.sqlite3-journal");
     fs::write(&helper, b"private").unwrap();
     fs::set_permissions(&helper, fs::Permissions::from_mode(0o644)).unwrap();
-    state.refuse_without_changes(&file);
+    state.refuse_without_changes(&file, StoreError::Unavailable);
     assert_eq!(fs::read(&helper).unwrap(), b"private");
+}
+
+#[test]
+fn concurrent_creation_never_reinitializes_the_winning_ledger() {
+    let state = State::new("concurrent");
+    let ready = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        let open = || {
+            ready.wait();
+            open_cpu_ledger(&state.0).map(|db| {
+                db.execute(
+                    "INSERT INTO runs(id) VALUES ('winner') ON CONFLICT DO NOTHING",
+                    [],
+                )
+                .unwrap()
+            })
+        };
+        let other = scope.spawn(open);
+        let results = [open(), other.join().unwrap()];
+        assert_eq!(results.iter().filter(|r| **r == Ok(1)).count(), 1);
+    });
+    let db = open_cpu_ledger(&state.0).unwrap();
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM runs WHERE id='winner'", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
 }

@@ -236,7 +236,7 @@ fn supervised(trust: Trust) -> Option<Outcome> {
     supervised_phase(trust, None)
 }
 
-/// A refused start must not leave the baseline vetoed for subsequent sessions.
+/// Cancellation before the first screen must persist not_run and no attempts.
 fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::CpuPlan<'_>,
     home: &Path, state: &Path, fixture: &Path)
 {
@@ -259,6 +259,8 @@ fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::Cpu
     session.finish().unwrap();
     drop(db);
     let db = open_cpu_ledger(state).unwrap();
+    let status: String = db.query_row("SELECT status FROM runs WHERE id='held' AND ended IS NOT NULL", [], |row| row.get(0)).unwrap();
+    assert_eq!(status, "not_run");
     let count: i64 = db.query_row("SELECT count(*) FROM experiments", [], |row| row.get(0)).unwrap();
     assert_eq!(count, 0);
 }

@@ -15,6 +15,8 @@ pub fn open_cpu_ledger(state: &Path) -> Result<Connection, StoreError> {
     let path = state.join(NAME);
     let new = !crate::checked_database(&path).map_err(|_| StoreError::Unavailable)?;
     if new {
+        // create_new grants initialization to exactly one opener. A racing
+        // loser must retry the open, never initialize an existing empty file.
         crate::create_private(&path).map_err(|_| StoreError::Unavailable)?;
     }
     for suffix in ["", "-journal", "-wal", "-shm"] {
