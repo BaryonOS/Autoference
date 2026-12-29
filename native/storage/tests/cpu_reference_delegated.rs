@@ -12,7 +12,7 @@ use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
     inference_measurement::GuardedStreamError,
     local_model::AuthorizedLocalSelection,
-    research_selection::fidelity::ColdSample,
+    research_selection::{Budget, Cost, ObjectiveScope, fidelity::ColdSample, inference::ScreenCandidate},
     runtime::{
         owned_session::CompletionError,
         import::import_runtime, trust::{ClosureError, RuntimeClosure}, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError,
@@ -280,6 +280,7 @@ enum Mode {
     LostAtEnd,
     /// Imported through `import_runtime`; runs to completion.
     Imported,
+    Session,
     /// A hand-made closure whose member changes during admission.
     Tamper,
     WrongPlacement,
@@ -296,6 +297,55 @@ enum Mode {
     Foreign,
 }
 
+#[test]
+fn delegated_session_refuses_unverified_screen_after_a_successful_launch() {
+    let Some((run, torn, units, last, key)) = exercise(Mode::Session, Phase::Screen) else { return };
+    assert!(run.is_none(), "the session must consume the observation");
+    assert_eq!(torn, Ok(()));
+    assert!(key.is_some());
+    assert_progress(&units, last, required_requests(Phase::Screen).iter().map(|r| r.generated_tokens()).sum());
+}
+
+fn session_fixture(home: &Path, artifacts: &autoference_core::historical_learning::compatible::CpuArtifacts<'_>)
+    -> (Connection, Value, ObjectiveScope, Budget)
+{
+    use autoference_core::research_selection::{Direction, Metric, fidelity::measurement_identity};
+    use serde_json::json;
+
+    let db = Connection::open(home.join("engine.sqlite")).unwrap();
+    db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;
+        CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, signature TEXT, started REAL, ended REAL, status TEXT, metadata TEXT);
+        CREATE TABLE IF NOT EXISTS experiments(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, signature TEXT, phase TEXT, category TEXT, config_key TEXT, config TEXT, started REAL, ended REAL, status TEXT, data TEXT);
+        CREATE INDEX IF NOT EXISTS exp_signature ON experiments(signature,status,phase,config_key);
+        CREATE INDEX IF NOT EXISTS exp_run_status ON experiments(run_id,status,id);
+        PRAGMA user_version=1;").unwrap();
+    db.execute_batch("CREATE TABLE research_campaigns(id TEXT PRIMARY KEY, measurement_signature TEXT NOT NULL, created REAL NOT NULL, metadata TEXT NOT NULL);
+        CREATE TABLE campaign_sessions(run_id TEXT PRIMARY KEY REFERENCES runs(id), campaign_id TEXT NOT NULL REFERENCES research_campaigns(id), source_kind TEXT NOT NULL);
+        CREATE INDEX campaign_members ON campaign_sessions(campaign_id,run_id);").unwrap();
+    let mut meta = json!({
+        "version":"0.1.9","signature":"d".repeat(64),"session_id":"fixture",
+        "mode":"adaptive","protocol":"native-sse-cold512-gen64-v6-evidence-log4-q8_0",
+        "kv_cache":"q8_0","context":524288,"server_sha256":artifacts.binary_sha256,
+        "server_version":"fixture-engine","model":{"sha256":artifacts.model_sha256},
+        "hardware":{"cpuinfo":"model name : Synthetic CPU\nflags : a b",
+            "affinity":{"all":[1,2,3,4]},"cores":[[1],[2],[3],[4]],"l3":[]},
+        "platform_inventory":{"kernel":"fixture","os_release":"fixture","cmake_options":{}},
+        "initial_telemetry":{"mem_total":68719476736u64,"gpus":[]},
+        "safe_gpu":null,"runtime_evidence_logging":{"level":4},
+        "search_space":{"affinity":["all"],"threads":[2],"threads_batch":[4],
+            "batch":[256],"ubatch":[128],"gpu_layers":[0],"kv_offload":[false]},
+        "numeric_bounds":{}
+    });
+    meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
+    let scope = ObjectiveScope { domain: "inference".into(),
+        workload: "v6-cold-screen-512-64".into(),
+        protocol: meta["protocol"].as_str().unwrap().into(), objective: "gen".into(),
+        metrics: vec![Metric { name: "gen".into(), unit: "tokens/s".into(),
+            direction: Direction::Maximize, limit: None }] };
+    let funds = Budget { unit: "ms".into(), total: 200_000, protected: 150_000, max_choices: 3 };
+    (db, meta, scope, funds)
+}
+
 /// One run on the delegated parent in `mode`; `Tamper` makes the fixture alter its
 /// closure during admission. Checks the teardown evidence common to both
 /// outcomes (journal clean, no leaf, runtime reaped, port free) and returns
@@ -303,6 +353,12 @@ enum Mode {
 /// the recorded key if the runtime launched.
 #[allow(clippy::type_complexity)]
 fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnapshot, Option<String>)> {
+    let (run, torn, units, last, key) = exercise(mode, phase)?;
+    Some((run.unwrap(), torn, units, last, key))
+}
+
+#[allow(clippy::type_complexity)]
+fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobError>, Vec<u32>, JobSnapshot, Option<String>)> {
     let Some(parent) = std::env::var_os(PARENT).map(PathBuf::from) else {
         // Written past libtest's capture, so a passing skip is visible as one.
         let _ = writeln!(std::io::stderr(), "skip: {PARENT} is not set; run through tools/delegated_scope.py");
@@ -414,7 +470,7 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
                 plan, &estimate, policy, &scratch, disk, &fixture, Stdio::inherit(), &launch, &guard,
                 Plan::new(MIN_REPETITIONS, "q8_0").unwrap(), || (Instant::now(), None), deadline, cleanup, &cancel,
             );
-            (run.map(|(o, p, m)| (o, p, Evidence::Reference(m))), torn)
+            (Some(run.map(|(o, p, m)| (o, p, Evidence::Reference(m)))), torn)
         } else {
             let poll = || {
                 let lost = matches!(mode, Mode::Lost | Mode::LostAtEnd)
@@ -430,14 +486,47 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
             };
             let cell_config = serde_json::json!({"affinity":"all","threads":if mode == Mode::WrongThreads { 3 } else { 2 },
                 "threads_batch":4,"batch":256,"ubatch":128,"gpu_layers":0,"kv_offload":false});
-            let cell = autoference_storage::screen_record::session::CpuCell {
-                expected: &artifacts, config: &cell_config, selected,
+            let launch_cell = |cell: autoference_storage::screen_record::session::CpuCell<'_>,
+                               phase, end: Instant, cancel: &AtomicBool| {
+                job.run_linux_cpu_phase_for(
+                    plan, &estimate, policy, &scratch, disk, &fixture, cell, &launch, &guard,
+                    phase, poll, deadline.min(end), cleanup, cancel,
+                )
             };
-            let (run, torn) = job.run_linux_cpu_phase_for(
-                plan, &estimate, policy, &scratch, disk, &fixture, cell, &launch, &guard,
-                phase, poll, deadline, cleanup, &cancel,
-            );
-            (run.map(|(o, p, samples)| (o, p, Evidence::Cold(samples))), torn)
+            if mode == Mode::Session {
+                use autoference_storage::{screen_record::session::Session, workload_measurement::StoreError};
+                let (mut db, meta, scope, funds) = session_fixture(&dir.0, &artifacts);
+                let mut session = Session::start(&mut db, &dir.0, meta, &artifacts, scope, &funds, 201_000, 1_000).unwrap();
+                let candidate = ScreenCandidate { configuration: cell_config,
+                    cost: Some(Cost { unit: "ms".into(), upper: 50_000 }) };
+                let mut teardown = None;
+                let mut observed = false;
+                let outcome = session.next_linux_phase(&artifacts, &[candidate], 1, &cancel,
+                    |cell, stage, end, stop| {
+                        assert_eq!(stage, phase);
+                        assert_eq!(cell.selected, &[1, 2, 3, 4]);
+                        let result = launch_cell(cell, stage, end, stop);
+                        teardown = Some(result.1);
+                        result
+                    },
+                    |result| {
+                        assert!(result.is_ok());
+                        observed = true;
+                        None
+                    });
+                assert!(observed);
+                assert_eq!(outcome, Err(StoreError::InvalidRecord));
+                drop(session);
+                let status: String = db.query_row("SELECT group_concat(status) FROM experiments", [], |row| row.get(0)).unwrap();
+                assert_eq!(status, "unsafe");
+                (None, teardown.unwrap())
+            } else {
+                let cell = autoference_storage::screen_record::session::CpuCell {
+                    expected: &artifacts, config: &cell_config, selected,
+                };
+                let (run, torn) = launch_cell(cell, phase, deadline, &cancel);
+                (Some(run.map(|(o, p, samples)| (o, p, Evidence::Cold(samples)))), torn)
+            }
         };
         done.store(true, Ordering::Release);
         (watcher.join().unwrap(), outcome)
@@ -464,7 +553,7 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
         return Some((run, torn, units, last, None));
     }
     let recorded = recorded.unwrap_or_default();
-    let [pid, port, key, ..] = recorded.split(' ').collect::<Vec<_>>()[..] else { panic!("the runtime left no record, run error {:?}", run.as_ref().err()) };
+    let [pid, port, key, ..] = recorded.split(' ').collect::<Vec<_>>()[..] else { panic!("the runtime left no record, run error {:?}", run.as_ref().and_then(|r| r.as_ref().err())) };
     assert!(!Path::new(&format!("/proc/{pid}")).exists(), "runtime not reaped");
     let port: u16 = port.parse().unwrap();
     assert!(std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok(), "port still held");

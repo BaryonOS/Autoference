@@ -83,22 +83,38 @@ pub(crate) fn matches_cpu_cell(expected: &CpuArtifacts<'_>, config: &Value,
 }
 
 #[cfg(target_os = "linux")]
+use {autoference_core::{runtime::RuntimeObservation, supervision::linux_limits::Placement},
+    crate::runtime_journal::{CpuRunError, JobError}};
+
+/// Raw outcome of ControlledJob::run_linux_cpu_phase_for, including teardown.
+#[cfg(target_os = "linux")]
+pub type LinuxRun = (Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
+    Result<(), JobError>);
+
+#[cfg(target_os = "linux")]
+pub type LinuxObservation<'a> = Result<(&'a RuntimeObservation, Placement), CpuRunError>;
+
+#[cfg(target_os = "linux")]
+fn linux_launch<'a>(expected: &'a CpuArtifacts<'a>, cancel: &'a AtomicBool,
+    run: impl FnOnce(CpuCell<'_>, Phase, Instant, &AtomicBool) -> LinuxRun + 'a,
+    evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value> + 'a,
+) -> impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun + 'a {
+    move |config, selected, phase, deadline| {
+        let cell = CpuCell { expected, config, selected };
+        PhaseRun::from_linux(expected, config, run(cell, phase, deadline, cancel), evidence)
+    }
+}
+
+#[cfg(target_os = "linux")]
 impl PhaseRun {
     /// Bind the output of ControlledJob::run_linux_cpu_phase to the selected
     /// CPU cell. The independent evidence reader must still verify placement,
     /// context, cache and runtime settings. No log implies no usable report.
-    #[allow(clippy::type_complexity)]
     pub fn from_linux(
         expected: &CpuArtifacts<'_>,
         config: &Value,
-        (run, teardown): (
-            Result<(autoference_core::runtime::RuntimeObservation,
-                autoference_core::supervision::linux_limits::Placement, Vec<ColdSample>),
-                crate::runtime_journal::CpuRunError>,
-            Result<(), crate::runtime_journal::JobError>,
-        ),
-        evidence: impl FnOnce(Result<(&autoference_core::runtime::RuntimeObservation,
-            autoference_core::supervision::linux_limits::Placement), crate::runtime_journal::CpuRunError>) -> Option<Value>,
+        (run, teardown): LinuxRun,
+        evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value>,
     ) -> Self {
         let rejected = Self { samples: Err(RequestFailure::Invalid),
             cleanup_confirmed: teardown.is_ok(), report: None };
@@ -328,6 +344,27 @@ impl<'a> Session<'a> {
         let reservation = budget.reserve_current_final(observed, config, cost, elapsed)
             .map_err(|_| StoreError::InvalidRecord)?;
         self.execute(config, &reservation, "final_validation", cancel, measure, proof)
+    }
+
+    /// Hand the prepared job the reserved screen only after its durable start.
+    /// Check its return against the very same artifacts and configuration.
+    #[cfg(target_os = "linux")]
+    pub fn next_linux_phase(&mut self, observed: &CpuArtifacts<'_>, candidates: &[ScreenCandidate],
+        seed: u64, cancel: &AtomicBool,
+        run: impl FnOnce(CpuCell<'_>, Phase, Instant, &AtomicBool) -> LinuxRun,
+        evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value>,
+    ) -> Result<Option<Outcome>, StoreError> {
+        self.next_placed_phase(observed, candidates, seed, cancel, linux_launch(observed, cancel, run, evidence))
+    }
+
+    /// The final needs a new controlled launch and its own terminal and quality evidence.
+    #[cfg(target_os = "linux")]
+    pub fn final_linux_phase(&mut self, observed: &CpuArtifacts<'_>, config: &Value, cost: &Cost,
+        cancel: &AtomicBool,
+        run: impl FnOnce(CpuCell<'_>, Phase, Instant, &AtomicBool) -> LinuxRun,
+        evidence: impl FnOnce(LinuxObservation<'_>) -> Option<Value>,
+    ) -> Result<Outcome, StoreError> {
+        self.final_placed_phase(observed, config, cost, cancel, linux_launch(observed, cancel, run, evidence))
     }
 
     /// Pass the selected logical CPUs to run_linux_cpu_phase_for. The adapter
