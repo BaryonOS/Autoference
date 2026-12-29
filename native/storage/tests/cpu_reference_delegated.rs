@@ -169,10 +169,16 @@ fn delegated_cpu_cold_phase_refuses_wrong_context_before_progress() {
 }
 
 #[test]
-fn delegated_cpu_cold_phase_refuses_missing_or_incompatible_kv_before_progress() {
-    for mode in [Mode::MissingKv, Mode::WrongV, Mode::ForeignKv] {
+fn delegated_cpu_cold_phase_refuses_missing_or_incompatible_runtime_evidence_before_progress() {
+    for (mode, reason) in [
+        (Mode::WrongBatch, RuntimeError::InvalidConfiguration),
+        (Mode::MissingUbatch, RuntimeError::InvalidConfiguration),
+        (Mode::MissingKv, RuntimeError::UnsupportedPrecision),
+        (Mode::WrongV, RuntimeError::UnsupportedPrecision),
+        (Mode::ForeignKv, RuntimeError::UnsupportedPrecision),
+    ] {
         let Some((run, torn, units, last, _)) = delegated(mode, Phase::Screen) else { return };
-        assert_eq!(run.err(), Some(CpuRunError::Closure(RuntimeError::UnsupportedPrecision)), "{mode:?}");
+        assert_eq!(run.err(), Some(CpuRunError::Closure(reason)), "{mode:?}");
         assert!(!units.is_empty() && units.iter().all(|&u| u == 0));
         assert_eq!(last.completed_units, 0);
         assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed));
@@ -253,6 +259,8 @@ enum Mode {
     /// A hand-made closure whose member changes during admission.
     Tamper,
     WrongContext,
+    WrongBatch,
+    MissingUbatch,
     MissingKv,
     WrongV,
     ForeignKv,
@@ -291,6 +299,8 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
     let marker = match mode {
         Mode::Tamper => Some("tamper"),
         Mode::WrongContext => Some("wrong-context"),
+        Mode::WrongBatch => Some("wrong-batch"),
+        Mode::MissingUbatch => Some("missing-ubatch"),
         Mode::MissingKv => Some("missing-kv"),
         Mode::WrongV => Some("wrong-v"),
         Mode::ForeignKv => Some("foreign-kv"),

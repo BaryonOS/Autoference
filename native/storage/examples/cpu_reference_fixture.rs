@@ -101,6 +101,14 @@ mod fixture {
             .map_err(drop)?;
         // Emit the pinned startup format before readiness, independently of HTTP.
         let exe = std::env::current_exe().map_err(drop)?;
+        let batch = if exe.with_file_name("wrong-batch").exists() { 512 } else { 256 };
+        eprintln!("0.01.023.001 I llama_context: n_seq_max             = 1");
+        eprintln!("0.01.023.001 I llama_context: n_ctx                 = 524288");
+        eprintln!("0.01.023.001 I llama_context: n_ctx_seq             = 524288");
+        eprintln!("0.01.023.001 I llama_context: n_batch               = {batch}");
+        if !exe.with_file_name("missing-ubatch").exists() {
+            eprintln!("0.01.023.001 I llama_context: n_ubatch              = 128");
+        }
         if !exe.with_file_name("missing-kv").exists() {
             let device = if exe.with_file_name("foreign-kv").exists() { "CUDA0" } else { "CPU" };
             let value = if exe.with_file_name("wrong-v").exists() { "f16" } else { "q8_0" };
