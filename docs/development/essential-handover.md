@@ -1831,3 +1831,12 @@ reply cannot restore a previous comparison. The stored history is unchanged.
 An offline Chromium check reproduced the context issue before the fix.
 The `probe_cold_rates` regression verified the corrected transitions with synthetic IPC. Changing language alone reformats results
 without a measurement request. A live model switch remains unverified.
+
+## O04.3 displayed comparison revision · 2026-12-29
+
+Implementation `684772b9`. Save and undo echo the displayed revision.
+Refreshing the comparison or completing either action invalidates earlier requests.
+The storage connection checks for other writers inside the write transaction.
+Copy still checks the current options independently. The revision is local
+to the process and grants no permissions. The Linux host and synthetic browser
+checks do not cover a packaged desktop run with a real model.
