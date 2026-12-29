@@ -77,6 +77,9 @@ pub struct Handover<'a> {
     pub state: &'a File,
 }
 
+mod cold;
+pub use cold::run_supervised_cold;
+
 /// Application side: run one supervised measurement and wait for it.
 /// `program` is the application's own absolute executable. `progress`
 /// receives (completed, planned) work units. Setting `cancel` closes the
@@ -87,8 +90,13 @@ pub fn run_comparison_step(
     handover: Handover,
     inputs: &ReferenceInputs,
     cancel: &AtomicBool,
-    mut progress: impl FnMut(u32, u32),
+    progress: impl FnMut(u32, u32),
 ) -> Result<Value, &'static str> {
+    run_request(program, handover, &inputs.to_json(), cancel, progress)
+}
+
+fn run_request(program: &Path, handover: Handover, inputs: &Value, cancel: &AtomicBool,
+    mut progress: impl FnMut(u32, u32)) -> Result<Value, &'static str> {
     if !Path::new(SYSTEMD_RUN).is_file() {
         return Err("reference_systemd_run_missing");
     }
@@ -105,7 +113,7 @@ pub fn run_comparison_step(
         .env_clear().envs(session.iter().filter_map(|name| Some((name, std::env::var_os(name)?))))
         .current_dir("/").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = command.spawn().map_err(|_| "reference_scope_unavailable")?;
-    let (outcome, ended_well) = drive(&mut child, &inputs.to_json(), cancel, &mut progress);
+    let (outcome, ended_well) = drive(&mut child, inputs, cancel, &mut progress);
     // No result line: systemd-run itself refused (no user manager, no bus).
     outcome.ok_or(if ended_well { "reference_supervisor_failed" } else { "reference_scope_unavailable" })?
 }
@@ -155,7 +163,8 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     let (model, directory, executable, state) = (open(model)?, open(directory)?, open(executable)?, open(state)?);
     // The parent may have died between the check and the opens.
     handover(args, parent_id())?;
-    let (mut inputs, _) = read_request()?;
+    let (mut inputs, request) = read_request()?;
+    let cold = request.get("cold_v1").map(|binding| cold::Binding::parse(binding, &inputs)).transpose()?;
     // One run never gets more than the guard allows, however long the whole limit is.
     inputs.deadline = inputs.deadline.min(LAUNCHER_CEILING);
     watch_stdin(cancel.clone());
@@ -181,16 +190,20 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     };
     let Prepared { plan, estimate, policy, cpus, threads, settings, workload, planned_units } =
         prepare(runtime, runtime_identity, selection, &inputs, host, deadline, cancel)?;
+    let planned_units = if let Some(binding) = &cold {
+        binding.check(&cpus, &estimate.config)?
+    } else { planned_units };
     let required_host_bytes = estimate.required_host_bytes;
     let work = scope.work().map_err(|refusal| refusal.code())?;
     let limits = cpu_period(&work).and_then(|period| budget(required_host_bytes, &cpus, period))
         .ok_or("reference_budget_invalid")?;
     let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
-    let millis = u64::try_from(inputs.deadline.as_millis()).map_err(|_| "reference_request_invalid")?;
+    let guard_start = Instant::now();
+    let millis = u64::try_from(deadline.saturating_duration_since(guard_start).as_millis()).map_err(|_| "reference_request_invalid")?;
     let token = || StopToken::from_bytes(random().ok_or("reference_entropy")?).map_err(|_| "reference_entropy");
     let launch = GuardBudget::new(millis, token()?, LAUNCHER_CEILING).map_err(|_| "reference_request_invalid")?;
     let guard = GuardBudget::new(millis, token()?, LAUNCHER_CEILING).map_err(|_| "reference_request_invalid")?
-        .begin(Instant::now()).map_err(|_| "reference_request_invalid")?;
+        .begin(guard_start).map_err(|_| "reference_request_invalid")?;
     let scratch = File::open(&state).map_err(|_| "reference_handover")?;
     let program = std::env::current_exe().map_err(|_| "reference_launch_failed")?;
     if cancel.load(Ordering::Acquire) {
@@ -225,6 +238,21 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     let (run, torn) = std::thread::scope(|threads| {
         threads.spawn(|| report_progress(&controller, &done));
         let _done = super::Done(&done);
+        let poll = || (Instant::now(), None);
+        if let Some(binding) = &cold {
+            let cell = binding.cell(&cpus.all);
+            let pack = |items: &[autoference_core::research_selection::fidelity::ColdSample], quality: &[Value]| {
+                json!({"samples":items.iter().map(|s| s.record()).collect::<Vec<_>>(), "quality":quality})
+            };
+            if binding.phase == autoference_core::v6_workload::Phase::Final {
+                let (run, torn) = job.run_linux_cpu_final(plan, &estimate, policy, &scratch, disk, &program,
+                    cell, &launch, &guard, poll, deadline, cleanup, cancel);
+                return (run.map(|(o,p,c)| (o,p,pack(&c.samples, &c.quality))), torn);
+            }
+            let (run, torn) = job.run_linux_cpu_cell(plan, &estimate, policy, &scratch, disk, &program,
+                cell, &launch, &guard, binding.phase, poll, deadline, cleanup, cancel);
+            return (run.map(|(o,p,s)| (o,p,pack(&s, &[]))), torn);
+        }
         job.run_linux_cpu_reference(
             plan, &estimate, policy, &scratch, disk, &program, Stdio::null(), &launch, &guard, workload,
             || (Instant::now(), None), deadline, cleanup, cancel,
@@ -232,8 +260,12 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     });
     torn.map_err(|_| "reference_teardown_failed")?;
     let (observation, placement, manifest) = run.map_err(run_code)?;
+    let placement = match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" };
+    if cold.is_some() {
+        return Ok(json!({"cold_v1":request["cold_v1"], "placement":placement, "measurement":manifest}));
+    }
     Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt],
-        "standard_threads": [cpus.physical, cpus.all.len()], "settings": settings, "card": inputs.card, "placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
+        "standard_threads": [cpus.physical, cpus.all.len()], "settings": settings, "card": inputs.card, "placement": placement,
         "runtime_identity": observation.runtime_identity, "model_sha256": observation.model.identity.model_sha256,
         "measurement": manifest}))
 }

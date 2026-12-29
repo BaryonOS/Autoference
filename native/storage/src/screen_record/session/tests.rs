@@ -489,9 +489,14 @@ fn compare_requires_distinct_current_finals_and_unchanged_storage() {
     meta["baseline"] = baseline.configuration.clone();
     let mut candidate = baseline.configuration.clone();
     candidate["batch"] = json!(128);
-    let mut session = start_with(&mut db, &home, meta).unwrap();
+    // This tests comparison and invalidation, not disk latency. Give both
+    // finals the same bounded I/O allowance as the screens on slow runners.
+    let cost = baseline.cost.clone().unwrap();
+    let (scope, mut funds) = terms(&meta);
+    funds.total = funds.protected + 2 * cost.upper;
+    let mut session = Session::start(&mut db, &home, meta, &observed(), scope, &funds,
+        funds.total + 1_000, 1_000).unwrap();
     let cancel = AtomicBool::new(false);
-    let cost = Cost { unit: "ms".into(), upper: 4_000 };
     for (config, ms) in [(&baseline.configuration, 2000.0), (&candidate, 1000.0)] {
         let cell = ScreenCandidate { configuration: config.clone(), cost: baseline.cost.clone() };
         let measure = |chosen: &Value, request: Request, _: Instant| {

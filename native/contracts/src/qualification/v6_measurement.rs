@@ -97,6 +97,37 @@ fn observe(request: Request, counts: Counters, ids: &[u32], timing: Timing) -> R
 }
 
 impl ColdSample {
+    /// Restore only the output of an authorized native supervisor. Structural
+    /// validation cannot authenticate its origin or recompute discarded IDs.
+    pub fn from_supervisor_record(request:Request, record:Value)->Result<Self,Refusal> {
+        let prompt=u64::from(request.prompt_tokens());
+        let generated=u64::from(request.generated_tokens());
+        let timings=&record["timings"];
+        // Every field is required below. Exact sizes exclude additional payloads.
+        if request.cache()!=Cache::Cold || !super::valid_cold_counts(&record,prompt,generated)
+            || record.as_object().map(|o|o.len())!=Some(14)
+            || record.get("acceptance_rate")!=Some(&Value::Null)
+            || record["draft_n"].as_u64()!=Some(0) || record["draft_n_accepted"].as_u64()!=Some(0)
+            || timings.as_object().map(|o|o.len())!=Some(5)
+            || timings["prompt_n"].as_u64()!=Some(prompt)
+            || timings["predicted_n"].as_u64()!=Some(generated)
+            || timings["cache_n"].as_u64()!=Some(0)
+        { return Err(Refusal::Counts); }
+        let timing=Timing{
+            native_prompt_ms:positive(&timings["prompt_ms"]).ok_or(Refusal::Timing)?,
+            native_generation_ms:positive(&timings["predicted_ms"]).ok_or(Refusal::Timing)?,
+            first_chunk_seconds:positive(&record["ttft"]).ok_or(Refusal::Timing)?,
+            wall_seconds:positive(&record["wall"]).ok_or(Refusal::Timing)?,
+        };
+        if !valid_timing(&timing)
+            || !super::close(positive(&record["gen"]).ok_or(Refusal::Timing)?,
+                generated as f64*1000.0/timing.native_generation_ms)
+            || !super::close(positive(&record["prefill"]).ok_or(Refusal::Timing)?,
+                prompt as f64*1000.0/timing.native_prompt_ms)
+        { return Err(Refusal::Timing); }
+        Ok(Self{request,record})
+    }
+
     /// Only a complete bounded cold request may be converted. Input counters
     /// are trusted adapter observations, not renderer assertions. Legacy
     /// normalization of missing optional native counters belongs to R03.1.
@@ -187,6 +218,35 @@ mod tests {
             first_chunk_seconds:0.1,wall_seconds:1.0,
         }).unwrap()
     }
+    #[test]
+    fn supervisor_records_bind_counts_rates_and_closed_fields() {
+        for request in v6_workload::required_requests(Phase::Final) {
+            let s=sample(request,32.0);
+            let record=s.record();
+            assert_eq!(ColdSample::from_supervisor_record(request,record.clone()),Ok(s.clone()));
+            for (path,value) in [
+                ("/generated_tokens",json!(0)),("/stream_token_count",json!(1)),
+                ("/cached_tokens",json!(1)),("/timings/cache_n",json!(1)),
+                ("/timings/prompt_ms",json!(0)),("/timings/predicted_n",json!(7)),
+                ("/ttft",json!(2)),("/gen",json!(31)),("/prefill",json!(-1)),
+                ("/token_ids_sha256",json!("invalid")),("/draft_n",json!(1)),
+            ] {
+                let mut bad=record.clone();
+                *bad.pointer_mut(path).unwrap()=value;
+                assert!(ColdSample::from_supervisor_record(request,bad).is_err(),"{path}");
+            }
+            for path in ["","/timings"] {
+                let mut bad=record.clone();
+                bad.pointer_mut(path).unwrap()["raw"]=json!("text");
+                assert!(ColdSample::from_supervisor_record(request,bad).is_err());
+            }
+            let mut bad=record.clone();
+            bad.as_object_mut().unwrap().remove("acceptance_rate");
+            bad["raw"]=json!("text");
+            assert!(ColdSample::from_supervisor_record(request,bad).is_err());
+        }
+    }
+
     #[test]
     fn exact_python_token_digest_and_rates() {
         let s=sample(v6_workload::required_requests(Phase::Screen)[1],32.0);

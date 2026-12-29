@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
-pub use linux::{run_comparison_step, Handover, JOURNAL_FILE, LAST_RUN_FILE, LOCK_FILE};
+pub use linux::{run_comparison_step, run_supervised_cold, Handover, JOURNAL_FILE, LAST_RUN_FILE, LOCK_FILE};
 #[cfg(target_os = "linux")]
 use linux::supervise;
 #[cfg(windows)]
@@ -171,7 +171,14 @@ fn drive(
         let _done = Done(&done);
         // Close stdin and reap the supervisor before propagating an observer panic.
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            read_outcome(&mut output, request.as_ref(), progress)
+            read_reply(&mut output, progress, |result| {
+                let sent = request.as_ref()?;
+                #[cfg(target_os = "linux")]
+                if let Some(binding) = inputs.get("cold_v1") {
+                    return (result.get("cold_v1") == Some(binding)).then(|| result.clone());
+                }
+                project(result, sent)
+            })
         }))
     });
     #[cfg(target_os = "linux")]
@@ -197,8 +204,15 @@ fn read_line(reader: impl BufRead, line: &mut String) -> Option<Value> {
     serde_json::from_str(line).ok()
 }
 
-fn read_outcome(mut reader: impl BufRead, request: Option<&ReferenceInputs>, progress: &mut impl FnMut(u32, u32))
+#[cfg(test)]
+fn read_outcome(reader: impl BufRead, request: Option<&ReferenceInputs>, progress: &mut impl FnMut(u32, u32))
     -> Option<Result<Value, &'static str>>
+{
+    read_reply(reader, progress, |result| project(result, request?))
+}
+
+fn read_reply(mut reader: impl BufRead, progress: &mut impl FnMut(u32, u32),
+    project_result: impl FnOnce(&Value) -> Option<Value>) -> Option<Result<Value, &'static str>>
 {
     let mut line = String::new();
     loop {
@@ -210,7 +224,7 @@ fn read_outcome(mut reader: impl BufRead, request: Option<&ReferenceInputs>, pro
             return Some(Err(REASONS.iter().find(|known| **known == reason).copied().unwrap_or("reference_supervisor_failed")));
         } else {
             let result = value.get("result")?;
-            return Some(request.and_then(|sent| project(result, sent)).ok_or("reference_supervisor_failed"));
+            return Some(project_result(result).ok_or("reference_supervisor_failed"));
         }
     }
 }

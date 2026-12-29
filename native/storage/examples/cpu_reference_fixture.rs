@@ -107,7 +107,8 @@ mod fixture {
         eprintln!("0.01.023.001 I llama_context: n_ctx_seq             = 524288");
         eprintln!("0.01.023.001 I llama_context: n_batch               = {batch}");
         if !exe.with_file_name("missing-ubatch").exists() {
-            eprintln!("0.01.023.001 I llama_context: n_ubatch              = 128");
+            let ubatch = value(argv, "--ubatch-size").ok_or(())?;
+            eprintln!("0.01.023.001 I llama_context: n_ubatch              = {ubatch}");
         }
         if !exe.with_file_name("missing-kv").exists() {
             let device = if exe.with_file_name("foreign-kv").exists() { "CUDA0" } else { "CPU" };

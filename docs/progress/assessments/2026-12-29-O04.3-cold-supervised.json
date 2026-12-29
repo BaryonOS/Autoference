@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "a3ba652caa7ec1f416f2ff8349e0f0641f2ae3ae",
+  "status": "in_progress",
+  "summary": "The Linux CPU supervisor accepts a screen or checked final bound to the selected artifacts, placement and thread settings. The parent validates the phase samples after terminal success. Delegated synthetic tests exercise both phases, preserve a failed arithmetic verdict and exclude the external fixture from physical evidence. Live model qualification, desktop integration and activation remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/a3ba652caa7ec1f416f2ff8349e0f0641f2ae3ae/native/storage/src/reference_run/linux/cold.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a3ba652caa7ec1f416f2ff8349e0f0641f2ae3ae/native/storage/tests/reference_supervisor.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a3ba652caa7ec1f416f2ff8349e0f0641f2ae3ae/native/contracts/src/qualification/v6_measurement.rs"
+  ]
+}
