@@ -391,7 +391,7 @@ impl ControlledJob<'_> {
             .and_then(|units| phase_deadline(workload, units, guard, deadline, cleanup_deadline)) else {
             return (Err(CpuMonitorError::Job(JobError::Refused).into()), self.teardown(cleanup_deadline, cancel));
         };
-        let Ok((cache, stderr)) = cache::Cache::open(estimate.config.precision) else {
+        let Ok((cache, stderr)) = cache::Cache::open(&estimate.config) else {
             return (Err(CpuMonitorError::Job(JobError::Refused).into()), self.teardown(cleanup_deadline, cancel));
         };
         let cache = RefCell::new(cache);
@@ -456,13 +456,14 @@ impl ControlledJob<'_> {
                     Check::Admitted => hold.admitted(pid, deadline, cancel)?,
                     Check::Measured => hold.mapped(pid)?,
                 }
-                if cache.is_some_and(|reader| !reader.borrow_mut().verified(false)) {
-                    return Err(RuntimeError::UnsupportedPrecision);
+                if let Some(reader) = cache {
+                    let mut reader = reader.borrow_mut();
+                    if !reader.verified(false) { return Err(reader.error); }
                 }
                 Ok(())
             }, guard, workload, poll, deadline, cancel);
-            if cache.is_some_and(|reader| reader.borrow().failed) {
-                return Err(CpuRunError::Closure(RuntimeError::UnsupportedPrecision));
+            if let Some(reader) = cache.filter(|reader| reader.borrow().failed) {
+                return Err(CpuRunError::Closure(reader.borrow().error));
             }
             let measured = measured?;
             drop(hold);
@@ -475,7 +476,7 @@ impl ControlledJob<'_> {
                 return (Err(CpuMonitorError::Job(error).into()), Err(error));
             }
             if !reader.borrow_mut().verified(true) {
-                run = Err(CpuRunError::Closure(RuntimeError::UnsupportedPrecision));
+                run = Err(CpuRunError::Closure(reader.borrow().error));
                 if let Err(error) = self.report(BackendEvent::Fault) {
                     return (run, Err(error));
                 }

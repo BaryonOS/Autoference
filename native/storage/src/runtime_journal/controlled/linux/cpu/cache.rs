@@ -1,5 +1,5 @@
 //! Private diagnostics from the owned CPU child. Never forward the raw stream.
-use autoference_core::runtime::KvPrecision;
+use autoference_core::runtime::{CpuReferenceConfig, KvPrecision, RuntimeError};
 use std::io::{self, Read};
 
 pub(super) struct Cache {
@@ -7,17 +7,20 @@ pub(super) struct Cache {
     remaining: usize,
     line: Vec<u8>,
     kind: &'static str,
+    settings: [(&'static str, u32); 5],
+    seen: usize,
     buffer: bool,
     matched: bool,
     pub(super) failed: bool,
+    pub(super) error: RuntimeError,
     eof: bool,
 }
 
 impl Cache {
-    pub(super) fn open(precision: KvPrecision) -> io::Result<(Self, io::PipeWriter)> {
+    pub(super) fn open(config: &CpuReferenceConfig) -> io::Result<(Self, io::PipeWriter)> {
         let (reader, writer) = io::pipe()?;
         rustix::fs::fcntl_setfl(&reader, rustix::fs::OFlags::NONBLOCK)?;
-        let kind = match precision {
+        let kind = match config.precision {
             KvPrecision::Q8_0 => "(q8_0):",
             KvPrecision::F16 => "(f16):",
         };
@@ -27,9 +30,18 @@ impl Cache {
                 remaining: 4 * 1024 * 1024,
                 line: Vec::new(),
                 kind,
+                settings: [
+                    ("n_seq_max", 1),
+                    ("n_ctx", config.context),
+                    ("n_ctx_seq", config.context),
+                    ("n_batch", config.batch),
+                    ("n_ubatch", config.ubatch),
+                ],
+                seen: 0,
                 buffer: false,
                 matched: false,
                 failed: false,
+                error: RuntimeError::InvalidConfiguration,
                 eof: false,
             },
             writer,
@@ -68,10 +80,13 @@ impl Cache {
 
     pub(super) fn verified(&mut self, terminal: bool) -> bool {
         self.drain();
-        !self.failed && self.matched && (!terminal || (self.eof && self.line.is_empty()))
+        !self.failed
+            && self.seen == self.settings.len()
+            && self.matched
+            && (!terminal || (self.eof && self.line.is_empty()))
     }
 
-    // llama-kv-cache.cpp allocation records at REVIEWED_REVISION.
+    // llama-context.cpp and llama-kv-cache.cpp records at REVIEWED_REVISION.
     fn record(&mut self) -> bool {
         let Ok(line) = std::str::from_utf8(&self.line) else {
             return false;
@@ -82,6 +97,23 @@ impl Cache {
         let (stamp, level) = (fields.next(), fields.next());
         let mut prefix = fields.clone();
         match (prefix.next(), prefix.next(), prefix.next()) {
+            // llama-context.cpp reports effective values in order. A later
+            // comparison with training capacity is not an assignment.
+            (Some("llama_context:"), Some(name), Some("="))
+                if self.settings.iter().any(|(key, _)| *key == name) =>
+            {
+                let value = prefix.next().and_then(|v| v.parse::<u32>().ok());
+                if level != Some("I")
+                    || !stamp.is_some_and(timestamp)
+                    || self.settings.get(self.seen).copied() != value.map(|v| (name, v))
+                    || value.is_none()
+                    || prefix.next().is_some()
+                {
+                    return false;
+                }
+                self.seen += 1;
+                return true;
+            }
             (Some("llama_kv_cache:"), Some("size"), _)
             | (Some("llama_kv_cache:"), _, Some("KV"))
             | (Some("load_tensors:"), Some("offloading" | "offloaded"), _) => {}
@@ -94,20 +126,22 @@ impl Cache {
         let rest = fields.as_slice();
         match rest {
             ["llama_kv_cache:", "CPU" | "CPU_Mapped", "KV", "buffer", "size", "=", size, "MiB"]
-                if !self.buffer && positive(size) =>
+                if self.seen == self.settings.len() && !self.buffer && positive(size) =>
             {
                 self.buffer = true
             }
             ["llama_kv_cache:", "size", "=", size, "MiB", "(524288", "cells,", layers, "layers,", "1/1", "seqs),", "K", k, kb, "MiB,", "V", v, vb, "MiB"]
                 if self.buffer
                     && !self.matched
-                    && *k == self.kind
-                    && *v == self.kind
                     && layers.parse::<u32>().is_ok_and(|n| n > 0)
                     && positive(size)
                     && positive(kb)
                     && positive(vb) =>
             {
+                if *k != self.kind || *v != self.kind {
+                    self.error = RuntimeError::UnsupportedPrecision;
+                    return false;
+                }
                 self.matched = true
             }
             ["load_tensors:", "offloading", "0", "repeating", "layers", "to", "GPU"] => {}
@@ -150,6 +184,41 @@ mod tests {
     use super::*;
     use std::io::Write;
 
+    fn fixture() -> (Cache, io::PipeWriter) {
+        let (cache, mut writer) = Cache::open(&CpuReferenceConfig {
+            threads: 2,
+            threads_batch: 4,
+            context: 524288,
+            batch: 256,
+            ubatch: 128,
+            precision: KvPrecision::F16,
+            card: None,
+        })
+        .unwrap();
+        for entry in [
+            "n_seq_max = 1",
+            "n_ctx = 524288",
+            "n_ctx_seq = 524288",
+            "n_batch = 256",
+            "n_ubatch = 128",
+            "n_ctx_seq (524288) < n_ctx_train (1048576)",
+        ] {
+            writeln!(writer, "0.00.100.001 I llama_context: {entry}").unwrap();
+        }
+        (cache, writer)
+    }
+
+    #[test]
+    fn late_assignment_invalidates_an_otherwise_complete_run() {
+        let (mut cache, mut writer) = fixture();
+        write!(writer, "{BUFFER}{SUMMARY}").unwrap();
+        assert!(cache.verified(false));
+        writeln!(writer, "0.01.099.003 I llama_context: n_batch = 256").unwrap();
+        drop(writer);
+        assert!(!cache.verified(true));
+        assert_eq!(cache.error, RuntimeError::InvalidConfiguration);
+    }
+
     const BUFFER: &str = "0.01.002.003 I llama_kv_cache:        CPU KV buffer size =  256.00 MiB\n";
     const SUMMARY: &str = "0.01.002.004 I llama_kv_cache: size =  256.00 MiB (524288 cells,  32 layers,  1/1 seqs), K (f16):  128.00 MiB, V (f16):  128.00 MiB\n";
 
@@ -162,7 +231,7 @@ mod tests {
             "partial",
             "0.02.001.001 I load_tensors: offloaded 1/33 layers to GPU\n",
         ] {
-            let (mut cache, mut writer) = Cache::open(KvPrecision::F16).unwrap();
+            let (mut cache, mut writer) = fixture();
             for chunk in format!("{BUFFER}{SUMMARY}").as_bytes().chunks(7) {
                 writer.write_all(chunk).unwrap();
                 assert!(cache.drain());
@@ -172,6 +241,9 @@ mod tests {
             writer.write_all(suffix.as_bytes()).unwrap();
             drop(writer);
             assert_eq!(cache.verified(true), suffix.is_empty());
+            if !suffix.is_empty() {
+                assert_eq!(cache.error, RuntimeError::InvalidConfiguration);
+            }
         }
     }
 
@@ -184,7 +256,7 @@ mod tests {
             (format!("{BUFFER}{SUMMARY}0.02.001.001 I llama_kv_cache: CUDA0 KV buffer size = invalid\n"), false),
             (format!("{BUFFER}{SUMMARY}0.02.001.001 I load_tensors: offloading output layer to GPU\n"), false),
         ] {
-            let (mut cache, mut writer) = Cache::open(KvPrecision::F16).unwrap();
+            let (mut cache, mut writer) = fixture();
             writer.write_all(records.as_bytes()).unwrap();
             drop(writer);
             assert_eq!(cache.verified(true), valid);
@@ -205,7 +277,7 @@ mod tests {
                 32768,
             ),
         ] {
-            let (mut cache, mut writer) = Cache::open(KvPrecision::F16).unwrap();
+            let (mut cache, mut writer) = fixture();
             cache.remaining = limit;
             for chunk in format!("{prefix}{summary}").as_bytes().chunks(1024) {
                 writer.write_all(chunk).unwrap();
