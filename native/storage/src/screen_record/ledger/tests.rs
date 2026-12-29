@@ -161,3 +161,23 @@ fn concurrent_creation_never_reinitializes_the_winning_ledger() {
         1
     );
 }
+
+#[test]
+fn an_open_ledger_for_a_replaced_directory_cannot_be_reconciled() {
+    let state = State::new("held");
+    let held = fs::File::open(&state.0).unwrap();
+    let original = open_cpu_ledger(&state.0).unwrap();
+    let name = "cold-cpu.sqlite3";
+    crate::verify_held_database(&original, &held, name).unwrap();
+    drop(original);
+    let away = state.0.with_extension("away");
+    fs::rename(&state.0, &away).unwrap();
+    fs::DirBuilder::new().mode(0o700).create(&state.0).unwrap();
+    let foreign = open_cpu_ledger(&state.0).unwrap();
+    assert!(crate::verify_held_database(&foreign, &held, name).is_err());
+    let other = State::new("other");
+    fs::rename(state.0.join(name), other.0.join(name)).unwrap();
+    fs::remove_dir(&state.0).unwrap();
+    fs::rename(&away, &state.0).unwrap();
+    assert!(crate::verify_held_database(&foreign, &held, name).is_err());
+}

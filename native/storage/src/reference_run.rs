@@ -28,6 +28,8 @@ mod linux;
 pub use linux::{run_comparison_step, run_supervised_cold, supervised_cpu_launch, Handover, JOURNAL_FILE, LAST_RUN_FILE, LOCK_FILE};
 #[cfg(target_os = "linux")]
 use linux::supervise;
+#[cfg(target_os = "linux")]
+pub(crate) use linux::recovery_lock;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]

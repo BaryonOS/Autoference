@@ -10,15 +10,22 @@ mod tests;
 pub fn open_cpu_ledger(state: &Path) -> Result<Connection, StoreError> {
     let folder = autoference_core::runtime::trust::private_folder(state)
         .map_err(|_| StoreError::Unavailable)?;
+    open_held(state, &folder)
+}
+
+pub(super) fn open_held(state: &Path, folder: &std::fs::File) -> Result<Connection, StoreError> {
     let owner = folder.metadata().map_err(|_| StoreError::Unavailable)?.uid();
     const NAME: &str = "cold-cpu.sqlite3";
     let path = state.join(NAME);
     let new = !crate::checked_database(&path).map_err(|_| StoreError::Unavailable)?;
-    if new {
-        // create_new grants initialization to exactly one opener. A racing
+    let created = if new {
+        use rustix::fs::{openat, Mode, OFlags};
+        // Exclusive creation grants initialization to exactly one opener. A racing
         // loser must retry the open, never initialize an existing empty file.
-        crate::create_private(&path).map_err(|_| StoreError::Unavailable)?;
-    }
+        let fd = openat(folder, NAME, OFlags::CREATE | OFlags::EXCL | OFlags::WRONLY | OFlags::CLOEXEC,
+            Mode::RUSR | Mode::WUSR).map_err(|_| StoreError::Unavailable)?;
+        Some(std::fs::File::from(fd))
+    } else { None };
     for suffix in ["", "-journal", "-wal", "-shm"] {
         let file = state.join(format!("{NAME}{suffix}"));
         let meta = crate::ordinary_file(&file).map_err(|_| StoreError::Unavailable)?;
@@ -27,7 +34,13 @@ pub fn open_cpu_ledger(state: &Path) -> Result<Connection, StoreError> {
             return Err(StoreError::Unavailable);
         }
     }
-    let mut db = crate::open_private(&path)?;
+    if let Some(created) = created {
+        let expected = created.metadata().map_err(|_| StoreError::Unavailable)?;
+        let current = std::fs::symlink_metadata(&path).map_err(|_| StoreError::Unavailable)?;
+        if (expected.dev(), expected.ino()) != (current.dev(), current.ino()) { return Err(StoreError::Unavailable); }
+    }
+    let mut db = crate::open_existing_private(&path)?;
+    crate::verify_held_database(&db, folder, NAME).map_err(|_| StoreError::Unavailable)?;
     db.execute_batch("PRAGMA foreign_keys=ON;")?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     if new {

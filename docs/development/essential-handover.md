@@ -1770,3 +1770,26 @@ No live GGUF run, physical speed claim or human translation review.
 Critical text falls back to English pending review. Next verify interruption
 recovery with independent cleanup evidence before resuming interrupted work.
 Do not infer cleanup from a released lock. Protected integration pending.
+
+### Linux desktop interrupted CPU sessions, 2026-12-29
+
+Desktop comparison #540 landed at 39946191. On codex/cold-recovery,
+b78856874abd02eb24ce5daf5714342a5e77fa33 reconciles a single interrupted CPU
+session on an explicit fresh comparison. The writer transaction and
+supervisor lock cover recovery. An attempted run needs a clean journal or
+evidence of a reboot or the disappearance of its validated cgroup scope.
+The supervisor persists its scope before recording launch intent. A pending
+legacy intent with no marker now requires separate recovery. No process
+is stopped and no interrupted work is automatically replayed.
+
+Local Linux tests covered 59 session and reference cases. Review follow-up
+covered seven scope and ten ledger and recovery cases, including a hidden
+mount and a database opened while the state directory was replaced.
+The local Linux user manager delegated CPU, memory and process control.
+All six synthetic supervisor tests executed without a prerequisite skip.
+The screen fixture reached the reopening assertions introduced at
+c30a3c54c966b4fb62af5f2d0fa87f35bbbcc739. Reopening the same private state
+after interruption before a first attempt succeeded. A cancelled request
+and a different state directory were refused. The two real-model tests
+were ignored. Hosted integration and physical interruption remain open.
+Next validate interruption during a launched phase without scoring it.

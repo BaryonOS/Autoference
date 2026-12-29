@@ -1,7 +1,7 @@
 //! A user-initiated, descriptive CPU comparison. No profile or research publication.
 use super::*;
 use autoference_core::research_selection::{Budget, Cost, Direction, Metric, ObjectiveScope, fidelity::Outcome};
-use autoference_storage::screen_record::{open_cpu_ledger, session::linux::CpuPlan};
+use autoference_storage::screen_record::session::linux::CpuPlan;
 use std::path::Path;
 
 const FAILED: &str = "cold_unavailable";
@@ -40,7 +40,7 @@ pub(super) fn measure(selection: &ReferenceSelection, held: Handover<'_>,
     let plan = CpuPlan::observe(selection, held, &name, end, cancel).map_err(|_| FAILED)?;
     let pair = plan.configurations().get(..2).ok_or(FAILED)?;
     check()?;
-    let mut db = open_cpu_ledger(state).map_err(|_| FAILED)?;
+    let mut db = plan.open_for_comparison(home, state, end, cancel).map_err(|_| FAILED)?;
     check()?;
     let left = end.saturating_duration_since(Instant::now());
     let (funds, screen, full) = limits(left).ok_or(FAILED)?;

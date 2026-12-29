@@ -521,6 +521,10 @@ pub fn recover(db: &mut Connection, home: &Path, id: &str) -> Result<(), Session
     db.busy_timeout(Duration::from_millis(250))?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     check_schema(&tx)?;
+    recover_transaction(tx, id)
+}
+
+fn recover_transaction(tx: rusqlite::Transaction<'_>, id: &str) -> Result<(), SessionError> {
     // A previous v1 recovery can close the parent without recognizing new receipt states.
     let (text, signature, closed): (String, String, bool) = tx.query_row(
         "SELECT metadata,signature,status='abandoned'
