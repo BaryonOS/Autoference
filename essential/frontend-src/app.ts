@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -779,7 +779,7 @@ async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
     }
   } catch (reason) {
     if (stillSelected()) {
-      if (reason === "reference_changed") chosen = {...before, viewId: null, hardwareChanged: true, canSave: false, current: false};
+      if (reason === "reference_changed") chosen = changedChoice(before, action);
       else {
         if (action === "copy") chosen = {...before, current: false};
         chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";

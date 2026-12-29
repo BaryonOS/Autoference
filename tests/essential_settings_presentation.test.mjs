@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -58,6 +58,12 @@ test("copy needs the same current options for the same model, runtime and contex
   const view = answer(faster, [14, 14], {hardware_changed: false, chosen_card: false});
   Object.assign(view.comparison, {model_sha256: "a".repeat(64), runtime_identity: "b".repeat(64)});
   const before = parseChosen(view);
+  const refused = changedChoice(before, "copy");
+  assert.equal(refused.current, false);
+  assert.equal(refused.canSave, false);
+  assert.equal(refused.viewId, 1);
+  assert.equal(refused.saved, before.saved);
+  for (const action of ["save", "undo"]) assert.equal(changedChoice(before, action).viewId, null);
   const checked = structuredClone(view);
   delete checked.view_id;
   assert.ok(matchingOptions(before, checked));

@@ -44,6 +44,11 @@ export function parseChosen(value: unknown): Chosen | null {
     current, hardwareChanged, canSave: viewId !== null && !hardwareChanged && value.can_save === true && !unreadable && !current && !recalled, unreadable};
 }
 
+/** A read-only check can invalidate the options without consuming the undo revision. */
+export function changedChoice(before: Chosen, action: "save" | "undo" | "copy"): Chosen {
+  return {...before, viewId: action === "copy" ? before.viewId : null, hardwareChanged: true, canSave: false, current: false};
+}
+
 /** A new native check must still describe the options the person asked to copy. */
 export function matchingOptions(before: Chosen, value: unknown): boolean {
   const fresh = parseChosen(value);
