@@ -75,6 +75,31 @@ pub(super) fn check_session(meta: &Value, session: &Session) -> Result<(), Store
     }
 }
 
+/// Reconcile exactly one unfinished desktop run under the same writer
+/// transaction that selected it. Ambiguous ownership requires explicit repair.
+pub(super) fn reconcile<G>(db: &mut Connection, home: &Path,
+    guard: impl FnOnce(bool) -> Result<G, SessionError>) -> Result<(), SessionError>
+{
+    let _owner = exclusive(home)?;
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    check_schema(&tx)?;
+    let id = {
+        let mut query = tx.prepare("SELECT CASE WHEN length(CAST(id AS BLOB))=20 THEN id END
+            FROM main.runs WHERE status='running' LIMIT 2")?;
+        let mut rows = query.query([])?;
+        let Some(row) = rows.next()? else { return Ok(()); };
+        let id = row.get::<_, Option<String>>(0)?.ok_or(StoreError::InvalidRecord)?;
+        if rows.next()?.is_some() || !id.strip_prefix("cpu-").is_some_and(|s|
+            s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))) {
+            return Err(StoreError::InvalidRecord.into());
+        }
+        id
+    };
+    let attempted = tx.query_row("SELECT EXISTS(SELECT 1 FROM main.experiments WHERE run_id=?)", [&id], |r| r.get(0))?;
+    let _guard = guard(attempted)?;
+    recover_transaction(tx, &id)
+}
+
 impl<'a> CpuPlan<'a> {
     pub fn observe(selection: &'a ReferenceSelection, held: Handover<'a>, id: &str,
         deadline: Instant, cancel: &AtomicBool) -> Result<Self, SessionError>
@@ -100,6 +125,36 @@ impl<'a> CpuPlan<'a> {
             .map_err(|_| StoreError::InvalidRecord)?;
         check()?;
         Ok(plan)
+    }
+
+    /// Called only on an explicit new comparison. Never continue a prior
+    /// workload or copy its observations into the new session.
+    pub fn open_for_comparison(&self, home: &Path, state: &Path,
+        end: Instant, cancel: &AtomicBool) -> Result<Connection, SessionError>
+    {
+        use std::os::unix::fs::MetadataExt;
+        let check = || {
+            if cancel.load(Ordering::Acquire) { return Err(SessionError::Cancelled); }
+            if Instant::now() >= end { return Err(SessionError::Deadline); }
+            let held = self.held.state.metadata().map_err(|_| StoreError::Unavailable)?;
+            let current = std::fs::symlink_metadata(state).map_err(|_| StoreError::Unavailable)?;
+            if (held.dev(), held.ino()) != (current.dev(), current.ino()) {
+                return Err(StoreError::InvalidRecord.into());
+            }
+            Ok(())
+        };
+        check()?;
+        let mut db = super::super::open_cpu_ledger(state)?;
+        check()?;
+        reconcile(&mut db, home, |attempted| {
+            let lock = crate::reference_run::recovery_lock(state, attempted).map_err(|reason| match reason {
+                "reference_busy" => SessionError::Busy,
+                _ => SessionError::Store(StoreError::Unavailable),
+            })?;
+            check()?;
+            Ok(lock)
+        })?;
+        Ok(db)
     }
 
     pub fn configurations(&self) -> &[Value] { &self.cells }

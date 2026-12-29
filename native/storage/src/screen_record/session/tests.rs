@@ -201,6 +201,68 @@ fn only_an_unlocked_owned_session_can_be_recovered() {
     assert_eq!(statuses(&db), ("abandoned".into(), "abandoned".into()));
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn desktop_recovery_requires_exclusive_ownership_and_guard_confirmation() {
+    let (mut db, home, _) = database();
+    let unexpected = |_| -> Result<(), SessionError> { panic!("unexpected recovery guard") };
+    linux::reconcile(&mut db, &home, unexpected).unwrap();
+    let mut second = Connection::open(db.path().unwrap()).unwrap();
+    second.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;").unwrap();
+    let mut meta = manifest();
+    meta["session_id"] = json!("cpu-0123456789abcdef");
+    {
+        let _active = start_with(&mut db, &home, meta).unwrap();
+        assert_eq!(linux::reconcile(&mut second, &home, unexpected), Err(SessionError::Busy));
+    }
+    db.execute("INSERT INTO runs(id,status) VALUES('cpu-fedcba9876543210','running')", []).unwrap();
+    assert!(linux::reconcile(&mut db, &home, unexpected).is_err());
+    db.execute("DELETE FROM runs WHERE id='cpu-fedcba9876543210'", []).unwrap();
+    let changes = db.total_changes();
+    assert_eq!(linux::reconcile(&mut db, &home, |has_experiments| {
+        assert!(!has_experiments);
+        Err::<(), _>(SessionError::Deadline)
+    }), Err(SessionError::Deadline));
+    assert_eq!(db.total_changes(), changes);
+
+    db.execute("INSERT INTO experiments(run_id,phase,started,status,data)
+        VALUES('cpu-0123456789abcdef','screen',1.0,'running','{}')", []).unwrap();
+    let changes = db.total_changes();
+    assert_eq!(linux::reconcile(&mut db, &home, |has_experiments| {
+        assert!(has_experiments);
+        Err::<(), _>(SessionError::Cancelled)
+    }), Err(SessionError::Cancelled));
+    assert_eq!(db.total_changes(), changes);
+    let mut confirmed = false;
+    linux::reconcile(&mut db, &home, |has_experiments| {
+        assert!(has_experiments);
+        confirmed = true;
+        Ok(())
+    }).unwrap();
+    assert!(confirmed);
+    assert_eq!(statuses(&db), ("abandoned".into(), "abandoned".into()));
+    linux::reconcile(&mut db, &home, unexpected).unwrap();
+    let mut next = manifest();
+    next["session_id"] = json!("cpu-fedcba9876543210");
+    drop(start_with(&mut db, &home, next).unwrap());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn desktop_recovery_never_adopts_another_session_namespace() {
+    for id in ["fixture", "gpu-0123456789abcdef", "cpu-0123456789abcde", "cpu-0123456789abcdef0",
+        "cpu-0123456789abcdeF", "cpu-0123456789abcdeg"] {
+        let (mut db, home, _) = database();
+        let mut meta = manifest();
+        meta["session_id"] = json!(id);
+        drop(start_with(&mut db, &home, meta).unwrap());
+        let changes = db.total_changes();
+        assert!(linux::reconcile(&mut db, &home, |_| -> Result<(), SessionError> { panic!("adopted {id}") }).is_err());
+        assert_eq!(db.total_changes(), changes);
+        assert!(start(&mut db, &home).is_err());
+    }
+}
+
 #[test]
 fn foreign_run_is_left_running() {
     let (mut db, home, _) = database();

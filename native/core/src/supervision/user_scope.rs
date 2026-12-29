@@ -169,6 +169,46 @@ fn cgroup2_mount(mountinfo: &str) -> Result<&str, ScopeRefusal> {
     }
 }
 
+/// A recorded same-boot scope is gone only if its current cgroup2 path is
+/// absent. Do not follow a final symlink or treat access failures as absence.
+pub fn recorded_scope_gone(path: &Path) -> bool {
+    read(Path::new("/proc/self/mountinfo")).is_ok_and(|mounts| {
+        recorded_scope_under_root(path, &mounts) && fs::symlink_metadata(path)
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+    })
+}
+
+fn recorded_scope_under_root(path: &Path, mounts: &str) -> bool {
+    // A capped read can end on a line boundary and omit another root.
+    if mounts.len() as u64 >= MAX_READ || !mounts.ends_with('\n') {
+        return false;
+    }
+    let (Some(raw), Ok(root)) = (path.to_str(), cgroup2_mount(mounts)) else { return false; };
+    let Some(relative) = raw.strip_prefix(root) else { return false; };
+    // Path::strip_prefix would silently normalize repeated separators and dots.
+    if raw.bytes().any(|b| b.is_ascii_control()) || raw.ends_with("/.scope")
+        || scope_path(&format!("0::{relative}")).is_err()
+        || scope_path(&format!("0::{raw}")).is_err()
+    {
+        return false;
+    }
+    // A second mount covering the hierarchy or a parent of the recorded scope
+    // can hide a live directory even when the cgroup2 root itself is unique.
+    let mut covering = 0;
+    for line in mounts.lines() {
+        let Some((fields, rest)) = line.split_once(" - ") else { return false; };
+        let mut fields = fields.split_whitespace();
+        let Some(point) = fields.nth(4) else { return false; };
+        if fields.next().is_none() || rest.split_whitespace().count() < 3 {
+            return false;
+        }
+        if Path::new(point).starts_with(root) && path.starts_with(point) {
+            covering += 1;
+        }
+    }
+    covering == 1
+}
+
 /// `check_owner` of scope preparation: a directory of ours, not group- or
 /// world-writable.
 fn owned(is_dir: bool, uid: u32, mode: u32, euid: u32) -> bool {
@@ -241,6 +281,23 @@ mod tests {
         assert_eq!(cgroup2_mount(&format!("{host}{second}")), Err(ScopeRefusal::NoCgroup2Mount));
         let escaped = "49 47 0:30 / /sys/fs/cgroup\\040x rw - cgroup2 cgroup2 rw\n";
         assert_eq!(cgroup2_mount(escaped), Err(ScopeRefusal::NoCgroup2Mount));
+    }
+
+    #[test]
+    fn recorded_scope_requires_an_unambiguous_complete_mount_and_clean_path() {
+        let mount = "49 47 0:30 / /cg rw - cgroup2 cgroup2 rw\n";
+        let path = Path::new("/cg/user.slice/run-a.scope");
+        assert!(recorded_scope_under_root(path, mount));
+        for bad in ["cg/a.scope", "/cg2/a.scope", "/cg/../a.scope", "/cg/./a.scope",
+            "/cg//a.scope", "/cg/.scope", "/cg/a.scope\n", "/cg/a.service", "/cg/a.scope/work"] {
+            assert!(!recorded_scope_under_root(Path::new(bad), mount));
+        }
+        for bad in [mount.trim_end().to_owned(), mount.repeat(2), mount.replace(" / ", " /sub "),
+            format!("{mount}50 49 0:33 / /cg/user.slice rw - tmpfs tmpfs rw\n"),
+            format!("{mount}50 49 0:33 / /other rw - cgroup2\n"),
+            format!("{mount}50 49 0:33 / /other rw - tmpfs tmpfs {}\n", "x".repeat(MAX_READ as usize))] {
+            assert!(!recorded_scope_under_root(path, &bad));
+        }
     }
 
     #[test]
