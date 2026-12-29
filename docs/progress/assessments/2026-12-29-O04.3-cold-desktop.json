@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "0b8bc57b98b03fcf7b4049a8f5dad8d31c655180",
+  "status": "in_progress",
+  "summary": "A separate Linux desktop action requests two protected CPU screens and two fresh validations on a checked selection. Only descriptive generation rate ranges can be displayed. Synthetic evidence covers the session sequence and presentation separately. No live model qualification or automatic activation.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/0b8bc57b98b03fcf7b4049a8f5dad8d31c655180/essential/src-tauri/src/reference_measurement/cold.rs",
+    "https://github.com/BaryonOS/Autoference/blob/0b8bc57b98b03fcf7b4049a8f5dad8d31c655180/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/0b8bc57b98b03fcf7b4049a8f5dad8d31c655180/native/storage/src/screen_record/session/tests.rs"
+  ]
+}
