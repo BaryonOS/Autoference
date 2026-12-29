@@ -808,3 +808,27 @@ fn checked_final_persists_measured_failure_despite_passing_report() {
         |row| row.get(0)).unwrap();
     assert_eq!(serde_json::from_str::<Value>(&data).unwrap()["quality"][0]["status"], "fail");
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn missing_supervisor_proof_blocks_the_reserved_session() {
+    use crate::reference_run::{supervised_cpu_launch, Handover, ReferenceInputs};
+    use autoference_core::runtime::{import::ImportedRuntime, REFERENCE_CONTEXT};
+    use std::fs::File;
+    let (mut db, home, candidate) = database();
+    let mut session = start(&mut db, &home).unwrap();
+    let runtime = ImportedRuntime { directory: File::open(&home).unwrap(), executable: File::open("/dev/null").unwrap() };
+    let handover = Handover { model: &runtime.executable, state: &runtime.directory, runtime: &runtime };
+    let cancel = AtomicBool::new(false);
+    let inputs = ReferenceInputs { deadline: Duration::ZERO, setting: 0, context: REFERENCE_CONTEXT, card: false };
+    let mut refusal = None;
+    let artifacts = observed();
+    let launch = supervised_cpu_launch(Path::new("not-started"), handover, &inputs, &artifacts,
+        &cancel, |_, _| panic!("expired launch"), &mut refusal);
+    assert_eq!(session.next_placed_phase(&artifacts, &[candidate], 1, &cancel, launch),
+        Err(StoreError::InvalidRecord));
+    assert_eq!(refusal, Some("reference_deadline"));
+    assert_eq!(session.db.query_row("SELECT status FROM experiments WHERE phase='screen'",
+        [], |r| r.get::<_, String>(0)).unwrap(), "unsafe");
+    assert!(session.progress().is_err());
+}

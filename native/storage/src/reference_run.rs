@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
-pub use linux::{run_comparison_step, run_supervised_cold, Handover, JOURNAL_FILE, LAST_RUN_FILE, LOCK_FILE};
+pub use linux::{run_comparison_step, run_supervised_cold, supervised_cpu_launch, Handover, JOURNAL_FILE, LAST_RUN_FILE, LOCK_FILE};
 #[cfg(target_os = "linux")]
 use linux::supervise;
 #[cfg(windows)]
@@ -148,27 +148,42 @@ impl Drop for Done<'_> {
 /// Application side: hand the request to the started supervisor and read its
 /// lines until its answer. Setting `cancel` closes its stdin, and it then tears
 /// the run down. Also says whether it ended well; no answer is `None`.
+#[cfg(any(windows, test))]
 fn drive(
     child: &mut Child, inputs: &Value, cancel: &AtomicBool, progress: &mut impl FnMut(u32, u32),
 ) -> (Option<Result<Value, &'static str>>, bool) {
+    drive_until(child, inputs, cancel, progress, None)
+}
+
+fn drive_until(
+    child: &mut Child, inputs: &Value, cancel: &AtomicBool, progress: &mut impl FnMut(u32, u32),
+    deadline: Option<Instant>,
+) -> (Option<Result<Value, &'static str>>, bool) {
+    let expired = || deadline.is_some_and(|end| Instant::now() >= end);
     let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         let _ = child.kill();
         let _ = child.wait();
         return (Some(Err("reference_supervisor_failed")), false);
     };
     // A write failure means the supervisor already ended; its output says why.
-    let request = stdin.write_all(format!("{inputs}\n").as_bytes()).ok()
-        .and_then(|_| ReferenceInputs::from_json(inputs));
+    let line = format!("{inputs}\n");
+    let request = if expired() { None } else {
+        stdin.write_all(line.as_bytes()).ok().and_then(|_| ReferenceInputs::from_json(inputs))
+    };
     let mut output = BufReader::new(stdout);
-    let done = AtomicBool::new(false);
     let outcome = std::thread::scope(|scope| {
-        scope.spawn(|| {
-            while !cancel.load(Ordering::Acquire) && !done.load(Ordering::Acquire) {
-                std::thread::sleep(PROGRESS_POLL);
+        // Dropping the sender also wakes the watch on unwind.
+        let (_done, watch) = std::sync::mpsc::channel::<()>();
+        scope.spawn(move || {
+            while !cancel.load(Ordering::Acquire) {
+                let wait = deadline.map_or(PROGRESS_POLL, |end|
+                    PROGRESS_POLL.min(end.saturating_duration_since(Instant::now())));
+                if wait.is_zero() || watch.recv_timeout(wait) != Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
+                    break;
+                }
             }
             drop(stdin);
         });
-        let _done = Done(&done);
         // Close stdin and reap the supervisor before propagating an observer panic.
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             read_reply(&mut output, progress, |result| {
