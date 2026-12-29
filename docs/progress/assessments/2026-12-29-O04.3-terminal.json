@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "a65a05172eff632a5829c2ce7e18c92bbeca22e2",
+  "status": "in_progress",
+  "summary": "A delegated Linux screen returned measurements despite cancellation during the cleanup commit. The controller now returns the exact disposition at release. The CPU runner withholds results after cancellation without conflating confirmed teardown with measurement success. Synthetic tests cover controller cancellation of a screen and the reference stop flag during the commit. This does not establish live quality or independent watchdog evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/a65a05172eff632a5829c2ce7e18c92bbeca22e2/native/core/src/task_controller.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a65a05172eff632a5829c2ce7e18c92bbeca22e2/native/storage/tests/cpu_reference_delegated.rs"
+  ]
+}
