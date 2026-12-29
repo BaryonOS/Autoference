@@ -50,10 +50,14 @@ pub fn quality_pass(row:&Value)->bool {
 }
 
 pub fn valid_cold_request(sample:&Value,n:u64)->bool {
-    [("prompt_tokens",n),("total_prompt_tokens",n),("cached_tokens",0),
-        ("generated_tokens",64),("stream_token_count",64)].into_iter().all(|(k,v)|sample[k].as_u64()==Some(v))
-        && super::hash(&sample["token_ids_sha256"]).is_some()
+    valid_cold_counts(sample,n,64)
         && METRICS.iter().all(|k|positive(&sample[*k]).is_some())
+}
+
+fn valid_cold_counts(sample:&Value,n:u64,generated:u64)->bool {
+    [("prompt_tokens",n),("total_prompt_tokens",n),("cached_tokens",0),
+        ("generated_tokens",generated),("stream_token_count",generated)].into_iter().all(|(k,v)|sample[k].as_u64()==Some(v))
+        && super::hash(&sample["token_ids_sha256"]).is_some()
 }
 
 /// Terminal supervision evidence, required independently of request success.

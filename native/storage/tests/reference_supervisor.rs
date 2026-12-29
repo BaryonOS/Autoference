@@ -17,10 +17,13 @@ use support::model;
 use autoference_core::hardware::{cpu_reserve, graphics_card::GraphicsCard};
 use autoference_core::runtime::{import::ImportedRuntime, REFERENCE_CONTEXT};
 use autoference_core::supervision::user_scope::SYSTEMD_RUN;
-use autoference_core::thread_settings::Threads;
+use autoference_core::thread_settings::{self, Threads};
+use autoference_core::v6_workload::{Phase, required_requests};
+use autoference_core::research_selection::fidelity::{ColdSample, guard_valid};
+use autoference_storage::screen_record::session::CpuCell;
 use autoference_storage::chosen_settings::ChosenSettings;
 use autoference_storage::reference_compare;
-use autoference_storage::reference_run::{run_comparison_step, run_supervised, Handover, ReferenceInputs, JOURNAL_FILE};
+use autoference_storage::reference_run::{run_comparison_step, run_supervised, run_supervised_cold, Handover, ReferenceInputs, JOURNAL_FILE};
 use autoference_storage::runtime_trust::{offer_import, Answer, RuntimeTrustStore, STORE_FILE};
 use autoference_storage::runtime_journal::{RecoveryStatus, RuntimeJournal};
 use serde_json::Value;
@@ -46,21 +49,8 @@ enum Trust {
 #[test]
 fn an_imported_trusted_runtime_runs_once_in_a_delegated_user_scope_and_is_torn_down() {
     let Some(run) = supervised(Trust::Granted) else { return };
-    let (result, progress, record) = run;
-    let shown = format!("{result:?}");
-    // A host whose free memory above the reserve (max(8 GiB, 15%)) cannot hold
-    // the fixture's ceiling, such as a 16 GiB hosted runner, must refuse.
-    if result == Err("reference_memory_insufficient") {
-        // Checked independently, so a regression that refuses every host fails.
-        let free = free_above_reserve();
-        assert!(free < 8 << 30, "refused for memory with {free} bytes free above the reserve");
-        if let Some((pid, port, _, leaf)) = record {
-            assert_torn_down(&pid, port, &leaf);
-        }
-        skip("free memory above the reserve is below the fixture's ceiling; the success path did not run");
-        return;
-    }
-    let value = result.expect("the supervised run refused");
+    let Some((value, progress, record)) = successful(run) else { return };
+    let shown = format!("{value:?}");
     assert_eq!(value["schema"], "essential-reference-measurement-v3");
     // No cpuset in a user scope here: the weaker placement is reported.
     let weaker = value["placement"] == "affinity";
@@ -81,6 +71,31 @@ fn an_imported_trusted_runtime_runs_once_in_a_delegated_user_scope_and_is_torn_d
     assert_eq!(key.len(), 64);
     assert!(!shown.contains(&key), "the key reached the result");
     assert!(!shown.contains("/home") && !shown.contains("/tmp") && !shown.contains("/run"), "a path reached the result");
+}
+
+#[test]
+fn supervised_cold_phases_keep_guard_evidence_and_the_failed_arithmetic_verdict() {
+    for phase in [Phase::Screen, Phase::Final] {
+        let Some(run) = supervised_phase(Trust::Granted, Some(phase)) else { return };
+        let Some((report, progress, record)) = successful(run) else { return };
+        let (pid, port, _, leaf) = record.expect("the runtime left no record");
+        assert_torn_down(&pid, port, &leaf);
+        assert!(guard_valid(&report["guard"]));
+        assert_eq!(report["synthetic"], true);
+        assert_eq!(report["physical_execution_started"], false);
+        let planned: u32 = required_requests(phase).iter().map(|r| r.generated_tokens()).sum();
+        assert!(!progress.is_empty() && progress.windows(2).all(|p| p[0].0 <= p[1].0), "{progress:?}");
+        assert!(progress.iter().all(|&(done, total)| total == planned && done <= total), "{progress:?}");
+        if phase == Phase::Final {
+            let items = report["quality"].as_array().unwrap();
+            let names = ["arithmetic", "instruction", "rust", "logic", "refactor", "recall", "tool_use"];
+            assert_eq!(items.len(), names.len());
+            for (item, name) in items.iter().zip(names) {
+                let status = if name == "arithmetic" { "fail" } else { "pass" };
+                assert_eq!(*item, serde_json::json!({"name": name, "status": status}));
+            }
+        }
+    }
 }
 
 #[test]
@@ -122,7 +137,23 @@ fn assert_torn_down(pid: &str, port: u16, leaf: &str) {
 }
 
 type Record = (String, u16, String, String);
-type Outcome = (Result<Value, &'static str>, Vec<(u32, u32)>, Option<Record>);
+type Outcome<T = Result<Value, &'static str>> = (T, Vec<(u32, u32)>, Option<Record>);
+
+fn successful((result, progress, record): Outcome) -> Option<Outcome<Value>> {
+    // A host whose free memory above the reserve (max(8 GiB, 15%)) cannot hold
+    // the fixture's ceiling, such as a 16 GiB hosted runner, must refuse.
+    if result == Err("reference_memory_insufficient") {
+        // Checked independently, so a regression that refuses every host fails.
+        let free = free_above_reserve();
+        assert!(free < 8 << 30, "refused for memory with {free} bytes free above the reserve");
+        if let Some((pid, port, _, leaf)) = record {
+            assert_torn_down(&pid, port, &leaf);
+        }
+        skip("free memory above the reserve is below the fixture's ceiling; the success path did not run");
+        return None;
+    }
+    Some((result.expect("the supervised run refused"), progress, record))
+}
 
 fn user_manager() -> bool {
     Path::new(SYSTEMD_RUN).is_file()
@@ -191,6 +222,10 @@ fn records() -> BTreeSet<PathBuf> {
 }
 
 fn supervised(trust: Trust) -> Option<Outcome> {
+    supervised_phase(trust, None)
+}
+
+fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
     if !user_manager() {
         skip(&format!("{SYSTEMD_RUN} cannot reach a user manager"));
         return None;
@@ -201,7 +236,7 @@ fn supervised(trust: Trust) -> Option<Outcome> {
     // ADR-009 ancestors: the per-user runtime directory, as the existing test does.
     let base = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|dir| dir.is_dir())
         .unwrap_or_else(|| std::env::current_exe().unwrap().parent().unwrap().to_owned());
-    let dir = private_dir(base.join(format!("autoference-reference-supervisor-{}-{trust:?}", std::process::id())));
+    let dir = private_dir(base.join(format!("autoference-reference-supervisor-{}-{trust:?}-{phase:?}", std::process::id())));
     let state = private_dir(dir.0.join("state"));
     fs::write(dir.0.join("model"), model()).unwrap();
     // One run at a time: they share the record directory.
@@ -225,18 +260,46 @@ fn supervised(trust: Trust) -> Option<Outcome> {
     let model = File::open(dir.0.join("model")).unwrap();
     let state_folder = File::open(&state.0).unwrap();
     let mut progress = Vec::new();
-    let result = run_supervised(
-        &fixture,
-        Handover { model: &model, runtime: &held, state: &state_folder },
-        &inputs(),
-        &cancel,
-        |done, planned| {
-            progress.push((done, planned));
-            if trust == Trust::Cancelled {
-                cancel.store(true, Ordering::Release);
-            }
-        },
-    );
+    let handover = Handover { model: &model, runtime: &held, state: &state_folder };
+    let update = |done, planned| {
+        progress.push((done, planned));
+        if trust == Trust::Cancelled {
+            cancel.store(true, Ordering::Release);
+        }
+    };
+    let result = if let Some(phase) = phase {
+        use autoference_core::historical_learning::compatible::CpuArtifacts;
+        use autoference_core::local_model::AuthorizedLocalSelection;
+        use autoference_core::runtime::trust::RuntimeClosure;
+        use autoference_storage::runtime_trust::MAX_RUNTIME_BYTES;
+
+        let Some(cpus) = cpu_reserve::observe() else {
+            assert!(physical_cores() < 3);
+            skip("fewer than three allowed physical cores for a cold cell");
+            return None;
+        };
+        let threads = thread_settings::candidates(cpus.physical, cpus.all.len().try_into().unwrap())[0];
+        let config = serde_json::json!({"affinity":"all","threads":threads.generation,
+            "threads_batch":threads.prompt,"batch":256,"ubatch":64,"gpu_layers":0,"kv_offload":false});
+        let closure = RuntimeClosure::inspect(held.directory.try_clone().unwrap(), &held.executable,
+            MAX_RUNTIME_BYTES, deadline, &cancel).unwrap();
+        let selection = AuthorizedLocalSelection::from_open_files(true,
+            vec![File::open(dir.0.join("model")).unwrap()], 1024).unwrap();
+        let digest = selection.observe(deadline, &cancel).unwrap().identity.model_sha256;
+        let expected = CpuArtifacts {
+            model_sha256: &digest, binary_sha256: closure.executable_sha256(),
+            context_capacity: REFERENCE_CONTEXT.into(), kv_precision: "q8_0",
+        };
+        let cell = CpuCell { expected: &expected, config: &config, selected: &cpus.all };
+        run_supervised_cold(&fixture, handover, &inputs(), cell, phase, &cancel, update).map(|run| {
+            assert!(run.cleanup_confirmed);
+            let samples = run.samples.unwrap();
+            assert_eq!(samples.iter().map(ColdSample::request).collect::<Vec<_>>(), required_requests(phase));
+            run.report.expect("missing terminal guard report")
+        })
+    } else {
+        run_supervised(&fixture, handover, &inputs(), &cancel, update)
+    };
     if result == Err("reference_scope_not_delegated") {
         skip("the user manager does not delegate cpu, memory and pids");
         return None;
