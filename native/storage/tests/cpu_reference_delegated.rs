@@ -169,6 +169,27 @@ fn delegated_cpu_cold_phase_refuses_wrong_context_before_progress() {
 }
 
 #[test]
+fn delegated_cpu_cold_phase_refuses_missing_or_incompatible_kv_before_progress() {
+    for mode in [Mode::MissingKv, Mode::WrongV, Mode::ForeignKv] {
+        let Some((run, torn, units, last, _)) = delegated(mode, Phase::Screen) else { return };
+        assert_eq!(run.err(), Some(CpuRunError::Closure(RuntimeError::UnsupportedPrecision)), "{mode:?}");
+        assert!(!units.is_empty() && units.iter().all(|&u| u == 0));
+        assert_eq!(last.completed_units, 0);
+        assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed));
+        assert_eq!(torn, Ok(()));
+    }
+}
+
+#[test]
+fn delegated_cpu_incomplete_terminal_cache_record_faults_even_after_full_progress() {
+    let Some((run, torn, _, last, _)) = delegated(Mode::PartialKv, Phase::Screen) else { return };
+    assert_eq!(run.err(), Some(CpuRunError::Closure(RuntimeError::UnsupportedPrecision)));
+    assert_eq!(last.completed_units, last.planned_units);
+    assert_eq!(last.phase, JobPhase::Terminal(Outcome::Failed));
+    assert_eq!(torn, Ok(()));
+}
+
+#[test]
 fn delegated_cpu_controller_loss_after_warmup_or_last_sample_discards_the_phase() {
     for mode in [Mode::Lost, Mode::LostAtEnd] {
         let Some((run, torn, _, last, _)) = delegated(mode, Phase::Screen) else { return };
@@ -232,6 +253,10 @@ enum Mode {
     /// A hand-made closure whose member changes during admission.
     Tamper,
     WrongContext,
+    MissingKv,
+    WrongV,
+    ForeignKv,
+    PartialKv,
     /// Imported; the fixture maps a non-member file after measurement.
     Foreign,
 }
@@ -263,7 +288,16 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
     let cleanup = deadline + Duration::from_secs(10);
 
     let foreign = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}.map", std::process::id()));
-    let closure = if matches!(mode, Mode::Tamper | Mode::WrongContext) {
+    let marker = match mode {
+        Mode::Tamper => Some("tamper"),
+        Mode::WrongContext => Some("wrong-context"),
+        Mode::MissingKv => Some("missing-kv"),
+        Mode::WrongV => Some("wrong-v"),
+        Mode::ForeignKv => Some("foreign-kv"),
+        Mode::PartialKv => Some("partial-kv"),
+        _ => None,
+    };
+    let closure = if let Some(marker) = marker {
         // ADR-009: the runtime closure is a private copy of the fixture alone; the
         // cargo output directory is shared and may be group-writable.
         let closure_dir = dir.0.join("runtime");
@@ -273,7 +307,6 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
         fs::set_permissions(&runtime_copy, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
         fs::write(closure_dir.join("libextra.so"), b"unloaded").unwrap();
         fs::set_permissions(closure_dir.join("libextra.so"), std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
-        let marker = if mode == Mode::Tamper { "tamper" } else { "wrong-context" };
         fs::write(closure_dir.join(marker), b"").unwrap();
         let size = fs::metadata(&runtime_copy).unwrap().len() + 64;
         RuntimeClosure::inspect(
