@@ -1784,5 +1784,8 @@ is stopped and no interrupted work is automatically replayed.
 
 Local Linux tests covered six scope cases, 59 session and reference cases,
 and six synthetic supervisor cases. Hosted integration and physical
-interruption remain unverified. Next test an interrupted desktop comparison
-with the fixture supervisor and the same private state directory.
+interruption remain unverified. The fixture supervisor also verified
+reopening the same private state after interruption before a first attempt
+at c30a3c54c966b4fb62af5f2d0fa87f35bbbcc739. A cancelled request and a
+different state directory were refused. Next validate interruption during
+a launched phase with the fixture, preserving the no-score rule.
