@@ -44,7 +44,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
         if !dialog::confirm(owner, text.confirm_title, &question) { return Err("cancelled"); }
         // Shared with every other program until a run, so the person can still move or delete it.
         let held = file.try_clone().map_err(|_| "location")?;
-        super::reference_measurement::release_model(&app)?;
+        let ticket = super::reference_measurement::release_model(&app)?;
         let deadline = Instant::now() + Duration::from_secs(300);
         let (observation, estimate) = AuthorizedLocalSelection::from_open_files(true, vec![file], bytes)
             .and_then(|selection| selection.observe_with_memory_at(DEFAULT_CONTEXT, deadline, &AtomicBool::new(false)))
@@ -58,8 +58,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
             let (cache, peak) = Computer::THIS.shortfalls(m.cache_bytes, m.host_bytes);
             json!({"cache": cache, "peak": peak, "pressure": null})
         });
-        super::reference_measurement::hold_model(&app, held, observation.identity.model_sha256.clone());
-        super::reference_measurement::remember(&app);
+        super::reference_measurement::hold_model(&app, ticket, held, observation.identity.model_sha256.clone())?;
         Ok(super::gguf_report(&observation, estimate.as_ref(), &shortfall, bytes, 1, false))
     }).await
 }
