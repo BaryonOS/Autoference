@@ -157,12 +157,13 @@ function show(node: HTMLElement, key: string): void {
   if (own) node.removeAttribute("lang"); else node.lang = "en";
 }
 // Several texts in one node; each message that fell back to English carries its own language mark.
-type Part = string | {key: string};
+type Part = string | {key: string; heading?: boolean};
 function showParts(node: HTMLElement, parts: Part[], separator = " "): void {
   const next = node.cloneNode(false) as HTMLElement;
   parts.forEach((part, index) => {
     const span = document.createElement("span");
     if (typeof part === "string") span.textContent = part; else show(span, part.key);
+    if (typeof part !== "string" && part.heading) span.className = "part-heading";
     next.append(...(index ? [separator] : []), span);
   });
   // An unchanged status must not be announced again.
@@ -655,6 +656,11 @@ function coldRange(value: unknown): value is [number, number] {
   return Array.isArray(value) && value.length === 2 &&
     value.every(rate => typeof rate === "number" && Number.isFinite(rate) && rate > 0) && value[0] <= value[1];
 }
+type ColdRates = {generation: [number, number]; prefill: [number, number]};
+function coldRates(value: unknown): value is ColdRates {
+  return objectRecord(value) && Object.keys(value).length === 2 &&
+    coldRange(value.generation) && coldRange(value.prefill);
+}
 // Cold runs retain local history, including incomplete trials.
 const noHistoryMessages = new Set([
   "reference_deadline", "reference_too_slow", "reference_run_too_long", "reference_computer_busy",
@@ -662,7 +668,7 @@ const noHistoryMessages = new Set([
   "reference_sensor_missing", "reference_runtime_not_ready", "reference_failed",
 ]);
 // Keep values until rendering so a language change also updates the current result.
-type ReferencePart = {key: string} | {range: [number, number]} | {done: number; planned: number} | {seconds: number} | {minutes: number};
+type ReferencePart = {key: string; heading?: boolean} | {range: [number, number]} | {done: number; planned: number} | {seconds: number} | {minutes: number};
 let referenceParts: ReferencePart[] = [];
 function paintReference(parts?: ReferencePart[]): void {
   paintReferenceLimits();
@@ -874,11 +880,15 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
       await stop.finish();
     }
     if (cold) {
-      if (!objectRecord(result) || result.schema !== "essential-cold-comparison-v1" || Object.keys(result).length !== 3 ||
-          !coldRange(result.baseline) || !coldRange(result.candidate)) throw "cold_unavailable";
+      if (!objectRecord(result) || result.schema !== "essential-cold-comparison-v2" || Object.keys(result).length !== 3 ||
+          !coldRates(result.baseline) || !coldRates(result.candidate)) throw "cold_unavailable";
       referenceBusy = false;
-      paintReference([{key: "reference_done"}, {key: "cold_baseline"}, {range: result.baseline},
-        {key: "cold_candidate"}, {range: result.candidate}]);
+      const setting = (key: string, rates: ColdRates): ReferencePart[] => [
+        {key, heading: true}, {key: "prefill"}, {range: rates.prefill},
+        {key: "generation"}, {range: rates.generation},
+      ];
+      paintReference([{key: "reference_done"}, ...setting("cold_baseline", result.baseline),
+        ...setting("cold_candidate", result.candidate)]);
       return;
     }
     if (compare) {

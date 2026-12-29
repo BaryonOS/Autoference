@@ -184,6 +184,12 @@ impl<'a> CpuPlan<'a> {
         session.compare(&self.artifacts(), config)
     }
 
+    /// Generation and prefill rates, in that order, from the same two verified finals.
+    pub fn compare_rates(&self, session: &mut Session, config: &Value) -> Result<[Comparison; 2], StoreError> {
+        check_session(&self.meta, session)?;
+        session.compare_rates(&self.artifacts(), config)
+    }
+
     fn launch<'b>(&'b self, session: &Session, program: &'b Path, cancel: &'b AtomicBool)
         -> Result<impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun + 'b, StoreError>
     {

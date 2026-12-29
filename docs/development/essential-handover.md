@@ -1808,3 +1808,17 @@ It verified interruption after launch, teardown, no score and fresh
 admission. The 77 recording and reference tests and six regular supervisor
 tests passed. A controller loss or abrupt process death is a separate
 case. Real model, hardware and end-user trials remain open.
+
+### Prompt and generation rates for Linux CPU comparisons, 2026-12-29
+
+At aa0672f9 the desktop and its bundled frontend use
+`essential-cold-comparison-v2`. Both settings carry generation and prompt
+processing ranges in tokens per second. The first alternative can change
+only the number of prompt threads. Both metrics therefore use the same
+two checked finals in one transaction. The original optimisation objective
+and stored records are unchanged. Neither metric authorises activation.
+
+The 36 session tests and ten desktop measurement tests passed. An offline
+IPC fixture checked English and Dutch rendering, rejection of malformed
+ranges and layout at 320, 768 and 1440 pixels. Live model performance,
+physical hardware and human review remain unverified.

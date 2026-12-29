@@ -29,6 +29,8 @@ h1 { font-size: 1.65rem; line-height: 1.2; margin: .25rem 0; }
 h2 { font-size: clamp(1.45rem, 4vw, 2rem); margin: 0; line-height: 1.25; }
 h3 { font-size: 1.1rem; margin-block-start: 2rem; }
 p { color: var(--secondary); }
+#reference-state .part-heading { display: block; margin-block-start: .65rem; font-weight: 600; }
+#reference-state { font-variant-numeric: tabular-nums; }
 nav { display: flex; flex-direction: column; gap: .45rem; }
 nav button { text-align: start; border-color: transparent; background: transparent; }
 nav button[aria-current="page"] { border-color: var(--strong-border); background: var(--raised); font-weight: 600; }
