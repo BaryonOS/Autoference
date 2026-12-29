@@ -97,7 +97,7 @@ pub fn run_comparison_step(
     run_request(program, handover, inputs.to_json(), None, cancel, progress)
 }
 
-fn run_request(program: &Path, handover: Handover, mut inputs: Value, deadline: Option<Instant>, cancel: &AtomicBool,
+fn run_request(program: &Path, handover: Handover, inputs: Value, deadline: Option<Instant>, cancel: &AtomicBool,
     mut progress: impl FnMut(u32, u32)) -> Result<Value, &'static str> {
     if !Path::new(SYSTEMD_RUN).is_file() {
         return Err("reference_systemd_run_missing");
@@ -115,11 +115,6 @@ fn run_request(program: &Path, handover: Handover, mut inputs: Value, deadline: 
         .env_clear().envs(session.iter().filter_map(|name| Some((name, std::env::var_os(name)?))))
         .current_dir("/").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = command.spawn().map_err(|_| "reference_scope_unavailable")?;
-    // Starting the scope also spends the reservation. The parent keeps the
-    // absolute cutoff while the supervisor receives only the remaining time.
-    if let Some(end) = deadline {
-        inputs["deadline_ms"] = json!(u64::try_from(end.saturating_duration_since(Instant::now()).as_millis()).unwrap_or(u64::MAX));
-    }
     let (outcome, ended_well) = drive_until(&mut child, &inputs, cancel, &mut progress, deadline);
     // No result line: systemd-run itself refused (no user manager, no bus).
     outcome.ok_or(if ended_well { "reference_supervisor_failed" } else { "reference_scope_unavailable" })?
@@ -176,7 +171,11 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     inputs.deadline = inputs.deadline.min(LAUNCHER_CEILING);
     watch_stdin(cancel.clone());
     let cancel: &AtomicBool = cancel;
-    let deadline = Instant::now() + inputs.deadline;
+    let start = Instant::now();
+    if cold.is_some() {
+        inputs.deadline = cold::remaining(&request, inputs.deadline)?;
+    }
+    let deadline = start + inputs.deadline;
     let cleanup = deadline + CLEANUP;
     // The trust store and journal are read only from a folder that passes the walk.
     autoference_core::runtime::trust::check_private_folder(&state).map_err(runtime_code)?;

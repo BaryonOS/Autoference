@@ -9,7 +9,7 @@ use autoference_core::{
     v6_workload::{required_requests, Phase},
 };
 use serde_json::{json, Value};
-use std::{path::Path, time::Instant, sync::atomic::{AtomicBool, Ordering}};
+use std::{path::Path, time::{Duration, Instant}, sync::atomic::{AtomicBool, Ordering}};
 
 const INVALID: &str = "reference_request_invalid";
 const FAILED: &str = "reference_supervisor_failed";
@@ -87,6 +87,29 @@ pub fn supervised_cpu_launch<'a>(
     }
 }
 
+// The parent and its delegated child share CLOCK_MONOTONIC. Only their
+// local request carries this cutoff. Instant has no portable wire format.
+fn monotonic() -> Result<Duration, &'static str> {
+    use rustix::time::{clock_gettime, ClockId};
+    clock_gettime(ClockId::Monotonic).try_into().map_err(|_| INVALID)
+}
+
+fn cutoff_ns(end: Instant) -> Result<u64, &'static str> {
+    // Read the shared clock first in the parent and last in the child.
+    // Time between readings can only shorten the reservation.
+    let base = monotonic()?;
+    let left = end.checked_duration_since(Instant::now()).ok_or("reference_deadline")?;
+    let cutoff = base.checked_add(left).ok_or(INVALID)?;
+    u64::try_from(cutoff.as_nanos()).map_err(|_| INVALID)
+}
+
+pub(super) fn remaining(request: &Value, ceiling: Duration) -> Result<Duration, &'static str> {
+    let end = Duration::from_nanos(request["cutoff_ns"].as_u64().ok_or(INVALID)?);
+    let left = end.saturating_sub(monotonic()?).min(ceiling);
+    if left.is_zero() { return Err("reference_deadline"); }
+    Ok(left)
+}
+
 fn run_until(
     program: &Path, handover: Handover, (inputs, reservation): (&ReferenceInputs, Option<Instant>),
     cell: CpuCell<'_>, phase: Phase, cancel: &AtomicBool, progress: impl FnMut(u32, u32),
@@ -102,6 +125,7 @@ fn run_until(
     }
     let name = match phase { Phase::Screen => "screen", Phase::Final => "final", _ => return Err(INVALID) };
     let mut request = inputs.to_json();
+    request["cutoff_ns"] = json!(cutoff_ns(end)?);
     request["cold_v1"] = json!({"phase":name,"config":cell.config,
         "placement":digest(&json!(cell.selected)).ok_or(INVALID)?,
         "model":cell.expected.model_sha256,"binary":cell.expected.binary_sha256});
@@ -230,4 +254,16 @@ fn the_deadline_closes_a_running_request_without_setting_user_cancel() {
     assert!(clean && !cancel.load(Ordering::Acquire));
     assert_eq!(finish_reply(reply.unwrap(), Path::new("/unused"), Phase::Screen, &cancel, end).err(),
         Some("reference_deadline"));
+}
+
+#[test]
+fn the_child_cannot_restart_the_reservation_after_scope_startup() {
+    let ceiling = Duration::from_secs(60);
+    let end = Instant::now() + ceiling;
+    let request = json!({"cutoff_ns":cutoff_ns(end).unwrap()});
+    let start = Instant::now();
+    assert!(start + remaining(&request, ceiling).unwrap() <= end);
+    assert_eq!(remaining(&request, Duration::from_secs(1)), Ok(Duration::from_secs(1)));
+    assert_eq!(remaining(&json!({"cutoff_ns":0}), ceiling), Err("reference_deadline"));
+    assert_eq!(remaining(&json!({}), ceiling), Err(INVALID));
 }

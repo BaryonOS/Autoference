@@ -811,7 +811,7 @@ fn checked_final_persists_measured_failure_despite_passing_report() {
 
 #[cfg(target_os = "linux")]
 #[test]
-fn missing_supervisor_proof_blocks_the_reserved_session() {
+fn expired_reference_deadline_blocks_the_reserved_session() {
     use crate::reference_run::{supervised_cpu_launch, Handover, ReferenceInputs};
     use autoference_core::runtime::{import::ImportedRuntime, REFERENCE_CONTEXT};
     use std::fs::File;
