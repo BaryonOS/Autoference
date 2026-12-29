@@ -670,6 +670,12 @@ const noHistoryMessages = new Set([
 // Keep values until rendering so a language change also updates the current result.
 type ReferencePart = {key: string; heading?: boolean} | {range: [number, number]} | {done: number; planned: number} | {seconds: number} | {minutes: number};
 let referenceParts: ReferencePart[] = [];
+// Clear only displayed results. Preserve active progress, safety notices and local history.
+function clearReferenceResult(): void {
+  if (referenceParts.some(part => "key" in part && part.key === "reference_done")) {
+    referenceParts = [];
+  }
+}
 function paintReference(parts?: ReferencePart[]): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
@@ -791,6 +797,7 @@ let rememberedTurn = 0;  // A reply to an older question is dropped.
 function dropRemembered(): void {
   rememberedTurn += 1;
   rememberedNames = [];
+  clearReferenceResult();
 }
 async function readRemembered(forget: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -801,6 +808,7 @@ async function readRemembered(forget: boolean): Promise<void> {
     if (turn !== rememberedTurn) return;
     if (!objectRecord(value) || value.schema !== "essential-remembered-choice-v1" || !Array.isArray(value.names) ||
         !value.names.every((name): name is string => typeof name === "string")) return;
+    if (forget) clearReferenceResult();
     rememberedNames = value.names;
     // Forgetting the choice does not end the trust, so that can still be revoked.
     if (!forget && hex64(value.trusted)) trustedCopy = value.trusted;
@@ -815,7 +823,8 @@ async function readRemembered(forget: boolean): Promise<void> {
 // Another model or copy: the names of last time go, and what was saved for this one comes back.
 async function recallSettings(): Promise<void> {
   chosen = null;
-  paintChosen();  // The previous options must not stay copyable while reading.
+  clearReferenceResult();
+  paintReference();  // The previous options must not stay copyable while reading.
   await readRemembered(false);
   dropRemembered();
   paintReference();
@@ -833,6 +842,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   // Correlate delayed stop requests with this measurement only, including across reloads.
   const runId = Array.from(crypto.getRandomValues(new Uint32Array(2)));
   const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement", {runId}));
+  const turn = rememberedTurn, revision = inventoryRevision;
   referenceCancel = stop;
   referenceBusy = true;
   paintReference([{key: "pending"}]);
@@ -878,6 +888,11 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
       window.clearInterval(timer);
       referenceCancel = undefined;
       await stop.finish();
+    }
+    if (turn !== rememberedTurn || revision !== inventoryRevision ||
+        context !== Number((element("reference-context") as HTMLSelectElement).value)) {
+      referenceParts = [];
+      return;
     }
     if (cold) {
       if (!objectRecord(result) || result.schema !== "essential-cold-comparison-v2" || Object.keys(result).length !== 3 ||
@@ -1089,6 +1104,7 @@ async function inspectGguf(): Promise<void> {
     // Cancelled in the first window the earlier model stays, later it is released: ask which.
     chosen = null;
     dropRemembered();
+    paintReference();
     await readRemembered(false);
   } finally {
     if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
@@ -1652,6 +1668,7 @@ async function refresh(): Promise<void> {
   deviceReviewed = false;
   // Refresh invalidates old service results without initiating another loopback request.
   inventoryRevision++;
+  clearReferenceResult();
   localLearning=null;
   if(!learningBusy)learningState="unknown";
   window.clearTimeout(serviceTimer);
@@ -1791,7 +1808,7 @@ element("trust-revoke").addEventListener("click", () => { void revokeTrust(); })
 element("reference-run").addEventListener("click", () => { void runReference("reference"); });
 element("compare-run").addEventListener("click", () => { void runReference("compare"); });
 element("cold-run").addEventListener("click", () => { void runReference("cold"); });
-element("reference-context").addEventListener("change", () => { paintReference(); });
+element("reference-context").addEventListener("change", () => { clearReferenceResult(); paintReference(); });
 element("settings-use").addEventListener("click", () => { void chooseSettings("save"); });
 element("remembered-forget").addEventListener("click", () => { void readRemembered(true); });
 element("settings-copy").addEventListener("click", () => { void chooseSettings("copy"); });

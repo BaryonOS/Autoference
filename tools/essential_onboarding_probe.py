@@ -903,6 +903,85 @@ def probe_gguf(page, url, output):
     expect(state).to_have_text("Unknown")
 
 
+def probe_cold_rates(page, url):
+    """Use a fresh page without the default bridge. Only synthetic IPC runs."""
+    page.add_init_script(FIXTURE + r"""
+    window.__fixture.os = "linux";
+    const original = window.__TAURI__.core.invoke;
+    window.__TAURI__.core.invoke = async (command, args) => {
+      if (command === "use_temporary_runtime_folder") {
+        window.__fixture.calls.push(command);
+        return {schema:"essential-runtime-folder-v1", choice:"temporary", state:"ready"};
+      }
+      if (command === "remembered_choice" && args.forget === false) {
+        window.__fixture.calls.push(command);
+        return {schema:"essential-remembered-choice-v1", names:[]};
+      }
+      if (command === "reference_time_limits") {
+        window.__fixture.calls.push(command);
+        return {schema:"essential-reference-time-limits-v1", presets:[{name:"standard", minutes:10}],
+          manual_minutes:[1,1440], contexts:[4096,524288], recommended:"standard",
+          inference_enabled:true, cold_cpu:true};
+      }
+      if (command === "run_reference_measurement") {
+        window.__fixture.calls.push(command);
+        window.__fixture.sent = args;
+        if (window.__fixture.hold) await new Promise(resolve => window.__fixture.release = resolve);
+        return {schema:"essential-cold-comparison-v2", baseline:{generation:[11,12], prefill:[101,102]},
+          candidate:{generation:[13,14], prefill:[201,202]}};
+      }
+      return original(command, args);
+    };
+    """)
+    page.goto(url)
+    page.locator('[data-view="runtimes"]').click()
+    context = page.locator("#reference-context")
+    context.select_option("524288")
+    button = page.locator("#cold-run")
+    button.click()
+    state = page.locator("#reference-state")
+    expect(state).to_contain_text("Prompt processing 101 – 102 Generation 11 – 12")
+    expect(state).to_contain_text("Prompt processing 201 – 202 Generation 13 – 14")
+    sent = page.evaluate("window.__fixture.sent")
+    assert sent["context"] == 524288 and sent["cold"] is True and sent["compare"] is False
+    page.locator("#language").select_option("nl")
+    expect(state).to_contain_text("Promptverwerking 101 – 102 Generatie 11 – 12")
+    expect(state).to_contain_text("Promptverwerking 201 – 202 Generatie 13 – 14")
+    context.select_option("4096")
+    expect(button).to_be_disabled()
+    expect(state).to_be_empty()
+    context.select_option("524288")
+    expect(button).to_be_enabled()
+    expect(state).to_be_empty()
+    calls = page.evaluate("window.__fixture.calls")
+    assert calls.count("run_reference_measurement") == 1
+    expected = READ_ONLY | {"remembered_choice", "run_reference_measurement"}
+    assert set(calls) == expected
+    page.evaluate("""window.__fixture.gguf = {schema:"essential-selected-gguf-v1", version:3,
+      file_bytes:1073741824, file_count:1, reference_minimum:8192, declares_minimum:true,
+      context:524288, tensors:2, execution_enabled:false, compatibility_verified:false}""")
+    for selector in ("#inspect-gguf", "#runtime-folder-temporary"):
+        button.click()
+        expect(state).to_contain_text("201 – 202")
+        page.locator(selector).click()
+        expect(state).to_be_empty()
+    expect(page.locator("#gguf-details")).not_to_be_empty()
+    expect(page.locator("#runtime-folder-temporary")).to_be_disabled()
+    # A refresh can finish before the measurement response arrives.
+    page.evaluate("window.__fixture.hold = true")
+    button.click()
+    page.wait_for_function("typeof window.__fixture.release === 'function'")
+    page.locator("#refresh").click()
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.evaluate("window.__fixture.release()")
+    expect(button).to_be_enabled()
+    expect(state).to_be_empty()
+    calls = page.evaluate("window.__fixture.calls")
+    assert calls.count("run_reference_measurement") == 4
+    expected |= {"inspect_selected_gguf", "use_temporary_runtime_folder"}
+    assert set(calls) - {"reference_measurement_progress"} == expected
+
+
 def probe_service_refresh(page, url):
     page.goto(url)
     expect(page.locator("#refresh")).to_be_enabled()
@@ -1164,6 +1243,13 @@ def main():
                         finally:
                             page.close()
                     context.close()
+                    page = browser.new_page(locale="en-GB")
+                    try:
+                        page.route("**/*", lambda route: route.continue_()
+                                   if route.request.url.startswith(url) else route.abort())
+                        probe_cold_rates(page, url)
+                    finally:
+                        page.close()
                 finally:
                     browser.close()
         finally:
