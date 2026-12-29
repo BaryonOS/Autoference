@@ -23,7 +23,7 @@
   <meta name="color-scheme" content="dark light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Benchmarks and evidence · Autoference</title>
-  <link rel="stylesheet" href="/assets/site.css?v=3f011bbc">
+  <link rel="stylesheet" href="/assets/site.css?v=044822e2">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -69,6 +69,13 @@
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
+        <h2>What if the faster answer is wrong?</h2>
+        <p>In the Linux reference test, Autoference checks seven fixed tasks after the timing runs. One asks for the result of 137 × 19. An answer of 2600 fails that check, however quickly it arrives. The correct answer is 2603.</p>
+        <p>In a test, a simulated service deliberately failed one of the seven tasks. This shows that the check can flag an error. It tells us nothing about the accuracy of a particular model.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/439e2c291074505a7aa165444a9e01ff16fdc159/docs/progress/assessments/2026-12-29-O04.3-quality.json">Read the test and its limits <span aria-hidden="true">↗</span></a>
+        </div>
+
         <h2>How are results recorded?</h2>
         <p>An experimental protocol, an evidence policy with a registry and a data specification define how future results will be collected, preserved, interpreted and reproduced. A result may be preliminary, negative or inconclusive, and is recorded as such. The data schema is a format for future public data; it is not a claim that such data has been published.</p>
 

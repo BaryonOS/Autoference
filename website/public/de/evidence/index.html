@@ -23,7 +23,7 @@
   <meta name="color-scheme" content="dark light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Benchmarks und Belege · Autoference</title>
-  <link rel="stylesheet" href="/assets/site.css?v=3f011bbc">
+  <link rel="stylesheet" href="/assets/site.css?v=044822e2">
 </head>
 <body>
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -69,6 +69,13 @@
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
+        <h2>Was passiert, wenn die schnellere Antwort falsch ist?</h2>
+        <p>Im Linux-Referenztest prüft Autoference nach den Zeitmessungen sieben feste Aufgaben. Eine davon lautet 137 × 19. Die Antwort 2600 fällt durch, egal wie schnell sie erscheint. Richtig ist 2603.</p>
+        <p>In einem Test gab ein simulierter Dienst bei einer der sieben Aufgaben absichtlich eine falsche Antwort. Der Test zeigt, dass die Prüfung einen Fehler erkennen kann. Über die Genauigkeit eines bestimmten Modells sagt er nichts aus.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/439e2c291074505a7aa165444a9e01ff16fdc159/docs/progress/assessments/2026-12-29-O04.3-quality.json">Test und Grenzen der Aussagekraft <span aria-hidden="true">↗</span></a>
+        </div>
+
         <h2>Wie werden Ergebnisse aufgezeichnet?</h2>
         <p>Ein experimentelles Protokoll, eine Richtlinie für Belege mit einem Register und eine Datenspezifikation legen fest, wie künftige Ergebnisse erhoben, aufbewahrt, interpretiert und reproduziert werden. Ein Ergebnis kann vorläufig, negativ oder nicht eindeutig sein und wird auch so aufgezeichnet. Das Datenschema ist ein Format für künftige öffentliche Daten; es besagt nicht, dass solche Daten veröffentlicht wurden.</p>
 
