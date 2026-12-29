@@ -206,7 +206,7 @@ impl Runtime {
 }
 
 fn guard(millis: u64) -> autoference_core::supervision::GuardSession {
-    GuardBudget::new(millis, StopToken::from_bytes([7; 32]).unwrap(), Duration::from_secs(10))
+    GuardBudget::new(millis, StopToken::from_bytes([7; 32]).unwrap(), Duration::from_millis(millis.max(10_000)))
         .unwrap()
         .begin(Instant::now())
         .unwrap()
@@ -654,4 +654,30 @@ fn a_monitor_refusal_or_controller_loss_while_waiting_for_the_head_ends_the_comp
     assert!(started.elapsed() < HEAD_DELAY);
     drop(session);
     assert!(posted(&runtime.requests()));
+}
+
+#[test]
+fn quality_requires_a_fresh_listener_witness_before_the_first_write() {
+    let mut runtime = Runtime::spawn("serve");
+    let pid = runtime.child.0.id();
+    let (key, cancel) = (key(), AtomicBool::new(false));
+    let child = &mut runtime.child.0;
+    let refuse = std::cell::Cell::new(false);
+    let mut session = OwnedRuntime::admit(
+        runtime.port, &key, Instant::now() + Duration::from_secs(5), &cancel,
+        || matches!(child.try_wait(), Ok(None)),
+        |port| if refuse.get() { Err(OwnedListenerError::NotOwned) } else { prove_owned_listener(pid, port) },
+        |_| Ok::<(), ()>(()),
+    ).unwrap();
+    session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), now).unwrap();
+    let mut started = false;
+    let result = session.check_quality(&guard(30_000), &cancel, || {
+        // Allow preflight, then deny the proof at the first connected I/O slice.
+        refuse.set(started);
+        started = true;
+        now()
+    });
+    assert_eq!(result, Err(CompletionError::Ownership(Ownership::Listener(OwnedListenerError::NotOwned))));
+    assert_eq!(session.complete(), Err(CompletionError::Poisoned));
+    assert!(!runtime.requests().iter().any(|line| line.starts_with("POST /v1/chat/completions")));
 }

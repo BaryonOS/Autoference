@@ -243,27 +243,29 @@ where
         } else {
             (deadline, MAX_BODY_BYTES)
         };
-        let update = &mut self.update;
+        let (client, key) = (self.client, self.key);
         let mut last = None;
         let mut waiting = || {
             let (now, event) = poll();
             if let Some(reason) = guard.stop_reason(now, event) {
-                return Err(GuardedStreamError::Stopped(reason));
+                return Err(stopped(reason));
             }
             if cancel.load(Ordering::Acquire) {
-                return Err(GuardedStreamError::Stopped(StopReason::Cancelled));
+                return Err(stopped(StopReason::Cancelled));
+            }
+            // send_route first calls waiting after connect, before any keyed bytes.
+            if last.is_none() {
+                last = Some(now);
+                return self.owned().map_err(CompletionError::Ownership);
             }
             if last.is_some_and(|at: Instant| now < at + POLL_INTERVAL) {
                 return Ok(());
             }
             last = Some(now);
-            update(Report::Sample).map_err(GuardedStreamError::Caller)
+            (self.update)(Report::Sample).map_err(|e| CompletionError::Stream(GuardedStreamError::Caller(e)))
         };
-        let response = self
-            .client
-            .send_route(request, Some(self.key), deadline, cancel, &mut waiting)
-            .map_err(http)?
-            .map_err(CompletionError::Stream)?;
+        let response = client.send_route(request, Some(key), deadline, cancel, &mut waiting)
+            .map_err(http)??;
         if response.status != 200 {
             return Err(CompletionError::Status(response.status));
         }
@@ -274,14 +276,15 @@ where
                 Ok(count) if (bytes.len() + count) as u64 <= limit => bytes.extend_from_slice(&chunk[..count]),
                 Err(error) if deadline_passed(&error) => return Err(stopped(StopReason::Deadline)),
                 Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {
-                    waiting().map_err(CompletionError::Stream)?
+                    waiting()?
                 }
                 Err(error) => return Err(CompletionError::Http(HttpError::Io(error.kind()))),
                 Ok(_) => return Err(CompletionError::Http(HttpError::TooLarge)),
             }
         }
         if matches!(request, Route::Quality { .. }) {
-            waiting().map_err(CompletionError::Stream)?;
+            // A complete body still needs a live guard at acceptance, even on buffered EOF.
+            waiting()?;
             if Instant::now() >= deadline { return Err(stopped(StopReason::Deadline)); }
         }
         let value = decode(&bytes).ok_or_else(invalid)?;

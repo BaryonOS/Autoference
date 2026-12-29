@@ -396,9 +396,7 @@ impl<'a> Session<'a> {
             });
             PhaseRun::from_linux(observed, chosen, (measured, cleanup), |execution| {
                 let mut report = evidence(execution)?;
-                if let Some(items) = quality {
-                    report.as_object_mut()?.insert("quality".into(), Value::Array(items));
-                }
+                report.as_object_mut()?.insert("quality".into(), Value::Array(quality.unwrap_or_default()));
                 Some(report)
             })
         })
