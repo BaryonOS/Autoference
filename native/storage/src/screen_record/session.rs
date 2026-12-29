@@ -9,6 +9,8 @@ use autoference_core::{historical_learning::compatible::CpuArtifacts,
     research_selection::{inference::{AttemptHistory, ScreenCandidate}, Budget, Cost, ObjectiveScope}};
 use std::{path::Path, sync::Arc};
 
+#[cfg(target_os = "linux")]
+pub mod linux;
 mod campaign;
 mod comparison;
 mod continuation;
