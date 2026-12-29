@@ -110,18 +110,42 @@ pub fn run_comparison_step(
     outcome.ok_or(if ended_well { "reference_supervisor_failed" } else { "reference_scope_unavailable" })?
 }
 
+// Input is closed. Refuse trailing bytes and writers left open by another
+// process. Never wait for an inherited pipe once the supervisor has exited.
+pub(super) fn terminal_output(child: &mut std::process::Child,
+    output: &mut std::io::BufReader<impl std::io::Read + std::os::fd::AsFd>) -> bool {
+    use std::io::{BufRead, ErrorKind};
+    use rustix::fs::{fcntl_setfl, OFlags};
+    if fcntl_setfl(output.get_ref(), OFlags::NONBLOCK).is_err() { return false; }
+    loop {
+        let exited = match child.try_wait() {
+            Ok(status) => status.is_some(),
+            Err(_) => return false,
+        };
+        match output.fill_buf() {
+            Ok(bytes) => return bytes.is_empty(),
+            Err(e) if !exited && e.kind() == ErrorKind::WouldBlock => std::thread::sleep(PROGRESS_POLL),
+            Err(_) => return false,
+        }
+    }
+}
+
 pub(super) fn supervise(args: &[OsString], cancel: &Arc<AtomicBool>) -> Result<Value, &'static str> {
     // First, while the process is still alone in its scope.
     let scope = user_scope::acquire().map_err(|refusal| refusal.code())?;
     let outcome = supervise_in(&scope, args, cancel);
-    // A leaf left by a failed teardown keeps `work`; that is reported already.
-    let _ = scope.release();
-    // A refusal after a cancel is the cancel, unless cleanup is in doubt.
-    outcome.map_err(|code| match code {
-        "reference_teardown_failed" => code,
-        _ if cancel.load(Ordering::Acquire) => "reference_cancelled",
-        _ => code,
-    })
+    finish_scope(outcome, scope.release(), cancel)
+}
+
+fn finish_scope(outcome: Result<Value, &'static str>, release: Result<(), user_scope::ScopeRefusal>,
+    cancel: &AtomicBool) -> Result<Value, &'static str> {
+    // A remaining child cgroup prevents removal of work. Cleanup uncertainty
+    // takes precedence over both cancellation and a completed measurement.
+    release.map_err(|_| "reference_teardown_failed")?;
+    if !matches!(outcome, Err("reference_teardown_failed")) && cancel.load(Ordering::Acquire) {
+        return Err("reference_cancelled");
+    }
+    outcome
 }
 
 fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &Arc<AtomicBool>) -> Result<Value, &'static str> {
@@ -405,6 +429,22 @@ mod tests {
     use autoference_core::advisor::preflight::PreflightCapacity;
 
     #[test]
+    fn release_failure_precedes_success_and_late_cancellation() {
+        let cancelled = AtomicBool::new(true);
+        let running = AtomicBool::new(false);
+        let failed = Err("reference_teardown_failed");
+        for stop in [&running, &cancelled] {
+            for result in [Ok(json!({})), Err("reference_job_refused")] {
+                assert_eq!(finish_scope(result, Err(user_scope::ScopeRefusal::Io), stop), failed);
+            }
+            assert_eq!(finish_scope(failed.clone(), Ok(()), stop), failed);
+        }
+        assert_eq!(finish_scope(Ok(json!({})), Ok(()), &cancelled), Err("reference_cancelled"));
+        assert_eq!(finish_scope(Ok(json!({})), Ok(()), &running), Ok(json!({})));
+        assert_eq!(finish_scope(Err("reference_job_refused"), Ok(()), &running), Err("reference_job_refused"));
+    }
+
+    #[test]
     fn progress_panic_closes_input_and_reaps_the_supervisor_before_unwinding() {
         let mut child = std::process::Command::new("/bin/sh").env_clear()
             .args(["-c", r#"read -r request && printf '{"progress":[1,1]}\n'; read -r until_eof"#])
@@ -430,6 +470,30 @@ mod tests {
         let _ = child.wait();
         assert!(!cancel.load(Ordering::Acquire));
         assert!(reaped);
+    }
+
+    #[test]
+    fn a_retained_output_writer_cannot_delay_or_validate_a_finished_supervisor() {
+        let (reader, writer) = std::io::pipe().unwrap();
+        let mut output = std::io::BufReader::new(reader);
+        let mut child = std::process::Command::new("/bin/true").env_clear().spawn().unwrap();
+        assert!(child.wait().unwrap().success());
+        assert!(!terminal_output(&mut child, &mut output));
+        drop(writer);
+        assert!(terminal_output(&mut child, &mut output));
+    }
+
+    #[test]
+    fn a_success_must_be_terminal_even_when_the_child_exits_cleanly() {
+        let request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0, context: 8192, card: false };
+        for tail in ["x", r#"{"refused":"reference_teardown_failed"}"#] {
+            let mut child = std::process::Command::new("/bin/sh").env_clear()
+                .args(["-c", r#"read -r request && printf '%s\n' "$1"; read -r eof; printf '%s' "$2""#, "fixture"])
+                .arg(super::super::tests::answer().to_string()).arg(tail)
+                .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+            assert_eq!(drive(&mut child, &request.to_json(), &AtomicBool::new(false), &mut |_, _| {}),
+                (Some(Err("reference_supervisor_failed")), true));
+        }
     }
 
     #[test]
