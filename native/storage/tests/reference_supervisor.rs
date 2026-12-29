@@ -37,12 +37,23 @@ use std::time::{Duration, Instant};
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Trust {
     Granted,
+    ChangedModel,
+    ChangedRuntime,
     /// Imported but never granted: `Unverified`.
     None,
     /// Granted, then cancelled at the first progress report.
     Cancelled,
     /// Granted, but the trust store's folder can be opened by others.
     ExposedState,
+}
+
+#[test]
+fn a_changed_desktop_selection_cannot_start_the_runtime() {
+    for trust in [Trust::ChangedRuntime, Trust::ChangedModel] {
+        let Some((result, _, record)) = supervised(trust) else { continue };
+        assert_eq!(result, Err("reference_changed"));
+        assert!(record.is_none(), "started a different selection");
+    }
 }
 
 #[test]
@@ -303,6 +314,17 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
             assert_eq!(samples.iter().map(ColdSample::request).collect::<Vec<_>>(), required_requests(phase));
             Ok(run.report.expect("missing terminal guard report"))
         }
+    } else if matches!(trust, Trust::ChangedModel | Trust::ChangedRuntime | Trust::Granted) {
+        use autoference_core::local_model::AuthorizedLocalSelection;
+        let selection = AuthorizedLocalSelection::from_open_files(true,
+            vec![File::open(dir.0.join("model")).unwrap()], 1024).unwrap();
+        let mut selected = autoference_storage::reference_run::ReferenceSelection {
+            model_sha256: selection.observe(deadline, &cancel).unwrap().identity.model_sha256,
+            runtime_identity: identity,
+        };
+        if trust == Trust::ChangedModel { selected.model_sha256 = "a".repeat(64); }
+        if trust == Trust::ChangedRuntime { selected.runtime_identity = "b".repeat(64); }
+        selected.measure(&fixture, handover, &inputs(), false, &cancel, update)
     } else {
         run_supervised(&fixture, handover, &inputs(), &cancel, update)
     };
@@ -314,7 +336,7 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
     // prepare() can reject the estimate before checking the CPU reserve, opening the journal or
     // starting a runtime. Verify that path independently of a later stop.
     let journal = state.0.join(JOURNAL_FILE);
-    if matches!(trust, Trust::Granted | Trust::Cancelled)
+    if matches!(trust, Trust::Granted | Trust::Cancelled | Trust::ChangedModel)
         && result == Err("reference_memory_insufficient")
     {
         // One layer, one 32-value Q8_0 block each for keys and values.
@@ -331,7 +353,7 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
     // Below three physical cores the Python reserve rule refuses before the
     // journal opens or a runtime starts (a hosted runner may have two cores
     // with two threads each).
-    if matches!(trust, Trust::Granted | Trust::Cancelled) && cpu_reserve::observe().is_none() {
+    if matches!(trust, Trust::Granted | Trust::Cancelled | Trust::ChangedModel) && cpu_reserve::observe().is_none() {
         assert_eq!(result, Err("reference_cpu_reserve_unavailable"));
         assert!(new.is_empty() && !journal.try_exists().unwrap() && progress.is_empty(), "work started without a CPU reserve");
         let cores = physical_cores();
@@ -351,7 +373,7 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
     };
     // The journal was created on first use and left clean, also after a
     // cancel, so a later run is not blocked on recovery.
-    assert_eq!(journal.is_file(), matches!(trust, Trust::Granted | Trust::Cancelled), "journal (refusal: {:?})", result.as_ref().err());
+    assert_eq!(journal.is_file(), matches!(trust, Trust::Granted | Trust::Cancelled | Trust::ChangedModel), "journal (refusal: {:?})", result.as_ref().err());
     if journal.is_file() {
         let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
         let connection = rusqlite::Connection::open_with_flags(&journal, flags).unwrap();

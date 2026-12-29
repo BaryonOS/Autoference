@@ -97,7 +97,7 @@ pub fn run_comparison_step(
     run_request(program, handover, inputs.to_json(), None, cancel, progress)
 }
 
-fn run_request(program: &Path, handover: Handover, inputs: Value, deadline: Option<Instant>, cancel: &AtomicBool,
+pub(super) fn run_request(program: &Path, handover: Handover, inputs: Value, deadline: Option<Instant>, cancel: &AtomicBool,
     mut progress: impl FnMut(u32, u32)) -> Result<Value, &'static str> {
     if !Path::new(SYSTEMD_RUN).is_file() {
         return Err("reference_systemd_run_missing");
@@ -184,6 +184,10 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     // ADR-009: the supervisor decides trust itself, from the store.
     let closure = RuntimeClosure::inspect(directory, &executable, MAX_RUNTIME_BYTES, deadline, cancel).map_err(runtime_code)?;
     let runtime_identity = closure.identity().to_owned();
+    let selected = super::ReferenceSelection::read(&request)?;
+    if selected.as_ref().is_some_and(|s| s.runtime_identity != runtime_identity) {
+        return Err("reference_changed");
+    }
     let store = RuntimeTrustStore::open_at(&state.join(STORE_FILE)).map_err(|_| "reference_trust_unavailable")?;
     let trusted = closure.trust(&store).map_err(runtime_code)?;
     drop(store);
@@ -194,8 +198,11 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
         ram: &|| linux_memory::observe(deadline, cancel), cpus: &cpu_reserve::observe,
         card: &|memory| if inputs.card { usable_card(memory).map(Some) } else { Ok(None) },
     };
-    let Prepared { plan, estimate, policy, cpus, threads, settings, workload, planned_units } =
+    let Prepared { plan, mut estimate, policy, cpus, threads, settings, workload, planned_units } =
         prepare(runtime, runtime_identity, selection, &inputs, host, deadline, cancel)?;
+    // The existing plan watch compares this against the model it hashes
+    // before handing anything to the runtime. No second model read.
+    estimate.model_sha256 = selected.map(|s| s.model_sha256);
     let planned_units = if let Some(binding) = &cold {
         binding.check(&cpus, &estimate.config)?
     } else { planned_units };
@@ -449,6 +456,8 @@ fn run_code(error: CpuRunError) -> &'static str {
     }
     match error {
         CpuRunError::CANCELLED => "reference_cancelled",
+        CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Allocation(
+            autoference_core::advisor::preflight::PreflightCapacity::MismatchedAllocation))) => "reference_changed",
         CpuRunError::Monitor(_) => "reference_monitor_refused",
         CpuRunError::Card => "reference_card_unusable",
         CpuRunError::Entropy => "reference_entropy",

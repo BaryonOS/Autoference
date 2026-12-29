@@ -87,7 +87,13 @@ impl Computer {
 /// Application side: run one supervised measurement and wait for it. `Ok` is
 /// the measurement; `Err` is one of `REASONS`.
 pub fn run_comparison_step(
-    program: &Path, handover: Handover, inputs: &ReferenceInputs, cancel: &AtomicBool, mut progress: impl FnMut(u32, u32),
+    program: &Path, handover: Handover, inputs: &ReferenceInputs, cancel: &AtomicBool, progress: impl FnMut(u32, u32),
+) -> Result<Value, &'static str> {
+    run_request(program, handover, inputs.to_json(), cancel, progress)
+}
+
+pub(super) fn run_request(program: &Path, handover: Handover, mut request: Value,
+    cancel: &AtomicBool, mut progress: impl FnMut(u32, u32),
 ) -> Result<Value, &'static str> {
     if !program.is_absolute() { return Err("reference_supervisor_failed"); }
     // Before the supervisor can answer that it still rests.
@@ -95,7 +101,6 @@ pub fn run_comparison_step(
     let place = |file: &File| program::path_of(file).ok().and_then(|path| path.to_str().map(str::to_owned)).ok_or("reference_handover");
     let name = program::path_of(&handover.runtime.executable).ok()
         .and_then(|path| path.file_name()?.to_str().map(str::to_owned)).ok_or("reference_handover")?;
-    let mut request = inputs.to_json();
     request["places"] = json!({"model": place(handover.model)?, "runtime": place(&handover.runtime.directory)?,
         "program": name});
     let windows = program::windows_folder().map_err(|_| "reference_supervisor_failed")?;
@@ -120,19 +125,20 @@ pub(super) fn supervise(args: &[OsString], cancel: &Arc<AtomicBool>) -> Result<V
     supervise_on(&Computer::THIS, cancel)
 }
 
-struct Places { model: PathBuf, runtime: PathBuf, program: String }
+struct Places { selected: Option<super::ReferenceSelection>, model: PathBuf, runtime: PathBuf, program: String }
 
 fn places(request: &Value) -> Option<Places> {
     let text = |name: &str| request["places"][name].as_str();
     let path = |name: &str| text(name).map(PathBuf::from).filter(|path| path.is_absolute());
-    Some(Places { model: path("model")?, runtime: path("runtime")?, program: text("program")?.to_owned() })
+    Some(Places { selected: None, model: path("model")?, runtime: path("runtime")?, program: text("program")?.to_owned() })
 }
 
 fn supervise_on(computer: &Computer, cancel: &Arc<AtomicBool>) -> Result<Value, &'static str> {
     let started = Instant::now();
     program::keep_own_streams().map_err(|_| "reference_supervisor_failed")?;
     let (inputs, request) = read_request()?;
-    let places = places(&request).ok_or("reference_handover")?;
+    let mut places = places(&request).ok_or("reference_handover")?;
+    places.selected = super::ReferenceSelection::read(&request)?;
     if inputs.card { return Err("reference_card_unusable"); }
     watch_stdin(cancel.clone());
     let (_held, state) = private_folder_at(&(computer.folder)().ok_or("reference_journal_unavailable")?).map_err(runtime_code)?;
@@ -204,6 +210,9 @@ fn measure(
     let (directory, folder) = private_folder_at(&places.runtime).map_err(runtime_code)?;
     let closure = RuntimeClosure::inspect_copy(directory, folder, &places.program, MAX_RUNTIME_BYTES, deadline, halt).map_err(runtime_code)?;
     let runtime_identity = closure.identity().to_owned();
+    if places.selected.as_ref().is_some_and(|s| s.runtime_identity != runtime_identity) {
+        return Err("reference_changed");
+    }
     let store = RuntimeTrustStore::open_at(&state.join(STORE_FILE)).map_err(|_| "reference_trust_unavailable")?;
     let trusted = closure.trust(&store).map_err(runtime_code)?;
     drop(store);
@@ -224,6 +233,9 @@ fn measure(
 
     // Reads the whole model and derives the memory again.
     let (observed, needed, mut hold) = plan.observe_and_hold(deadline, halt).map_err(runtime_code)?;
+    if places.selected.as_ref().is_some_and(|s| s.model_sha256 != observed.model.identity.model_sha256) {
+        return Err("reference_changed");
+    }
     if needed.is_none_or(|needed| needed > estimate.required_host_bytes) { return Err("reference_estimate_unavailable"); }
     let limits = job_limits(estimate.required_host_bytes, cpus.all.len(), &processors).ok_or("reference_budget_invalid")?;
     let owned = OwnedJob::create(limits).map_err(|_| "reference_launch_failed")?;
