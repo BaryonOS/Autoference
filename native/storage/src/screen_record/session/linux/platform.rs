@@ -145,6 +145,12 @@ fn graphics(root: &Path) -> Option<Vec<Value>> {
         }
         let device = entry.path().join("device");
         let target = device.canonicalize().ok()?;
+        // The v1 GPU inventory covers PCI devices. Platform and virtual
+        // displays have no PCI identity and cannot be selected by this plan.
+        let bus = fs::read_link(target.join("subsystem")).ok()?;
+        if bus.file_name()? != "pci" {
+            continue;
+        }
         let pci = target.file_name()?.to_str()?;
         if pci.len() != 12
             || !pci.bytes().enumerate().all(|(i, b)| match i {
@@ -169,6 +175,7 @@ fn graphics(root: &Path) -> Option<Vec<Value>> {
         cards.push(json!({"pci":pci, "vendor":pci_id(&device.join("vendor"))?,
             "device":pci_id(&device.join("device"))?, "driver":driver, "vram_total":total}));
     }
+    cards.sort_by(|a, b| a["pci"].as_str().cmp(&b["pci"].as_str()));
     Some(cards)
 }
 
@@ -209,6 +216,14 @@ mod tests {
         fs::create_dir(&card).unwrap();
         fs::create_dir(&device).unwrap();
         symlink(&device, card.join("device")).unwrap();
+        symlink("../../bus/pci", device.join("subsystem")).unwrap();
+        let display = root.join("card1");
+        let platform = root.join("simple-framebuffer.0");
+        fs::create_dir(&display).unwrap();
+        fs::create_dir(&platform).unwrap();
+        symlink(&platform, display.join("device")).unwrap();
+        symlink("../../bus/platform", platform.join("subsystem")).unwrap();
+        assert!(graphics(&root).is_none());
         fs::write(device.join("vendor"), "0x1002\n").unwrap();
         assert!(graphics(&root).is_none());
         fs::write(device.join("device"), "0x1234\n").unwrap();

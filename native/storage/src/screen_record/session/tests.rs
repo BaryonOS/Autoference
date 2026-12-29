@@ -865,5 +865,7 @@ fn native_cpu_manifest_binds_the_build_and_topology_but_not_the_run_name() {
     other["platform_inventory"]["kernel"] = json!("changed");
     other["measurement_identity"] = autoference_core::research_selection::fidelity::measurement_identity(&other, false).unwrap();
     assert!(linux::check_session(&other, &session).is_err());
+    assert_eq!(session.progress().unwrap().screens, 0);
+    assert_eq!(session.db.query_row("SELECT count(*) FROM experiments", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
     session.finish().unwrap();
 }

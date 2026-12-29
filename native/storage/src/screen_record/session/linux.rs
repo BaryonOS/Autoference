@@ -124,13 +124,21 @@ impl<'a> CpuPlan<'a> {
     fn launch<'b>(&'b self, session: &Session, program: &'b Path, cancel: &'b AtomicBool)
         -> Result<impl FnOnce(&Value, &[u32], Phase, Instant) -> PhaseRun + 'b, StoreError>
     {
+        // A preflight refusal must not open an attempt. Once opened, even a failed
+        // request needs a terminal guard receipt or the ledger must veto the cell.
+        session.check_active()?;
         check_session(&self.meta, session)?;
+        let end = session.deadline;
+        if cancel.load(Ordering::Acquire) || Instant::now() >= end { return Err(StoreError::Unavailable); }
+        let layout = cpu_reserve::observe_layout().ok_or(StoreError::Unavailable)?;
+        let host = platform::observe(end, cancel).ok_or(StoreError::Unavailable)?;
+        let id = self.meta["session_id"].as_str().ok_or(StoreError::InvalidRecord)?;
+        let (current, _) = manifest(id, self.selection, &self.binary, layout, host).ok_or(StoreError::Unavailable)?;
+        check_session(&current, session)?;
+        if cancel.load(Ordering::Acquire) || Instant::now() >= end { return Err(StoreError::Unavailable); }
         Ok(move |config: &Value, selected: &[u32], phase: Phase, end: Instant| {
             let run = || {
                 let setting = self.cells.iter().position(|v| v == config)?;
-                let (now, _) = manifest(self.meta["session_id"].as_str()?, self.selection, &self.binary,
-                    cpu_reserve::observe_layout()?, platform::observe(end, cancel)?)?;
-                if now["signature"] != self.meta["signature"] { return None; }
                 let held = Handover { ..self.held };
                 let cell = CpuCell { expected: &self.artifacts(), config, selected };
                 self.selection.selected_cold(program, held, setting, cell, (phase, end), cancel).ok()
