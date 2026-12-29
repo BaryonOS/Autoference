@@ -242,18 +242,7 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         return None;
     }
     let new: Vec<PathBuf> = records().difference(&before).cloned().collect();
-    // Below three physical cores the Python reserve rule refuses before the
-    // journal opens or a runtime starts (a hosted runner may have two cores
-    // with two threads each).
-    if matches!(trust, Trust::Granted | Trust::Cancelled) && cpu_reserve::observe().is_none() {
-        assert_eq!(result, Err("reference_cpu_reserve_unavailable"));
-        assert!(new.is_empty() && !state.0.join(JOURNAL_FILE).exists(), "work started without a CPU reserve");
-        let cores = physical_cores();
-        assert!(cores < 3, "refused a CPU reserve with {cores} allowed physical cores");
-        skip("fewer than three allowed physical cores");
-        return None;
-    }
-    // prepare() can reject the estimate before opening the journal or
+    // prepare() can reject the estimate before checking the CPU reserve, opening the journal or
     // starting a runtime. Verify that path independently of a later stop.
     let journal = state.0.join(JOURNAL_FILE);
     if matches!(trust, Trust::Granted | Trust::Cancelled)
@@ -265,6 +254,17 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         assert!(free_above_reserve() * 91 / 100 < required, "unexpected memory refusal");
         assert!(new.is_empty() && progress.is_empty(), "work started after a preflight refusal");
         skip("insufficient memory before launch; runtime and cancellation were not exercised");
+        return None;
+    }
+    // Below three physical cores the Python reserve rule refuses before the
+    // journal opens or a runtime starts (a hosted runner may have two cores
+    // with two threads each).
+    if matches!(trust, Trust::Granted | Trust::Cancelled) && cpu_reserve::observe().is_none() {
+        assert_eq!(result, Err("reference_cpu_reserve_unavailable"));
+        assert!(new.is_empty() && !journal.try_exists().unwrap() && progress.is_empty(), "work started without a CPU reserve");
+        let cores = physical_cores();
+        assert!(cores < 3, "refused a CPU reserve with {cores} allowed physical cores");
+        skip("fewer than three allowed physical cores");
         return None;
     }
     let record = match &new[..] {

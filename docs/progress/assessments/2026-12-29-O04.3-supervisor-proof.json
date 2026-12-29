@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "00f29f1db03d197b69a54b0a9164b6bd5f39ecc5",
+  "status": "in_progress",
+  "summary": "A Linux reference result requires successful removal of the delegated work directory and no further supervisor output. A retained writer after exit cannot establish success. Tests cover release errors, cancellation precedence, trailing bytes, an open writer and delegated synthetic execution. This does not qualify a live model or connect final evidence to the desktop.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/00f29f1db03d197b69a54b0a9164b6bd5f39ecc5/native/storage/src/reference_run.rs",
+    "https://github.com/BaryonOS/Autoference/blob/00f29f1db03d197b69a54b0a9164b6bd5f39ecc5/native/storage/src/reference_run/linux.rs"
+  ]
+}

@@ -159,6 +159,7 @@ fn drive(
     // A write failure means the supervisor already ended; its output says why.
     let request = stdin.write_all(format!("{inputs}\n").as_bytes()).ok()
         .and_then(|_| ReferenceInputs::from_json(inputs));
+    let mut output = BufReader::new(stdout);
     let done = AtomicBool::new(false);
     let outcome = std::thread::scope(|scope| {
         scope.spawn(|| {
@@ -170,13 +171,18 @@ fn drive(
         let _done = Done(&done);
         // Close stdin and reap the supervisor before propagating an observer panic.
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            read_outcome(BufReader::new(stdout), request.as_ref(), progress)
+            read_outcome(&mut output, request.as_ref(), progress)
         }))
     });
+    #[cfg(target_os = "linux")]
+    let terminal = !matches!(outcome, Ok(Some(Ok(_)))) || linux::terminal_output(child, &mut output);
+    #[cfg(windows)]
+    let terminal = true; // Windows keeps its existing process-exit check.
+    drop(output);
     let clean = child.wait().is_ok_and(|status| status.success());
     let outcome = outcome.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
     if matches!(outcome, Some(Ok(_))) {
-        if !clean { return (Some(Err("reference_supervisor_failed")), false); }
+        if !clean || !terminal { return (Some(Err("reference_supervisor_failed")), clean); }
         // The last progress callback can cancel after the child has sent its answer.
         if cancel.load(Ordering::Acquire) { return (Some(Err("reference_cancelled")), true); }
     }
