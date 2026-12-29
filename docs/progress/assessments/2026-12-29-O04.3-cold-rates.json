@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "aa0672f932436b45ed47726ce2c1d4b7eb918b5b",
+  "status": "in_progress",
+  "summary": "The Linux desktop reports prompt processing and generation rate ranges for both CPU settings from the same verified finals. No additional runs, promotion or activation. Host and synthetic IPC checks only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/aa0672f932436b45ed47726ce2c1d4b7eb918b5b/native/storage/src/screen_record/session/comparison.rs",
+    "https://github.com/BaryonOS/Autoference/blob/aa0672f932436b45ed47726ce2c1d4b7eb918b5b/native/storage/src/screen_record/session/tests.rs",
+    "https://github.com/BaryonOS/Autoference/blob/aa0672f932436b45ed47726ce2c1d4b7eb918b5b/essential/src-tauri/src/reference_measurement/cold.rs",
+    "https://github.com/BaryonOS/Autoference/blob/aa0672f932436b45ed47726ce2c1d4b7eb918b5b/essential/frontend-src/app.ts"
+  ]
+}
