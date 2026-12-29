@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "bda2454004ed763dd8cd9ae7b521616c04fb3e1b",
+  "status": "in_progress",
+  "summary": "Desktop measurements and comparison steps carry the inspected model and trusted runtime identities. Linux checks the model in the existing plan watch and Windows checks before job creation. A later forget or folder switch invalidates pending inspection. Entries without an inspected digest require another check. Linux synthetic tests do not establish live model performance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/bda2454004ed763dd8cd9ae7b521616c04fb3e1b/essential/src-tauri/src/reference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/blob/bda2454004ed763dd8cd9ae7b521616c04fb3e1b/native/storage/src/reference_run.rs",
+    "https://github.com/BaryonOS/Autoference/blob/bda2454004ed763dd8cd9ae7b521616c04fb3e1b/native/storage/tests/reference_supervisor.rs",
+    "https://github.com/BaryonOS/Autoference/blob/bda2454004ed763dd8cd9ae7b521616c04fb3e1b/native/storage/tests/windows_run.rs"
+  ]
+}
