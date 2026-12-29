@@ -200,12 +200,11 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     let done = AtomicBool::new(false);
     let (run, torn) = std::thread::scope(|threads| {
         threads.spawn(|| report_progress(&controller, &done));
-        let outcome = job.run_linux_cpu_reference(
+        let _done = super::Done(&done);
+        job.run_linux_cpu_reference(
             plan, &estimate, policy, &scratch, disk, &program, Stdio::null(), &launch, &guard, workload,
             || (Instant::now(), None), deadline, cleanup, cancel,
-        );
-        done.store(true, Ordering::Release);
-        outcome
+        )
     });
     torn.map_err(|_| "reference_teardown_failed")?;
     let (observation, placement, manifest) = run.map_err(run_code)?;
@@ -404,6 +403,34 @@ mod tests {
     use super::*;
     use super::super::REASONS;
     use autoference_core::advisor::preflight::PreflightCapacity;
+
+    #[test]
+    fn progress_panic_closes_input_and_reaps_the_supervisor_before_unwinding() {
+        let mut child = std::process::Command::new("/bin/sh").env_clear()
+            .args(["-c", r#"read -r request && printf '{"progress":[1,1]}\n'; read -r until_eof"#])
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0, context: 8192, card: false };
+        let cancel = AtomicBool::new(false);
+        let (finished, wait) = std::sync::mpsc::channel();
+        std::thread::scope(|scope| {
+            let stop = &cancel;
+            scope.spawn(move || {
+                // Bound the old deadlock even if the observer never learns of the panic.
+                if wait.recv_timeout(Duration::from_secs(5)).is_err() {
+                    stop.store(true, Ordering::Release);
+                }
+            });
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                drive(&mut child, &request.to_json(), &cancel, &mut |_, _| panic!("observer"));
+            }));
+            let _ = finished.send(());
+            assert_eq!(result.unwrap_err().downcast_ref::<&str>(), Some(&"observer"));
+        });
+        let reaped = !Path::new(&format!("/proc/{}", child.id())).exists();
+        let _ = child.wait();
+        assert!(!cancel.load(Ordering::Acquire));
+        assert!(reaped);
+    }
 
     #[test]
     fn a_result_requires_a_successful_supervisor_exit_but_refusals_survive() {
