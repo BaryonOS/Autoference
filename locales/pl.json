@@ -3622,6 +3622,31 @@
       "text": "Wpisy zostały usunięte.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Porównaj dwa ustawienia procesora",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Testuje ustawienie domyślne i jedno alternatywne, używając nowych poleceń i sprawdzając jakość. Zapisuje historię testów lokalnie wraz z danymi sprzętu. Niczego nie stosuje ani nie wysyła.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Ustawienie domyślne (tokeny/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternatywa (tokeny/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Pełne porównanie jest niedostępne. Sprawdź model, środowisko uruchomieniowe i limit czasu.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

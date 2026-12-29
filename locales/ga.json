@@ -3622,6 +3622,31 @@
       "text": "Tá na taifid scriosta.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Cuir dhá shocrú LAP i gcomparáid",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Tástálann sé an socrú caighdeánach agus rogha eile le leideanna nua agus seiceálacha cáilíochta. Sábhálann sé stair na dtástálacha go háitiúil, sonraí na gcrua-earraí san áireamh. Ní chuirtear aon rud i bhfeidhm ná ní sheoltar aon rud.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Socrú caighdeánach (comharthaí/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Rogha eile (comharthaí/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Níl comparáid iomlán ar fáil. Seiceáil an tsamhail, an timpeallacht ama rite agus an teorainn ama.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

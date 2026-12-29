@@ -133,6 +133,7 @@ let inventory: RuntimeInventory | null = null;
 let hardware: Hardware | null = null;
 let caches: CacheInventory | null = null;
 interface ReferenceLimits {
+  cold_cpu?: boolean;
   schema: "essential-reference-time-limits-v1"; presets: {name: string; minutes: number}[];
   manual_minutes: [number, number]; contexts: number[]; recommended: string; recommendation_calibrated: boolean; inference_enabled: boolean;
 }
@@ -646,15 +647,36 @@ function paintReferenceLimits(): void {
   select.disabled = referenceBusy;
   minutes.disabled = referenceBusy;
 }
+const coldContext = 524288;
+function offersCold(): boolean {
+  return status?.os === "linux" && referenceLimits?.cold_cpu === true && referenceLimits.contexts.includes(coldContext);
+}
+function coldRange(value: unknown): value is [number, number] {
+  return Array.isArray(value) && value.length === 2 &&
+    value.every(rate => typeof rate === "number" && Number.isFinite(rate) && rate > 0) && value[0] <= value[1];
+}
+// Cold runs retain local history, including incomplete trials.
+const noHistoryMessages = new Set([
+  "reference_deadline", "reference_too_slow", "reference_run_too_long", "reference_computer_busy",
+  "reference_too_warm", "reference_two_minutes", "reference_total_used", "reference_not_on_mains",
+  "reference_sensor_missing", "reference_runtime_not_ready", "reference_cancelled", "reference_failed",
+]);
 // Keep values until rendering so a language change also updates the current result.
-type ReferencePart = {key: string} | {done: number; planned: number} | {seconds: number} | {minutes: number};
+type ReferencePart = {key: string} | {range: [number, number]} | {done: number; planned: number} | {seconds: number} | {minutes: number};
 let referenceParts: ReferencePart[] = [];
 function paintReference(parts?: ReferencePart[]): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
-  for (const id of ["reference-run", "compare-run"]) {
-    (element(id) as HTMLButtonElement).disabled = referenceBusy || changingSetting || !measures() || !enabled;
-  }
+  const disabled = referenceBusy || changingSetting || !measures() || !enabled;
+  for (const id of ["reference-run", "compare-run"]) (element(id) as HTMLButtonElement).disabled = disabled;
+  const coldButton = element("cold-run") as HTMLButtonElement;
+  coldButton.hidden = element("cold-note").hidden = !offersCold();
+  const coldContextChosen = !coldButton.hidden && Number((element("reference-context") as HTMLSelectElement).value) === coldContext;
+  coldButton.disabled = disabled || !coldContextChosen;
+  element("reference-limit-note").hidden = coldContextChosen;
+  element("reference-limit").setAttribute("aria-describedby", coldContextChosen
+    ? "reference-recommended" : "reference-recommended reference-limit-note");
+  element("cold-context").textContent = new Intl.NumberFormat(language).format(coldContext);
   if (parts) referenceParts = parts;
   else if (!referenceBusy && !enabled && connection !== "pending") {
     referenceParts = [{key: referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable"}];
@@ -669,6 +691,10 @@ function paintReference(parts?: ReferencePart[]): void {
   }
   showParts(element("reference-state"), referenceParts.map(part => {
     if ("key" in part) return part;
+    if ("range" in part) {
+      const rate = new Intl.NumberFormat(researchLocales(language), {maximumSignificantDigits: 5});
+      return part.range.map(value => rate.format(value)).join(" – ");
+    }
     if ("minutes" in part) return formatMinutes(part.minutes, language);
     if ("seconds" in part) return formatRemaining(part.seconds, language);
     const count = new Intl.NumberFormat(researchLocales(language));
@@ -788,7 +814,8 @@ async function recallSettings(): Promise<void> {
   dropRemembered();
   paintReference();
 }
-async function runReference(compare: boolean): Promise<void> {
+async function runReference(mode: "reference" | "compare" | "cold"): Promise<void> {
+  const compare = mode === "compare", cold = mode === "cold";
   const bridge = window.__TAURI__?.core;
   if (!bridge || !measures() || referenceBusy || changingSetting) return;
   const limit = (element("reference-limit") as HTMLSelectElement).value;
@@ -796,6 +823,7 @@ async function runReference(compare: boolean): Promise<void> {
   if (limit === "manual" && !minutesInput.reportValidity()) return;
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
   const context = Number((element("reference-context") as HTMLSelectElement).value);
+  if (cold && (!offersCold() || !referenceLimits?.inference_enabled || context !== coldContext)) return;
   // Correlate delayed stop requests with this measurement only, including across reloads.
   const runId = Array.from(crypto.getRandomValues(new Uint32Array(2)));
   const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement", {runId}));
@@ -819,7 +847,7 @@ async function runReference(compare: boolean): Promise<void> {
       const {completed: done, planned} = progress;
       if (typeof done !== "number" || typeof planned !== "number" ||
           !Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || planned < 1) return;
-      const parts: ReferencePart[] = [{key: compare ? "compare_running" : "reference_running"}, {done, planned}];
+      const parts: ReferencePart[] = [{key: compare || cold ? "compare_running" : "reference_running"}, {done, planned}];
       const elapsed = performance.now() - started;
       if (done !== lastDone) { lastDone = done; completedAt = elapsed; }
       const estimate = compare ? remainingSeconds(done, planned, completedAt, budget) : null;
@@ -836,12 +864,22 @@ async function runReference(compare: boolean): Promise<void> {
   try {
     let result: unknown;
     try {
-      result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, context, compare, runId});
+      result = await bridge.invoke<unknown>("run_reference_measurement", {
+        limit, minutes, context, compare, runId, ...(cold ? {cold: true} : {}),
+      });
     } finally {
       measuredMs = performance.now() - started;
       window.clearInterval(timer);
       referenceCancel = undefined;
       await stop.finish();
+    }
+    if (cold) {
+      if (!objectRecord(result) || result.schema !== "essential-cold-comparison-v1" || Object.keys(result).length !== 3 ||
+          !coldRange(result.baseline) || !coldRange(result.candidate)) throw "cold_unavailable";
+      referenceBusy = false;
+      paintReference([{key: "reference_done"}, {key: "cold_baseline"}, {range: result.baseline},
+        {key: "cold_candidate"}, {range: result.candidate}]);
+      return;
     }
     if (compare) {
       const parsed = parseChosen(result);
@@ -857,7 +895,8 @@ async function runReference(compare: boolean): Promise<void> {
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
   } catch (reason) {
-    const parts: ReferencePart[] = [{key: referenceReason(reason)}];
+    const key = referenceReason(reason);
+    const parts: ReferencePart[] = [{key: cold && noHistoryMessages.has(key) ? "cold_unavailable" : key}];
     if (compare && (reason === "reference_too_slow" || reason === "reference_deadline")) {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress").catch(() => null);
       const needed = objectRecord(progress) ? retryMinutes(progress.completed, progress.planned,
@@ -870,7 +909,7 @@ async function runReference(compare: boolean): Promise<void> {
     referenceBusy = false;
     paintReference();
     // The result of a comparison stays in view.
-    element(compare ? "compare-run" : "reference-run").focus({preventScroll: compare});
+    element(`${mode}-run`).focus({preventScroll: compare});
   }
 }
 function cancelReference(): void {
@@ -1738,8 +1777,10 @@ element("trust-cancel").addEventListener("click", () => { (element("trust-dialog
 // Escape, Cancel and closing all answer "no": the pending offer is consumed either way.
 element("trust-dialog").addEventListener("close", () => { if (trustOffer) void answerTrust(false); });
 element("trust-revoke").addEventListener("click", () => { void revokeTrust(); });
-element("reference-run").addEventListener("click", () => { void runReference(false); });
-element("compare-run").addEventListener("click", () => { void runReference(true); });
+element("reference-run").addEventListener("click", () => { void runReference("reference"); });
+element("compare-run").addEventListener("click", () => { void runReference("compare"); });
+element("cold-run").addEventListener("click", () => { void runReference("cold"); });
+element("reference-context").addEventListener("change", () => { paintReference(); });
 element("settings-use").addEventListener("click", () => { void chooseSettings("save"); });
 element("remembered-forget").addEventListener("click", () => { void readRemembered(true); });
 element("settings-copy").addEventListener("click", () => { void chooseSettings("copy"); });

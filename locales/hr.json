@@ -3622,6 +3622,31 @@
       "text": "Zapisi su izbrisani.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Usporedi dvije postavke procesora",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Ispituje zadanu postavku i jednu alternativu uz nove upite i provjere kvalitete. Lokalno sprema povijest testova, uključujući podatke o hardveru. Ništa se ne primjenjuje niti šalje.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Zadana postavka (tokena/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternativa (tokena/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Potpuna usporedba nije dostupna. Provjerite model, izvršno okruženje i vremensko ograničenje.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

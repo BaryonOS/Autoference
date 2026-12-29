@@ -3622,6 +3622,31 @@
       "text": "Записите са изтрити.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Сравняване на две настройки на процесора",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Тества стандартната настройка и една алтернатива с нови заявки и проверки на качеството. Запазва историята на тестовете локално, включително данни за хардуера. Нищо не се прилага или изпраща.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Стандартна настройка (токени/с)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Алтернатива (токени/с)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Няма пълно сравнение. Проверете модела, средата за изпълнение и ограничението за време.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

@@ -3622,6 +3622,31 @@
       "text": "De verslagen zijn verwijderd.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Twee CPU-instellingen vergelijken",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Test de standaardinstelling en één alternatief met nieuwe opdrachten en kwaliteitscontroles. Slaat de testgeschiedenis lokaal op, inclusief hardwaregegevens. Er wordt niets toegepast of verzonden.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Standaardinstelling (tokens/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternatief (tokens/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Er is geen volledige vergelijking beschikbaar. Controleer het model, de runtime en de tijdslimiet.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

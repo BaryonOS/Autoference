@@ -3622,6 +3622,31 @@
       "text": "A bejegyzések törölve vannak.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Két processzorbeállítás összehasonlítása",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Új utasításokkal és minőségellenőrzéssel teszteli az alapértelmezett beállítást és egy másik lehetőséget. Helyben menti a tesztelőzményeket a hardveradatokkal együtt. Semmit sem alkalmaz és nem küld el.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Alapértelmezett beállítás (token/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Másik beállítás (token/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Nincs teljes összehasonlítás. Ellenőrizze a modellt, a futtatókörnyezetet és az időkorlátot.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

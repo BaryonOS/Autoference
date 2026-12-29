@@ -1753,3 +1753,20 @@ Protected integration was pending at this checkpoint.
 
 Next, connect the desktop scheduler to this dedicated connection with explicit
 local authorization, time limits and recovery. No live model or GPU was used.
+
+### Linux desktop CPU comparison, 2026-12-29
+
+Ledger #539 landed at dd4f4fb1. On codex/cold-desktop,
+0b8bc57b98b03fcf7b4049a8f5dad8d31c655180 adds an explicit comparison of the
+standard and first distinct CPU setting at 524288 tokens. The selected
+limit includes inspection. After a 30 s cleanup reserve each screen gets
+at most a tenth of the remainder and each final three tenths, capped by
+the launcher. These caps provide no prediction of completion. Results
+are descriptive. No profile is changed and no data is sent.
+
+Linux passed 50 recording and 9 desktop measurement tests. The debug
+WebView startup path and a separate offline browser fixture ran locally.
+No live GGUF run, physical speed claim or human translation review.
+Critical text falls back to English pending review. Next verify interruption
+recovery with independent cleanup evidence before resuming interrupted work.
+Do not infer cleanup from a released lock. Protected integration pending.

@@ -3622,6 +3622,31 @@
       "text": "Os registos foram eliminados.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Comparar duas definições do processador",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Testa a definição predefinida e uma alternativa com novas instruções e verificações de qualidade. Guarda localmente o histórico de testes, incluindo os dados do hardware. Nada é aplicado ou enviado.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Predefinição (tokens/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternativa (tokens/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Não há uma comparação completa disponível. Verifique o modelo, o ambiente de execução e o limite de tempo.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

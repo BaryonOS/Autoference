@@ -3622,6 +3622,31 @@
       "text": "Les fiches sont supprimées.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Comparer deux réglages du processeur",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Teste le réglage par défaut et une autre option avec de nouvelles consignes et des contrôles de qualité. Enregistre localement l’historique des tests, y compris les détails du matériel. Rien n’est appliqué ni envoyé.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Réglage par défaut (jetons/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Autre option (jetons/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Aucune comparaison complète n’est disponible. Vérifiez le modèle, l’environnement d’exécution et la limite de temps.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

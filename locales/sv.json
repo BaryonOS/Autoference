@@ -3622,6 +3622,31 @@
       "text": "Protokollen är raderade.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Jämför två processorinställningar",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Testar standardinställningen och ett alternativ med nya instruktioner och kvalitetskontroller. Sparar testhistoriken lokalt, inklusive uppgifter om maskinvaran. Ingenting tillämpas eller skickas.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Standardinställning (token/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternativ (token/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Ingen fullständig jämförelse är tillgänglig. Kontrollera modellen, körmiljön och tidsgränsen.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

@@ -871,3 +871,42 @@ fn native_cpu_manifest_binds_the_build_and_topology_but_not_the_run_name() {
     assert_eq!(session.db.query_row("SELECT count(*) FROM experiments", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
     session.finish().unwrap();
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn desktop_cpu_pair_needs_both_screens_and_both_new_finals() {
+    use autoference_core::hardware::cpu_reserve::{CpuLayout, CpuReserve};
+    use crate::reference_run::ReferenceSelection;
+    let selection = ReferenceSelection { model_sha256: observed().model_sha256.into(), runtime_identity: "c".repeat(64) };
+    let layout = CpuLayout {
+        reserve: CpuReserve { all: vec![0,1,2], physical: 3, reserved: vec![3] },
+        cores: vec![vec![0],vec![1],vec![2],vec![3]], l3: vec![],
+    };
+    let host = ("model name: Synthetic CPU\nflags: a b".into(),
+        json!({"kernel":"test","os_release":"ID=test"}), json!({"mem_total":68719476736u64,"gpus":[]}));
+    let (meta, configs) = linux::manifest("pair", &selection, observed().binary_sha256, layout, host).unwrap();
+    // Without SMT the duplicate prompt setting disappears.
+    assert_eq!(configs.len(), 2);
+    let (mut db, home, _) = database();
+    let (scope, mut funds) = terms(&meta);
+    funds.max_choices = 2;
+    funds.protected = 20_000;
+    funds.total = 80_000;
+    let mut session = Session::start(&mut db, &home, meta, &observed(), scope, &funds, 130_000, 30_000).unwrap();
+    let cancel = AtomicBool::new(false);
+    for config in &configs {
+        let cell = ScreenCandidate { configuration: config.clone(), cost: Some(Cost { unit:"ms".into(), upper:10_000 }) };
+        assert_eq!(session.next(&observed(), &[cell], 0, &cancel, |chosen, request, _| {
+            assert_eq!(chosen, config);
+            sample(request, 2000.0)
+        }, || Some(proof())), Ok(Some(Outcome::StructurallyEligibleScreen)));
+    }
+    for config in &configs {
+        assert!(session.compare(&observed(), &configs[1]).is_err());
+        let cost = Cost { unit:"ms".into(), upper:30_000 };
+        assert_eq!(session.run_final(&observed(), config, &cost, &cancel,
+            |_, request, _| sample(request, 2000.0), || final_proof(true)), Ok(Outcome::FinalUnqualified));
+    }
+    assert!(session.compare(&observed(), &configs[1]).is_ok());
+    session.finish().unwrap();
+}

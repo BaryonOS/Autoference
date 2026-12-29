@@ -416,11 +416,17 @@
           <p id="reference-context-note" data-i18n="reference_context_note">The context is how much text the model can take into account at once. A larger one needs more memory. The result holds only for the size you choose.</p>
           <div class="actions">
             <button type="button" class="main" id="compare-run" data-i18n="compare_run" aria-describedby="compare-note">Compare settings</button>
+            <button type="button" id="cold-run" hidden disabled data-i18n="cold_run" aria-describedby="cold-note">Compare two CPU settings</button>
             <button type="button" id="reference-run" data-i18n="reference_run">Run reference measurement</button>
             <button type="button" id="reference-cancel" hidden data-i18n="reference_cancel">Stop measuring</button>
           </div>
           <progress id="reference-progress" hidden max="1" value="0" aria-labelledby="reference-state"></progress>
           <p id="reference-state" role="status" aria-live="polite"></p>
+          <p id="cold-note" hidden>
+            <span data-i18n="cold_run">Compare two CPU settings</span> ·
+            <span data-i18n="reference_context">Context size in tokens</span> <span id="cold-context"></span>.
+            <span data-i18n="cold_note">Runs the standard setting and one alternative with fresh prompts and quality checks. Saves the local test history, including hardware details. Nothing is applied or sent.</span>
+          </p>
           <p id="compare-note" data-i18n="compare_note">Runs the model several times, each time with a different number of processor threads. Everything else stays the same. The maximum time is for all runs together.</p>
         </div>
         <div id="gguf" hidden>

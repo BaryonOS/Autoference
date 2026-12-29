@@ -157,6 +157,17 @@ impl<'a> CpuPlan<'a> {
         session.next_placed_phase(&self.artifacts(), &candidates, seed, cancel, launch)
     }
 
+    /// One predeclared comparison cell. The ledger still enforces the
+    /// exploration budget, previous safety vetoes and duplicate exclusion.
+    pub fn screen_setting(&self, session: &mut Session, program: &Path, config: &Value,
+        cost: &Cost, cancel: &AtomicBool) -> Result<Option<Outcome>, StoreError>
+    {
+        if !self.cells.contains(config) { return Err(StoreError::InvalidRecord); }
+        let launch = self.launch(session, program, cancel)?;
+        let cell = ScreenCandidate { configuration: config.clone(), cost: Some(cost.clone()) };
+        session.next_placed_phase(&self.artifacts(), &[cell], 0, cancel, launch)
+    }
+
     pub fn run_final(&self, session: &mut Session, program: &Path, config: &Value, cost: &Cost, cancel: &AtomicBool)
         -> Result<Outcome, StoreError>
     {

@@ -3622,6 +3622,31 @@
       "text": "Ieraksti ir izdzēsti.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Salīdzināt divus procesora iestatījumus",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Pārbauda noklusējuma iestatījumu un vienu alternatīvu ar jauniem vaicājumiem un kvalitātes pārbaudēm. Saglabā testu vēsturi lokāli, ieskaitot datus par aparatūru. Nekas netiek lietots vai nosūtīts.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Noklusējuma iestatījums (marķieri/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternatīva (marķieri/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Pilns salīdzinājums nav pieejams. Pārbaudiet modeli, izpildvidi un laika ierobežojumu.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

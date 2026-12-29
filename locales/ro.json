@@ -3622,6 +3622,31 @@
       "text": "Înregistrările au fost șterse.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Comparați două setări ale procesorului",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Testează setarea implicită și o alternativă cu solicitări noi și verificări de calitate. Salvează local istoricul testelor, inclusiv detaliile hardware. Nu se aplică și nu se trimite nimic.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Setare implicită (tokeni/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternativă (tokeni/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Nu este disponibilă o comparație completă. Verificați modelul, mediul de execuție și limita de timp.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

@@ -3622,6 +3622,31 @@
       "text": "Záznamy jsou smazány.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Porovnat dvě nastavení procesoru",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Otestuje výchozí nastavení a jednu alternativu s novými zadáními a kontrolami kvality. Uloží historii testů místně včetně údajů o hardwaru. Nic se nepoužije ani neodešle.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Výchozí nastavení (tokeny/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternativa (tokeny/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Úplné porovnání není k dispozici. Zkontrolujte model, běhové prostředí a časový limit.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

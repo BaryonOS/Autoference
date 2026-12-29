@@ -3622,6 +3622,31 @@
       "text": "Die Protokolle sind gelöscht.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Zwei CPU-Einstellungen vergleichen",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Testet die Standardeinstellung und eine Alternative mit neuen Eingaben und Qualitätsprüfungen. Speichert den Testverlauf einschließlich Hardwaredetails lokal. Nichts wird übernommen oder gesendet.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Standardeinstellung (Token/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternative (Token/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "Kein vollständiger Vergleich verfügbar. Prüfen Sie Modell, Laufzeitumgebung und Zeitlimit.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }

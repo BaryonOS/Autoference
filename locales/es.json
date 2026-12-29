@@ -3622,6 +3622,31 @@
       "text": "Los registros se han eliminado.",
       "source": "646e7f3c",
       "status": "ai-verified"
+    },
+    "cold_run": {
+      "text": "Comparar dos ajustes de CPU",
+      "source": "659910b1",
+      "status": "machine-translated"
+    },
+    "cold_note": {
+      "text": "Prueba el ajuste predeterminado y una alternativa con nuevas instrucciones y controles de calidad. Guarda localmente el historial de pruebas, incluidos los datos del hardware. No se aplica ni se envía nada.",
+      "source": "3fda03f9",
+      "status": "machine-translated"
+    },
+    "cold_baseline": {
+      "text": "Ajuste predeterminado (tokens/s)",
+      "source": "5672eecd",
+      "status": "machine-translated"
+    },
+    "cold_candidate": {
+      "text": "Alternativa (tokens/s)",
+      "source": "3e72714c",
+      "status": "machine-translated"
+    },
+    "cold_unavailable": {
+      "text": "No hay una comparación completa. Comprueba el modelo, el entorno de ejecución y el límite de tiempo.",
+      "source": "5d9d7059",
+      "status": "machine-translated"
     }
   }
 }
