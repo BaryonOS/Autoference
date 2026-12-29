@@ -162,12 +162,6 @@ fn lock(state: &Path) -> Result<File, &'static str> {
     }
 }
 
-/// Set also when the measurement panics, so the watch always ends.
-struct Done<'a>(&'a AtomicBool);
-impl Drop for Done<'_> {
-    fn drop(&mut self) { self.0.store(true, Ordering::Release); }
-}
-
 /// The measurement beside its watch. When this returns, the job is closed.
 fn watched(
     read: impl Fn() -> Reading + Send, deadline: Instant, cancel: &AtomicBool,
@@ -189,7 +183,7 @@ fn watched(
             })
         });
         let outcome = {
-            let _done = Done(done);
+            let _done = super::Done(done);
             measure(halt, job)
         };
         // Why it was stopped, not what the measurement made of that.

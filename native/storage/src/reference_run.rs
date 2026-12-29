@@ -139,6 +139,12 @@ impl ReferenceInputs {
     }
 }
 
+/// Set also when the measurement panics, so the watch always ends.
+struct Done<'a>(&'a AtomicBool);
+impl Drop for Done<'_> {
+    fn drop(&mut self) { self.0.store(true, Ordering::Release); }
+}
+
 /// Application side: hand the request to the started supervisor and read its
 /// lines until its answer. Setting `cancel` closes its stdin, and it then tears
 /// the run down. Also says whether it ended well; no answer is `None`.
@@ -161,11 +167,14 @@ fn drive(
             }
             drop(stdin);
         });
-        let outcome = read_outcome(BufReader::new(stdout), request.as_ref(), progress);
-        done.store(true, Ordering::Release);
-        outcome
+        let _done = Done(&done);
+        // Close stdin and reap the supervisor before propagating an observer panic.
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            read_outcome(BufReader::new(stdout), request.as_ref(), progress)
+        }))
     });
     let clean = child.wait().is_ok_and(|status| status.success());
+    let outcome = outcome.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
     if matches!(outcome, Some(Ok(_))) {
         if !clean { return (Some(Err("reference_supervisor_failed")), false); }
         // The last progress callback can cancel after the child has sent its answer.
