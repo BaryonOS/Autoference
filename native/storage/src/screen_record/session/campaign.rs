@@ -4,10 +4,10 @@ use autoference_core::{historical_learning::{parse_record, MAX_ROWS},
     research_selection::fidelity::measurement_identity};
 
 fn schema(tx: &Connection) -> Result<(), StoreError> {
-    check_table(tx, "research_campaigns",
-        "CREATE TABLE research_campaigns(id TEXT PRIMARY KEY, measurement_signature TEXT NOT NULL, created REAL NOT NULL, metadata TEXT NOT NULL)")?;
-    check_table(tx, "campaign_sessions",
-        "CREATE TABLE campaign_sessions(run_id TEXT PRIMARY KEY REFERENCES runs(id), campaign_id TEXT NOT NULL REFERENCES research_campaigns(id), source_kind TEXT NOT NULL)")
+    for (name, expected) in CAMPAIGN_TABLES {
+        check_table(tx, name, expected)?;
+    }
+    Ok(())
 }
 
 pub(super) fn valid_origin(meta: &Value) -> bool {
