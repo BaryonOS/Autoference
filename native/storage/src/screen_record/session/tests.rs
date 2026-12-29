@@ -832,3 +832,40 @@ fn expired_reference_deadline_blocks_the_reserved_session() {
         [], |r| r.get::<_, String>(0)).unwrap(), "unsafe");
     assert!(session.progress().is_err());
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn native_cpu_manifest_binds_the_build_and_topology_but_not_the_run_name() {
+    use autoference_core::hardware::cpu_reserve::{CpuLayout, CpuReserve};
+    use crate::reference_run::ReferenceSelection;
+    let build = |id, runtime: &str, size: &str| {
+        let selection = ReferenceSelection { model_sha256: observed().model_sha256.into(),
+            runtime_identity: runtime.repeat(64) };
+        let layout = CpuLayout {
+            reserve: CpuReserve { all: vec![0,1,2,3], physical: 2, reserved: vec![4,5] },
+            cores: vec![vec![0,2],vec![1,3],vec![4,5]], l3: vec![(vec![0,1,2,3,4,5], size.into())],
+        };
+        let host = ("model name: Synthetic CPU\nflags: a b".into(),
+            json!({"kernel":"test","os_release":"ID=test"}), json!({"mem_total":68719476736u64,"gpus":[]}));
+        linux::manifest(id, &selection, observed().binary_sha256, layout, host).unwrap()
+    };
+    let (meta, configs) = build("first", "c", "8192K");
+    assert_eq!(configs.len(), 3);
+    assert_eq!(meta["baseline"], configs[0]);
+    assert_eq!(meta["signature"], build("second","c","8192K").0["signature"]);
+    assert_ne!(meta["signature"], build("second","d","8192K").0["signature"]);
+    assert_ne!(meta["signature"], build("second","c","4096K").0["signature"]);
+    let (mut db, home, _) = database();
+    let mut wrong = meta.clone();
+    wrong["model"]["sha256"] = json!("d".repeat(64));
+    assert!(start_with(&mut db, &home, wrong).is_err());
+    let session = start_with(&mut db, &home, meta.clone()).unwrap();
+    linux::check_session(&meta, &session).unwrap();
+    let mut other = meta;
+    other["platform_inventory"]["kernel"] = json!("changed");
+    other["measurement_identity"] = autoference_core::research_selection::fidelity::measurement_identity(&other, false).unwrap();
+    assert!(linux::check_session(&other, &session).is_err());
+    assert_eq!(session.progress().unwrap().screens, 0);
+    assert_eq!(session.db.query_row("SELECT count(*) FROM experiments", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+    session.finish().unwrap();
+}

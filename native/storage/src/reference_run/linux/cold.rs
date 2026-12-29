@@ -65,7 +65,7 @@ pub fn run_supervised_cold(
     program: &Path, handover: Handover, inputs: &ReferenceInputs, cell: CpuCell<'_>, phase: Phase,
     cancel: &AtomicBool, progress: impl FnMut(u32, u32),
 ) -> Result<PhaseRun, &'static str> {
-    run_until(program, handover, (inputs, None), cell, phase, cancel, progress)
+    run_until(program, handover, (inputs, None, None), cell, phase, cancel, progress)
 }
 
 /// Launch for Session::next_placed_phase or Session::final_placed_phase.
@@ -79,7 +79,7 @@ pub fn supervised_cpu_launch<'a>(
     *refusal = None;
     move |config, selected, phase, end| {
         let cell = CpuCell { expected, config, selected };
-        run_until(program, handover, (inputs, Some(end)), cell, phase, cancel, progress)
+        run_until(program, handover, (inputs, Some(end), None), cell, phase, cancel, progress)
             .unwrap_or_else(|reason| {
                 *refusal = Some(reason);
                 PhaseRun { samples: Err(RequestFailure::Aborted), cleanup_confirmed: false, report: None }
@@ -110,8 +110,18 @@ pub(super) fn remaining(request: &Value, ceiling: Duration) -> Result<Duration, 
     Ok(left)
 }
 
+impl crate::reference_run::ReferenceSelection {
+    pub(crate) fn selected_cold(&self, program: &Path, handover: Handover, setting: usize,
+        cell: CpuCell<'_>, (phase, end): (Phase, Instant), cancel: &AtomicBool,
+    ) -> Result<PhaseRun, &'static str> {
+        let inputs = ReferenceInputs { setting, card: false, context: REFERENCE_CONTEXT,
+            deadline: end.saturating_duration_since(Instant::now()) };
+        run_until(program, handover, (&inputs, Some(end), Some(self)), cell, phase, cancel, |_, _| {})
+    }
+}
+
 fn run_until(
-    program: &Path, handover: Handover, (inputs, reservation): (&ReferenceInputs, Option<Instant>),
+    program: &Path, handover: Handover, (inputs, reservation, selection): (&ReferenceInputs, Option<Instant>, Option<&crate::reference_run::ReferenceSelection>),
     cell: CpuCell<'_>, phase: Phase, cancel: &AtomicBool, progress: impl FnMut(u32, u32),
 ) -> Result<PhaseRun, &'static str> {
     let now = Instant::now();
@@ -125,6 +135,9 @@ fn run_until(
     }
     let name = match phase { Phase::Screen => "screen", Phase::Final => "final", _ => return Err(INVALID) };
     let mut request = inputs.to_json();
+    if let Some(selected) = selection {
+        request["selection"] = json!({"model":selected.model_sha256,"runtime":selected.runtime_identity});
+    }
     request["cutoff_ns"] = json!(cutoff_ns(end)?);
     request["cold_v1"] = json!({"phase":name,"config":cell.config,
         "placement":digest(&json!(cell.selected)).ok_or(INVALID)?,

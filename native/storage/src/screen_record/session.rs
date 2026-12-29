@@ -9,6 +9,8 @@ use autoference_core::{historical_learning::compatible::CpuArtifacts,
     research_selection::{inference::{AttemptHistory, ScreenCandidate}, Budget, Cost, ObjectiveScope}};
 use std::{path::Path, sync::Arc};
 
+#[cfg(target_os = "linux")]
+pub mod linux;
 mod campaign;
 mod comparison;
 mod continuation;
@@ -203,6 +205,8 @@ pub struct Session<'a> {
     db: &'a mut Connection,
     _owner: Lock,
     start: Instant,
+    #[cfg(target_os = "linux")]
+    deadline: Instant,
     meta: Value,
     scope: ObjectiveScope,
     previous: Vec<Value>,
@@ -321,7 +325,9 @@ impl<'a> Session<'a> {
         // must report why it stopped, even when the reader mapped its error.
         if result.is_err() { check()?; }
         let (previous, budget, version) = result?;
-        Ok(Self { db, _owner: owner, start, meta, scope, previous, budget: Some(budget), version })
+        Ok(Self { db, _owner: owner, start, meta, scope,
+            #[cfg(target_os = "linux")]
+            deadline, previous, budget: Some(budget), version })
     }
 
     /// The caller enforces independent supervision and cancellation through cleanup.
