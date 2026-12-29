@@ -1,5 +1,5 @@
 //! Opt-in: the success path, and the ADR-009 recheck refusal, of
-//! `ControlledJob::run_linux_cpu_reference` and `run_linux_cpu_phase` on a
+//! `ControlledJob::run_linux_cpu_reference` and `run_linux_cpu_phase_for` on a
 //! real delegated cgroup v2 parent, with the single-threaded fixture launcher
 //! and runtime from `examples/cpu_reference_fixture.rs`. No model is loaded,
 //! no llama-server and no GPU. Runs only when `AUTOFERENCE_TEST_CGROUP_PARENT`
@@ -111,7 +111,7 @@ fn delegated_cpu_reference_success_path_runs_and_tears_down() {
     assert_eq!(manifest["schema"], MANIFEST_SCHEMA, "{manifest}");
     assert_eq!(torn, Ok(()));
     assert_progress(&units, last, PLANNED);
-    assert!(!shown.contains(&recorded.2), "the key reached Debug output");
+    assert!(!shown.contains(&recorded.unwrap()), "the key reached Debug output");
 }
 
 fn assert_progress(units: &[u32], last: JobSnapshot, planned: u32) {
@@ -156,6 +156,24 @@ fn delegated_cpu_cold_phases_measure_in_order_and_tear_down() {
         assert!(result.cleanup_confirmed && result.report.is_none());
         assert_eq!(result.samples.is_ok(), !mismatch);
     }
+}
+
+#[test]
+fn delegated_cpu_cold_phase_refuses_reserved_cpu_before_launch() {
+    let Some((run, torn, units, last, key)) = delegated(Mode::WrongPlacement, Phase::Screen) else { return };
+    use autoference_core::supervision::linux_limits::{
+        Field, LimitRefusal, scope::{ScopeReadError, prepare::SetupError},
+    };
+    use autoference_storage::runtime_journal::CpuMonitorError;
+    let mismatch = ScopeReadError::Limit(LimitRefusal::Mismatch(Field::EffectiveCpus));
+    assert_eq!(run.err(), Some(CpuRunError::Monitor(CpuMonitorError::Job(
+        JobError::Scope(SetupError::Readback(mismatch))))));
+    assert!(key.is_none());
+    // Refusal can precede the watcher's first snapshot.
+    assert!(units.iter().all(|&u| u == 0));
+    assert_eq!(last.completed_units, 0);
+    assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed));
+    assert_eq!(torn, Ok(()));
 }
 
 #[test]
@@ -258,6 +276,7 @@ enum Mode {
     Imported,
     /// A hand-made closure whose member changes during admission.
     Tamper,
+    WrongPlacement,
     WrongContext,
     WrongBatch,
     MissingUbatch,
@@ -273,9 +292,9 @@ enum Mode {
 /// closure during admission. Checks the teardown evidence common to both
 /// outcomes (journal clean, no leaf, runtime reaped, port free) and returns
 /// the run, the teardown, the observed progress, the last terminal job and
-/// the runtime's (pid, port, key) record.
+/// the recorded key if the runtime launched.
 #[allow(clippy::type_complexity)]
-fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnapshot, (String, String, String))> {
+fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnapshot, Option<String>)> {
     let Some(parent) = std::env::var_os(PARENT).map(PathBuf::from) else {
         // Written past libtest's capture, so a passing skip is visible as one.
         let _ = writeln!(std::io::stderr(), "skip: {PARENT} is not set; run through tools/delegated_scope.py");
@@ -395,8 +414,9 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
                     });
                 (Instant::now(), lost.then_some(ControllerEvent::ControllerLost))
             };
-            let (run, torn) = job.run_linux_cpu_phase(
-                plan, &estimate, policy, &scratch, disk, &fixture, Stdio::inherit(), &launch, &guard,
+            let selected: &[_] = if mode == Mode::WrongPlacement { &[0, 3, 2, 1] } else { &[4, 3, 2, 1] };
+            let (run, torn) = job.run_linux_cpu_phase_for(
+                plan, &estimate, policy, &scratch, disk, &fixture, selected, &launch, &guard,
                 phase, poll, deadline, cleanup, &cancel,
             );
             (run.map(|(o, p, samples)| (o, p, Evidence::Cold(samples))), torn)
@@ -406,8 +426,9 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
     });
 
     let _ = fs::remove_file(&foreign);
-    let recorded = fs::read_to_string(&record).unwrap_or_default();
+    let recorded = fs::read_to_string(&record);
     let _ = fs::remove_file(&record);
+
     let last = controller.snapshot().unwrap().last_terminal.unwrap();
     assert!(matches!(journal.status(), Ok(RecoveryStatus::Clean { .. })));
     let leaves = fs::read_dir(&parent).unwrap().filter(|e| e.as_ref().unwrap().file_type().unwrap().is_dir()).count();
@@ -420,10 +441,15 @@ fn delegated(mode: Mode, phase: Phase) -> Option<(Run, Result<(), JobError>, Vec
         std::thread::sleep(Duration::from_millis(20));
     }
     assert!(released(), "a removed leaf is still dying");
+    if mode == Mode::WrongPlacement {
+        assert!(matches!(recorded, Err(e) if e.kind() == std::io::ErrorKind::NotFound), "a refused placement launched the runtime");
+        return Some((run, torn, units, last, None));
+    }
+    let recorded = recorded.unwrap_or_default();
     let [pid, port, key, ..] = recorded.split(' ').collect::<Vec<_>>()[..] else { panic!("the runtime left no record, run error {:?}", run.as_ref().err()) };
     assert!(!Path::new(&format!("/proc/{pid}")).exists(), "runtime not reaped");
     let port: u16 = port.parse().unwrap();
     assert!(std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok(), "port still held");
     assert_eq!(key.len(), 64);
-    Some((run, torn, units, last, (pid.to_owned(), port.to_string(), key.to_owned())))
+    Some((run, torn, units, last, Some(key.to_owned())))
 }

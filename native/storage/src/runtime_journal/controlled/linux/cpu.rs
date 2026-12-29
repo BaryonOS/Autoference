@@ -360,6 +360,37 @@ impl ControlledJob<'_> {
             guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
+    /// Execute a session selection only on its exact logical CPU set.
+    /// A mismatch tears down the prepared leaf without starting the launcher.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    pub fn run_linux_cpu_phase_for(
+        mut self,
+        plan: CpuReferencePlan,
+        estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety,
+        scratch: &File,
+        disk: DiskBudget,
+        program: &Path,
+        selected: &[u32],
+        budget: &GuardBudget,
+        guard: &GuardSession,
+        workload: Phase,
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+        deadline: Instant,
+        cleanup_deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> (
+        Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
+        Result<(), JobError>,
+    ) {
+        let checked = self.linux_scope().and_then(|scope| scope.check_cpu_set(selected).map_err(JobError::Scope));
+        if let Err(error) = checked {
+            return (Err(CpuMonitorError::Job(error).into()), self.teardown(cleanup_deadline, cancel));
+        }
+        self.run_linux_cpu_phase(plan, estimate, policy, scratch, disk, program, Stdio::null(),
+            budget, guard, workload, poll, deadline, cleanup_deadline, cancel)
+    }
+
     /// One v6 cold sequence, including its warm-up, on one owned runtime.
     /// Plan one unit per generated token, including warm-up. No samples
     /// escape failed teardown. Independent runtime and quality evidence

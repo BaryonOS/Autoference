@@ -643,7 +643,8 @@ fn one_runtime_per_reserved_phase_preserves_evidence_and_cleanup_rules() {
         let config = candidate.configuration.clone();
         let cancel = AtomicBool::new(false);
         let mut session = start(&mut db, &home).unwrap();
-        let run = |chosen: &Value, phase, deadline| {
+        let run = |chosen: &Value, cpus: &[u32], phase, deadline| {
+            assert_eq!(cpus, &[0, 1, 2]);
             assert_eq!(chosen, &config);
             assert!(Instant::now() < deadline);
             let mut samples: Vec<_> = required_requests(phase).into_iter()
@@ -662,14 +663,14 @@ fn one_runtime_per_reserved_phase_preserves_evidence_and_cleanup_rules() {
                     _ => Some(proof()),
                 } }
         };
-        let screen = session.next_phase(&observed(), std::slice::from_ref(&candidate), 1, &cancel, run);
+        let screen = session.next_placed_phase(&observed(), std::slice::from_ref(&candidate), 1, &cancel, run);
         match case {
             "pass" => {
                 assert_eq!(screen, Ok(Some(Outcome::StructurallyEligibleScreen)));
-                assert_eq!(session.next_phase(&observed(), &[candidate], 2, &cancel,
-                    |_, _, _| panic!("exhausted search launched")), Ok(None));
+                assert_eq!(session.next_placed_phase(&observed(), &[candidate], 2, &cancel,
+                    |_, _, _, _| panic!("exhausted search launched")), Ok(None));
                 let cost = Cost { unit: "ms".into(), upper: 4_000 };
-                assert_eq!(session.final_phase(&observed(), &config, &cost, &cancel, run),
+                assert_eq!(session.final_placed_phase(&observed(), &config, &cost, &cancel, run),
                     Ok(Outcome::FinalUnqualified));
                 session.finish().unwrap();
             }
@@ -705,5 +706,16 @@ fn failed_phase_needs_terminal_evidence_even_after_confirmed_teardown() {
         assert_eq!(result, outcome);
         assert_eq!(session.db.query_row("SELECT status FROM experiments WHERE phase='screen'",
             [], |r| r.get::<_, String>(0)).unwrap(), status);
+    }
+}
+
+#[test]
+fn placement_requires_the_selected_group_without_fallback_or_id_truncation() {
+    for group in [json!({"all":[1,2]}), json!({"selected":[]}),
+        json!({"selected":[0,-1]}), json!({"selected":[1,4294967296u64]})] {
+        let run = placed_launch(group, |_, _, _, _| panic!("unresolved group launched"));
+        let result = run(&json!({"affinity":"selected"}), Phase::Screen, Instant::now());
+        assert!(matches!(result.samples, Err(RequestFailure::Invalid)));
+        assert!(result.report.is_none());
     }
 }
