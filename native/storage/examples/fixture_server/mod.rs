@@ -1,5 +1,5 @@
 //! The stand-in for llama-server of both fixtures; not an example of its own.
-use autoference_core::v6_workload::prompt_text;
+use autoference_core::v6_workload::{prompt_text, required_requests, Phase};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -19,6 +19,9 @@ pub fn serve(listener: &TcpListener, key: &str, on_props: impl Fn(), on_completi
     });
     let verify: Value = serde_json::from_str(VERIFY).map_err(drop)?;
     let mut repeated = false;
+    let final_requests = required_requests(Phase::Final);
+    let mut cold = 0;
+    let mut quality = 0;
     let vectors: Value = serde_json::from_str(VECTORS).map_err(drop)?;
     for peer in listener.incoming() {
         let Ok(mut peer) = peer else { continue };
@@ -39,12 +42,30 @@ pub fn serve(listener: &TcpListener, key: &str, on_props: impl Fn(), on_completi
                     reply("400 Bad Request", "{}")
                 }
             }
+            line if line.starts_with("post /v1/chat/completions ") && keyed => {
+                match quality_reply(quality, &body).filter(|_| cold == final_requests.len()) {
+                    Some(answer) => {
+                        quality += 1;
+                        reply("200 OK", &answer.to_string())
+                    }
+                    None => reply("400 Bad Request", "{}"),
+                }
+            }
             line if line.starts_with("post /completion ") && keyed => {
                 on_completion();
                 let length = body["prompt"].as_array().filter(|ids| {
                     ids.len() <= tokens.len() && ids.iter().zip(&tokens).all(|(id, &expected)| id.as_i64() == Some(expected))
                 }).map(Vec::len);
-                match (length, body["n_predict"].as_u64(), body["cache_prompt"].as_bool()) {
+                let shape = (length, body["n_predict"].as_u64(), body["cache_prompt"].as_bool());
+                if shape == (Some(64), Some(8), Some(false)) {
+                    cold = 0;
+                    quality = 0;
+                }
+                cold = match final_requests.get(cold) {
+                    Some(r) if shape == (Some(r.prompt_tokens() as usize), Some(r.generated_tokens().into()), Some(false)) => cold + 1,
+                    _ => 0,
+                };
+                match shape {
                     (Some(2048), Some(8), Some(true)) => reply("200 OK", &step(&vectors, "populate")),
                     (Some(2048), Some(64), Some(true)) => reply("200 OK", &step(&vectors, "warm")),
                     (Some(2048), Some(64), Some(false)) => reply("200 OK", &step(&vectors, "cold")),
@@ -67,6 +88,40 @@ pub fn serve(listener: &TcpListener, key: &str, on_props: impl Fn(), on_completi
         let _ = peer.write_all(response.as_bytes());
     }
     Ok(())
+}
+
+// Independent adapter.py quality requests. The wrong arithmetic answer
+// distinguishes a measured failure from a missing result.
+fn quality_reply(index: usize, body: &Value) -> Option<Value> {
+    let recall;
+    let (prompt, answer) = match index {
+        0 => ("Calculate 137 * 19. Return only the integer, no explanation.", "0"),
+        1 => ("Return exactly this string, with no punctuation or quotes: QUARTZ-739", "QUARTZ-739"),
+        2 => ("Return only a Rust function named twice that takes x: i32 and returns i32, with body x * 2. No Markdown.", "fn twice(x: i32) -> i32 { x * 2 }"),
+        3 => ("All Daxes are Mips. No Mips are Rols. Can any Dax be a Rol? Return only NO or YES.", "NO"),
+        4 => ("Refactor the Rust function fn positive(x: i32) -> bool { if x > 0 { true } else { false } } into a function with one Boolean expression. Return only the Rust function.", "fn positive(x: i32) -> bool { x > 0 }"),
+        5 => {
+            let filler = (0..160).map(|i| format!("Entry {i} records a normal observation of a weather instrument."))
+                .collect::<Vec<_>>().join(" ");
+            recall = format!("The access code for this archive is NEBULA-4831. {filler}\nWhat is the access code? Return only the exact code.");
+            (recall.as_str(), "NEBULA-4831")
+        }
+        6 => ("Call get_value with key alpha. Do not invent a result.", ""),
+        _ => return None,
+    };
+    let mut expected = json!({"messages":[{"role":"user","content":prompt}],
+        "temperature":0,"seed":74123,"max_tokens":384});
+    let choice = if index == 6 {
+        expected["tools"] = json!([{"type":"function","function":{"name":"get_value","description":"Get a value",
+            "parameters":{"type":"object","properties":{"key":{"type":"string"}},"required":["key"]}}}]);
+        expected["tool_choice"] = json!("auto");
+        json!({"finish_reason":"tool_calls","message":{"role":"assistant","content":null,
+            "tool_calls":[{"id":"fixture","type":"function","function":{"name":"get_value","arguments":r#"{"key":"alpha"}"#}}]}})
+    } else {
+        expected["stream"] = json!(false);
+        json!({"finish_reason":"stop","message":{"role":"assistant","content":answer}})
+    };
+    (body == &expected).then(|| json!({"choices":[choice],"usage":{"prompt_tokens":if index == 5 { 1600 } else { 32 }}}))
 }
 
 /// The head, lowercased by the caller, and the body.

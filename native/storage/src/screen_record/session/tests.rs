@@ -759,3 +759,47 @@ fn linux_final_requires_a_screen_and_confirmed_teardown_before_reading_proof() {
     assert_eq!(status, "unsafe");
     assert_eq!(serde_json::from_str::<Value>(&data).unwrap()["reason"], "cleanup_unconfirmed");
 }
+
+#[cfg(target_os = "linux")]
+#[path = "../../../tests/support/mod.rs"]
+mod support;
+
+#[cfg(target_os = "linux")]
+#[test]
+fn checked_final_persists_measured_failure_despite_passing_report() {
+    use autoference_core::{local_model::AuthorizedLocalSelection,
+        research_selection::fidelity::measurement_identity, runtime::{CpuReferenceConfig, KvPrecision}};
+    let (mut db, home, candidate) = database();
+    let cancel = AtomicBool::new(false);
+    let path = home.join("fixture.gguf");
+    std::fs::write(&path, support::model()).unwrap();
+    let model = AuthorizedLocalSelection::from_open_files(true,
+        vec![std::fs::File::open(path).unwrap()], 1024).unwrap()
+        .observe(Instant::now() + std::time::Duration::from_secs(5), &cancel).unwrap();
+    let digest = model.identity.model_sha256.clone();
+    let artifacts = CpuArtifacts { model_sha256: &digest, ..observed() };
+    let actual = RuntimeObservation { model, binary_sha256: artifacts.binary_sha256.into(),
+        runtime_identity: "c".repeat(64), config: CpuReferenceConfig { threads: 2, threads_batch: 2,
+            batch: 64, ubatch: 32, context: 524288, precision: KvPrecision::Q8_0, card: None } };
+    let mut meta = manifest();
+    meta["model"]["sha256"] = json!(digest);
+    meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
+    let (scope, funds) = terms(&meta);
+    let mut session = Session::start(&mut db, &home, meta, &artifacts, scope, &funds, 41_000, 1_000).unwrap();
+    let config = candidate.configuration.clone();
+    assert_eq!(session.next(&artifacts, &[candidate], 1, &cancel,
+        |_, request, _| sample(request, 2000.0), || Some(proof())),
+        Ok(Some(Outcome::StructurallyEligibleScreen)));
+    let samples = required_requests(Phase::Final).into_iter().map(|r| sample(r, 2000.0).0.unwrap()).collect();
+    let mut quality = final_proof(true).unwrap()["quality"].as_array().unwrap().clone();
+    quality[0]["status"] = json!("fail");
+    let cost = Cost { unit: "ms".into(), upper: 4_000 };
+    assert_eq!(session.final_linux_checked(&artifacts, &config, &cost, &cancel,
+        |_, _, _| (Ok((actual, Placement::Affinity, CheckedSamples { samples, quality })), Ok(())),
+        |_| final_proof(true)), Ok(Outcome::Negative));
+    session.finish().unwrap();
+    let data: String = db.query_row(
+        "SELECT data FROM experiments WHERE phase='final' AND status='negative'", [],
+        |row| row.get(0)).unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&data).unwrap()["quality"][0]["status"], "fail");
+}

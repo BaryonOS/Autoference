@@ -1,6 +1,6 @@
 //! One independent supervisor, from the empty-scope baseline to the final sample.
 mod cache;
-use crate::screen_record::session::{matches_cpu_cell, CpuCell};
+use crate::screen_record::session::{matches_cpu_cell, CheckedSamples, CpuCell, LinuxRun};
 use std::cell::RefCell;
 use super::super::{while_current, BackendTicket, IntentTicket, RuntimeJournal, TaskController};
 use super::{ControlledJob, JobError, Parts, Scope, ScopeReadError, Worker};
@@ -331,6 +331,18 @@ fn phase_deadline(phase: Phase, units: u32, guard: &GuardSession, deadline: Inst
         && units == required_requests(phase).iter().map(|r| r.generated_tokens()).sum::<u32>()).then_some(end)
 }
 
+trait ColdWorkload: Workload {
+    fn phase(&self) -> Phase;
+}
+
+impl ColdWorkload for Phase {
+    fn phase(&self) -> Phase { *self }
+}
+
+impl ColdWorkload for crate::reference_serve::CheckedFinal {
+    fn phase(&self) -> Phase { Phase::Final }
+}
+
 enum Selection<'a> {
     Unplaced,
     Cpus(&'a [u32]),
@@ -400,6 +412,29 @@ impl ControlledJob<'_> {
             budget, guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
+    /// Measure a final and run all seven quality checks before releasing the runtime.
+    /// A mismatch tears down the prepared leaf without starting the launcher.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    pub fn run_linux_cpu_final(
+        self,
+        plan: CpuReferencePlan,
+        estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety,
+        scratch: &File,
+        disk: DiskBudget,
+        program: &Path,
+        cell: CpuCell<'_>,
+        budget: &GuardBudget,
+        guard: &GuardSession,
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+        deadline: Instant,
+        cleanup_deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> LinuxRun<CheckedSamples> {
+        self.cold_phase(plan, estimate, policy, scratch, disk, program, Selection::Cell(cell),
+            budget, guard, crate::reference_serve::CheckedFinal, poll, deadline, cleanup_deadline, cancel)
+    }
+
     /// Check the selected CPU set, artifacts and settings before starting the child.
     /// A mismatch tears down the prepared leaf without starting the launcher.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -458,7 +493,7 @@ impl ControlledJob<'_> {
     }
 
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    fn cold_phase(
+    fn cold_phase<W: ColdWorkload>(
         mut self,
         plan: CpuReferencePlan,
         estimate: &CpuAllocationEstimate,
@@ -469,15 +504,12 @@ impl ControlledJob<'_> {
         selection: Selection<'_>,
         budget: &GuardBudget,
         guard: &GuardSession,
-        workload: Phase,
+        workload: W,
         poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
         deadline: Instant,
         cleanup_deadline: Instant,
         cancel: &AtomicBool,
-    ) -> (
-        Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
-        Result<(), JobError>,
-    ) {
+    ) -> LinuxRun<W::Output> {
         let (selected, cell) = match selection {
             Selection::Unplaced => (None, None),
             Selection::Cpus(ids) => (Some(ids), None),
@@ -491,7 +523,7 @@ impl ControlledJob<'_> {
         }
         let Some(deadline) = self.planned_units().ok()
             .filter(|_| estimate.config.card.is_none() && estimate.config.context == autoference_core::runtime::REFERENCE_CONTEXT)
-            .and_then(|units| phase_deadline(workload, units, guard, deadline, cleanup_deadline)) else {
+            .and_then(|units| phase_deadline(workload.phase(), units, guard, deadline, cleanup_deadline)) else {
             return (Err(CpuMonitorError::Job(JobError::Refused).into()), self.teardown(cleanup_deadline, cancel));
         };
         let Ok((cache, stderr)) = cache::Cache::open(&estimate.config) else {

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "1c396aa7e3933d9b3f55949d2c2a2ea4c8263aba",
+  "status": "in_progress",
+  "summary": "A checked Linux final sends the seven fixed v6 chat requests to the same owned runtime after the cold sequence. A delegated synthetic runtime returned one deliberate failure and six passes. A short allowance withheld the final. The session accepts only verdicts from that run alongside independent evidence. Tool calls are inspected without execution. The tests do not establish live model quality, desktop activation or independent watchdog evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/1c396aa7e3933d9b3f55949d2c2a2ea4c8263aba/native/core/src/runtime/owned_session/quality.rs",
+    "https://github.com/BaryonOS/Autoference/blob/1c396aa7e3933d9b3f55949d2c2a2ea4c8263aba/native/storage/tests/cpu_reference_delegated.rs"
+  ]
+}

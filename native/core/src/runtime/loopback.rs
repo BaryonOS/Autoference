@@ -72,7 +72,13 @@ impl fmt::Debug for ApiKey {
     }
 }
 
-/// The only requests this client can make.
+#[derive(Clone, Copy)]
+pub(super) enum Route<'a> {
+    Standard(Request<'a>),
+    Quality { body: &'a [u8], tool: bool },
+}
+
+/// The public request set. Only an owned session sends fixed quality checks.
 #[derive(Clone, Copy)]
 pub enum Request<'a> {
     Health,
@@ -175,14 +181,27 @@ impl LoopbackClient {
         key: Option<&ApiKey>,
         deadline: Instant,
         cancel: &AtomicBool,
+        waiting: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<Response, E>, HttpError> {
+        self.send_route(Route::Standard(request), key, deadline, cancel, waiting)
+    }
+
+    pub(super) fn send_route<E>(
+        &self,
+        request: Route<'_>,
+        key: Option<&ApiKey>,
+        deadline: Instant,
+        cancel: &AtomicBool,
         mut waiting: impl FnMut() -> Result<(), E>,
     ) -> Result<Result<Response, E>, HttpError> {
         check(deadline, cancel)?;
         let (method, path, body) = match request {
-            Request::Health => ("GET", "/health", None),
-            Request::Props => ("GET", "/props", None),
-            Request::Completion(body) => ("POST", "/completion", Some(body)),
-            Request::Tokenize(body) => ("POST", "/tokenize", Some(body)),
+            Route::Standard(Request::Health) => ("GET", "/health", None),
+            Route::Standard(Request::Props) => ("GET", "/props", None),
+            Route::Standard(Request::Completion(body)) => ("POST", "/completion", Some(body)),
+            Route::Standard(Request::Tokenize(body)) => ("POST", "/tokenize", Some(body)),
+            Route::Quality { body, .. } if key.is_some() => ("POST", "/v1/chat/completions", Some(body)),
+            Route::Quality { .. } => return Err(HttpError::Malformed),
         };
         let mut head = format!(
             "{method} {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n",
