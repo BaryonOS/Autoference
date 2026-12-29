@@ -89,6 +89,12 @@ impl Displayed {
         Ok(fresh)
     }
 
+    /// Save against the displayed revision. Our own commit leaves data_version unchanged.
+    pub fn save(&mut self) -> Result<(), &'static str> {
+        self.view = self.store.save_checked(&self.view["comparison"], Some(self.version))?;
+        Ok(())
+    }
+
     /// True if undo moved the display to another recalled context.
     pub fn undo(&mut self) -> Result<bool, &'static str> {
         let (next, view, version) = self.store.undo_checked(&self.view["comparison"], Some(self.version))?;
@@ -155,7 +161,7 @@ impl ChosenSettings {
         self.choose_if(model, runtime, context, threads, |_| true)
     }
 
-    fn choose_if(&mut self, model: &str, runtime: &str, context: u32, threads: Threads,
+    fn choose_if(&self, model: &str, runtime: &str, context: u32, threads: Threads,
         approve: impl FnOnce(Option<Threads>) -> bool) -> Result<(), StoreError> {
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         let current = self.current(model, runtime, context)?;
@@ -228,6 +234,10 @@ impl ChosenSettings {
 
     /// Return the committed setting without reopening the database.
     pub fn save_and_view(&mut self, comparison: &Value) -> Result<Value, &'static str> {
+        self.save_checked(comparison, None)
+    }
+
+    fn save_checked(&mut self, comparison: &Value, shown: Option<i64>) -> Result<Value, &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         if comparison["better"].is_null() { return Err("settings_none_better"); }
         let checked = crate::reference_compare::replay(comparison, model, runtime).ok_or("settings_not_saved")?;
@@ -236,7 +246,10 @@ impl ChosenSettings {
         let budget = self.budget;
         let mut reason = "settings_not_saved";
         self.choose_if(model, runtime, context, threads, |old| {
-            if !checked.matches_budget(budget(needed)) {
+            // The writer is now held. A replacement can restore identical values and rowid.
+            if shown.is_some_and(|version| self.version() != Ok(version))
+                || !checked.matches_budget(budget(needed))
+            {
                 reason = "reference_changed";
                 return false;
             }
@@ -567,6 +580,51 @@ mod tests {
         assert_eq!(store.recalled(&model, &runtime).unwrap(), None);
         drop(store); // Windows refuses to delete an open file.
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn displayed_save_requires_the_shown_revision_and_keeps_undo() {
+        let root = std::env::temp_dir().join(format!("save-revision-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let db = root.join("settings.sqlite3");
+        let mut comparison = measured(8192, [100, 90, 95, 50], 3);
+        comparison["better"]["least_saving"] = json!(0.5);
+        let (model, runtime, context) = identity(&comparison).unwrap();
+        let cpu = Threads { generation: 7, prompt: 28, card: false };
+        let mut writer = fixture(&db);
+        let mut shown = fixture(&db).present(&comparison, false).unwrap();
+        writer.choose(model, runtime, context, cpu).unwrap();
+        assert_eq!(shown.save(), Err("reference_changed"));
+        assert!(shown.view()["chosen"].is_null());
+        assert_eq!(writer.current(model, runtime, context), Ok(Some(cpu)));
+        drop(shown);
+
+        // Replace the same row during the model probe, before the write transaction.
+        let mut shown = fixture(&db).present(&comparison, false).unwrap();
+        let before = shown.view().clone();
+        assert_eq!(before["can_save"], true);
+        let path = db.clone();
+        let runtime_id = runtime.to_owned();
+        shown.store.card_bytes = Box::new(move |model, context| {
+            let mut other = fixture(&path);
+            assert_eq!(other.undo(model, &runtime_id, context), Ok(None));
+            other.choose(model, &runtime_id, context, cpu).unwrap();
+            Some(1024)
+        });
+        assert_eq!(shown.save(), Err("reference_changed"));
+        assert_eq!(shown.view(), &before);
+        assert_eq!(writer.current(model, runtime, context), Ok(Some(cpu)));
+        drop(shown);
+
+        let mut fresh = fixture(&db).present(&comparison, false).unwrap();
+        fresh.save().unwrap();
+        assert_eq!(fresh.checked_view().unwrap()["chosen_card"], true);
+        assert!(!fresh.undo().unwrap());
+        assert_eq!(fresh.view(), &before);
+        assert_eq!(writer.current(model, runtime, context), Ok(Some(cpu)));
+        assert_eq!(writer.undo(model, runtime, context), Ok(None));
+        drop((fresh, writer));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

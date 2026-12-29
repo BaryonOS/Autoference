@@ -752,29 +752,34 @@ function paintChosen(): void {
   element("chosen-options").hidden = !chosen.current;
   (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || changingSetting || !chosen.canSave;
   element("settings-undo").hidden = chosen.saved === null;
-  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
+  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || changingSetting || chosen.viewId === null;
 }
 async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || referenceBusy || changingSetting || !chosen || (action === "save" && !chosen.canSave)) return;
   if (action === "copy" && !canCopySettings()) return;
+  if (action !== "copy" && (chosen.viewId === null || (action === "undo" && chosen.saved === null))) return;
   const before = chosen;
   const turn = rememberedTurn, revision = inventoryRevision;
+  const stillSelected = () => chosen === before && turn === rememberedTurn && revision === inventoryRevision;
   changingSetting = true;
   chosenFailure = null;
   paintReference();
   try {
     if (action === "copy") {
       const result = await bridge.invoke<unknown>("check_settings");
-      if (chosen !== before || turn !== rememberedTurn || revision !== inventoryRevision || trustBusy || ggufState === "gguf_pending") return;
+      if (!stillSelected() || trustBusy || ggufState === "gguf_pending") return;
       if (!matchingOptions(before, result)) throw "reference_changed";
     } else {
-      const result = await bridge.invoke<unknown>("choose_settings", {undo: action === "undo"});
-      if (chosen === before) chosen = parseChosen(result) ?? before;
+      const result = await bridge.invoke<unknown>("choose_settings", {undo: action === "undo", viewId: before.viewId});
+      if (!stillSelected()) return;
+      const next = parseChosen(result);
+      if (!next || next.viewId === null || next.viewId === before.viewId) throw "reference_changed";
+      chosen = next;
     }
   } catch (reason) {
-    if (chosen === before) {
-      if (reason === "reference_changed") chosen = {...before, hardwareChanged: true, canSave: false, current: false};
+    if (stillSelected()) {
+      if (reason === "reference_changed") chosen = {...before, viewId: null, hardwareChanged: true, canSave: false, current: false};
       else {
         if (action === "copy") chosen = {...before, current: false};
         chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";

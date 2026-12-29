@@ -433,18 +433,18 @@ async fn check_settings(app: tauri::AppHandle) -> Result<Value, &'static str> {
 }
 
 /// Use the setting the last comparison found better, or go back to the one
-/// before it. Takes no number: the application holds the comparison itself.
+/// before it. Echo the displayed revision. The application holds the thread counts.
 #[tauri::command]
-async fn choose_settings(app: tauri::AppHandle, undo: bool) -> Result<Value, &'static str> {
+async fn choose_settings(app: tauri::AppHandle, undo: bool, view_id: u32) -> Result<Value, &'static str> {
     #[cfg(any(target_os = "linux", windows))]
     {
         tauri::async_runtime::spawn_blocking(move || {
-            if undo { reference_measurement::undo(&app) } else { reference_measurement::use_better(&app) }
+            reference_measurement::change_settings(&app, view_id, undo)
         }).await.map_err(|_| "settings_unreadable")?
     }
     #[cfg(not(any(target_os = "linux", windows)))]
     {
-        let _ = (app, undo);
+        let _ = (app, undo, view_id);
         Err("unsupported")
     }
 }
