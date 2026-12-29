@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "2745553e778f3644e1f031c91557faac721c537d",
+  "status": "in_progress",
+  "summary": "A progress callback panic previously left the supervisor waiting for input until cancellation. A Linux subprocess regression required its five-second fallback before the change. The parent now closes the input and waits for exit before propagating the panic. Scoped observers share the same completion guard. The test covers unwinding on Linux and does not establish Windows execution, process abort recovery or physical inference.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/2745553e778f3644e1f031c91557faac721c537d/native/storage/src/reference_run.rs",
+    "https://github.com/BaryonOS/Autoference/blob/2745553e778f3644e1f031c91557faac721c537d/native/storage/src/reference_run/linux.rs"
+  ]
+}
