@@ -1793,3 +1793,18 @@ after interruption before a first attempt succeeded. A cancelled request
 and a different state directory were refused. The two real-model tests
 were ignored. Hosted integration and physical interruption remain open.
 Next validate interruption during a launched phase without scoring it.
+
+### Confirmed cancellation of Linux CPU comparisons, 2026-12-29
+
+At 42bc5222, a stopped cold phase can return only its original binding
+and a cancellation marker after successful teardown and scope release.
+The parent requires matching local cancellation, terminal EOF and a clean
+exit. No measurement or quality observation survives cancellation.
+Missing proof still vetoes reuse, including an unsafe baseline.
+
+After building storage examples, run the delegated Linux fixture with
+`cargo test --locked --manifest-path native/Cargo.toml -p autoference-storage --test reference_supervisor -- cancelled_baseline_is_unscored_and_can_be_started_again --ignored --exact`.
+It verified interruption after launch, teardown, no score and fresh
+admission. The 77 recording and reference tests and six regular supervisor
+tests passed. A controller loss or abrupt process death is a separate
+case. Real model, hardware and end-user trials remain open.

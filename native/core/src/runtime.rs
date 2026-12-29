@@ -126,6 +126,11 @@ pub enum RuntimeError {
     SplitModelUnsupported,
 }
 
+impl RuntimeError {
+    /// An interrupted identity check is distinct from a changed file.
+    pub const IDENTITY_CANCELLED: Self = Self::Identity(IdentityError::Cancelled);
+}
+
 impl From<IdentityError> for RuntimeError {
     fn from(error: IdentityError) -> Self {
         Self::Identity(error)

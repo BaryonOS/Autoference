@@ -120,6 +120,17 @@ fn linux_launch<'a>(expected: &'a CpuArtifacts<'a>, cancel: &'a AtomicBool,
 }
 
 #[cfg(target_os = "linux")]
+pub(crate) fn request_cancelled(error: CpuRunError) -> bool {
+    use crate::runtime_journal::CpuRunError::{Completion, Ready};
+    use autoference_core::{inference_measurement::GuardedStreamError::Stopped,
+        runtime::{loopback::{HttpError, ReadyError}, owned_session::CompletionError},
+        supervision::StopReason};
+    matches!(error, CpuRunError::CANCELLED | Ready(ReadyError::Cancelled | ReadyError::Http(HttpError::Cancelled))
+        | Completion(CompletionError::Http(HttpError::Cancelled)
+            | CompletionError::Stream(Stopped(StopReason::Cancelled))))
+}
+
+#[cfg(target_os = "linux")]
 impl PhaseRun {
     /// Bind the output of ControlledJob::run_linux_cpu_phase to the selected
     /// CPU cell. The independent evidence reader must still verify placement,
@@ -145,10 +156,8 @@ impl PhaseRun {
                     Ready(ReadyError::Deadline | ReadyError::Http(HttpError::Deadline))
                     | Completion(CompletionError::Http(HttpError::Deadline)
                         | CompletionError::Stream(Stopped(StopReason::Deadline))) => RequestFailure::Deadline,
-                    CpuRunError::CANCELLED | Ready(ReadyError::Cancelled | ReadyError::Http(HttpError::Cancelled))
-                    | Completion(CompletionError::Http(HttpError::Cancelled)
-                        | CompletionError::Stream(Stopped(StopReason::Cancelled | StopReason::ControllerLost)))
-                        => RequestFailure::Aborted,
+                    Completion(CompletionError::Stream(Stopped(StopReason::ControllerLost))) => RequestFailure::Aborted,
+                    _ if request_cancelled(error) => RequestFailure::Aborted,
                     _ => RequestFailure::Invalid,
                 };
                 return Self { samples: Err(reason), cleanup_confirmed: true, report: evidence(Err(error)) };

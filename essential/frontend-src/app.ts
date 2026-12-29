@@ -659,7 +659,7 @@ function coldRange(value: unknown): value is [number, number] {
 const noHistoryMessages = new Set([
   "reference_deadline", "reference_too_slow", "reference_run_too_long", "reference_computer_busy",
   "reference_too_warm", "reference_two_minutes", "reference_total_used", "reference_not_on_mains",
-  "reference_sensor_missing", "reference_runtime_not_ready", "reference_cancelled", "reference_failed",
+  "reference_sensor_missing", "reference_runtime_not_ready", "reference_failed",
 ]);
 // Keep values until rendering so a language change also updates the current result.
 type ReferencePart = {key: string} | {range: [number, number]} | {done: number; planned: number} | {seconds: number} | {minutes: number};
@@ -895,7 +895,8 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
   } catch (reason) {
-    const key = referenceReason(reason);
+    // A cold stop retains local history. Use the neutral local-task message.
+    const key = cold && reason === "reference_cancelled" ? "chat_cancelled" : referenceReason(reason);
     const parts: ReferencePart[] = [{key: cold && noHistoryMessages.has(key) ? "cold_unavailable" : key}];
     if (compare && (reason === "reference_too_slow" || reason === "reference_deadline")) {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress").catch(() => null);

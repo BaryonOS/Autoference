@@ -241,6 +241,10 @@ fn drive_until(
     let outcome = outcome.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
     if matches!(outcome, Some(Ok(_))) {
         if !clean || !terminal { return (Some(Err("reference_supervisor_failed")), clean); }
+        // Cold phases handle late cancellation in finish_reply so that
+        // the ledger can retain teardown evidence without any samples.
+        #[cfg(target_os = "linux")]
+        if inputs.get("cold_v1").is_some() { return (outcome, clean); }
         // The last progress callback can cancel after the child has sent its answer.
         if cancel.load(Ordering::Acquire) { return (Some(Err("reference_cancelled")), true); }
     }
