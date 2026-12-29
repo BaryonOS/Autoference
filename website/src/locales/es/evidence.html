@@ -1,4 +1,11 @@
-<!-- source: b8259486 status: ai-verified -->
+<!-- source: 05add6f1 status: ai-verified -->
+<h2>¿Cuánto tarda en aparecer la primera palabra?</h2>
+<p>Un modelo puede escribir deprisa y aun así tardar en empezar. Si le pides que resuma un informe largo, primero tiene que leerlo.</p>
+<p>La versión de desarrollo de Autoference Essential para Linux compara dos configuraciones del procesador. Para cada una muestra dos intervalos de velocidad, uno para procesar tu petición y otro para generar la respuesta. Ambos se expresan en tokens (pequeños fragmentos de texto) por segundo. El tiempo que esperas hasta la primera palabra se mide por separado.</p>
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/2a6c05859eed2abb85c241604d5dd85eb05e53bb/docs/progress/assessments/2026-12-29-O04.3-cold-rates.json">Ver cómo se probaron ambas velocidades <span aria-hidden="true">↗</span></a>
+</div>
+
 <h2>¿Y si la respuesta más rápida es incorrecta?</h2>
 <p>En la prueba de referencia para Linux, Autoference comprueba siete tareas fijas después de medir los tiempos de respuesta. Una de ellas consiste en calcular 137 × 19. La respuesta 2600 se rechaza por muy rápido que llegue. El resultado correcto es 2603.</p>
 <p>En una prueba, un servicio simulado dio una respuesta incorrecta a propósito en una de las siete tareas. Esto demuestra que el control puede detectar un error. No permite evaluar la precisión de un modelo concreto.</p>
