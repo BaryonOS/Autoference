@@ -690,6 +690,7 @@ fn failed_phase_needs_terminal_evidence_even_after_confirmed_teardown() {
     let timeout = Completion(CompletionError::Http(HttpError::Deadline));
     for (error, verified, outcome, status) in [
         (timeout, true, Ok(Some(Outcome::DeadlineExceeded)), "timeout"),
+        (CpuRunError::CANCELLED, true, Ok(Some(Outcome::Aborted)), "interrupted"),
         (Ready(ReadyError::Cancelled), true, Ok(Some(Outcome::Aborted)), "interrupted"),
         (Completion(CompletionError::Tokens), true, Ok(Some(Outcome::Invalid)), "error"),
         (timeout, false, Err(StoreError::InvalidRecord), "unsafe"),

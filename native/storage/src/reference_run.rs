@@ -166,8 +166,10 @@ fn drive(
         outcome
     });
     let clean = child.wait().is_ok_and(|status| status.success());
-    if !clean && matches!(outcome, Some(Ok(_))) {
-        return (Some(Err("reference_supervisor_failed")), false);
+    if matches!(outcome, Some(Ok(_))) {
+        if !clean { return (Some(Err("reference_supervisor_failed")), false); }
+        // The last progress callback can cancel after the child has sent its answer.
+        if cancel.load(Ordering::Acquire) { return (Some(Err("reference_cancelled")), true); }
     }
     (outcome, clean)
 }

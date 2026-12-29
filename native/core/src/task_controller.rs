@@ -3,7 +3,7 @@
 //! must independently obtain fresh admission and enforce cleanup; neither a
 //! reservation nor a UI status grants process/resource authority.
 use crate::ResourceAdmission;
-use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex, MutexGuard, Weak};
 
 const MAX_PROGRESS_UNITS: u32 = 1_000_000;
 
@@ -195,6 +195,19 @@ impl State {
         }
     }
 
+    fn confirm_cleanup(&mut self, phase: JobPhase) -> Result<JobPhase, ControllerError> {
+        let released = match phase {
+            JobPhase::Draining(DrainReason::Cancel) => JobPhase::Terminal(Outcome::Cancelled),
+            JobPhase::Draining(DrainReason::Pause) => JobPhase::Paused,
+            JobPhase::Draining(DrainReason::Complete) => JobPhase::Terminal(Outcome::Completed),
+            JobPhase::Draining(DrainReason::Fault) => JobPhase::Terminal(Outcome::Failed),
+            JobPhase::RecoveryRequired => return Err(ControllerError::RecoveryRequired),
+            _ => return Err(ControllerError::InvalidTransition),
+        };
+        self.release(released);
+        Ok(released)
+    }
+
     fn check_idle(&self, requested: Option<JobKind>) -> Result<(), ControllerError> {
         if self.inspection.strong_count() != 0 {
             return Err(ControllerError::Busy);
@@ -350,6 +363,21 @@ impl TaskController {
         }
     }
 
+    /// Confirm observed cleanup and return this job's disposition before another job can start.
+    /// Sample the optional stop flag under the same lock. Only an otherwise
+    /// successful job can change disposition here. A fault stays a fault.
+    pub fn confirm_cleanup(&self, ticket: &BackendTicket, cancel: Option<&AtomicBool>)
+        -> Result<JobPhase, ControllerError> {
+        let mut state = self.lock()?;
+        let phase = state.active_for(ticket)?.snapshot.phase;
+        let phase = match phase {
+            JobPhase::Draining(DrainReason::Complete) if cancel.is_some_and(|flag| flag.load(Ordering::Acquire))
+                => JobPhase::Draining(DrainReason::Cancel),
+            phase => phase,
+        };
+        state.confirm_cleanup(phase)
+    }
+
     pub fn report(&self, ticket: &BackendTicket, event: BackendEvent) -> Result<(), ControllerError> {
         self.report_before(ticket, event, None).map_err(TimedReportError::into_controller_error)
     }
@@ -397,14 +425,8 @@ impl TaskController {
             (JobPhase::Starting | JobPhase::Running | JobPhase::Draining(_), BackendEvent::Fault) => {
                 active.snapshot.phase = JobPhase::Draining(DrainReason::Fault);
             }
-            (JobPhase::Draining(reason), BackendEvent::CleanupObserved { confirmed: true }) => {
-                let terminal = match reason {
-                    DrainReason::Cancel => JobPhase::Terminal(Outcome::Cancelled),
-                    DrainReason::Pause => JobPhase::Paused,
-                    DrainReason::Complete => JobPhase::Terminal(Outcome::Completed),
-                    DrainReason::Fault => JobPhase::Terminal(Outcome::Failed),
-                };
-                state.release(terminal);
+            (_, BackendEvent::CleanupObserved { confirmed: true }) => {
+                state.confirm_cleanup(phase)?;
             }
             (_, BackendEvent::CleanupObserved { confirmed: false } | BackendEvent::OwnershipLost) => {
                 active.snapshot.phase = JobPhase::RecoveryRequired;
@@ -426,6 +448,26 @@ mod tests {
         controller.report(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted)).unwrap();
         controller.report(&ticket, BackendEvent::RunningObserved).unwrap();
         ticket
+    }
+
+    #[test]
+    fn cleanup_returns_the_disposition_at_release_even_after_late_cancellation() {
+        let controller = TaskController::default();
+        let first = start(&controller, JobKind::InferenceBenchmark);
+        assert_eq!(controller.confirm_cleanup(&first, None), Err(ControllerError::InvalidTransition));
+        controller.report(&first, BackendEvent::WorkComplete).unwrap();
+        controller.cancel(first.id()).unwrap();
+        let receipt = controller.confirm_cleanup(&first, None).unwrap();
+
+        let next = start(&controller, JobKind::InferenceBenchmark);
+        assert_eq!(controller.confirm_cleanup(&first, None), Err(ControllerError::StaleJob));
+        controller.report(&next, BackendEvent::Fault).unwrap();
+        assert_eq!(controller.confirm_cleanup(&next, Some(&AtomicBool::new(true))), Ok(JobPhase::Terminal(Outcome::Failed)));
+        assert_eq!(receipt, JobPhase::Terminal(Outcome::Cancelled));
+
+        let paused = start(&controller, JobKind::GeneratedExperiment);
+        controller.pause(paused.id()).unwrap();
+        assert_eq!(controller.confirm_cleanup(&paused, None), Ok(JobPhase::Paused));
     }
 
     #[test]
