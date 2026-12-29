@@ -1,13 +1,13 @@
 {
   "date": "2026-12-29",
   "task": "O04.3",
-  "source_commit": "287d63656278b1a21649643331c3d0fa7cfd691e",
+  "source_commit": "8a56426aa2b418150fb7de4e1fa62f5214874cf9",
   "status": "in_progress",
   "summary": "Linux CPU plans inspect held model and trusted closure identities, derive thread settings from usable cores, and recheck the platform before supervised attempts. Synthetic tests cover manifest compatibility and changed inputs. Desktop scheduling and live qualification remain open.",
   "evidence": [
-    "https://github.com/BaryonOS/Autoference/blob/287d63656278b1a21649643331c3d0fa7cfd691e/native/core/src/hardware/cpu_reserve.rs",
-    "https://github.com/BaryonOS/Autoference/blob/287d63656278b1a21649643331c3d0fa7cfd691e/native/storage/src/screen_record/session/linux.rs",
-    "https://github.com/BaryonOS/Autoference/blob/287d63656278b1a21649643331c3d0fa7cfd691e/native/storage/src/screen_record/session/tests.rs",
-    "https://github.com/BaryonOS/Autoference/blob/287d63656278b1a21649643331c3d0fa7cfd691e/native/storage/tests/reference_supervisor.rs"
+    "https://github.com/BaryonOS/Autoference/blob/8a56426aa2b418150fb7de4e1fa62f5214874cf9/native/core/src/hardware/cpu_reserve.rs",
+    "https://github.com/BaryonOS/Autoference/blob/8a56426aa2b418150fb7de4e1fa62f5214874cf9/native/storage/src/screen_record/session/linux.rs",
+    "https://github.com/BaryonOS/Autoference/blob/8a56426aa2b418150fb7de4e1fa62f5214874cf9/native/storage/src/screen_record/session/tests.rs",
+    "https://github.com/BaryonOS/Autoference/blob/8a56426aa2b418150fb7de4e1fa62f5214874cf9/native/storage/tests/reference_supervisor.rs"
   ]
 }

@@ -1734,3 +1734,9 @@ again. Only local synthetic tests ran (8 topology, 56 session and reference,
 Next, exercise a complete ledger attempt through the supervisor fixture
 before connecting the desktop scheduler. Keep inference disabled when
 unavailable. No live model qualification, activation or export was tested.
+
+Review update 8a56426aa2b418150fb7de4e1fa62f5214874cf9 moves platform checks ahead of
+attempt creation and distinguishes platform displays from PCI cards.
+A local ledger probe observed zero attempts on early cancellation and
+an unsafe row for synthetic supervisor evidence. No physical score was
+accepted. The next step is desktop scheduling with explicit authorization.
