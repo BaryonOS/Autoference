@@ -5,7 +5,7 @@ use crate::screen_record::session::{CpuCell, PhaseRun};
 use autoference_core::{
     digest, historical_learning::compatible::CpuArtifacts,
     research_selection::fidelity::{quality_complete, ColdSample},
-    runtime::{CpuReferenceConfig, REFERENCE_CONTEXT},
+    runtime::{CpuReferenceConfig, KvPrecision, REFERENCE_CONTEXT},
     v6_workload::{required_requests, Phase},
 };
 use serde_json::{json, Value};
@@ -47,6 +47,8 @@ impl<'a> Binding<'a> {
 
     pub(super) fn check(&self, cpus: &CpuReserve, config: &CpuReferenceConfig) -> Result<u32, &'static str> {
         if digest(&json!(cpus.all)).as_deref() != Some(self.placement)
+            || config.on_card() || config.precision != KvPrecision::Q8_0 || config.context != REFERENCE_CONTEXT
+            || self.config["batch"] != config.batch || self.config["ubatch"] != config.ubatch
             || self.config["threads"] != config.threads || self.config["threads_batch"] != config.threads_batch
         { return Err(INVALID); }
         Ok(required_requests(self.phase).iter().map(|r| r.generated_tokens()).sum())
@@ -111,13 +113,22 @@ fn only_the_supervisors_actual_cpu_plan_can_start_the_phase() {
         context: REFERENCE_CONTEXT, card: false };
     let cpus = CpuReserve { all: vec![1, 2, 3], reserved: vec![0], physical: 3 };
     let config = CpuReferenceConfig { threads: 2, threads_batch: 3, batch: 256, ubatch: 64,
-        precision: autoference_core::runtime::KvPrecision::Q8_0, context: REFERENCE_CONTEXT, card: None };
+        precision: KvPrecision::Q8_0, context: REFERENCE_CONTEXT, card: None };
     let mut request = json!({"phase":"screen","placement":digest(&json!(cpus.all)),
         "model":"a".repeat(64),"binary":"b".repeat(64),
         "config":{"threads":2,"threads_batch":3,"affinity":"all","batch":256,"ubatch":64,
                   "gpu_layers":0,"kv_offload":false}});
     let check = |value: &Value| Binding::parse(value, &inputs)?.check(&cpus, &config);
     assert!(check(&request).is_ok());
+    let binding = Binding::parse(&request, &inputs).unwrap();
+    for other in [
+        CpuReferenceConfig { batch: 128, ..config },
+        CpuReferenceConfig { ubatch: 128, ..config },
+        CpuReferenceConfig { precision: KvPrecision::F16, ..config },
+        CpuReferenceConfig { context: 4096, ..config },
+    ] {
+        assert_eq!(binding.check(&cpus, &other), Err(INVALID));
+    }
     request["config"]["threads"] = json!(1);
     assert_eq!(check(&request), Err(INVALID));
     request["config"]["threads"] = json!(2);

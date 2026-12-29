@@ -76,8 +76,8 @@ fn an_imported_trusted_runtime_runs_once_in_a_delegated_user_scope_and_is_torn_d
 #[test]
 fn supervised_cold_phases_keep_guard_evidence_and_the_failed_arithmetic_verdict() {
     for phase in [Phase::Screen, Phase::Final] {
-        let Some(run) = supervised_phase(Trust::Granted, Some(phase)) else { return };
-        let Some((report, progress, record)) = successful(run) else { return };
+        let Some(run) = supervised_phase(Trust::Granted, Some(phase)) else { continue };
+        let Some((report, progress, record)) = successful(run) else { continue };
         let (pid, port, _, leaf) = record.expect("the runtime left no record");
         assert_torn_down(&pid, port, &leaf);
         assert!(guard_valid(&report["guard"]));
