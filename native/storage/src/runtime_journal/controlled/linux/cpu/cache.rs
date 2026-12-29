@@ -12,6 +12,7 @@ pub(super) struct Cache {
     buffer: bool,
     matched: bool,
     pub(super) failed: bool,
+    pub(super) error: RuntimeError,
     eof: bool,
 }
 
@@ -40,6 +41,7 @@ impl Cache {
                 buffer: false,
                 matched: false,
                 failed: false,
+                error: RuntimeError::InvalidConfiguration,
                 eof: false,
             },
             writer,
@@ -76,14 +78,6 @@ impl Cache {
         !self.failed
     }
 
-    pub(super) fn error(&self) -> RuntimeError {
-        if self.seen != self.settings.len() {
-            RuntimeError::InvalidConfiguration
-        } else {
-            RuntimeError::UnsupportedPrecision
-        }
-    }
-
     pub(super) fn verified(&mut self, terminal: bool) -> bool {
         self.drain();
         !self.failed
@@ -115,7 +109,6 @@ impl Cache {
                     || value.is_none()
                     || prefix.next().is_some()
                 {
-                    self.seen = 0;
                     return false;
                 }
                 self.seen += 1;
@@ -140,13 +133,15 @@ impl Cache {
             ["llama_kv_cache:", "size", "=", size, "MiB", "(524288", "cells,", layers, "layers,", "1/1", "seqs),", "K", k, kb, "MiB,", "V", v, vb, "MiB"]
                 if self.buffer
                     && !self.matched
-                    && *k == self.kind
-                    && *v == self.kind
                     && layers.parse::<u32>().is_ok_and(|n| n > 0)
                     && positive(size)
                     && positive(kb)
                     && positive(vb) =>
             {
+                if *k != self.kind || *v != self.kind {
+                    self.error = RuntimeError::UnsupportedPrecision;
+                    return false;
+                }
                 self.matched = true
             }
             ["load_tensors:", "offloading", "0", "repeating", "layers", "to", "GPU"] => {}
@@ -221,7 +216,7 @@ mod tests {
         writeln!(writer, "0.01.099.003 I llama_context: n_batch = 256").unwrap();
         drop(writer);
         assert!(!cache.verified(true));
-        assert_eq!(cache.error(), RuntimeError::InvalidConfiguration);
+        assert_eq!(cache.error, RuntimeError::InvalidConfiguration);
     }
 
     const BUFFER: &str = "0.01.002.003 I llama_kv_cache:        CPU KV buffer size =  256.00 MiB\n";
@@ -246,6 +241,9 @@ mod tests {
             writer.write_all(suffix.as_bytes()).unwrap();
             drop(writer);
             assert_eq!(cache.verified(true), suffix.is_empty());
+            if !suffix.is_empty() {
+                assert_eq!(cache.error, RuntimeError::InvalidConfiguration);
+            }
         }
     }
 

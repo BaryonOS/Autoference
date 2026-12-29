@@ -458,12 +458,12 @@ impl ControlledJob<'_> {
                 }
                 if let Some(reader) = cache {
                     let mut reader = reader.borrow_mut();
-                    if !reader.verified(false) { return Err(reader.error()); }
+                    if !reader.verified(false) { return Err(reader.error); }
                 }
                 Ok(())
             }, guard, workload, poll, deadline, cancel);
             if let Some(reader) = cache.filter(|reader| reader.borrow().failed) {
-                return Err(CpuRunError::Closure(reader.borrow().error()));
+                return Err(CpuRunError::Closure(reader.borrow().error));
             }
             let measured = measured?;
             drop(hold);
@@ -476,7 +476,7 @@ impl ControlledJob<'_> {
                 return (Err(CpuMonitorError::Job(error).into()), Err(error));
             }
             if !reader.borrow_mut().verified(true) {
-                run = Err(CpuRunError::Closure(reader.borrow().error()));
+                run = Err(CpuRunError::Closure(reader.borrow().error));
                 if let Err(error) = self.report(BackendEvent::Fault) {
                     return (run, Err(error));
                 }

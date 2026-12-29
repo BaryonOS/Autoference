@@ -173,9 +173,9 @@ fn delegated_cpu_cold_phase_refuses_missing_or_incompatible_runtime_evidence_bef
     for (mode, reason) in [
         (Mode::WrongBatch, RuntimeError::InvalidConfiguration),
         (Mode::MissingUbatch, RuntimeError::InvalidConfiguration),
-        (Mode::MissingKv, RuntimeError::UnsupportedPrecision),
+        (Mode::MissingKv, RuntimeError::InvalidConfiguration),
         (Mode::WrongV, RuntimeError::UnsupportedPrecision),
-        (Mode::ForeignKv, RuntimeError::UnsupportedPrecision),
+        (Mode::ForeignKv, RuntimeError::InvalidConfiguration),
     ] {
         let Some((run, torn, units, last, _)) = delegated(mode, Phase::Screen) else { return };
         assert_eq!(run.err(), Some(CpuRunError::Closure(reason)), "{mode:?}");
@@ -189,7 +189,7 @@ fn delegated_cpu_cold_phase_refuses_missing_or_incompatible_runtime_evidence_bef
 #[test]
 fn delegated_cpu_incomplete_terminal_cache_record_faults_even_after_full_progress() {
     let Some((run, torn, _, last, _)) = delegated(Mode::PartialKv, Phase::Screen) else { return };
-    assert_eq!(run.err(), Some(CpuRunError::Closure(RuntimeError::UnsupportedPrecision)));
+    assert_eq!(run.err(), Some(CpuRunError::Closure(RuntimeError::InvalidConfiguration)));
     assert_eq!(last.completed_units, last.planned_units);
     assert_eq!(last.phase, JobPhase::Terminal(Outcome::Failed));
     assert_eq!(torn, Ok(()));
