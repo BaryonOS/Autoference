@@ -1782,10 +1782,14 @@ The supervisor persists its scope before recording launch intent. A pending
 legacy intent with no marker now requires separate recovery. No process
 is stopped and no interrupted work is automatically replayed.
 
-Local Linux tests covered six scope cases, 59 session and reference cases,
-and six synthetic supervisor cases. Hosted integration and physical
-interruption remain unverified. The fixture supervisor also verified
-reopening the same private state after interruption before a first attempt
-at c30a3c54c966b4fb62af5f2d0fa87f35bbbcc739. A cancelled request and a
-different state directory were refused. Next validate interruption during
-a launched phase with the fixture, preserving the no-score rule.
+Local Linux tests covered 59 session and reference cases. Review follow-up
+covered seven scope and ten ledger and recovery cases, including a hidden
+mount and a database opened while the state directory was replaced.
+The local Linux user manager delegated CPU, memory and process control.
+All six synthetic supervisor tests executed without a prerequisite skip.
+The screen fixture reached the reopening assertions introduced at
+c30a3c54c966b4fb62af5f2d0fa87f35bbbcc739. Reopening the same private state
+after interruption before a first attempt succeeded. A cancelled request
+and a different state directory were refused. The two real-model tests
+were ignored. Hosted integration and physical interruption remain open.
+Next validate interruption during a launched phase without scoring it.

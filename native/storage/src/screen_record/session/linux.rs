@@ -149,10 +149,13 @@ impl<'a> CpuPlan<'a> {
             Ok(())
         };
         check()?;
-        let mut db = super::super::open_cpu_ledger(state)?;
+        let folder = autoference_core::runtime::trust::private_folder(state).map_err(|_| StoreError::Unavailable)?;
+        let same = |file: &std::fs::File| file.metadata().map(|m| (m.dev(), m.ino())).map_err(|_| StoreError::Unavailable);
+        if same(&folder)? != same(self.held.state)? { return Err(StoreError::InvalidRecord.into()); }
+        let mut db = super::super::ledger::open_held(state, self.held.state)?;
         check()?;
         reconcile(&mut db, home, |attempted| {
-            let lock = crate::reference_run::recovery_lock(state, attempted).map_err(|reason| match reason {
+            let lock = crate::reference_run::recovery_lock(state, self.held.state, attempted).map_err(|reason| match reason {
                 "reference_busy" => SessionError::Busy,
                 _ => SessionError::Store(StoreError::Unavailable),
             })?;

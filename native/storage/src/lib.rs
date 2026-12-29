@@ -97,6 +97,26 @@ fn checked_database(path: &Path) -> Result<bool, ()> {
     Ok(exists)
 }
 
+// SQLite canonicalises paths, and NOFOLLOW rejects /proc/self/fd ancestors.
+// Check the open database itself as well as the entry in the held directory.
+#[cfg(target_os = "linux")]
+fn verify_held_database(db: &Connection, folder: &File, name: &str) -> Result<(), ()> {
+    use std::os::{fd::AsRawFd, unix::fs::MetadataExt};
+    let entry = Path::new(&format!("/proc/self/fd/{}", folder.as_raw_fd())).join(name);
+    let identity = |path: &Path| {
+        let file = ordinary_file(path)?.ok_or(())?;
+        if file.nlink() != 1 { return Err(()); }
+        Ok((file.dev(), file.ino()))
+    };
+    let expected = identity(&entry)?;
+    let opened = Path::new(db.path().ok_or(())?);
+    if identity(opened)? != expected { return Err(()); }
+    let mut moved = 1;
+    db.file_control(rusqlite::DEFAULT_NAME, rusqlite::FileControl::HasMoved(&mut moved)).map_err(|_| ())?;
+    if moved != 0 || identity(opened)? != expected || identity(&entry)? != expected { return Err(()); }
+    Ok(())
+}
+
 fn open_read_only(path: &Path) -> Result<Option<Connection>, ()> {
     if !checked_database(path)? { return Ok(None); }
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX
@@ -126,6 +146,10 @@ fn create_private(path: &Path) -> Result<File, ()> {
 fn open_private(path: &Path) -> Result<Connection, StoreError> {
     let unavailable = |()| StoreError::Unavailable;
     if !checked_database(path).map_err(unavailable)? { create_private(path).map_err(unavailable)?; }
+    open_existing_private(path)
+}
+
+fn open_existing_private(path: &Path) -> Result<Connection, StoreError> {
     let conn = Connection::open_with_flags(path,
         OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
     conn.busy_timeout(Duration::from_millis(250))?;
