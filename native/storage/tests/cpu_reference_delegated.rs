@@ -161,7 +161,13 @@ fn delegated_cpu_cold_phases_measure_in_order_and_tear_down() {
 #[test]
 fn delegated_cpu_cold_phase_refuses_reserved_cpu_before_launch() {
     let Some((run, torn, units, last, key)) = delegated(Mode::WrongPlacement, Phase::Screen) else { return };
-    assert_eq!(run.err(), Some(CpuRunError::Closure(RuntimeError::InvalidConfiguration)));
+    use autoference_core::supervision::linux_limits::{
+        Field, LimitRefusal, scope::{ScopeReadError, prepare::SetupError},
+    };
+    use autoference_storage::runtime_journal::CpuMonitorError;
+    let mismatch = ScopeReadError::Limit(LimitRefusal::Mismatch(Field::EffectiveCpus));
+    assert_eq!(run.err(), Some(CpuRunError::Monitor(CpuMonitorError::Job(
+        JobError::Scope(SetupError::Readback(mismatch))))));
     assert!(key.is_none());
     // Refusal can precede the watcher's first snapshot.
     assert!(units.iter().all(|&u| u == 0));

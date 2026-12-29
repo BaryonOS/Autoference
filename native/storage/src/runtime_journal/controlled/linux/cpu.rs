@@ -383,18 +383,12 @@ impl ControlledJob<'_> {
         Result<(RuntimeObservation, Placement, Vec<ColdSample>), CpuRunError>,
         Result<(), JobError>,
     ) {
-        match self.linux_scope() {
-            Ok(scope) if scope.matches_cpu_set(selected) => self.run_linux_cpu_phase(
-                plan, estimate, policy, scratch, disk, program, Stdio::null(), budget, guard,
-                workload, poll, deadline, cleanup_deadline, cancel),
-            result => {
-                let error = match result {
-                    Ok(_) => CpuRunError::Closure(RuntimeError::InvalidConfiguration),
-                    Err(error) => CpuMonitorError::Job(error).into(),
-                };
-                (Err(error), self.teardown(cleanup_deadline, cancel))
-            }
+        let checked = self.linux_scope().and_then(|scope| scope.check_cpu_set(selected).map_err(JobError::Scope));
+        if let Err(error) = checked {
+            return (Err(CpuMonitorError::Job(error).into()), self.teardown(cleanup_deadline, cancel));
         }
+        self.run_linux_cpu_phase(plan, estimate, policy, scratch, disk, program, Stdio::null(),
+            budget, guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
     /// One v6 cold sequence, including its warm-up, on one owned runtime.
