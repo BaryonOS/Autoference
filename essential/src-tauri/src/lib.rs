@@ -399,6 +399,7 @@ fn reference_time_limits() -> Value {
     use autoference_storage::reference_limit::TimeLimit;
     let presets: Vec<Value> = TimeLimit::PRESETS.iter().map(|limit| json!({"name":limit.name(), "minutes":limit.minutes()})).collect();
     json!({"schema":"essential-reference-time-limits-v1", "presets":presets,
+        "cold_cpu":cfg!(target_os = "linux") && autoference_core::INFERENCE_ENABLED,
         "manual_minutes":[TimeLimit::MANUAL_MINUTES.start(), TimeLimit::MANUAL_MINUTES.end()],
         "contexts":autoference_core::runtime::CONTEXTS,
         "recommended":TimeLimit::RECOMMENDED.name(), "recommendation_calibrated":false,
@@ -409,12 +410,12 @@ fn reference_time_limits() -> Value {
 /// trusted runtime copy, bounded by the user's chosen limit. Takes no path.
 /// Refused while this build has inference switched off.
 #[tauri::command]
-async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool, run_id: [u32; 2]) -> Result<Value, &'static str> {
+async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool, run_id: [u32; 2], cold: Option<bool>) -> Result<Value, &'static str> {
     #[cfg(any(target_os = "linux", windows))]
-    { reference_measurement::run(app, limit, minutes, context, compare, run_id).await }
+    { reference_measurement::run(app, limit, minutes, context, compare, run_id, cold.unwrap_or(false)).await }
     #[cfg(not(any(target_os = "linux", windows)))]
     {
-        let _ = (app, limit, minutes, context, compare, run_id);
+        let _ = (app, limit, minutes, context, compare, run_id, cold);
         Err("unsupported")
     }
 }

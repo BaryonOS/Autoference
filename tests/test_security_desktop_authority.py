@@ -162,7 +162,7 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         # binds cancellation to one run without naming a path or a descriptor.
         expected = {
             "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>,"
-                                         "context:u32,compare:bool,run_id:[u32;2]",
+                                         "context:u32,compare:bool,run_id:[u32;2],cold:Option<bool>",
             "choose_settings": "app:tauri::AppHandle,undo:bool",
             "check_settings": "app:tauri::AppHandle",
             "remembered_choice": "app:tauri::AppHandle,forget:bool",

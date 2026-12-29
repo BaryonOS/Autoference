@@ -21,6 +21,9 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 use tauri::Manager;
 
+#[cfg(target_os = "linux")]
+mod cold;
+
 // Older choices without an inspected digest must be checked again.
 #[derive(Default)]
 struct HeldModel(Mutex<Option<(Arc<File>, Option<String>)>>);
@@ -367,8 +370,13 @@ fn late_result_requires_the_original_selection_and_measured_identities() {
 
 /// One measurement of the standard setting, or with `compare` a comparison of
 /// every setting within the same single limit.
-pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool, run_id: [u32; 2]) -> Result<Value, &'static str> {
+pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool, run_id: [u32; 2], cold: bool) -> Result<Value, &'static str> {
     let inputs = ReferenceInputs::for_limit(TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")?, context)?;
+    if cold && (compare || !cfg!(target_os = "linux") || context != autoference_core::runtime::REFERENCE_CONTEXT) {
+        return Err("unsupported");
+    }
+    #[cfg(target_os = "linux")]
+    let cold_end = Instant::now() + inputs.deadline;
     let program = std::env::current_exe().map_err(|_| "unavailable")?;
     // A research session would disturb the measurement, and the other way round.
     let research = app.try_state::<Arc<ResearchService>>().map(|service| service.measure()).transpose()
@@ -409,6 +417,24 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         };
         let handover = || Handover { model: &model, runtime: &runtime, #[cfg(target_os = "linux")] state: &state };
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
+        #[cfg(target_os = "linux")]
+        if cold {
+            let home = worker.path().home_dir().map_err(|_| "unavailable")?;
+            let validate = || {
+                let current = json!({"model_sha256":selection.model_sha256,"runtime_identity":selection.runtime_identity});
+                check_result(&model, &runtime, &current, &worker.state::<HeldModel>(),
+                    &worker.state::<HeldRuntime>(), &worker.state::<HeldIdentity>())
+            };
+            let result = cold::measure(&selection, handover(), (&home, &folder, &program),
+                run_id, &run, cold_end, || {
+                    let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+                    validate()
+                })?;
+            let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+            validate()?;
+            run.begin_publication(run_id, cold_end)?;
+            return Ok(result);
+        }
         if !compare {
             let end = Instant::now() + inputs.deadline.min(LAUNCHER_CEILING);
             let result = selection.measure(&program, handover(), &inputs, false, &run.cancel, show);
