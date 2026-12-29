@@ -238,7 +238,8 @@ fn supervised(trust: Trust) -> Option<Outcome> {
 
 /// Cancellation before the first screen must persist not_run and no attempts.
 fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::CpuPlan<'_>,
-    home: &Path, state: &Path, fixture: &Path)
+    previous: &autoference_storage::screen_record::session::linux::CpuPlan<'_>,
+    home: &Path, state: &Path, fixture: &Path, deadline: Instant)
 {
     use autoference_core::research_selection::{Budget, Cost, Direction, Metric, ObjectiveScope};
     use autoference_storage::screen_record::open_cpu_ledger;
@@ -249,7 +250,18 @@ fn cancelled_plan(plan: &autoference_storage::screen_record::session::linux::Cpu
         metrics: vec![Metric { name: "gen".into(), unit: "tokens/s".into(),
             direction: Direction::Maximize, limit: None }] };
     let funds = Budget { unit: "ms".into(), total: 200_000, protected: 150_000, max_choices: 3 };
-    let mut db = open_cpu_ledger(state).unwrap();
+    let cancel = AtomicBool::new(false);
+    let mut db = previous.open_for_comparison(home, state, deadline, &cancel).unwrap();
+    // Simulate exit between committing the session and reserving the first phase.
+    drop(previous.start(&mut db, home, scope.clone(), &funds, 201_000, 1_000).unwrap());
+    drop(db);
+    assert!(plan.open_for_comparison(home, home, deadline, &cancel).is_err());
+    assert!(plan.open_for_comparison(home, state, deadline, &AtomicBool::new(true)).is_err());
+    assert!(!home.join("cold-cpu.sqlite3").exists());
+    let mut db = plan.open_for_comparison(home, state, deadline, &cancel).unwrap();
+    let prior: String = db.query_row("SELECT status FROM runs WHERE id='cpu-0000000000000001'",
+        [], |row| row.get(0)).unwrap();
+    assert_eq!(prior, "abandoned");
     let mut session = plan.start(&mut db, home, scope, &funds, 201_000, 1_000).unwrap();
     let cost = Cost { unit: "ms".into(), upper: 40_000 };
     let before = records();
@@ -331,7 +343,9 @@ fn supervised_phase(trust: Trust, phase: Option<Phase>) -> Option<Outcome> {
             let mut selected = ReferenceSelection { model_sha256: digest.clone(), runtime_identity: identity };
             let plan = CpuPlan::observe(&selected, Handover { ..handover }, "held", deadline, &cancel).unwrap();
             assert_eq!(plan.configurations().first(), Some(&config));
-            cancelled_plan(&plan, &dir.0, &state.0, &fixture);
+            let previous = CpuPlan::observe(&selected, Handover { ..handover },
+                "cpu-0000000000000001", deadline, &cancel).unwrap();
+            cancelled_plan(&plan, &previous, &dir.0, &state.0, &fixture, deadline);
             selected.runtime_identity = "a".repeat(64);
             assert!(CpuPlan::observe(&selected, Handover { ..handover }, "changed", deadline, &cancel).is_err());
         }
