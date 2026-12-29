@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
-  chosen, flags: chosen && "--threads", unreadable: false, ...extra});
+  view_id: 1, chosen, flags: chosen && "--threads", unreadable: false, ...extra});
 const keys = (value, failure = null) => {
   const {found, saved} = chosenKeys(parseChosen(value), failure);
   for (const key of [found, saved]) assert.ok(key === null || messages.en[key], key);
@@ -34,6 +34,15 @@ test("only an eligible replacement can be saved, even when the standard was slow
   assert.equal(parseChosen(answer(faster, [14, 14], {can_save: true})).canSave, false);
 });
 
+test("only positive native u32 view IDs enable changes", () => {
+  for (const view_id of [undefined, null, false, "1", 0, -1, 1.5, 0x100000000]) {
+    const view = parseChosen(answer(faster, [7, 28], {can_save: true, view_id}));
+    assert.equal(view.viewId, null);
+    assert.equal(view.canSave, false);
+  }
+  assert.equal(parseChosen(answer(null, [7, 28], {view_id: 0xffffffff})).viewId, 0xffffffff);
+});
+
 test("a hardware change keeps the saved choice available for undo but blocks promotion and copying", () => {
   const view = answer(faster, [14, 14], {hardware_changed: true, can_save: true});
   const chosen = parseChosen(view);
@@ -49,7 +58,16 @@ test("copy needs the same current options for the same model, runtime and contex
   const view = answer(faster, [14, 14], {hardware_changed: false, chosen_card: false});
   Object.assign(view.comparison, {model_sha256: "a".repeat(64), runtime_identity: "b".repeat(64)});
   const before = parseChosen(view);
-  assert.ok(matchingOptions(before, structuredClone(view)));
+  const refused = changedChoice(before, "copy");
+  assert.deepEqual(changedChoice(before, "save"), refused);
+  assert.equal(refused.current, false);
+  assert.equal(refused.canSave, false);
+  assert.equal(refused.viewId, 1);
+  assert.equal(refused.saved, before.saved);
+  for (const action of ["undo", "invalid"]) assert.equal(changedChoice(before, action).viewId, null);
+  const checked = structuredClone(view);
+  delete checked.view_id;
+  assert.ok(matchingOptions(before, checked));
   for (const fields of [{model_sha256: "c".repeat(64)}, {runtime_identity: "d".repeat(64)},
     {context: 4096}, {better: null}, {runtime_identity: null}]) {
     assert.equal(matchingOptions(before, {...view, comparison: {...view.comparison, ...fields}}), false);

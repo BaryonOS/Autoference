@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -680,7 +680,7 @@ function clearReferenceResult(): void {
 function paintReference(parts?: ReferencePart[]): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
-  const disabled = referenceBusy || changingSetting || !measures() || !enabled;
+  const disabled = referenceBusy || settingsBusy() || !measures() || !enabled;
   for (const id of ["reference-run", "compare-run"]) (element(id) as HTMLButtonElement).disabled = disabled;
   const coldButton = element("cold-run") as HTMLButtonElement;
   coldButton.hidden = element("cold-note").hidden = !offersCold();
@@ -715,7 +715,7 @@ function paintReference(parts?: ReferencePart[]): void {
   }));
   element("remembered").hidden = rememberedNames.length === 0;
   element("remembered-names").textContent = rememberedNames.join(" · ");
-  (element("remembered-forget") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
+  (element("remembered-forget") as HTMLButtonElement).disabled = referenceBusy || settingsBusy();
   // Another model or copy during a run would leave its result with the wrong one.
   paintGguf();
   paintTrust();
@@ -724,9 +724,11 @@ function paintReference(parts?: ReferencePart[]): void {
 let chosen: Chosen | null = null;
 let chosenFailure: string | null = null;
 let changingSetting = false;
+let readingChoice: Promise<void> | null = null;
+function settingsBusy(): boolean { return changingSetting || readingChoice !== null; }
 function canCopySettings(): boolean {
   return !!window.__TAURI__?.core && !!chosen?.current && !!chosen.copyIdentity &&
-    !referenceBusy && !changingSetting && !trustBusy && ggufState !== "gguf_pending";
+    !referenceBusy && !settingsBusy() && !trustBusy && ggufState !== "gguf_pending";
 }
 function paintCopyButton(): void {
   (element("settings-copy") as HTMLButtonElement).disabled = !canCopySettings();
@@ -750,31 +752,40 @@ function paintChosen(): void {
     return index ? [" ", span] : [span];
   }));
   element("chosen-options").hidden = !chosen.current;
-  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || changingSetting || !chosen.canSave;
+  (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || settingsBusy() || !chosen.canSave;
   element("settings-undo").hidden = chosen.saved === null;
-  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || changingSetting;
+  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || settingsBusy() || chosen.viewId === null;
 }
 async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || referenceBusy || changingSetting || !chosen || (action === "save" && !chosen.canSave)) return;
+  if (!bridge || referenceBusy || settingsBusy() || !chosen || (action === "save" && !chosen.canSave)) return;
   if (action === "copy" && !canCopySettings()) return;
+  if (action !== "copy" && (chosen.viewId === null || (action === "undo" && chosen.saved === null))) return;
   const before = chosen;
   const turn = rememberedTurn, revision = inventoryRevision;
+  const stillSelected = () => chosen === before && turn === rememberedTurn && revision === inventoryRevision;
   changingSetting = true;
   chosenFailure = null;
   paintReference();
   try {
     if (action === "copy") {
       const result = await bridge.invoke<unknown>("check_settings");
-      if (chosen !== before || turn !== rememberedTurn || revision !== inventoryRevision || trustBusy || ggufState === "gguf_pending") return;
+      if (!stillSelected() || trustBusy || ggufState === "gguf_pending") return;
       if (!matchingOptions(before, result)) throw "reference_changed";
     } else {
-      const result = await bridge.invoke<unknown>("choose_settings", {undo: action === "undo"});
-      if (chosen === before) chosen = parseChosen(result) ?? before;
+      const result = await bridge.invoke<unknown>("choose_settings", {undo: action === "undo", viewId: before.viewId});
+      if (!stillSelected()) return;
+      const next = parseChosen(result);
+      if (!next || next.viewId === null || next.viewId === before.viewId) {
+        // An invalid success reply cannot establish which revision was committed.
+        chosen = changedChoice(before, "invalid");
+        return;
+      }
+      chosen = next;
     }
   } catch (reason) {
-    if (chosen === before) {
-      if (reason === "reference_changed") chosen = {...before, hardwareChanged: true, canSave: false, current: false};
+    if (stillSelected()) {
+      if (reason === "reference_changed") chosen = changedChoice(before, action);
       else {
         if (action === "copy") chosen = {...before, current: false};
         chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";
@@ -802,8 +813,21 @@ function dropRemembered(): void {
 }
 async function readRemembered(forget: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || !measures() || referenceBusy || (forget && changingSetting)) return;
+  if (!bridge || !measures() || referenceBusy || (forget && settingsBusy())) return;
   const turn = ++rememberedTurn;
+  // Each native read replaces the displayed revision. Only the newest waiting read may follow it.
+  if (readingChoice) await readingChoice;
+  if (turn !== rememberedTurn || referenceBusy) return;
+  readingChoice = loadChoice(bridge, forget, turn);
+  paintReference();
+  try {
+    await readingChoice;
+  } finally {
+    readingChoice = null;
+    paintReference();
+  }
+}
+async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forget: boolean, turn: number): Promise<void> {
   try {
     const value = await bridge.invoke<unknown>("remembered_choice", {forget});
     if (turn !== rememberedTurn) return;
@@ -819,7 +843,6 @@ async function readRemembered(forget: boolean): Promise<void> {
     // At a start the choices are asked for again; a refused removal is said.
     if (forget) paintTrust(typeof reason === "string" && reason in messages.en ? reason : "unavailable");
   }
-  paintReference();
 }
 // Another model or copy: the names of last time go, and what was saved for this one comes back.
 async function recallSettings(): Promise<void> {
@@ -833,7 +856,7 @@ async function recallSettings(): Promise<void> {
 async function runReference(mode: "reference" | "compare" | "cold"): Promise<void> {
   const compare = mode === "compare", cold = mode === "cold";
   const bridge = window.__TAURI__?.core;
-  if (!bridge || !measures() || referenceBusy || changingSetting) return;
+  if (!bridge || !measures() || referenceBusy || settingsBusy()) return;
   const limit = (element("reference-limit") as HTMLSelectElement).value;
   const minutesInput = element("reference-minutes") as HTMLInputElement;
   if (limit === "manual" && !minutesInput.reportValidity()) return;

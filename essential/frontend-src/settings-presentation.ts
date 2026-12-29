@@ -3,6 +3,7 @@ import {researchLocales} from "./research-presentation.js";
 /** The last comparison, with what is saved for its model, AI software and context. */
 export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
+  viewId: number | null;
   copyIdentity: string | null;
   /** Whether the saved setting is the one this comparison found, or was recalled. */
   current: boolean; hardwareChanged: boolean; canSave: boolean; unreadable: boolean;
@@ -18,7 +19,8 @@ const record = (value: unknown): value is Record<string, unknown> => typeof valu
 export function parseChosen(value: unknown): Chosen | null {
   if (!record(value) || value.schema !== "essential-chosen-settings-v1" || !record(value.comparison)) return null;
   const {better, context, settings} = value.comparison;
-  const {chosen, flags, unreadable} = value;
+  const {chosen, flags, unreadable, view_id} = value;
+  const viewId = typeof view_id === "number" && Number.isInteger(view_id) && view_id > 0 && view_id <= 0xffffffff ? view_id : null;
   if (typeof context !== "number" || !Array.isArray(settings) || !(flags === null || typeof flags === "string" && flags.trim().length > 0) || typeof unreadable !== "boolean") return null;
   const {model_sha256, runtime_identity} = value.comparison;
   const digest = (id: unknown) => typeof id === "string" && /^[0-9a-f]{64}$/i.test(id);
@@ -31,15 +33,20 @@ export function parseChosen(value: unknown): Chosen | null {
   const cardRefused = typeof value.comparison.card_refused === "string";
   const hardwareChanged = value.hardware_changed === true;
   const recalled = value.comparison.recalled === true;
-  if (better === null) return {context, copyIdentity, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
+  if (better === null) return {context, viewId, copyIdentity, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
     hardwareChanged, current: !hardwareChanged && recalled && flags !== null, canSave: false, unreadable, recalled};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
   const found: unknown = settings[better.setting];
   if (!record(found)) return null;
   const card = found.card === true;
   const current = !hardwareChanged && flags !== null && JSON.stringify(found.threads) === JSON.stringify(chosen) && card === (value.chosen_card === true);
-  return {context, copyIdentity, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
-    current, hardwareChanged, canSave: !hardwareChanged && value.can_save === true && !unreadable && !current && !recalled, unreadable};
+  return {context, viewId, copyIdentity, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
+    current, hardwareChanged, canSave: viewId !== null && !hardwareChanged && value.can_save === true && !unreadable && !current && !recalled, unreadable};
+}
+
+/** A refused save or copy leaves the prior choice available for native undo validation. */
+export function changedChoice(before: Chosen, action: "copy" | "save" | "undo" | "invalid"): Chosen {
+  return {...before, viewId: action === "save" || action === "copy" ? before.viewId : null, hardwareChanged: true, canSave: false, current: false};
 }
 
 /** A new native check must still describe the options the person asked to copy. */

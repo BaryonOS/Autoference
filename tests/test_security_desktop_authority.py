@@ -163,7 +163,7 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         expected = {
             "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>,"
                                          "context:u32,compare:bool,run_id:[u32;2],cold:Option<bool>",
-            "choose_settings": "app:tauri::AppHandle,undo:bool",
+            "choose_settings": "app:tauri::AppHandle,undo:bool,view_id:u32",
             "check_settings": "app:tauri::AppHandle",
             "remembered_choice": "app:tauri::AppHandle,forget:bool",
             "reference_measurement_progress": "app:tauri::AppHandle",

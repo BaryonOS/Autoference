@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "684772b984ffefec5a0f295cb1e09482c53ca70d",
+  "status": "in_progress",
+  "summary": "Desktop save and undo reject stale comparison revisions. A second writer replacing the same setting during validation prevents saving. Linux host and synthetic browser evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/684772b984ffefec5a0f295cb1e09482c53ca70d/native/storage/src/chosen_settings.rs",
+    "https://github.com/BaryonOS/Autoference/blob/684772b984ffefec5a0f295cb1e09482c53ca70d/essential/src-tauri/src/reference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/blob/684772b984ffefec5a0f295cb1e09482c53ca70d/tests/essential_settings_presentation.test.mjs"
+  ]
+}
