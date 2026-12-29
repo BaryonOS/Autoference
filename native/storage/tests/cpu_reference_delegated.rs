@@ -235,6 +235,7 @@ fn delegated_final_keeps_only_the_seven_verdicts_and_honors_the_remaining_budget
 
     let (run, torn, _, last, _) = delegated(Mode::ShortFinal, Phase::Final).unwrap();
     assert_eq!(torn, Ok(()));
+    assert_eq!(last.completed_units, last.planned_units, "deadline before full cold progress");
     assert_eq!(run.err(), Some(CpuRunError::Completion(CompletionError::Stream(
         GuardedStreamError::Stopped(StopReason::Deadline)
     ))));

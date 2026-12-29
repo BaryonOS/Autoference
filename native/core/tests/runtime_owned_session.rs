@@ -658,6 +658,15 @@ fn a_monitor_refusal_or_controller_loss_while_waiting_for_the_head_ends_the_comp
 
 #[test]
 fn quality_requires_a_fresh_listener_witness_before_the_first_write() {
+    quality_refusal(30_000, true, CompletionError::Ownership(Ownership::Listener(OwnedListenerError::NotOwned)));
+}
+
+#[test]
+fn short_quality_budget_refuses_after_a_completed_measurement() {
+    quality_refusal(11_000, false, CompletionError::Stream(GuardedStreamError::Stopped(StopReason::Deadline)));
+}
+
+fn quality_refusal(millis: u64, deny_witness: bool, expected: CompletionError<()>) {
     let mut runtime = Runtime::spawn("serve");
     let pid = runtime.child.0.id();
     let (key, cancel) = (key(), AtomicBool::new(false));
@@ -671,13 +680,13 @@ fn quality_requires_a_fresh_listener_witness_before_the_first_write() {
     ).unwrap();
     session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), now).unwrap();
     let mut started = false;
-    let result = session.check_quality(&guard(30_000), &cancel, || {
+    let result = session.check_quality(&guard(millis), &cancel, || {
         // Allow preflight, then deny the proof at the first connected I/O slice.
-        refuse.set(started);
+        refuse.set(deny_witness && started);
         started = true;
         now()
     });
-    assert_eq!(result, Err(CompletionError::Ownership(Ownership::Listener(OwnedListenerError::NotOwned))));
+    assert_eq!(result, Err(expected));
     assert_eq!(session.complete(), Err(CompletionError::Poisoned));
     assert!(!runtime.requests().iter().any(|line| line.starts_with("POST /v1/chat/completions")));
 }

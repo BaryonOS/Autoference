@@ -39,7 +39,17 @@ struct Usage { prompt_tokens: Option<u64> }
 #[derive(Deserialize)]
 struct Choice { message: Object<Message>, finish_reason: String }
 #[derive(Deserialize)]
-struct Message { content: Option<String>, tool_calls: Option<Vec<Object<Call>>> }
+struct Message {
+    #[serde(default, deserialize_with = "content")]
+    content: Option<String>,
+    tool_calls: Option<Vec<Object<Call>>>,
+}
+
+// An explicit null is an empty answer. A missing text field stays absent.
+fn content<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<String>, D::Error> {
+    Ok(Some(Option::<String>::deserialize(input)?.unwrap_or_default()))
+}
+
 #[derive(Deserialize)]
 struct Call { function: Object<Function> }
 #[derive(Deserialize)]
@@ -86,7 +96,7 @@ pub(super) fn passed(index: usize, bytes: &[u8]) -> Option<bool> {
         2 => rust_answer(text, "twice", "i32", "*", "2"),
         3 => text == "NO",
         4 => rust_answer(text, "positive", "bool", ">", "0"),
-        5 => reply.usage?.0.prompt_tokens? >= 1000 && text == "NEBULA-4831",
+        5 => text == "NEBULA-4831" && reply.usage?.0.prompt_tokens? >= 1000,
         _ => return None,
     };
     Some(correct && choice.finish_reason == "stop")
@@ -112,6 +122,18 @@ mod tests {
         }
         assert_eq!(passed(0, br#"{"choices":[{"message":{"content":"2603"}}]}"#), None);
         assert_eq!(passed(0, br#"{"choices":[{"message":{"content":"2603"},"finish_reason":"length"}]}"#), Some(false));
+    }
+
+    #[test]
+    fn null_answers_fail_without_accepting_malformed_messages() {
+        for index in 0..6 {
+            for value in [Value::Null, json!("")] {
+                let body = json!({"choices":[{"message":{"content":value},"finish_reason":"length"}]});
+                assert_eq!(passed(index, body.to_string().as_bytes()), Some(false));
+            }
+            assert_eq!(passed(index, br#"{"choices":[{"message":{},"finish_reason":"stop"}]}"#), None);
+            assert_eq!(passed(index, br#"{"choices":[{"message":{"content":1},"finish_reason":"stop"}]}"#), None);
+        }
     }
 
     #[test]
