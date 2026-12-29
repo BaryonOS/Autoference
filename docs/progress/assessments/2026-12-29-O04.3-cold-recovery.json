@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-29",
+  "task": "O04.3",
+  "source_commit": "b78856874abd02eb24ce5daf5714342a5e77fa33",
+  "status": "in_progress",
+  "summary": "A fresh Linux desktop CPU comparison can reconcile one abandoned native run. A recorded attempt requires independent supervisor evidence. No prior observations are promoted or replayed. Fixture tests cover denial, reconciling and fresh admission. Physical interruption remains unverified.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/b78856874abd02eb24ce5daf5714342a5e77fa33/native/core/src/supervision/user_scope.rs",
+    "https://github.com/BaryonOS/Autoference/blob/b78856874abd02eb24ce5daf5714342a5e77fa33/native/storage/src/reference_run/linux.rs",
+    "https://github.com/BaryonOS/Autoference/blob/b78856874abd02eb24ce5daf5714342a5e77fa33/native/storage/src/screen_record/session/linux.rs",
+    "https://github.com/BaryonOS/Autoference/blob/b78856874abd02eb24ce5daf5714342a5e77fa33/native/storage/src/screen_record/session/tests.rs"
+  ]
+}
