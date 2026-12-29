@@ -22,7 +22,7 @@ use autoference_core::{
         linux_limits::{host_resources::DiskBudget, CgroupBudget, CpuReferenceSafety, Placement},
         ControllerEvent, GuardBudget, StopReason, StopToken,
     },
-    task_controller::{JobKind, JobPhase, JobSnapshot, Outcome, TaskController},
+    task_controller::{DrainReason, JobKind, JobPhase, JobSnapshot, Outcome, TaskController},
     v6_repetition::{Plan, MANIFEST_SCHEMA, MIN_REPETITIONS},
     v6_workload::{required_requests, Phase},
     ResourceAdmission,
@@ -220,6 +220,17 @@ fn delegated_cpu_incomplete_terminal_cache_record_faults_even_after_full_progres
 }
 
 #[test]
+fn delegated_cpu_cancellation_during_cleanup_commit_discards_all_samples() {
+    for (mode, phase) in [(Mode::CancelOnCleanup, Phase::Screen), (Mode::StopFlagOnCleanup, Phase::Reference)] {
+        let Some((run, torn, _, last, _)) = delegated(mode, phase) else { return };
+        assert_eq!(last.completed_units, last.planned_units);
+        assert_eq!(last.phase, JobPhase::Terminal(Outcome::Cancelled));
+        assert_eq!(torn, Ok(()));
+        assert_eq!(run.err(), Some(CpuRunError::CANCELLED));
+    }
+}
+
+#[test]
 fn delegated_cpu_controller_loss_after_warmup_or_last_sample_discards_the_phase() {
     for mode in [Mode::Lost, Mode::LostAtEnd] {
         let Some((run, torn, _, last, _)) = delegated(mode, Phase::Screen) else { return };
@@ -278,6 +289,8 @@ enum Mode {
     /// Lose the controller after the first eight warm-up tokens.
     Lost,
     LostAtEnd,
+    CancelOnCleanup,
+    StopFlagOnCleanup,
     /// Imported through `import_runtime`; runs to completion.
     Imported,
     Session,
@@ -374,7 +387,7 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
     // All runs share the record path and the delegated parent.
     static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _serial = SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let cancel = AtomicBool::new(false);
+    let cancel = std::sync::Arc::new(AtomicBool::new(false));
     let deadline = Instant::now() + Duration::from_secs(60);
     let cleanup = deadline + Duration::from_secs(10);
 
@@ -436,8 +449,26 @@ fn exercise(mode: Mode, phase: Phase) -> Option<(Option<Run>, Result<(), JobErro
     let limits = CgroupBudget::new((required * 100).div_ceil(91).next_multiple_of(4096), 100_000, 100_000, 16, &[1, 2, 3, 4], &[0]).unwrap();
 
     let db = dir.0.join("intent.sqlite");
-    let mut journal = RuntimeJournal::initialize_new(Connection::open(&db).unwrap(), true).unwrap();
-    let controller = TaskController::default();
+    let mut conn = Connection::open(&db).unwrap();
+    let controller = std::sync::Arc::new(TaskController::default());
+    if matches!(mode, Mode::CancelOnCleanup | Mode::StopFlagOnCleanup) {
+        let stop = cancel.clone();
+        // Cancel after all units finish but before the terminal report.
+        let control = controller.clone();
+        conn.commit_hook(Some(move || {
+            if let Some(active) = control.snapshot().ok().and_then(|state| state.active)
+                .filter(|job| job.phase == JobPhase::Draining(DrainReason::Complete))
+            {
+                if mode == Mode::CancelOnCleanup {
+                    let _ = control.cancel(active.id);
+                } else {
+                    stop.store(true, Ordering::Release);
+                }
+            }
+            false
+        })).unwrap();
+    }
+    let mut journal = RuntimeJournal::initialize_new(conn, true).unwrap();
     let planned = if phase == Phase::Reference { PLANNED } else {
         required_requests(phase).iter().map(|r| r.generated_tokens()).sum()
     };

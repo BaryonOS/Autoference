@@ -298,6 +298,13 @@ pub enum CpuRunError {
     Repetition(Refused),
 }
 
+impl CpuRunError {
+    /// Use the same cancellation reason during admission and cleanup.
+    pub const CANCELLED: Self = Self::Monitor(CpuMonitorError::Job(JobError::Scope(
+        autoference_core::supervision::linux_limits::scope::prepare::SetupError::Readback(ScopeReadError::Cancelled),
+    )));
+}
+
 impl From<CpuMonitorError> for CpuRunError {
     fn from(error: CpuMonitorError) -> Self {
         Self::Monitor(error)
@@ -491,9 +498,8 @@ impl ControlledJob<'_> {
             return (Err(CpuMonitorError::Job(JobError::Refused).into()), self.teardown(cleanup_deadline, cancel));
         };
         let cache = RefCell::new(cache);
-        let (run, torn) = self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr.into(), Some(&cache), cell, budget,
-            guard, workload, poll, deadline, cleanup_deadline, cancel);
-        (torn.map_err(|err| CpuMonitorError::Job(err).into()).and(run), torn)
+        self.run_linux_cpu(plan, estimate, policy, scratch, disk, program, stderr.into(), Some(&cache), cell, budget,
+            guard, workload, poll, deadline, cleanup_deadline, cancel)
     }
 
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -582,7 +588,17 @@ impl ControlledJob<'_> {
                 }
             }
         }
-        (run, self.teardown(cleanup_deadline, cancel))
+        // WorkComplete only starts draining. A cancellation can still win
+        // during the journal commit. A later snapshot may belong to another job.
+        use autoference_core::task_controller::Outcome;
+        let terminal = self.teardown_phase(cleanup_deadline, cancel);
+        let result = match terminal {
+            Err(error) => Err(CpuMonitorError::Job(error).into()),
+            Ok(JobPhase::Terminal(Outcome::Completed)) => run,
+            Ok(JobPhase::Terminal(Outcome::Cancelled)) => run.and(Err(CpuRunError::CANCELLED)),
+            Ok(_) => run.and(Err(CpuMonitorError::Job(JobError::Refused).into())),
+        };
+        (result, terminal.map(|_| ()))
     }
 
     fn planned_units(&self) -> Result<u32, JobError> {
@@ -593,7 +609,11 @@ impl ControlledJob<'_> {
     }
 
     /// Stop and reap the owned child, remove the leaf and finish the job.
-    fn teardown(mut self, deadline: Instant, cancel: &AtomicBool) -> Result<(), JobError> {
+    fn teardown(self, deadline: Instant, cancel: &AtomicBool) -> Result<(), JobError> {
+        self.teardown_phase(deadline, cancel).map(|_| ())
+    }
+
+    fn teardown_phase(mut self, deadline: Instant, cancel: &AtomicBool) -> Result<JobPhase, JobError> {
         if matches!(self.worker, Worker::Owned(_)) {
             // Faults a still-active attempt after reaping.
             self.stop_child(deadline)?;
@@ -609,7 +629,7 @@ impl ControlledJob<'_> {
         if self.scope.is_some() {
             self.remove_empty_linux_scope(deadline)?;
         }
-        self.finish(CleanupObservation::Confirmed)
+        self.finish_phase(CleanupObservation::Confirmed, Some(cancel))
     }
 }
 

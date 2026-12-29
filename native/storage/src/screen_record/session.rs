@@ -131,7 +131,7 @@ impl PhaseRun {
                     Ready(ReadyError::Deadline | ReadyError::Http(HttpError::Deadline))
                     | Completion(CompletionError::Http(HttpError::Deadline)
                         | CompletionError::Stream(Stopped(StopReason::Deadline))) => RequestFailure::Deadline,
-                    Ready(ReadyError::Cancelled | ReadyError::Http(HttpError::Cancelled))
+                    CpuRunError::CANCELLED | Ready(ReadyError::Cancelled | ReadyError::Http(HttpError::Cancelled))
                     | Completion(CompletionError::Http(HttpError::Cancelled)
                         | CompletionError::Stream(Stopped(StopReason::Cancelled | StopReason::ControllerLost)))
                         => RequestFailure::Aborted,

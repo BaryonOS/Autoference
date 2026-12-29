@@ -387,6 +387,7 @@ fn run_code(error: CpuRunError) -> &'static str {
         _ => {}
     }
     match error {
+        CpuRunError::CANCELLED => "reference_cancelled",
         CpuRunError::Monitor(_) => "reference_monitor_refused",
         CpuRunError::Card => "reference_card_unusable",
         CpuRunError::Entropy => "reference_entropy",

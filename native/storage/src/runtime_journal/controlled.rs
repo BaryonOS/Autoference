@@ -234,7 +234,12 @@ impl ControlledJob<'_> {
 
     /// The independent owner must verify the exact child and scope are gone.
     /// Keep the controller occupied through the **commit**, including on fault.
-    pub fn finish(mut self, observed: CleanupObservation) -> Result<(), JobError> {
+    pub fn finish(self, observed: CleanupObservation) -> Result<(), JobError> {
+        self.finish_phase(observed, None).map(|_| ())
+    }
+
+    fn finish_phase(mut self, observed: CleanupObservation, cancel: Option<&std::sync::atomic::AtomicBool>)
+        -> Result<JobPhase, JobError> {
         if matches!(self.worker, Worker::Owned(_)) {
             return Err(JobError::Controller(ControllerError::InvalidTransition));
         }
@@ -248,14 +253,9 @@ impl ControlledJob<'_> {
         self.journal
             .confirm_cleanup(&self.intent, observed)
             .map_err(JobError::Journal)?;
-        self.controller
-            .report(
-                &self.backend,
-                BackendEvent::CleanupObserved { confirmed: true },
-            )
-            .map_err(JobError::Controller)?;
+        let phase = self.controller.confirm_cleanup(&self.backend, cancel).map_err(JobError::Controller)?;
         self.released = true;
-        Ok(())
+        Ok(phase)
     }
 }
 
