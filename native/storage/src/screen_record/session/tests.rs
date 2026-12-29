@@ -672,9 +672,11 @@ fn one_runtime_per_reserved_phase_preserves_evidence_and_cleanup_rules() {
         match case {
             "pass" => {
                 assert_eq!(screen, Ok(Some(Outcome::StructurallyEligibleScreen)));
+                // As in the comparison test, both phases include durable SQLite writes.
+                // Reuse the screen allowance while preserving the original session limit.
+                let cost = candidate.cost.clone().unwrap();
                 assert_eq!(session.next_placed_phase(&observed(), &[candidate], 2, &cancel,
                     |_, _, _, _| panic!("exhausted search launched")), Ok(None));
-                let cost = Cost { unit: "ms".into(), upper: 4_000 };
                 assert_eq!(session.final_placed_phase(&observed(), &config, &cost, &cancel, run),
                     Ok(Outcome::FinalUnqualified));
                 session.finish().unwrap();

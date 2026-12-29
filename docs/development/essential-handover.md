@@ -1740,3 +1740,16 @@ attempt creation and distinguishes platform displays from PCI cards.
 A local ledger probe observed zero attempts on early cancellation and
 an unsafe row for synthetic supervisor evidence. No physical score was
 accepted. The next step is desktop scheduling with explicit authorization.
+
+### Linux CPU ledger, 2026-12-29
+
+CPU plan #538 landed at de6bde58. On codex/cpu-ledger,
+6a04e39ad297841bdae8b285887459e1839af0c9 checks the private state directory
+and opens cold-cpu.sqlite3 for the authorized engine. Only a newly created
+file is initialized. The v1 schema checks and creation share table definitions.
+Local tests covered 48 recording cases and 6 synthetic supervisor cases.
+Cancellation before launch left zero attempts after reopening the database.
+Protected integration was pending at this checkpoint.
+
+Next, connect the desktop scheduler to this dedicated connection with explicit
+local authorization, time limits and recovery. No live model or GPU was used.

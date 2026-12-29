@@ -1,5 +1,8 @@
-//! Engine-side transitions in the existing v1 database. The engine supplies
-//! its dedicated writable connection. No database discovery or migration.
+//! Engine-side transitions on a dedicated v1 connection. No discovery or migration.
+#[cfg(target_os = "linux")]
+mod ledger;
+#[cfg(target_os = "linux")]
+pub use ledger::open_cpu_ledger;
 pub mod session;
 use autoference_core::{research_selection::fidelity::{
     final_validation_pass, guard_valid, quality_complete, valid_screen_observation, ColdSample, FidelityBudget, Outcome, RequestFailure, Reservation,
@@ -35,6 +38,18 @@ fn check_table(tx: &Connection, name: &str, expected: &str) -> Result<(), StoreE
     Ok(())
 }
 
+const ENGINE_TABLES: [(&str, &str); 2] = [
+    ("runs", "CREATE TABLE runs(id TEXT PRIMARY KEY, signature TEXT, started REAL, ended REAL, status TEXT, metadata TEXT)"),
+    ("experiments", "CREATE TABLE experiments(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, signature TEXT, phase TEXT, category TEXT, config_key TEXT, config TEXT, started REAL, ended REAL, status TEXT, data TEXT)"),
+];
+
+const CAMPAIGN_TABLES: [(&str, &str); 2] = [
+    ("research_campaigns",
+        "CREATE TABLE research_campaigns(id TEXT PRIMARY KEY, measurement_signature TEXT NOT NULL, created REAL NOT NULL, metadata TEXT NOT NULL)"),
+    ("campaign_sessions",
+        "CREATE TABLE campaign_sessions(run_id TEXT PRIMARY KEY REFERENCES runs(id), campaign_id TEXT NOT NULL REFERENCES research_campaigns(id), source_kind TEXT NOT NULL)"),
+];
+
 fn check_schema(tx: &Connection) -> Result<(), StoreError> {
     let version: i64 = tx.query_row("PRAGMA main.user_version", [], |r| r.get(0))?;
     let trusted: i64 = tx.query_row("PRAGMA trusted_schema", [], |r| r.get(0))?;
@@ -49,10 +64,7 @@ fn check_schema(tx: &Connection) -> Result<(), StoreError> {
             AND lower(tbl_name) IN ('runs','experiments','research_campaigns','campaign_sessions','interrupted_experiments'))
          OR EXISTS(SELECT 1 FROM temp.sqlite_schema WHERE type='trigger')", [], |r| r.get(0))?;
     if triggers { return Err(StoreError::WrongSchema); }
-    for (name, expected) in [
-        ("runs", "CREATE TABLE runs(id TEXT PRIMARY KEY, signature TEXT, started REAL, ended REAL, status TEXT, metadata TEXT)"),
-        ("experiments", "CREATE TABLE experiments(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, signature TEXT, phase TEXT, category TEXT, config_key TEXT, config TEXT, started REAL, ended REAL, status TEXT, data TEXT)"),
-    ] {
+    for (name, expected) in ENGINE_TABLES {
         check_table(tx, name, expected)?;
     }
     Ok(())

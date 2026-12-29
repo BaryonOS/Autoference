@@ -526,7 +526,21 @@ mod tests {
         let mut child = std::process::Command::new("/bin/true").env_clear().spawn().unwrap();
         assert!(child.wait().unwrap().success());
         assert!(!terminal_output(&mut child, &mut output));
+        let inherited = writer.try_clone().unwrap();
         drop(writer);
+        assert!(!terminal_output(&mut child, &mut output));
+        drop(inherited);
+        // Parallel tests can fork before drop and retain a CLOEXEC descriptor
+        // until exec. Establish actual EOF for the positive case only.
+        let limit = Instant::now() + Duration::from_secs(1);
+        loop {
+            match std::io::BufRead::fill_buf(&mut output) {
+                Ok(bytes) => { assert!(bytes.is_empty()); break; }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < limit =>
+                    std::thread::sleep(Duration::from_millis(1)),
+                Err(e) => panic!("fixture did not reach EOF: {e}"),
+            }
+        }
         assert!(terminal_output(&mut child, &mut output));
     }
 
