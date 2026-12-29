@@ -1703,3 +1703,5 @@ Two live tests were excluded. Protected integration is pending.
 Next, bind a desktop-authorized selection to the session manifest and verify
 the no-model and cancellation paths. Keep activation unavailable without
 live qualification and a separate, verified rollback path.
+
+Review follow-up `4d6d0ab0` passes the absolute Linux monotonic cutoff through the local request. The supervisor subtracts startup time. The 53 targeted Linux tests and five applicable supervisor tests passed.
