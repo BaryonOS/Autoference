@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "e23f9ca4d6ebee7a85f3b499bd2c5c718123651b",
+  "status": "in_progress",
+  "summary": "Inspect paired medians by device, thread setting and round after native replay. Host and synthetic IPC evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/e23f9ca4d6ebee7a85f3b499bd2c5c718123651b/native/storage/src/chosen_settings.rs",
+    "https://github.com/BaryonOS/Autoference/blob/e23f9ca4d6ebee7a85f3b499bd2c5c718123651b/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/e23f9ca4d6ebee7a85f3b499bd2c5c718123651b/tests/essential_settings_presentation.test.mjs"
+  ]
+}

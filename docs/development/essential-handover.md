@@ -1900,3 +1900,16 @@ Storage tests use a read-only connection and concurrent replacement.
 Desktop tests cover reload and obsolete view IDs. Synthetic Chromium checks
 covered switching, delayed replies and keyboard focus at 480 CSS pixels
 in 24 languages. A packaged live-model trial and human review remain open.
+
+### O04.3 — Measured times per round
+
+The desktop shows the original paired wall-time medians after a successful
+native replay. The tables identify the standard, the winner if any, and
+the saved choice by device and both thread counts. A saved choice outside
+the comparison is explicitly identified as unmeasured. Rounded display
+values never determine a recommendation. No extra run or persisted field
+is required. Recalled settings without measurements have no timing table.
+
+Storage tests cover valid, tied, malformed and recalled comparisons.
+Synthetic keyboard and layout checks covered 24 languages at 480 CSS
+pixels. Live-model and physical-device performance remain unverified.
