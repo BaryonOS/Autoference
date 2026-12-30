@@ -6,7 +6,7 @@ import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, 
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
-  view_id: 1, chosen, flags: chosen && "--threads", unreadable: false, ...extra});
+  view_id: 1, chosen, chosen_card: false, flags: chosen && "--threads", unreadable: false, ...extra});
 const keys = (value, failure = null) => {
   const {found, saved} = chosenKeys(parseChosen(value), failure);
   for (const key of [found, saved]) assert.ok(key === null || messages.en[key], key);
@@ -41,6 +41,46 @@ test("only positive native u32 view IDs enable changes", () => {
     assert.equal(view.canSave, false);
   }
   assert.equal(parseChosen(answer(null, [7, 28], {view_id: 0xffffffff})).viewId, 0xffffffff);
+});
+
+test("show saved and faster thread counts by phase and device, without duplicate or stale profiles", () => {
+  const prior = {label: "settings_saved_profile", generation: 7, prompt: 28, card: true};
+  const winner = {label: "settings_faster_profile", generation: 14, prompt: 14, card: false};
+  const view = parseChosen(answer(faster, [7, 28], {chosen_card: true}));
+  assert.deepEqual(view.profiles, [prior, winner]);
+  assert.deepEqual(changedChoice(view, "undo").profiles, []);
+  assert.deepEqual(parseChosen(answer(faster, null)).profiles, [winner]);
+  assert.deepEqual(parseChosen(answer(null, [7, 28], {chosen_card: true})).profiles, [prior]);
+  assert.deepEqual(parseChosen(answer(faster, [14, 14])).profiles, [{...winner, label: prior.label}]);
+  assert.equal(parseChosen(answer(faster, [14, 14], {chosen_card: true})).profiles.length, 2);
+  assert.deepEqual(parseChosen(answer(null, null)).profiles, []);
+});
+
+test("unreadable storage preserves the measurement but never exposes residual options", () => {
+  const dto = answer(faster, [14, 14], {unreadable: true, can_save: true, hardware_changed: false});
+  Object.assign(dto.comparison, {model_sha256: "a".repeat(64), runtime_identity: "b".repeat(64)});
+  const view = parseChosen(dto);
+  assert.deepEqual(keys(dto), ["compare_better", "settings_unreadable"]);
+  assert.deepEqual(view.profiles.map(row => row.label), ["settings_faster_profile"]);
+  assert.equal(view.saved, null);
+  assert.equal(view.copyIdentity, null);
+  assert.equal(view.current, false);
+  assert.equal(view.canSave, false);
+  const recalled = answer(null, [14, 14], {unreadable: true});
+  recalled.comparison.recalled = true;
+  assert.deepEqual(keys(recalled), ["settings_unreadable", null]);
+  assert.deepEqual(parseChosen(recalled).profiles, []);
+});
+
+test("profile data cannot come from command text or malformed native thread counts", () => {
+  for (const pair of [[0, 2], [4], [-1, 3], [3, 5.2], [4, 2 ** 32], ["4", 2], [4, 2, 1]]) {
+    assert.equal(parseChosen(answer(faster, pair)), null);
+    const dto = answer(faster, null);
+    dto.comparison.settings = [settings[0], {threads: pair}];
+    assert.equal(parseChosen(dto), null);
+  }
+  assert.equal(parseChosen(answer(faster, null, {flags: "--threads 8"})), null);
+  assert.equal(parseChosen(answer(faster, [4, 2], {chosen_card: "true"})), null);
 });
 
 test("a hardware change keeps the saved choice available for undo but blocks promotion and copying", () => {

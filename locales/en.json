@@ -837,6 +837,18 @@
     "compare_busy": {
       "text": "Other programs were using the processor during this comparison, so the result can differ on a quiet computer. Compare again when nothing else is busy."
     },
+    "settings_saved_profile": {
+      "text": "Saved setting",
+      "context": "Heading for the saved setting"
+    },
+    "settings_faster_profile": {
+      "text": "Faster in this comparison",
+      "context": "Heading for the setting that was faster in this comparison"
+    },
+    "settings_cpu_threads": {
+      "text": "CPU threads",
+      "context": "Number of processor threads used for the setting"
+    },
     "settings_use": {
       "text": "Save this setting",
       "context": "Button"

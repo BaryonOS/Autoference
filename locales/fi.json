@@ -1243,6 +1243,21 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "settings_saved_profile": {
+      "text": "Tallennettu asetus",
+      "source": "1fee2c03",
+      "status": "machine-translated"
+    },
+    "settings_faster_profile": {
+      "text": "Tässä vertailussa nopeampi",
+      "source": "de17553d",
+      "status": "machine-translated"
+    },
+    "settings_cpu_threads": {
+      "text": "Suorittimen säikeet",
+      "source": "661dbf68",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Tallenna tämä asetus",
       "source": "7865e600",

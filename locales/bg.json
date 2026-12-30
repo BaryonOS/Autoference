@@ -1243,6 +1243,21 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "settings_saved_profile": {
+      "text": "Запазена настройка",
+      "source": "1fee2c03",
+      "status": "machine-translated"
+    },
+    "settings_faster_profile": {
+      "text": "По-бърза при това сравнение",
+      "source": "de17553d",
+      "status": "machine-translated"
+    },
+    "settings_cpu_threads": {
+      "text": "Нишки на процесора",
+      "source": "661dbf68",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Запазване на тази настройка",
       "source": "7865e600",

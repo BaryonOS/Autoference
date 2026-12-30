@@ -1856,3 +1856,11 @@ context. A skipped undo shows the refreshed choice with a notice, even for
 an identical replacement. A second action targets the new revision. SQLite
 writer tests, desktop host tests and offline Chromium covered this path.
 The packaged application with concurrent writers still needs a trial.
+
+## O04.3 profile details · 2026-12-30
+
+Implementation `fe0c1109` shows the saved and faster settings from the
+existing native comparison. Device and CPU thread counts distinguish
+prompt processing from generation. The same setting appears once.
+Offline Chromium covered save, undo and stale results at 480 CSS pixels
+in 24 languages. A packaged run with a real comparison remains open.

@@ -1,9 +1,24 @@
 import {researchLocales} from "./research-presentation.js";
 
+interface Profile {
+  label: "settings_saved_profile" | "settings_faster_profile";
+  generation: number;
+  prompt: number;
+  card: boolean;
+}
+
+// Native Threads are ordered as generation, prompt. Never parse command-line flags for display.
+function profile(label: Profile["label"], threads: unknown, card: unknown): Profile | null {
+  if (typeof card !== "boolean" || !Array.isArray(threads) || threads.length !== 2 ||
+      !threads.every(n => Number.isInteger(n) && n > 0 && n <= 0xffffffff)) return null;
+  return {label, generation: threads[0], prompt: threads[1], card};
+}
+
 /** The last comparison, with what is saved for its model, AI software and context. */
 export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
   viewId: number | null;
+  profiles: Profile[];
   stale?: boolean;
   undoSkipped: boolean;
   copyIdentity: string | null;
@@ -21,29 +36,39 @@ const record = (value: unknown): value is Record<string, unknown> => typeof valu
 export function parseChosen(value: unknown): Chosen | null {
   if (!record(value) || value.schema !== "essential-chosen-settings-v1" || !record(value.comparison)) return null;
   const {better, context, settings} = value.comparison;
-  const {chosen, flags, unreadable, view_id} = value;
+  const {unreadable, view_id} = value;
+  // A failed read cannot establish a saved profile, even if an old payload remains.
+  const flags = unreadable ? null : value.flags;
+  const chosen = unreadable ? null : value.chosen;
   const viewId = typeof view_id === "number" && Number.isInteger(view_id) && view_id > 0 && view_id <= 0xffffffff ? view_id : null;
   if (typeof context !== "number" || !Array.isArray(settings) || !(flags === null || typeof flags === "string" && flags.trim().length > 0) || typeof unreadable !== "boolean") return null;
   const {model_sha256, runtime_identity} = value.comparison;
   const digest = (id: unknown) => typeof id === "string" && /^[0-9a-f]{64}$/i.test(id);
+  const saved = flags !== null ? profile("settings_saved_profile", chosen, value.chosen_card) : null;
+  if (flags !== null ? !saved : chosen != null) return null;
+  const profiles = saved ? [saved] : [];
   // Model and runtime are exact SQLite keys, including case.
   const copyIdentity = digest(model_sha256) && digest(runtime_identity) && value.hardware_changed === false &&
-    Array.isArray(chosen) && chosen.length === 2 && chosen.every(n => Number.isSafeInteger(n) && n > 0) &&
-    typeof value.chosen_card === "boolean" && !unreadable && flags !== null
+    saved !== null
     ? JSON.stringify([model_sha256, runtime_identity, context, chosen, value.chosen_card]) : null;
   const busy = value.comparison.busy === true;
   const cardRefused = typeof value.comparison.card_refused === "string";
   const hardwareChanged = value.hardware_changed === true;
   const recalled = value.comparison.recalled === true;
   const undoSkipped = value.undo_skipped === true;
-  if (better === null) return {context, viewId, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
+  if (better === null) return {context, viewId, profiles, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
     hardwareChanged, current: !hardwareChanged && recalled && flags !== null, canSave: false, unreadable, recalled};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
   const found: unknown = settings[better.setting];
   if (!record(found)) return null;
-  const card = found.card === true;
-  const current = !hardwareChanged && flags !== null && JSON.stringify(found.threads) === JSON.stringify(chosen) && card === (value.chosen_card === true);
-  return {context, viewId, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
+  // Earlier CPU-only comparisons omitted the card field.
+  const faster = profile("settings_faster_profile", found.threads, found.card === undefined ? false : found.card);
+  if (!faster) return null;
+  const {card} = faster;
+  const same = saved?.generation === faster.generation && saved.prompt === faster.prompt && saved.card === card;
+  if (!same) profiles.push(faster);
+  const current = !hardwareChanged && same;
+  return {context, viewId, profiles, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
     current, hardwareChanged, canSave: viewId !== null && !hardwareChanged && value.can_save === true && !unreadable && !current && !recalled, unreadable};
 }
 
@@ -55,7 +80,7 @@ export function reloadedChoice(before: Chosen, value: unknown): Chosen | null {
 
 /** A refused save or copy leaves the prior choice available for native undo validation. */
 export function changedChoice(before: Chosen, action: "copy" | "save" | "undo" | "invalid"): Chosen {
-  return {...before, viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
+  return {...before, profiles: [], viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
 }
 
 /** A new native check must still describe the options the person asked to copy. */
@@ -68,6 +93,7 @@ export function matchingOptions(before: Chosen, value: unknown): boolean {
 /** What was found, and what is saved. An earlier saved setting is never called the faster one. */
 export function chosenKeys(chosen: Chosen, failure: string | null): {found: string; saved: string | null} {
   if (chosen.stale) return {found: "settings_stale", saved: failure};
+  if (chosen.recalled && chosen.unreadable) return {found: "settings_unreadable", saved: failure};
   if (chosen.recalled) return {found: chosen.saved ? "settings_recalled" : "settings_standard", saved: failure};
   return {found: chosen.better === null ? "compare_same" : "compare_better",
     saved: failure ?? (chosen.unreadable ? "settings_unreadable" : chosen.saved === null ? "settings_standard"

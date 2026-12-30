@@ -235,6 +235,12 @@ fn only_the_supervisors_actual_cpu_plan_can_start_the_phase() {
 
 #[test]
 fn a_stop_receipt_is_bound_to_the_cancelled_request_and_carries_no_result() {
+    super::isolated_pipe_test("reference_run::linux::cold::a_stop_receipt_is_bound_to_the_cancelled_request_and_carries_no_result",
+        check_stop_receipt);
+}
+
+#[cfg(test)]
+fn check_stop_receipt() {
     use std::process::{Command, Stdio};
     let mut request = ReferenceInputs { deadline: Duration::from_secs(60), setting: 0,
         context: REFERENCE_CONTEXT, card: false }.to_json();

@@ -524,6 +524,25 @@ fn run_code(error: CpuRunError) -> &'static str {
     }
 }
 
+// A concurrent fork can retain a CLOEXEC pipe writer until exec. Exercise real
+// child exit and EOF in a private harness without relaxing terminal_output.
+#[cfg(test)]
+fn isolated_pipe_test(name: &str, check: fn()) {
+    const KEY: &str = "AUTOFERENCE_PIPE_FIXTURE";
+    if std::env::var(KEY).as_deref() == Ok(name) {
+        check();
+        println!("completed {name}");
+        return;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", name, "--nocapture"])
+        .env(KEY, name)
+        .output().unwrap();
+    // A renamed or filtered test must not pass by running zero checks.
+    assert!(output.status.success() && String::from_utf8_lossy(&output.stdout)
+        .contains(&format!("completed {name}")), "{output:?}");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -614,6 +633,11 @@ mod tests {
 
     #[test]
     fn a_result_requires_a_successful_supervisor_exit_but_refusals_survive() {
+        isolated_pipe_test("reference_run::linux::tests::a_result_requires_a_successful_supervisor_exit_but_refusals_survive",
+            check_supervisor_exit);
+    }
+
+    fn check_supervisor_exit() {
         let run = |line: Value, status: &str, stop: bool| {
             // Return a complete answer before failing, as a supervisor can do during exit.
             let mut child = std::process::Command::new("/bin/sh").env_clear()
