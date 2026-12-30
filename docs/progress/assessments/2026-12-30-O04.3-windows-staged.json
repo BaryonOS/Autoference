@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "abfff35c53332f40fbabf227d330902017b57ae2",
+  "status": "in_progress",
+  "summary": "Defer Windows runtime retention until trust confirmation. Add a Windows PE fixture for cancellation, acceptance and replacement. Interactive Windows acceptance remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/abfff35c53332f40fbabf227d330902017b57ae2/essential/src-tauri/src/lib.rs",
+    "https://github.com/BaryonOS/Autoference/blob/abfff35c53332f40fbabf227d330902017b57ae2/essential/src-tauri/src/selected_windows.rs",
+    "https://github.com/BaryonOS/Autoference/blob/abfff35c53332f40fbabf227d330902017b57ae2/native/core/src/runtime/import_windows.rs",
+    "https://github.com/BaryonOS/Autoference/blob/abfff35c53332f40fbabf227d330902017b57ae2/native/storage/src/runtime_trust.rs",
+    "https://github.com/BaryonOS/Autoference/blob/abfff35c53332f40fbabf227d330902017b57ae2/native/windows-fs/src/program.rs"
+  ]
+}
