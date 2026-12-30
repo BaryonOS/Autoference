@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Une mesure lancée avant le rechargement de cette fenêtre est toujours en cours.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "La mesure précédente n’est plus en cours. Consultez les réglages enregistrés pour voir si des résultats sont disponibles.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "L’état de la mesure est indisponible. Sélectionnez “Vérifier l'appareil”.",
+      "source": "1159aacf",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Finalisation de la mesure…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Mesure en cours. Étapes terminées :",
       "source": "1ca9be17",

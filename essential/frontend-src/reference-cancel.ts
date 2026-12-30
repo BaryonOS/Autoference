@@ -78,3 +78,27 @@ export class ReferenceCancel {
     if (!reply.cancel_requested) this.notice?.("refused");
   }
 }
+
+/** Only the transient correlation ID survives a reload in this window. */
+export function parseRunId(raw: string | null): number[] | null {
+  if (!raw || raw.length > 23) return null;
+  try {
+    const id: unknown = JSON.parse(raw);
+    return Array.isArray(id) && id.length === 2 &&
+      id.every(n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff) ? id : null;
+  } catch { return null; }
+}
+
+export function recoveryState(reply: unknown): "unknown" | "ended" | "other" | "stopping" | "finishing" | "measuring" {
+  if (!reply || typeof reply !== "object" || !("schema" in reply) || reply.schema !== "essential-reference-progress-v1" ||
+      !("running" in reply) || typeof reply.running !== "boolean" ||
+      !("matches_run" in reply) || typeof reply.matches_run !== "boolean" ||
+      !("can_stop" in reply) || typeof reply.can_stop !== "boolean" ||
+      !("cancel_requested" in reply) || typeof reply.cancel_requested !== "boolean") return "unknown";
+  if (!reply.matches_run) {
+    if (reply.can_stop || reply.cancel_requested) return "unknown";
+    return reply.running ? "other" : "ended";
+  }
+  if (!reply.running || (reply.can_stop && reply.cancel_requested)) return "unknown";
+  return reply.can_stop ? "measuring" : reply.cancel_requested ? "stopping" : "finishing";
+}

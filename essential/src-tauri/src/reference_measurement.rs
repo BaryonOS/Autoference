@@ -44,7 +44,7 @@ enum Phase {
     Idle,
     // The WebView's transient ID keeps a delayed cancel from stopping a later run.
     Measuring([u32; 2]),
-    Publishing,
+    Publishing([u32; 2]),
 }
 
 #[derive(Default)]
@@ -709,12 +709,8 @@ pub fn change_settings(app: &tauri::AppHandle, view_id: u32, undo: bool) -> Resu
     Ok(view)
 }
 
-pub fn progress(app: &tauri::AppHandle) -> Value {
-    let run = app.state::<ReferenceRun>();
-    let phase = run.phase.lock().unwrap_or_else(|e| e.into_inner());
-    let packed = run.progress.load(Ordering::Acquire);
-    json!({"schema":"essential-reference-progress-v1", "running":*phase != Phase::Idle,
-        "completed":packed >> 32, "planned":packed & 0xffff_ffff})
+pub fn progress(app: &tauri::AppHandle, run_id: Option<[u32; 2]>) -> Value {
+    app.state::<ReferenceRun>().progress(run_id)
 }
 
 /// The supervisor sees its stdin close and tears the run down itself.
@@ -723,6 +719,21 @@ pub fn cancel(app: &tauri::AppHandle, run_id: [u32; 2]) -> Value {
 }
 
 impl ReferenceRun {
+    fn progress(&self, run_id: Option<[u32; 2]>) -> Value {
+        let phase = self.phase.lock().unwrap_or_else(|e| e.into_inner());
+        let packed = self.progress.load(Ordering::Acquire);
+        let mut reply = json!({"schema":"essential-reference-progress-v1", "running":*phase != Phase::Idle,
+            "completed":packed >> 32, "planned":packed & 0xffff_ffff});
+        if let Some(id) = run_id {
+            let measuring = *phase == Phase::Measuring(id);
+            let requested = measuring && self.cancel.load(Ordering::Acquire);
+            reply["matches_run"] = json!(measuring || *phase == Phase::Publishing(id));
+            reply["can_stop"] = json!(measuring && !requested);
+            reply["cancel_requested"] = json!(requested);
+        }
+        reply
+    }
+
     // The phase lock pairs the predicate check with notification, including a stop
     // that arrives just before the worker starts waiting.
     fn wait(&self, pause: Duration, end: Instant) -> Result<(), &'static str> {
@@ -751,9 +762,42 @@ impl ReferenceRun {
             return Err("reference_cancelled");
         }
         reference_compare::within_limit(Ok(()), end)?;
-        *phase = Phase::Publishing;
+        *phase = Phase::Publishing(run_id);
         Ok(())
     }
+}
+
+#[test]
+fn progress_only_confirms_the_requested_live_run_without_disclosing_its_id() {
+    let run = ReferenceRun::default();
+    let first = [4, 5];
+    let next = [4, 6];
+    run.progress.store(2_u64 << 32 | 7, Ordering::Release);
+    let check = |id, running: bool, matches: bool, can_stop: bool, requested: bool| {
+        let mut expected = json!({"schema":"essential-reference-progress-v1", "running":running,
+            "completed":2, "planned":7});
+        assert_eq!(run.progress(None), expected);
+        expected["matches_run"] = json!(matches);
+        expected["can_stop"] = json!(can_stop);
+        expected["cancel_requested"] = json!(requested);
+        assert_eq!(run.progress(Some(id)), expected);
+    };
+    check(first, false, false, false, false);
+    *run.phase.lock().unwrap() = Phase::Measuring(first);
+    check(next, true, false, false, false);
+    check(first, true, true, true, false);
+    assert!(!run.cancel.load(Ordering::Acquire));
+    run.begin_publication(first, Instant::now() + std::time::Duration::from_secs(60)).unwrap();
+    check(first, true, true, false, false);
+    check(next, true, false, false, false);
+    *run.phase.lock().unwrap() = Phase::Idle;
+    check(first, false, false, false, false);
+    *run.phase.lock().unwrap() = Phase::Measuring(next);
+    check(first, true, false, false, false);
+    check(next, true, true, true, false);
+    run.request_cancel(next);
+    check(next, true, true, false, true);
+    check(first, true, false, false, false);
 }
 
 #[test]

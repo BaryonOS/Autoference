@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ReferenceCancel} from "../essential/frontend/reference-cancel.js";
+import {ReferenceCancel, parseRunId, recoveryState} from "../essential/frontend/reference-cancel.js";
 
 const early = {running: false, cancel_requested: false};
 
@@ -168,4 +168,28 @@ test("an early stop without startup confirmation times out without an automatic 
   assert.equal(run.requested, false);
   assert.deepEqual(notices, ["unconfirmed"]);
   await run.finish();
+});
+
+test("reload accepts only a transient pair of unsigned 32-bit numbers", () => {
+  assert.deepEqual(parseRunId("[4294967295,4294967295]"), [4294967295,4294967295]);
+  assert.deepEqual(parseRunId("[0,1]"), [0,1]);
+  for (const raw of [null, "", "not json", "false", "{}", "[0]", "[0,1,2]", "[-1,0]", '[1,"0"]', "[1,2.1]", "[1,4294967296]"]) {
+    assert.equal(parseRunId(raw), null);
+  }
+});
+
+test("only a matching native measurement can regain stop control", () => {
+  const running = {schema: "essential-reference-progress-v1", running: true,
+    matches_run: true, can_stop: true, cancel_requested: false};
+  const locked = {...running, can_stop: false};
+  const other = {...locked, matches_run: false};
+  assert.equal(recoveryState(running), "measuring");
+  assert.equal(recoveryState(locked), "finishing");
+  assert.equal(recoveryState({...locked, cancel_requested: true}), "stopping");
+  assert.equal(recoveryState(other), "other");
+  assert.equal(recoveryState({...other, running: false}), "ended");
+  for (const invalid of [null, {}, {...running, running: false}, {...running, matches_run: false},
+    {...running, cancel_requested: true}, {...running, schema: "old"}, {...running, can_stop: 1}]) {
+    assert.equal(recoveryState(invalid), "unknown");
+  }
 });

@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Kejl li beda qabel ma din it-tieqa reġgħet ġiet mgħobbija għadu għaddej.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Il-kejl ta’ qabel m’għadux għaddej. Iċċekkja l-issettjar issejvjat biex tara jekk hemmx riżultati disponibbli.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "L-istatus tal-kejl mhuwiex disponibbli. Agħżel “Iċċekkja l-apparat”.",
+      "source": "1159aacf",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Il-kejl wasal biex jintemm…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Qed isir kejl. Passi mitmuma:",
       "source": "1ca9be17",

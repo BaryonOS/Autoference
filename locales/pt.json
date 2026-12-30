@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Ainda está em curso uma medição iniciada antes de esta janela ser recarregada.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "A medição anterior já não está em curso. Consulte as definições guardadas para ver se há resultados disponíveis.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "O estado da medição não está disponível. Selecione “Verificar dispositivo”.",
+      "source": "1159aacf",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "A concluir a medição…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "A medir. Passos concluídos:",
       "source": "1ca9be17",

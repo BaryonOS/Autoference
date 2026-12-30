@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "4e711d07dc061b533beeb48ca17ea89760a0dfe7",
+  "status": "in_progress",
+  "summary": "Observe and stop a matching measurement after a same-window reload. Host and synthetic IPC evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/4e711d07dc061b533beeb48ca17ea89760a0dfe7/essential/src-tauri/src/reference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/blob/4e711d07dc061b533beeb48ca17ea89760a0dfe7/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/4e711d07dc061b533beeb48ca17ea89760a0dfe7/tests/essential_reference_cancel.test.mjs"
+  ]
+}

@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Eine Messung, die vor dem Neuladen dieses Fensters gestartet wurde, läuft noch.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Die frühere Messung läuft nicht mehr. Prüfe in den gespeicherten Einstellungen, ob Ergebnisse vorliegen.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Der Messstatus ist nicht verfügbar. Wähle “Gerät prüfen”.",
+      "source": "1159aacf",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Die Messung wird abgeschlossen …",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Messung läuft. Abgeschlossene Schritte:",
       "source": "1ca9be17",

@@ -1005,6 +1005,18 @@
     "reference_cancel": {
       "text": "Stop measuring"
     },
+    "reference_resumed": {
+      "text": "A measurement started before this window reloaded is still running."
+    },
+    "reference_ended": {
+      "text": "The earlier measurement is no longer running. Check the saved settings for available results."
+    },
+    "reference_progress_unknown": {
+      "text": "Measurement status is unavailable. Select “Check device”."
+    },
+    "reference_finishing": {
+      "text": "Finishing the measurement…"
+    },
     "reference_running": {
       "text": "Measuring. Completed steps:",
       "context": "Precedes a number"

@@ -431,10 +431,15 @@
             <button type="button" class="main" id="compare-run" data-i18n="compare_run" aria-describedby="compare-note">Compare settings</button>
             <button type="button" id="cold-run" hidden disabled data-i18n="cold_run" aria-describedby="cold-note">Compare two CPU settings</button>
             <button type="button" id="reference-run" data-i18n="reference_run">Run reference measurement</button>
-            <button type="button" id="reference-cancel" hidden data-i18n="reference_cancel">Stop measuring</button>
           </div>
+        </div>
+        <div id="reference-feedback" hidden>
+          <button type="button" id="reference-cancel" hidden data-i18n="reference_cancel">Stop measuring</button>
           <progress id="reference-progress" hidden max="1" value="0" aria-labelledby="reference-state"></progress>
-          <p id="reference-state" role="status" aria-live="polite"></p>
+          <p id="reference-state" tabindex="-1" role="status" aria-live="polite"></p>
+          <button type="button" id="reference-check" hidden data-i18n="refresh" aria-describedby="reference-state">Check device</button>
+        </div>
+        <div id="reference-notes" hidden>
           <button type="button" id="reference-use-estimate" hidden data-i18n="reference_use_estimate" aria-describedby="reference-state">Use the estimated time limit</button>
           <p id="cold-note" hidden>
             <span data-i18n="cold_run">Compare two CPU settings</span> ·

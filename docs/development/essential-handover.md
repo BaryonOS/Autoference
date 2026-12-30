@@ -1940,3 +1940,21 @@ establishes that a model has actually stopped.
 Fake timers and synthetic Chromium checks covered a lost acknowledgement,
 late replies, keyboard retry and refusal. Physical interruption of a live
 model remains unverified.
+
+### O04.3 — Measurement control after reload
+
+A window keeps just the random two-integer run ID in session storage.
+After a reload, the native progress command checks whether that ID still
+matches the active measurement. The reply never provides the ID. Only a
+confirmed, still cancellable measurement regains the stop button. Refresh
+can retry an unavailable status. Recovery starts independently of the
+device inventory. An initial idle reply can precede native dispatch, so
+the window checks again for three seconds and keeps the ID for manual
+checks until observation or replacement. The disappearance of a run establishes
+neither successful completion nor cancellation. The window reads the
+available choices again without starting another run.
+
+This is same-window recovery while the native process survives. Blocked
+session storage leaves the original page controls intact. Desktop tests
+cover ID matching and phase transitions. Chromium reload and keyboard
+checks used synthetic IPC. A live-model interruption remains unverified.

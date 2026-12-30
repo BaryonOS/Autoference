@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "En mätning som startades innan det här fönstret lästes in på nytt pågår fortfarande.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Den tidigare mätningen pågår inte längre. Kontrollera om det finns resultat i de sparade inställningarna.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Mätningens status är inte tillgänglig. Välj “Kontrollera enheten”.",
+      "source": "1159aacf",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Slutför mätningen…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Mäter. Slutförda steg:",
       "source": "1ca9be17",

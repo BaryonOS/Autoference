@@ -468,13 +468,19 @@ async fn remembered_choice(app: tauri::AppHandle, forget: bool, show: Option<[u3
 }
 
 #[tauri::command]
-fn reference_measurement_progress(app: tauri::AppHandle) -> Value {
+fn reference_measurement_progress(app: tauri::AppHandle, run_id: Option<[u32; 2]>) -> Value {
     #[cfg(any(target_os = "linux", windows))]
-    { reference_measurement::progress(&app) }
+    { reference_measurement::progress(&app, run_id) }
     #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = app;
-        json!({"schema":"essential-reference-progress-v1", "running":false, "completed":0, "planned":0})
+        let mut reply = json!({"schema":"essential-reference-progress-v1", "running":false, "completed":0, "planned":0});
+        if run_id.is_some() {
+            reply["matches_run"] = json!(false);
+            reply["can_stop"] = json!(false);
+            reply["cancel_requested"] = json!(false);
+        }
+        reply
     }
 }
 
