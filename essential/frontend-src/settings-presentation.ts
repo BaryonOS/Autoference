@@ -36,12 +36,15 @@ const record = (value: unknown): value is Record<string, unknown> => typeof valu
 export function parseChosen(value: unknown): Chosen | null {
   if (!record(value) || value.schema !== "essential-chosen-settings-v1" || !record(value.comparison)) return null;
   const {better, context, settings} = value.comparison;
-  const {chosen, flags, unreadable, view_id} = value;
+  const {unreadable, view_id} = value;
+  // A failed read cannot establish a saved profile, even if an old payload remains.
+  const flags = unreadable ? null : value.flags;
+  const chosen = unreadable ? null : value.chosen;
   const viewId = typeof view_id === "number" && Number.isInteger(view_id) && view_id > 0 && view_id <= 0xffffffff ? view_id : null;
   if (typeof context !== "number" || !Array.isArray(settings) || !(flags === null || typeof flags === "string" && flags.trim().length > 0) || typeof unreadable !== "boolean") return null;
   const {model_sha256, runtime_identity} = value.comparison;
   const digest = (id: unknown) => typeof id === "string" && /^[0-9a-f]{64}$/i.test(id);
-  const saved = !unreadable && flags !== null ? profile("settings_saved_profile", chosen, value.chosen_card) : null;
+  const saved = flags !== null ? profile("settings_saved_profile", chosen, value.chosen_card) : null;
   if (flags !== null ? !saved : chosen != null) return null;
   const profiles = saved ? [saved] : [];
   // Model and runtime are exact SQLite keys, including case.
@@ -90,6 +93,7 @@ export function matchingOptions(before: Chosen, value: unknown): boolean {
 /** What was found, and what is saved. An earlier saved setting is never called the faster one. */
 export function chosenKeys(chosen: Chosen, failure: string | null): {found: string; saved: string | null} {
   if (chosen.stale) return {found: "settings_stale", saved: failure};
+  if (chosen.recalled && chosen.unreadable) return {found: "settings_unreadable", saved: failure};
   if (chosen.recalled) return {found: chosen.saved ? "settings_recalled" : "settings_standard", saved: failure};
   return {found: chosen.better === null ? "compare_same" : "compare_better",
     saved: failure ?? (chosen.unreadable ? "settings_unreadable" : chosen.saved === null ? "settings_standard"

@@ -56,6 +56,22 @@ test("show saved and faster thread counts by phase and device, without duplicate
   assert.deepEqual(parseChosen(answer(null, null)).profiles, []);
 });
 
+test("unreadable storage preserves the measurement but never exposes residual options", () => {
+  const dto = answer(faster, [14, 14], {unreadable: true, can_save: true, hardware_changed: false});
+  Object.assign(dto.comparison, {model_sha256: "a".repeat(64), runtime_identity: "b".repeat(64)});
+  const view = parseChosen(dto);
+  assert.deepEqual(keys(dto), ["compare_better", "settings_unreadable"]);
+  assert.deepEqual(view.profiles.map(row => row.label), ["settings_faster_profile"]);
+  assert.equal(view.saved, null);
+  assert.equal(view.copyIdentity, null);
+  assert.equal(view.current, false);
+  assert.equal(view.canSave, false);
+  const recalled = answer(null, [14, 14], {unreadable: true});
+  recalled.comparison.recalled = true;
+  assert.deepEqual(keys(recalled), ["settings_unreadable", null]);
+  assert.deepEqual(parseChosen(recalled).profiles, []);
+});
+
 test("profile data cannot come from command text or malformed native thread counts", () => {
   for (const pair of [[0, 2], [4], [-1, 3], [3, 5.2], [4, 2 ** 32], ["4", 2], [4, 2, 1]]) {
     assert.equal(parseChosen(answer(faster, pair)), null);
