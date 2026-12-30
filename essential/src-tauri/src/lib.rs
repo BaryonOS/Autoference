@@ -451,12 +451,18 @@ async fn choose_settings(app: tauri::AppHandle, undo: bool, view_id: u32) -> Res
 
 /// What is still chosen from the last start; `forget` clears it.
 #[tauri::command]
-async fn remembered_choice(app: tauri::AppHandle, forget: bool) -> Result<Value, &'static str> {
+async fn remembered_choice(app: tauri::AppHandle, forget: bool, show: Option<[u32; 2]>) -> Result<Value, &'static str> {
     #[cfg(any(target_os = "linux", windows))]
-    { tauri::async_runtime::spawn_blocking(move || reference_measurement::remembered(&app, forget)).await.map_err(|_| "unavailable")? }
+    {
+        tauri::async_runtime::spawn_blocking(move || match (forget, show) {
+            (false, Some([view_id, context])) => reference_measurement::show_context(&app, view_id, context),
+            (true, Some(_)) => Err("reference_changed"),
+            (_, None) => reference_measurement::remembered(&app, forget),
+        }).await.map_err(|_| "unavailable")?
+    }
     #[cfg(not(any(target_os = "linux", windows)))]
     {
-        let _ = (app, forget);
+        let _ = (app, forget, show);
         Err("unsupported")
     }
 }

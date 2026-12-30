@@ -1243,6 +1243,16 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "settings_view_context": {
+      "text": "Zobrazit nastavení pro velikost kontextu (v tokenech)",
+      "source": "43494b7e",
+      "status": "machine-translated"
+    },
+    "settings_last_comparison": {
+      "text": "Poslední porovnání",
+      "source": "bb9dd142",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Uložené nastavení",
       "source": "1fee2c03",

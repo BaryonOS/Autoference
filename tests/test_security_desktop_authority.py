@@ -165,7 +165,8 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
                                          "context:u32,compare:bool,run_id:[u32;2],cold:Option<bool>",
             "choose_settings": "app:tauri::AppHandle,undo:bool,view_id:u32",
             "check_settings": "app:tauri::AppHandle",
-            "remembered_choice": "app:tauri::AppHandle,forget:bool",
+            # Only a displayed revision and token count can select a saved view.
+            "remembered_choice": "app:tauri::AppHandle,forget:bool,show:Option<[u32;2]>",
             "reference_measurement_progress": "app:tauri::AppHandle",
             "cancel_reference_measurement": "app:tauri::AppHandle,run_id:[u32;2]",
             "reference_time_limits": "",

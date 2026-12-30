@@ -738,6 +738,7 @@ function canCopySettings(): boolean {
   return canReadSettings() && !!chosen?.current && !!chosen.copyIdentity;
 }
 function paintChoiceAvailability(): void {
+  (element("settings-context") as HTMLSelectElement).disabled = !canReadSettings();
   (element("settings-copy") as HTMLButtonElement).disabled = !canCopySettings();
   (element("settings-reload") as HTMLButtonElement).disabled = !canReadSettings();
 }
@@ -764,6 +765,24 @@ function paintChosen(): void {
   paintProfiles(chosen?.profiles ?? []);
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
+  const picker = element("settings-context") as HTMLSelectElement;
+  const {context, contexts, measuredContext} = chosen;
+  const key = JSON.stringify([language, context, contexts, measuredContext]);
+  if (picker.dataset.options !== key) {
+    picker.dataset.options = key;
+    element("settings-context-label").hidden = !contexts.some(size => size !== context);
+    const count = new Intl.NumberFormat(language);
+    // Undo may leave this context at standard, with saved choices elsewhere.
+    const options = contexts.includes(context) ? contexts : [context, ...contexts];
+    picker.replaceChildren(...options.map(size => {
+      const item = document.createElement("option");
+      item.value = String(size);
+      item.textContent = count.format(size) + (size === measuredContext ? " — " + t("settings_last_comparison") : "");
+      item.disabled = !contexts.includes(size);
+      return item;
+    }));
+  }
+  picker.value = String(context);
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
   const minimum = (fraction: number) => percent.format(minimumSaving(fraction));
   const {found, saved} = chosenKeys(chosen, chosenFailure);
@@ -787,12 +806,14 @@ function paintChosen(): void {
   element("settings-undo").hidden = chosen.saved === null;
   (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || settingsBusy() || chosen.viewId === null;
 }
-async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
+async function chooseSettings(action: "save" | "undo" | "copy" | "show", context?: number): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || referenceBusy || settingsBusy() || !chosen || (action === "save" && !chosen.canSave)) return;
+  if (action === "show" && (!canReadSettings() || !context || context === chosen.context || !chosen.contexts.includes(context))) return;
   if (action === "copy" && !canCopySettings()) return;
   if (action !== "copy" && (chosen.viewId === null || (action === "undo" && chosen.saved === null))) return;
   const before = chosen;
+  const restoreFocus = action === "show" && document.activeElement === element("settings-context");
   const turn = rememberedTurn, revision = inventoryRevision;
   const stillSelected = () => chosen === before && turn === rememberedTurn && revision === inventoryRevision;
   changingSetting = true;
@@ -804,10 +825,13 @@ async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
       if (!stillSelected() || trustBusy || ggufState === "gguf_pending") return;
       if (!matchingOptions(before, result)) throw "reference_changed";
     } else {
-      const result = await bridge.invoke<unknown>("choose_settings", {undo: action === "undo", viewId: before.viewId});
+      const result = action === "show"
+        ? await bridge.invoke<unknown>("remembered_choice", {forget: false, show: [before.viewId, context]})
+        : await bridge.invoke<unknown>("choose_settings", {undo: action === "undo", viewId: before.viewId});
       if (!stillSelected()) return;
       const next = parseChosen(result);
-      if (!next || next.viewId === null || next.viewId === before.viewId) {
+      if (!next || next.viewId === null || next.viewId === before.viewId ||
+          (action === "show" && (next.unreadable || next.context !== context))) {
         // An invalid success reply cannot establish which revision was committed.
         chosen = changedChoice(before, "invalid");
         return;
@@ -818,7 +842,7 @@ async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
     if (stillSelected()) {
       if (reason === "settings_not_saved") chosenFailure = reason;
       else {
-        chosen = changedChoice(before, action);
+        chosen = changedChoice(before, action === "show" ? "invalid" : action);
         if (reason !== "reference_changed" && reason !== "settings_not_compared") chosenFailure = "settings_unreadable";
       }
     }
@@ -826,6 +850,12 @@ async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
   } finally {
     changingSetting = false;
     paintReference();
+    // Disabling the menu while the native read runs can drop keyboard focus.
+    if (restoreFocus && turn === rememberedTurn && revision === inventoryRevision &&
+        chosen && document.activeElement === document.body) {
+      element(chosen.stale ? "settings-reload" :
+        element("settings-context-label").hidden ? "chosen-result" : "settings-context").focus();
+    }
   }
   // Select after repaint so a refused copy leaves the checked options marked for manual copying.
   if (action !== "copy" || document.hidden || !element("settings-copy").getClientRects().length) return;
@@ -1881,6 +1911,13 @@ element("settings-reload").addEventListener("click", () => {
   if (chosen && (chosen.stale || chosen.unreadable) && canReadSettings()) {
     void readRemembered(false, chosen);
   }
+});
+element("settings-context").addEventListener("change", event => {
+  const picker = event.target as HTMLSelectElement;
+  const requested = Number(picker.value);
+  // Keep the displayed choice selected until a fresh native view arrives.
+  if (chosen) picker.value = String(chosen.context);
+  void chooseSettings("show", requested);
 });
 element("settings-undo").addEventListener("click", () => { void chooseSettings("undo"); });
 element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });

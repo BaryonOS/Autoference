@@ -1243,6 +1243,16 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "settings_view_context": {
+      "text": "Instelling voor contextgrootte bekijken (tokens)",
+      "source": "43494b7e",
+      "status": "machine-translated"
+    },
+    "settings_last_comparison": {
+      "text": "Laatste vergelijking",
+      "source": "bb9dd142",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Opgeslagen instelling",
       "source": "1fee2c03",

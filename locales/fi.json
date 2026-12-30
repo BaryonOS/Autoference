@@ -1243,6 +1243,16 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "settings_view_context": {
+      "text": "Näytä kontekstin kokoa vastaava asetus (tokeneina)",
+      "source": "43494b7e",
+      "status": "machine-translated"
+    },
+    "settings_last_comparison": {
+      "text": "Viimeisin vertailu",
+      "source": "bb9dd142",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Tallennettu asetus",
       "source": "1fee2c03",

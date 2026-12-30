@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "e4bb3edacbbffc3188791390a3862f4d96bf2fb6",
+  "status": "in_progress",
+  "summary": "Browse saved settings by context and return to the held comparison. Host and synthetic IPC evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/e4bb3edacbbffc3188791390a3862f4d96bf2fb6/native/storage/src/chosen_settings.rs",
+    "https://github.com/BaryonOS/Autoference/blob/e4bb3edacbbffc3188791390a3862f4d96bf2fb6/essential/src-tauri/src/reference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/blob/e4bb3edacbbffc3188791390a3862f4d96bf2fb6/tests/essential_settings_presentation.test.mjs"
+  ]
+}

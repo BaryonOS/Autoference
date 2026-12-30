@@ -1886,3 +1886,17 @@ or activation authority.
 Storage and desktop tests cover revision changes and context isolation.
 Synthetic Chromium checks covered save and undo in 24 languages at 480 CSS
 pixels. A packaged trial with a live model and human language review remain open.
+
+### O04.3 — Browse saved contexts
+
+The saved-setting menu offers other saved token counts for the held model
+and runtime and a return to the last comparison, including an unsaved one.
+Browsing leaves the next measurement size and undo history alone. The read
+uses a displayed revision and a supported size. Combining it with forget
+is refused. A reload retains a still-saved browsing position while the
+original comparison remains available for resume.
+
+Storage tests use a read-only connection and concurrent replacement.
+Desktop tests cover reload and obsolete view IDs. Synthetic Chromium checks
+covered switching, delayed replies and keyboard focus at 480 CSS pixels
+in 24 languages. A packaged live-model trial and human review remain open.
