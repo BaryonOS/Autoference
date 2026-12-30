@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Die gespeicherte Auswahl konnte nicht vollständig wiederhergestellt werden. Wähle erneut oder lass die App die gespeicherte Auswahl vergessen.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Diese Auswahl vergessen",
       "source": "f61a7f3b",

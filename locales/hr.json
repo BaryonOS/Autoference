@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Neke spremljene odabire nije bilo moguće vratiti. Odaberi ponovno ili zaboravi spremljene odabire.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Zaboravi ove odabire",
       "source": "f61a7f3b",

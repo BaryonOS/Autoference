@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, readSelection, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -745,7 +745,11 @@ function paintReference(parts?: ReferencePart[]): void {
     const count = new Intl.NumberFormat(researchLocales(language));
     return `${count.format(part.done)} / ${count.format(part.planned)}`;
   }));
-  element("remembered").hidden = rememberedNames.length === 0;
+  element("remembered").hidden = !rememberedIncomplete && rememberedNames.length === 0;
+  element("remembered-incomplete").hidden = !rememberedIncomplete;
+  element("remembered-label").hidden = element("remembered-names").hidden = rememberedNames.length === 0;
+  element("remembered-forget").setAttribute("aria-describedby",
+    (rememberedIncomplete ? "remembered-incomplete " : "") + "remembered-names remembered-forget-note remembered-error");
   element("remembered-names").replaceChildren(...rememberedNames.map(name => {
     const item = document.createElement("li");
     item.dir = "auto";
@@ -960,11 +964,13 @@ async function chooseSettings(action: "save" | "undo" | "copy" | "show", context
 }
 // A held file can be new or restored. Its name says nothing about persistence.
 let rememberedNames: (string | null)[] = [];
+let rememberedIncomplete = false;
 let forgetError = "";
 let rememberedTurn = 0;  // A reply to an older question is dropped.
 function dropRemembered(): void {
   rememberedTurn += 1;
   rememberedNames = [];
+  rememberedIncomplete = false;
   forgetError = "";
   clearReferenceResult();
 }
@@ -986,7 +992,7 @@ async function readRemembered(forget: boolean, reload?: Chosen): Promise<void> {
     const active = document.activeElement;
     if (forget && turn === rememberedTurn && view === "runtimes" &&
         (active === document.body || active === element("remembered-forget"))) {
-      focusMeasurementControl(rememberedNames.length ? "remembered-forget" : "reference-limit");
+      focusMeasurementControl(rememberedIncomplete || rememberedNames.length ? "remembered-forget" : "reference-limit");
     }
     if (reload && turn === rememberedTurn && document.activeElement === document.body) {
       element(chosen?.stale ? "settings-reload" : "chosen-result").focus();
@@ -995,10 +1001,9 @@ async function readRemembered(forget: boolean, reload?: Chosen): Promise<void> {
 }
 async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forget: boolean, turn: number, reload?: Chosen): Promise<void> {
   try {
-    const value = await bridge.invoke<unknown>("remembered_choice", {forget});
+    const value = readSelection(await bridge.invoke<unknown>("remembered_choice", {forget}), forget);
     if (turn !== rememberedTurn || (reload && chosen !== reload)) return;
-    if (!objectRecord(value) || value.schema !== "essential-remembered-choice-v1" || !Array.isArray(value.names) ||
-        !value.names.every((name): name is string => typeof name === "string")) throw "settings_unreadable";
+    if (!value) throw "settings_unreadable";
     const next = reload ? reloadedChoice(reload, value.settings) : parseChosen(value.settings);
     if (reload && !next) throw "settings_unreadable";
     if (forget) {
@@ -1006,7 +1011,8 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
       ggufDetails = [];
       ggufState = "";
     }
-    rememberedNames = value.names.map(selectionName);
+    rememberedNames = value.names;
+    rememberedIncomplete = value.incomplete;
     forgetError = "";
     // Forgetting the choice does not end the trust, so that can still be revoked.
     runtimeSelected = !forget && hex64(value.trusted);

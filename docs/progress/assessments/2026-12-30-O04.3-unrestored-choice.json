@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "ee6eeeccc93758f61264302c37b599065bc3f0b1",
+  "status": "in_progress",
+  "summary": "Allow forgetting an incomplete selection. Restart and file replacement in Linux WebView with a synthetic GGUF.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/ee6eeeccc93758f61264302c37b599065bc3f0b1/native/storage/src/last_choice.rs",
+    "https://github.com/BaryonOS/Autoference/blob/ee6eeeccc93758f61264302c37b599065bc3f0b1/essential/src-tauri/src/reference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/blob/ee6eeeccc93758f61264302c37b599065bc3f0b1/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/ee6eeeccc93758f61264302c37b599065bc3f0b1/tests/essential_settings_presentation.test.mjs"
+  ]
+}

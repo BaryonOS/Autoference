@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Vissa sparade val kunde inte återställas. Välj igen eller glöm de sparade valen.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Glöm de här valen",
       "source": "f61a7f3b",

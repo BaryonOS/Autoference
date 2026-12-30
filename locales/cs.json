@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Některé uložené volby se nepodařilo obnovit. Vyberte znovu nebo nechte aplikaci zapomenout uložené volby.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Zapomenout tyto volby",
       "source": "f61a7f3b",

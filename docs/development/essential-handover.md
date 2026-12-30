@@ -2001,3 +2001,19 @@ synthetic GGUF with usable and refused storage. Both paths preserved the
 original file byte for byte. Chromium with synthetic IPC exercised long
 names, path suppression, refusal, retry and keyboard focus at 480 CSS
 pixels. This is host evidence without inference.
+
+### O04.3 — Forget an unrestored selection
+
+The optional boolean `incomplete` in the v1 remembered-choice response
+keeps Forget available when a saved model or runtime cannot be restored.
+The response lists only current names. No stale path is returned. An
+invalid record or a refused file still visible in the private folder
+also permits forgetting. The presence check does not follow a link at
+the record name. A discarded comparison
+alone does not require file reselection.
+
+A Linux WebKitGTK test selected a synthetic GGUF, replaced the file at
+the same path between app launches, and cleared the old record. The
+replacement stayed unchanged and required a fresh inspection. Chromium
+with synthetic IPC checked partial restoration, refusal and retry.
+No runtime or model was executed.

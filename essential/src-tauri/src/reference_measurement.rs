@@ -270,16 +270,16 @@ fn restart_recovers_only_a_matching_saved_choice_without_promoting_it() {
 pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'static str> {
     let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
     let folder = super::runtime_folder(app).map(|(folder, _)| folder);
-    let mut found = match (&folder, forget) {
+    let (mut found, incomplete) = match (&folder, forget) {
         (Ok(folder), true) => {
             last_choice::clear(folder).map_err(|_| "unavailable")?;
             super::forget_held_runtime(app); // Also an offer that waits for an answer.
-            LastChoice::default()
+            (LastChoice::default(), false)
         }
-        (Ok(folder), false) => last_choice::load(folder),
+        (Ok(folder), false) => last_choice::load_with_status(folder),
         // Nothing can be removed there, so nothing may seem forgotten.
         (Err(code), true) => return Err(*code),
-        (Err(_), false) => LastChoice::default(),
+        (Err(_), false) => (LastChoice::default(), false),
     };
     // Resolve before filling either slot so a failed read can be retried on refresh.
     if !forget && app.state::<HeldModel>().0.lock().map_err(|_| "unavailable")?.is_none()
@@ -308,7 +308,7 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
     let now = held(app);
     let names: Vec<_> = now.model.iter().chain(now.runtime.as_ref().map(|copy| &copy.executable))
         .filter_map(last_choice::name).collect();
-    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "trusted":now.identity, "settings":settings(app).ok()}))
+    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "incomplete":incomplete, "trusted":now.identity, "settings":settings(app).ok()}))
 }
 
 /// Called under RUNTIME_FOLDER_SWITCH by the folder switch or revocation.
