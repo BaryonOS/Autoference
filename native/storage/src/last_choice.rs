@@ -51,12 +51,19 @@ pub fn save(folder: &File, choice: &LastChoice) -> std::io::Result<()> {
 
 /// What is remembered and still there; anything missing or changed is left out.
 pub fn load(folder: &File) -> LastChoice {
+    load_with_status(folder).0
+}
+
+/// The flag reports an unreadable opened record or an incomplete selection.
+/// A missing record and a discarded comparison alone do not require reselection.
+pub fn load_with_status(folder: &File) -> (LastChoice, bool) {
+    let Some(file) = open(folder, FILE) else { return (LastChoice::default(), false); };
     let mut text = String::new();
     // A valid JSON prefix at the limit is not proof of EOF.
-    let read = open(folder, FILE).and_then(|file| file.take(MAX_BYTES + 1).read_to_string(&mut text).ok())
+    let read = file.take(MAX_BYTES + 1).read_to_string(&mut text).ok()
         .filter(|&size| size as u64 <= MAX_BYTES);
     let Some(value) = read.and_then(|_| serde_json::from_str::<Value>(&text).ok()).filter(|v| v["schema"] == SCHEMA) else {
-        return LastChoice::default();
+        return (LastChoice::default(), true);
     };
     let (model, runtime) = (model(&value["model"]), runtime(folder, &value["runtime"]));
     // Before 2026-12-24 only the result named the model digest.
@@ -66,7 +73,10 @@ pub fn load(folder: &File) -> LastChoice {
     let comparison = digest.zip(identity).and_then(|(model, runtime)| {
         restore_comparison(&value["comparison"], model, runtime)
     });
-    LastChoice { model, runtime, comparison, digest: digest.map(str::to_owned), identity: identity.map(str::to_owned) }
+    let incomplete = (!value["model"].is_null() && digest.is_none())
+        || (!value["runtime"].is_null() && identity.is_none());
+    let choice = LastChoice { model, runtime, comparison, digest: digest.map(str::to_owned), identity: identity.map(str::to_owned) };
+    (choice, incomplete)
 }
 
 fn restore_comparison(value: &Value, model: &str, runtime: &str) -> Option<Value> {
@@ -254,7 +264,8 @@ mod tests {
         for extra in [b'!', b' '] {
             bytes.push(extra);
             std::fs::write(&path, &bytes).unwrap();
-            let none = load(&open);
+            let (none, incomplete) = load_with_status(&open);
+            assert!(incomplete);
             assert!(none.model.is_none() && none.runtime.is_none() && none.comparison.is_none());
             bytes.pop();
         }
@@ -281,20 +292,23 @@ mod tests {
     #[test]
     fn a_restart_finds_the_same_choice_until_it_is_forgotten() {
         let (root, open) = folder("same");
-        assert!(load(&open).model.is_none());
+        let (absent, incomplete) = load_with_status(&open);
+        assert!(absent.model.is_none() && !incomplete);
         save(&open, &chosen(&root.0)).unwrap();
         save(&open, &chosen(&root.0)).unwrap();
         assert_eq!(load(&open).digest, Some("a".repeat(64)));
         #[cfg(unix)]
         assert_eq!(std::os::unix::fs::MetadataExt::mode(&std::fs::metadata(root.0.join(FILE)).unwrap()) & 0o777, 0o600);
-        let found = load(&open);
+        let (found, incomplete) = load_with_status(&open);
+        assert!(!incomplete);
         assert_eq!(found.model.as_ref().and_then(name).as_deref(), Some("model.gguf"));
         assert_eq!(found.runtime.and_then(|copy| name(&copy.executable)).as_deref(), Some("llama-server"));
         assert_eq!(found.identity, Some("b".repeat(64)));
         assert_eq!(found.comparison.unwrap()["better"]["setting"], 1);
         clear(&open).unwrap();
         clear(&open).unwrap();
-        let none = load(&open);
+        let (none, incomplete) = load_with_status(&open);
+        assert!(!incomplete);
         assert!(none.model.is_none() && none.runtime.is_none() && none.comparison.is_none());
     }
 
@@ -335,7 +349,8 @@ mod tests {
             row.as_object_mut().unwrap().remove("card");
         }
         save(&open, &choice).unwrap();
-        let found = load(&open);
+        let (found, incomplete) = load_with_status(&open);
+        assert!(!incomplete);
         assert_eq!(found.digest, Some("a".repeat(64)));
         assert_eq!(found.comparison, choice.comparison);
     }
@@ -359,10 +374,33 @@ mod tests {
             *changed.pointer_mut(path).unwrap() = replacement;
             choice.comparison = Some(changed);
             save(&open, &choice).unwrap();
-            let found = load(&open);
+            let (found, incomplete) = load_with_status(&open);
+            assert!(!incomplete);
             assert!(found.model.is_some() && found.runtime.is_some());
             assert!(found.comparison.is_none(), "{path}");
         }
+    }
+
+    #[test]
+    fn only_remembered_files_need_restorable_identities() {
+        let (root, open) = folder("selection-status");
+        let mut choice = chosen(&root.0);
+        choice.comparison = None;
+        let runtime = choice.runtime.take();
+        let identity = choice.identity.take();
+        save(&open, &choice).unwrap();
+        assert!(!load_with_status(&open).1);
+        choice.digest = None;
+        save(&open, &choice).unwrap();
+        assert!(load_with_status(&open).1);
+        choice.model = None;
+        choice.runtime = runtime;
+        save(&open, &choice).unwrap();
+        let (copy, incomplete) = load_with_status(&open);
+        assert!(incomplete && copy.runtime.is_some() && copy.identity.is_none());
+        choice.identity = identity;
+        save(&open, &choice).unwrap();
+        assert!(!load_with_status(&open).1);
     }
 
     #[test]
@@ -374,7 +412,8 @@ mod tests {
             assert!(load(&open).comparison.is_some());
             std::fs::write(copy.join("new"), "y").unwrap();
             std::fs::rename(copy.join("new"), copy.join(file)).unwrap();
-            let found = load(&open);
+            let (found, incomplete) = load_with_status(&open);
+            assert!(incomplete);
             assert!(found.model.is_some() && found.runtime.is_none() && found.identity.is_none() && found.comparison.is_none(), "{file}");
         }
     }
@@ -402,6 +441,10 @@ mod tests {
         let modified = std::fs::metadata(&model).unwrap().modified().unwrap();
         std::fs::write(&model, if cfg!(windows) { "longer weights" } else { "WEIGHTS" }).unwrap();
         File::options().write(true).open(&model).unwrap().set_modified(modified).unwrap();
+        let (partial, incomplete) = load_with_status(&open);
+        assert!(incomplete && partial.model.is_none() && partial.digest.is_none());
+        assert!(partial.runtime.is_some() && partial.identity.is_some());
+        drop(partial);
         std::fs::remove_file(root.0.join("runtimes/runtime-1/llama-server")).unwrap();
         let found = load(&open);
         assert!(found.model.is_none() && found.runtime.is_none() && found.identity.is_none() && found.comparison.is_none());
@@ -409,7 +452,12 @@ mod tests {
             std::fs::write(root.0.join(FILE), json!({"schema": SCHEMA, "runtime": runtime}).to_string()).unwrap();
             assert!(load(&open).runtime.is_none(), "{runtime}");
         }
-        std::fs::write(root.0.join(FILE), "{").unwrap();
-        assert!(load(&open).comparison.is_none());
+        for bad in [b"{".as_slice(), b"{}", &[0xff]] {
+            std::fs::write(root.0.join(FILE), bad).unwrap();
+            let (choice, incomplete) = load_with_status(&open);
+            assert!(incomplete && choice.model.is_none() && choice.runtime.is_none() && choice.comparison.is_none());
+        }
+        clear(&open).unwrap();
+        assert!(!load_with_status(&open).1);
     }
 }
