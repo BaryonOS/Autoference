@@ -1971,3 +1971,18 @@ Linux WebKitGTK under Xvfb verified the missing-model path through AT-SPI
 with a fresh profile. Synthetic Chromium IPC covered both controls,
 an unrelated runtime failure and focus moved during a pending request.
 No model execution or physical device results are inferred.
+
+### O04.3 — Continue after model inspection
+
+A successful single-file GGUF check meeting the reference minimum now
+offers a navigation button when inference is enabled. A refused Linux
+runtime folder takes priority over reviewing a runtime. If the current
+choice contains a trusted runtime, the button goes to measurement settings.
+Forgetting a selection leaves revocation available. It does not keep the
+runtime selected. Navigation grants no trust and starts no work.
+
+Linux WebKitGTK with AT-SPI checked a synthetic file through the native
+picker and confirmation dialog in disposable profiles with refused and
+usable storage. Chromium with synthetic IPC also checked a split model,
+selection after forgetting, focus, keyboard navigation and 24 languages.
+These checks do not establish model quality or runtime compatibility.
