@@ -1253,6 +1253,41 @@
       "source": "bb9dd142",
       "status": "machine-translated"
     },
+    "settings_times": {
+      "text": "Målte tider",
+      "source": "ff665eec",
+      "status": "machine-translated"
+    },
+    "settings_times_note": {
+      "text": "Mediantid i sekunder for hver runde. Lavere tid betyder hurtigere behandling.",
+      "source": "c6d1e0f5",
+      "status": "machine-translated"
+    },
+    "settings_round": {
+      "text": "Runde",
+      "source": "cd9558ac",
+      "status": "machine-translated"
+    },
+    "settings_cold": {
+      "text": "Tom cache",
+      "source": "ff8007e2",
+      "status": "machine-translated"
+    },
+    "settings_warm": {
+      "text": "Varm cache",
+      "source": "16370d6a",
+      "status": "machine-translated"
+    },
+    "settings_baseline": {
+      "text": "Standardindstilling",
+      "source": "af9e09a7",
+      "status": "machine-translated"
+    },
+    "settings_not_measured": {
+      "text": "Der blev ikke målt med den gemte indstilling i denne sammenligning.",
+      "source": "d40e6048",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Gemt indstilling",
       "source": "1fee2c03",

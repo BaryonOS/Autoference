@@ -1253,6 +1253,41 @@
       "source": "bb9dd142",
       "status": "machine-translated"
     },
+    "settings_times": {
+      "text": "Izmjerena vremena",
+      "source": "ff665eec",
+      "status": "machine-translated"
+    },
+    "settings_times_note": {
+      "text": "Medijan vremena u sekundama za svaki krug. Niža vrijednost znači bržu obradu.",
+      "source": "c6d1e0f5",
+      "status": "machine-translated"
+    },
+    "settings_round": {
+      "text": "Krug",
+      "source": "cd9558ac",
+      "status": "machine-translated"
+    },
+    "settings_cold": {
+      "text": "Prazna predmemorija",
+      "source": "ff8007e2",
+      "status": "machine-translated"
+    },
+    "settings_warm": {
+      "text": "Zagrijana predmemorija",
+      "source": "16370d6a",
+      "status": "machine-translated"
+    },
+    "settings_baseline": {
+      "text": "Standardna postavka",
+      "source": "af9e09a7",
+      "status": "machine-translated"
+    },
+    "settings_not_measured": {
+      "text": "U ovoj usporedbi nije mjereno vrijeme sa spremljenom postavkom.",
+      "source": "d40e6048",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Spremljena postavka",
       "source": "1fee2c03",

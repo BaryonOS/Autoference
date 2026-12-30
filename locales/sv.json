@@ -1253,6 +1253,41 @@
       "source": "bb9dd142",
       "status": "machine-translated"
     },
+    "settings_times": {
+      "text": "Uppmätta tider",
+      "source": "ff665eec",
+      "status": "machine-translated"
+    },
+    "settings_times_note": {
+      "text": "Mediantid i sekunder för varje omgång. Lägre värde innebär snabbare bearbetning.",
+      "source": "c6d1e0f5",
+      "status": "machine-translated"
+    },
+    "settings_round": {
+      "text": "Omgång",
+      "source": "cd9558ac",
+      "status": "machine-translated"
+    },
+    "settings_cold": {
+      "text": "Tom cache",
+      "source": "ff8007e2",
+      "status": "machine-translated"
+    },
+    "settings_warm": {
+      "text": "Uppvärmd cache",
+      "source": "16370d6a",
+      "status": "machine-translated"
+    },
+    "settings_baseline": {
+      "text": "Standardinställning",
+      "source": "af9e09a7",
+      "status": "machine-translated"
+    },
+    "settings_not_measured": {
+      "text": "I den här jämförelsen gjordes ingen mätning med den sparade inställningen.",
+      "source": "d40e6048",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Sparad inställning",
       "source": "1fee2c03",

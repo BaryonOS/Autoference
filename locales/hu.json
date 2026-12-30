@@ -1253,6 +1253,41 @@
       "source": "bb9dd142",
       "status": "machine-translated"
     },
+    "settings_times": {
+      "text": "Mért idők",
+      "source": "ff665eec",
+      "status": "machine-translated"
+    },
+    "settings_times_note": {
+      "text": "Az egyes körökben mért idők mediánja másodpercben. A kisebb érték gyorsabb feldolgozást jelent.",
+      "source": "c6d1e0f5",
+      "status": "machine-translated"
+    },
+    "settings_round": {
+      "text": "Kör",
+      "source": "cd9558ac",
+      "status": "machine-translated"
+    },
+    "settings_cold": {
+      "text": "Üres gyorsítótár",
+      "source": "ff8007e2",
+      "status": "machine-translated"
+    },
+    "settings_warm": {
+      "text": "Bemelegített gyorsítótár",
+      "source": "16370d6a",
+      "status": "machine-translated"
+    },
+    "settings_baseline": {
+      "text": "Normál beállítás",
+      "source": "af9e09a7",
+      "status": "machine-translated"
+    },
+    "settings_not_measured": {
+      "text": "Ebben az összehasonlításban nem történt mérés a mentett beállítással.",
+      "source": "d40e6048",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Mentett beállítás",
       "source": "1fee2c03",

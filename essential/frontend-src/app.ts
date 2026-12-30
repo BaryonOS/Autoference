@@ -760,7 +760,50 @@ function paintProfiles(rows: Chosen["profiles"]): void {
   // The progress timer also repaints this live region.
   if (!profiles.isEqualNode(next)) profiles.replaceChildren(...next.childNodes);
 }
+let paintedTimes: Chosen["timings"] | undefined;
+let timesLanguage = "";
+function paintTimes(choice: Chosen | null): void {
+  if (paintedTimes === choice?.timings && timesLanguage === language) return;
+  const details = element("chosen-times") as HTMLDetailsElement;
+  const tables = element("chosen-tables");
+  if (paintedTimes !== choice?.timings) details.open = false;
+  paintedTimes = choice?.timings;
+  timesLanguage = language;
+  tables.replaceChildren();
+  details.hidden = !choice?.timings.length;
+  if (!choice || details.hidden) return;
+  element("chosen-not-measured").hidden = !choice.saved || choice.timings.some(row => row.saved);
+  const count = new Intl.NumberFormat(language);
+  const time = new Intl.NumberFormat(language, {maximumSignificantDigits: 4});
+  for (const [index, row] of choice.timings.entries()) {
+    const table = document.createElement("table");
+    const labels = [index === 0 && t("settings_baseline"), index === choice.better && t("settings_faster_profile"),
+      row.saved && t("settings_saved_profile"), row.card ? "GPU" : t("learning_cpu")].filter(Boolean);
+    const caption = table.createCaption();
+    caption.append(labels.join(" · "), document.createElement("br"),
+      t("settings_cpu_threads") + " · " + t("prefill") + " " + count.format(row.prompt) +
+      " · " + t("generation") + " " + count.format(row.generation));
+    const header = table.createTHead().insertRow();
+    for (const key of ["settings_round", "settings_cold", "settings_warm"]) {
+      const column = document.createElement("th");
+      column.scope = "col";
+      column.textContent = t(key);
+      header.append(column);
+    }
+    const body = table.createTBody();
+    for (const [round, pair] of row.seconds.entries()) {
+      const line = body.insertRow();
+      const number = document.createElement("th");
+      number.scope = "row";
+      number.textContent = count.format(round + 1);
+      line.append(number);
+      for (const seconds of pair) line.insertCell().textContent = time.format(seconds);
+    }
+    tables.append(table);
+  }
+}
 function paintChosen(): void {
+  paintTimes(chosen);
   paintChoiceAvailability();
   paintProfiles(chosen?.profiles ?? []);
   element("chosen-settings").hidden = chosen === null;

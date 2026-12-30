@@ -3,7 +3,7 @@
 //! the one before it and at last to the standard. Holds digests, thread
 //! counts and whether the graphics card is used, never a path or a name.
 use crate::workload_measurement::{check_schema, initialize_erasable, StoreError};
-use autoference_core::thread_settings::Threads;
+use autoference_core::thread_settings::{Threads, ROUNDS};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -318,7 +318,12 @@ impl ChosenSettings {
             "saved_least_saving":saved_saving, "can_save":can_save, "hardware_changed":hardware_changed,
             "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false});
         // Derive both percentages from the same replay, including after undo.
-        if let Some(replay) = checked { view["comparison"]["better"] = replay.better.clone(); }
+        if let Some(replay) = checked {
+            view["comparison"]["better"] = replay.better.clone();
+            if comparison["recalled"] != true {
+                view["measured_rounds"] = json!(ROUNDS);
+            }
+        }
         view
     }
 
@@ -436,6 +441,24 @@ mod tests {
         store.budget = |_| Some((14, 28));
         store.card_bytes = Box::new(|_, _| Some(1024));
         store
+    }
+
+    #[test]
+    fn only_complete_replayed_measurements_report_the_round_count() {
+        let store = fixture(Path::new(""));
+        let valid = measured(8192, [100, 65, 90, 85], 1);
+        let mut tied = measured(8192, [100; 4], 0);
+        tied["better"] = Value::Null;
+        for result in [&valid, &tied] {
+            assert_eq!(store.view(result).unwrap()["measured_rounds"], json!(ROUNDS));
+        }
+        let (model, runtime, context) = identity(&valid).unwrap();
+        let recalled = recalled_context(model, runtime, context);
+        let mut malformed = valid;
+        malformed["settings"][0]["seconds"][0][1] = json!(0);
+        for result in [&malformed, &recalled] {
+            assert!(store.view(result).unwrap().get("measured_rounds").is_none());
+        }
     }
 
     #[test]

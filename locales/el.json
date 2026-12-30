@@ -1253,6 +1253,41 @@
       "source": "bb9dd142",
       "status": "machine-translated"
     },
+    "settings_times": {
+      "text": "Μετρημένοι χρόνοι",
+      "source": "ff665eec",
+      "status": "machine-translated"
+    },
+    "settings_times_note": {
+      "text": "Διάμεσος των χρόνων σε δευτερόλεπτα για κάθε γύρο. Μικρότερη τιμή σημαίνει ταχύτερη επεξεργασία.",
+      "source": "c6d1e0f5",
+      "status": "machine-translated"
+    },
+    "settings_round": {
+      "text": "Γύρος",
+      "source": "cd9558ac",
+      "status": "machine-translated"
+    },
+    "settings_cold": {
+      "text": "Κενή κρυφή μνήμη",
+      "source": "ff8007e2",
+      "status": "machine-translated"
+    },
+    "settings_warm": {
+      "text": "Προθερμασμένη κρυφή μνήμη",
+      "source": "16370d6a",
+      "status": "machine-translated"
+    },
+    "settings_baseline": {
+      "text": "Τυπική ρύθμιση",
+      "source": "af9e09a7",
+      "status": "machine-translated"
+    },
+    "settings_not_measured": {
+      "text": "Σε αυτή τη σύγκριση δεν έγινε μέτρηση με την αποθηκευμένη ρύθμιση.",
+      "source": "d40e6048",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Αποθηκευμένη ρύθμιση",
       "source": "1fee2c03",
