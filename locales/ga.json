@@ -1258,6 +1258,21 @@
       "source": "661dbf68",
       "status": "machine-translated"
     },
+    "settings_vs_standard": {
+      "text": "I gcomparáid leis an socrú caighdeánach",
+      "source": "e7e78a21",
+      "status": "machine-translated"
+    },
+    "settings_vs_saved": {
+      "text": "An méid is lú ama a sábháladh i gcomparáid leis an socrú sábháilte",
+      "source": "e120d834",
+      "status": "machine-translated"
+    },
+    "settings_keep_saved": {
+      "text": "Ní thugann an chomparáid seo údar leis an socrú sábháilte a athsholáthar.",
+      "source": "424dcca7",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Sábháil an socrú seo",
       "source": "7865e600",

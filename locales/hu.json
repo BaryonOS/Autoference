@@ -1258,6 +1258,21 @@
       "source": "661dbf68",
       "status": "machine-translated"
     },
+    "settings_vs_standard": {
+      "text": "A normál beállításhoz képest",
+      "source": "e7e78a21",
+      "status": "machine-translated"
+    },
+    "settings_vs_saved": {
+      "text": "A mentett beállításhoz képest elért legkisebb időmegtakarítás",
+      "source": "e120d834",
+      "status": "machine-translated"
+    },
+    "settings_keep_saved": {
+      "text": "Ez az összehasonlítás nem indokolja a mentett beállítás lecserélését.",
+      "source": "424dcca7",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Beállítás mentése",
       "source": "7865e600",

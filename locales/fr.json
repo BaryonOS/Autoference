@@ -1258,6 +1258,21 @@
       "source": "661dbf68",
       "status": "machine-translated"
     },
+    "settings_vs_standard": {
+      "text": "Par rapport au réglage standard",
+      "source": "e7e78a21",
+      "status": "machine-translated"
+    },
+    "settings_vs_saved": {
+      "text": "Gain de temps minimal par rapport au réglage enregistré",
+      "source": "e120d834",
+      "status": "machine-translated"
+    },
+    "settings_keep_saved": {
+      "text": "Cette comparaison ne justifie pas le remplacement du réglage enregistré.",
+      "source": "424dcca7",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Enregistrer ce réglage",
       "source": "7865e600",

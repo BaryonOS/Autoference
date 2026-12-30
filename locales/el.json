@@ -1258,6 +1258,21 @@
       "source": "661dbf68",
       "status": "machine-translated"
     },
+    "settings_vs_standard": {
+      "text": "Σε σύγκριση με την τυπική ρύθμιση",
+      "source": "e7e78a21",
+      "status": "machine-translated"
+    },
+    "settings_vs_saved": {
+      "text": "Ελάχιστη εξοικονόμηση χρόνου σε σύγκριση με την αποθηκευμένη ρύθμιση",
+      "source": "e120d834",
+      "status": "machine-translated"
+    },
+    "settings_keep_saved": {
+      "text": "Αυτή η σύγκριση δεν δικαιολογεί την αντικατάσταση της αποθηκευμένης ρύθμισης.",
+      "source": "424dcca7",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Αποθήκευση αυτής της ρύθμισης",
       "source": "7865e600",

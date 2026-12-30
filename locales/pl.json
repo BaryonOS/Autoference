@@ -1258,6 +1258,21 @@
       "source": "661dbf68",
       "status": "machine-translated"
     },
+    "settings_vs_standard": {
+      "text": "W porównaniu z ustawieniem standardowym",
+      "source": "e7e78a21",
+      "status": "machine-translated"
+    },
+    "settings_vs_saved": {
+      "text": "Najmniejsza oszczędność czasu w porównaniu z zapisanym ustawieniem",
+      "source": "e120d834",
+      "status": "machine-translated"
+    },
+    "settings_keep_saved": {
+      "text": "To porównanie nie uzasadnia zastąpienia zapisanego ustawienia.",
+      "source": "424dcca7",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Zapisz to ustawienie",
       "source": "7865e600",

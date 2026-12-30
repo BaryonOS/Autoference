@@ -20,6 +20,8 @@ export interface Chosen {
   viewId: number | null;
   profiles: Profile[];
   stale?: boolean;
+  savedSaving?: number;
+  keepSaved?: boolean;
   undoSkipped: boolean;
   copyIdentity: string | null;
   /** Whether the saved setting is the one this comparison found, or was recalled. */
@@ -58,7 +60,8 @@ export function parseChosen(value: unknown): Chosen | null {
   const undoSkipped = value.undo_skipped === true;
   if (better === null) return {context, viewId, profiles, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
     hardwareChanged, current: !hardwareChanged && recalled && flags !== null, canSave: false, unreadable, recalled};
-  if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
+  if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number" ||
+      !(better.least_saving > 0 && better.least_saving <= 1)) return null;
   const found: unknown = settings[better.setting];
   if (!record(found)) return null;
   // Earlier CPU-only comparisons omitted the card field.
@@ -68,8 +71,13 @@ export function parseChosen(value: unknown): Chosen | null {
   const same = saved?.generation === faster.generation && saved.prompt === faster.prompt && saved.card === card;
   if (!same) profiles.push(faster);
   const current = !hardwareChanged && same;
+  const eligible = viewId !== null && !hardwareChanged && !unreadable && !current && !recalled;
+  const canSave = eligible && value.can_save === true;
+  const gain = value.saved_least_saving;
+  const savedSaving = saved && canSave && typeof gain === "number" && gain > 0 && gain <= 1 ? gain : undefined;
+  const keepSaved = saved !== null && eligible && value.can_save === false;
   return {context, viewId, profiles, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
-    current, hardwareChanged, canSave: viewId !== null && !hardwareChanged && value.can_save === true && !unreadable && !current && !recalled, unreadable};
+    current, hardwareChanged, canSave, savedSaving, keepSaved, unreadable};
 }
 
 /** A re-read must establish a new, readable native view before enabling changes. */
@@ -80,7 +88,7 @@ export function reloadedChoice(before: Chosen, value: unknown): Chosen | null {
 
 /** A refused save or copy leaves the prior choice available for native undo validation. */
 export function changedChoice(before: Chosen, action: "copy" | "save" | "undo" | "invalid"): Chosen {
-  return {...before, profiles: [], viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
+  return {...before, profiles: [], savedSaving: undefined, keepSaved: false, viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
 }
 
 /** A new native check must still describe the options the person asked to copy. */
@@ -103,7 +111,7 @@ export function chosenKeys(chosen: Chosen, failure: string | null): {found: stri
 /** What to know beside the result. */
 export function chosenNotes(chosen: Chosen | null): string[] {
   if (chosen?.stale) return [];
-  return [...(chosen?.undoSkipped ? ["settings_undo_skipped"] : []), ...(chosen?.hardwareChanged ? ["reference_changed"] : []), ...(chosen?.card ? ["compare_card"] : []), ...(chosen?.cardRefused ? ["compare_card_refused"] : []), ...(chosen?.busy ? ["compare_busy"] : [])];
+  return [...(chosen?.undoSkipped ? ["settings_undo_skipped"] : []), ...(chosen?.keepSaved ? ["settings_keep_saved"] : []), ...(chosen?.hardwareChanged ? ["reference_changed"] : []), ...(chosen?.card ? ["compare_card"] : []), ...(chosen?.cardRefused ? ["compare_card_refused"] : []), ...(chosen?.busy ? ["compare_busy"] : [])];
 }
 
 /** The saved options, each with its own value. */

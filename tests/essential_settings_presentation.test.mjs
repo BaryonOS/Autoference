@@ -83,6 +83,29 @@ test("profile data cannot come from command text or malformed native thread coun
   assert.equal(parseChosen(answer(faster, [4, 2], {chosen_card: "true"})), null);
 });
 
+test("only an eligible replacement has a separate saving against the saved profile", () => {
+  const prior = [7, 28];
+  const offer = {can_save: true, saved_least_saving: 0.075};
+  const shown = parseChosen(answer(faster, prior, offer));
+  assert.equal(shown.saving, 0.12);
+  assert.equal(shown.savedSaving, 0.075);
+  assert.equal(changedChoice(shown, "save").savedSaving, undefined);
+  for (const fields of [{can_save: false}, {hardware_changed: true}, {unreadable: true}, {view_id: null}]) {
+    assert.equal(parseChosen(answer(faster, prior, {...offer, ...fields})).savedSaving, undefined);
+  }
+  for (const chosen of [null, [14, 14]]) {
+    assert.equal(parseChosen(answer(faster, chosen, offer)).savedSaving, undefined);
+  }
+  for (const gain of [-1, 0, "0.5", NaN, Infinity, 1.01]) {
+    assert.equal(parseChosen(answer(faster, prior, {...offer, saved_least_saving: gain})).savedSaving, undefined);
+    assert.equal(parseChosen(answer({...faster, least_saving: gain}, prior)), null);
+  }
+  const refused = parseChosen(answer(faster, prior, {can_save: false}));
+  assert.deepEqual(chosenNotes(refused), ["settings_keep_saved"]);
+  assert.deepEqual(chosenNotes(changedChoice(refused, "undo")), []);
+  assert.deepEqual(chosenNotes(parseChosen(answer(faster, [14, 14], {can_save: false}))), []);
+});
+
 test("a hardware change keeps the saved choice available for undo but blocks promotion and copying", () => {
   const view = answer(faster, [14, 14], {hardware_changed: true, can_save: true});
   const chosen = parseChosen(view);

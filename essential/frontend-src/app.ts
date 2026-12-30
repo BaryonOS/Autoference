@@ -762,12 +762,14 @@ function paintChosen(): void {
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
+  const minimum = (fraction: number) => percent.format(Math.floor(fraction * 100) / 100);
   const {found, saved} = chosenKeys(chosen, chosenFailure);
   const showSaving = !chosen.stale && chosen.better !== null;
   if (!showSaving) delete element("chosen-result").dataset.sign; else element("chosen-result").dataset.sign = "better";
   showParts(element("chosen-result"), [{key: found},
-    ...(!showSaving ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."])]);
+    ...(!showSaving ? [] : [minimum(chosen.saving) + " (" + t("settings_vs_standard") + ")."])]);
   showParts(element("chosen-state"), [`${t("reference_context")}: ${new Intl.NumberFormat(language).format(chosen.context)}.`,
+    ...(chosen.savedSaving === undefined ? [] : [t("settings_vs_saved") + ": " + minimum(chosen.savedSaving) + "."]),
     ...chosenNotes(chosen).map(key => ({key})),
     ...(saved === null ? [] : [{key: saved}])]);
   // Each option stays whole on its line; the copied text has no line breaks.
