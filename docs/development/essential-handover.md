@@ -1848,3 +1848,11 @@ a stale or unreadable choice. A failed reload keeps retry available. A new
 revision restores the actions authorised by the native view. Offline Chromium
 covered keyboard recovery at 480 CSS pixels in 24 languages using synthetic
 IPC. A packaged run with a concurrent writer remains to be checked.
+
+## O04.3 skipped undo · 2026-12-30
+
+Implementation `5dcc35ec` separates the committed deletion from switching
+context. A skipped undo shows the refreshed choice with a notice, even for
+an identical replacement. A second action targets the new revision. SQLite
+writer tests, desktop host tests and offline Chromium covered this path.
+The packaged application with concurrent writers still needs a trial.
