@@ -741,11 +741,24 @@ function paintChoiceAvailability(): void {
   (element("settings-copy") as HTMLButtonElement).disabled = !canCopySettings();
   (element("settings-reload") as HTMLButtonElement).disabled = !canReadSettings();
 }
+function paintProfiles(rows: Chosen["profiles"]): void {
+  const profiles = element("chosen-profiles");
+  if (profiles.hidden !== !rows.length) profiles.hidden = !rows.length;
+  const next = profiles.cloneNode(false) as HTMLElement;
+  const count = new Intl.NumberFormat(language);
+  for (const profile of rows) {
+    const device = profile.card ? "GPU" : t("learning_cpu");
+    const term = appendDetail(next, t(profile.label), t("settings_cpu_threads"),
+      t("prefill") + "\u00a0" + count.format(profile.prompt),
+      t("generation") + "\u00a0" + count.format(profile.generation));
+    term.append(document.createElement("br"), device);
+  }
+  // The progress timer also repaints this live region.
+  if (!profiles.isEqualNode(next)) profiles.replaceChildren(...next.childNodes);
+}
 function paintChosen(): void {
   paintChoiceAvailability();
-  const profiles = element("chosen-profiles");
-  profiles.replaceChildren();
-  profiles.hidden = !chosen?.profiles.length;
+  paintProfiles(chosen?.profiles ?? []);
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
@@ -757,14 +770,6 @@ function paintChosen(): void {
   showParts(element("chosen-state"), [`${t("reference_context")}: ${new Intl.NumberFormat(language).format(chosen.context)}.`,
     ...chosenNotes(chosen).map(key => ({key})),
     ...(saved === null ? [] : [{key: saved}])]);
-  const count = new Intl.NumberFormat(language);
-  for (const profile of chosen.profiles) {
-    const device = profile.card ? "GPU" : t("learning_cpu");
-    const term = appendDetail(profiles, t(profile.label), t("settings_cpu_threads"),
-      t("prefill") + "\u00a0" + count.format(profile.prompt),
-      t("generation") + "\u00a0" + count.format(profile.generation));
-    term.append(document.createElement("br"), device);
-  }
   // Each option stays whole on its line; the copied text has no line breaks.
   element("chosen-flags").replaceChildren(...optionParts(chosen.current ? chosen.saved : null).flatMap((part, index) => {
     const span = document.createElement("span");
