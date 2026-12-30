@@ -291,7 +291,7 @@ async fn choose(
         let (offer, copy) = spawn_blocking(move || {
             let _permit = permit;
             let _folder = folder;
-            autoference_storage::runtime_trust::offer_import(&path, &runtimes, deadline, &AtomicBool::new(false))
+            autoference_storage::runtime_trust::stage_offer(&path, &runtimes, deadline, &AtomicBool::new(false))
         })
         .await
         .map_err(|_| "unavailable")?
