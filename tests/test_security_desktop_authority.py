@@ -159,7 +159,7 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
 
     def test_reference_measurement_commands_take_nothing_but_the_app(self):
         # Native code holds the model and runtime. A transient pair of integers
-        # binds cancellation to one run without naming a path or a descriptor.
+        # binds progress and cancellation to one run without naming a path or a descriptor.
         expected = {
             "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>,"
                                          "context:u32,compare:bool,run_id:[u32;2],cold:Option<bool>",
@@ -167,7 +167,7 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
             "check_settings": "app:tauri::AppHandle",
             # Only a displayed revision and token count can select a saved view.
             "remembered_choice": "app:tauri::AppHandle,forget:bool,show:Option<[u32;2]>",
-            "reference_measurement_progress": "app:tauri::AppHandle",
+            "reference_measurement_progress": "app:tauri::AppHandle,run_id:Option<[u32;2]>",
             "cancel_reference_measurement": "app:tauri::AppHandle,run_id:[u32;2]",
             "reference_time_limits": "",
         }
