@@ -44,22 +44,29 @@ async fn inspect_selected_service(window: tauri::WebviewWindow, language: String
     }
 }
 
+/// The usual context, or the smallest one that can be measured for a model that declares less.
+#[cfg(any(target_os = "linux", windows))]
+fn minimum_context(declared: Option<u64>) -> u32 {
+    use autoference_core::runtime::{declares_context, CONTEXTS, DEFAULT_CONTEXT};
+    if declares_context(declared, DEFAULT_CONTEXT) { DEFAULT_CONTEXT } else { CONTEXTS[0] }
+}
+
 /// What the interface shows of a checked model; no path and no file name.
 #[cfg(any(target_os = "linux", windows))]
 fn gguf_report(observation: &autoference_core::local_model::LocalModelObservation,
     estimate: Option<&autoference_core::local_model::CpuMemoryEstimate>, shortfall: &Value, bytes: u64, count: usize, supplied: bool) -> Value {
-    use autoference_core::runtime::{declares_context, DEFAULT_CONTEXT};
+    let minimum = minimum_context(observation.context_length_reported);
     json!({
         "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,
         "checksums_matched":supplied,
         "tensors":observation.tensor_count, "context":observation.context_length_reported,
-        "reference_minimum":DEFAULT_CONTEXT,
+        "reference_minimum":minimum,
         "reference_q8_kv_bytes":estimate.map(|m| m.cache_bytes),
         "reference_cpu_peak_bytes":estimate.and_then(|m| m.host_bytes),
         "cpu_cache_shortfall":shortfall.get("cache"),
         "cpu_peak_shortfall":shortfall.get("peak"),
         "cpu_pressure_exceeded":shortfall.get("pressure"),
-        "declares_minimum":declares_context(observation.context_length_reported, DEFAULT_CONTEXT),
+        "declares_minimum":autoference_core::runtime::declares_context(observation.context_length_reported, minimum),
         "version":observation.layouts[0].version, "execution_enabled":false,
         "compatibility_verified":false
     })
@@ -1060,6 +1067,14 @@ mod local_shortlist_tests {
 
     fn needs() -> Load {
         Load::Loaded(Requirements::parse(["coding","nl","balanced","text","15","high"]).unwrap())
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    #[test]
+    fn a_model_with_a_short_context_can_still_be_measured() {
+        for (declared, minimum) in [(None, 4096), (Some(4095), 4096), (Some(4096), 4096), (Some(8191), 4096), (Some(8192), 8192), (Some(131_072), 8192)] {
+            assert_eq!(super::minimum_context(declared), minimum, "{declared:?}");
+        }
     }
 
     #[test]

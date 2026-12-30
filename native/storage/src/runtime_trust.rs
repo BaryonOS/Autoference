@@ -159,8 +159,8 @@ impl RuntimeTrustStore {
         Ok(())
     }
 
-    /// Every copy that may still start, the newest decision first, as
-    /// identity, backend, declared revision and day.
+    /// Every copy that may still start, by day of the decision (newest first) and
+    /// then by identity: each as identity, backend, declared revision and day.
     pub fn trusted(&self) -> Result<Vec<[String; 4]>, TrustStoreError> {
         let mut rows = self.conn.prepare("SELECT identity, backend, claimed_revision, decided_day FROM runtime_trust
              WHERE state='locally_trusted' ORDER BY decided_day DESC, identity")?;

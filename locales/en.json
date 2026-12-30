@@ -714,7 +714,8 @@
       "critical": true
     },
     "trust_others": {
-      "text": "You also still trust these copies:"
+      "text": "You also still trust these copies:",
+      "critical": true
     },
     "trust_granted": {
       "text": "You trust this copy. It may start.",
