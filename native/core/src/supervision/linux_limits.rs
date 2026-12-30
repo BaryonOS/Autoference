@@ -630,7 +630,7 @@ mod tests {
         let policy = CpuReferenceSafety::new(0, age).unwrap();
         let mut sample = Timed {
             observed_at: now,
-            value: ByteCapacity { total_bytes: 16 * GIB, available_bytes: 9 * GIB },
+            value: ByteCapacity { total_bytes: 32 * GIB, available_bytes: 9 * GIB },
         };
         assert_eq!(policy.cache_shortfall(&sample, GIB, now), Some(true));
         assert_eq!(policy.peak_shortfall(&sample, GIB, now), Some(true));

@@ -1,5 +1,15 @@
 # Essential application — persistent development handover
 
+## O04.3 Memory kept free on smaller computers · 2026-12-30
+
+PROPOSAL, waits for the owner's decision; do not merge before it. On a hosted
+Windows computer with 16 GiB every measurement was refused, also with a model
+of 68 KB: about 12.9 GiB was free, while a reserve of 8 GiB and the smallest
+estimate need about 13.5 GiB. Below 32 GiB the native part now keeps a quarter
+of the memory instead of 8 GiB; from 32 GiB on nothing changes. The estimate,
+the stop limits for memory pressure and a stricter configured minimum are the
+same.
+
 ## O04.3 Windows runtime cancellation · 2026-12-30
 
 Both desktop pickers now defer retention until the trust grant succeeds.

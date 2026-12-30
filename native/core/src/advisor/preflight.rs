@@ -182,7 +182,7 @@ mod tests {
         ResourceSnapshot {
             // Leave exactly 50 bytes after the system reserve for boundary checks.
             host_memory:Some(Timed{observed_at:now,value:ByteCapacity{
-                total_bytes:16 << 30,available_bytes:(8 << 30)+50,
+                total_bytes:32 << 30,available_bytes:(8 << 30)+50,
             }}),
             eligible_logical_threads:Some(Timed{observed_at:now,value:5}),
             // This CPU path must never borrow a separate accelerator pool.
@@ -257,7 +257,7 @@ mod tests {
         let bytes=model(REFERENCE_CONTEXT,true);
         let mut resources=snapshot();
         resources.host_memory.as_mut().unwrap().value=ByteCapacity {
-            total_bytes:16 << 30,available_bytes:16 << 30,
+            total_bytes:32 << 30,available_bytes:16 << 30,
         };
         for (precision,required,expected) in [
             (KvPrecision::Q8_0,35_651_583,InvalidAllocation),

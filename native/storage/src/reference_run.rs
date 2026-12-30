@@ -386,7 +386,7 @@ fn prepare(
     let card = (host.card)(&memory)?;
     let required_host_bytes = memory.required_host(card.is_some()).ok_or("reference_estimate_unavailable")?;
     // No extra RAM or disk reserve (autotune.py:52 `--extra-reserve-gib` 0);
-    // the core floors apply (max(8 GiB, 15 % of RAM), `MIN_DISK_RESERVE`).
+    // the core floors apply (max(8 GiB or a quarter of a smaller RAM, 15 % of RAM), `MIN_DISK_RESERVE`).
     let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).map_err(|_| "reference_budget_invalid")?;
     // Said before a large model is read; the watch at the start decides.
     if (host.ram)().and_then(|ram| policy.peak_shortfall(&ram, required_host_bytes, Instant::now())) == Some(true) {
