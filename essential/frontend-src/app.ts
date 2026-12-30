@@ -1223,12 +1223,14 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
       stop.started();
       if (stop.requested) return;
       const {completed: done, planned} = progress;
+      const waiting = progress.waiting === true;  // Also before the first run, when no plan is known.
       if (typeof done !== "number" || typeof planned !== "number" ||
-          !Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || planned < 1) return;
-      const parts: ReferencePart[] = [{key: compare || cold ? "compare_running" : "reference_running"}, {done, planned}];
+          !Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || (planned < 1 && !waiting)) return;
+      const parts: ReferencePart[] = planned < 1 ? [] : [{key: compare || cold ? "compare_running" : "reference_running"}, {done, planned}];
       const elapsed = performance.now() - started;
       if (done !== lastDone) { lastDone = done; completedAt = elapsed; }
-      const estimate = compare ? remainingSeconds(done, planned, completedAt, budget) : null;
+      const estimate = compare && !waiting ? remainingSeconds(done, planned, completedAt, budget) : null;
+      if (waiting) parts.push({key: "compare_waiting"});
       if (estimate !== null) {
         const seconds = estimate - (elapsed - completedAt) / 1000;
         // Coarse updates avoid announcing a countdown every second.

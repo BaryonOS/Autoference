@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Altri programmi stanno usando molta memoria o molto il disco. Il confronto attende e riprova da solo.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Usa questa dimensione del contesto per la prossima misurazione",
       "source": "73462e2c",

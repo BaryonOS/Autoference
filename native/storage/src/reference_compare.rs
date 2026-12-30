@@ -1,7 +1,7 @@
 //! Compare the thread settings of one model by repeating the supervised
 //! reference run (`reference_run`). One time limit covers the whole
 //! comparison. A run stopped because other programs needed the memory or the
-//! disk is repeated a few times, and the result says how often. A run stopped
+//! disk is repeated until they are done, and the result says how often. A run stopped
 //! by a warm processor is repeated after a pause (`cooled`). Any other
 //! refusal ends the comparison without a verdict, except on the graphics
 //! card: a card that cannot be used is left out, and the result says so. A
@@ -16,11 +16,13 @@ pub const SCHEMA: &str = "essential-settings-comparison-v1";
 /// cause. Anything else says nothing about the card.
 const CARD_REFUSALS: [&str; 7] = ["reference_card_unusable", "reference_estimate_unavailable", "reference_memory_insufficient",
     "reference_budget_invalid", "reference_runtime_not_ready", "reference_measurement_failed", "runtime-unmapped-library"];
-/// Repeats allowed in one whole comparison.
-const REPEATS: usize = 3;
-
-/// What keeps a computer busy often ends within seconds.
+const BUSY: &str = "reference_computer_busy";
+/// What keeps a computer busy often ends within seconds, but the pressure that
+/// the kernel reports is an average that needs half a minute to fall again.
 const PAUSE: Duration = Duration::from_secs(5);
+/// How long one run may wait for other programs. A computer that stays busy, or a
+/// model that causes the pressure itself, must not use up a limit of hours.
+const PATIENCE: Duration = Duration::from_secs(600);
 
 /// shortcut: one fixed share of all processors, until measured what other work changes a verdict.
 const BUSY_PERMILLE: u16 = 100;
@@ -170,22 +172,29 @@ fn compare_with_clock(
 ) -> Result<Value, &'static str> {
     const FAILED: &str = "reference_supervisor_failed";
     let end = now() + limit;
-    let mut repeated = 0;
-    let mut run = |setting, on_card| loop {
-        let start = now();
-        let run_end = end.min(start + LAUNCHER_CEILING);
-        let left = run_end.saturating_duration_since(start);
-        if left.is_zero() {
-            return Err("reference_deadline");
-        }
-        let reply = measure(setting, on_card, left);
-        let finished = now();
-        match comparison_reply(reply, on_card, run_end, end, finished) {
-            Err("reference_computer_busy") if repeated < REPEATS => {
-                repeated += 1;
-                wait(PAUSE.min(end.saturating_duration_since(now())))?;
+    let (mut repeated, waited) = (0, std::cell::Cell::new(Duration::ZERO));
+    let mut run = |setting, on_card| {
+        let asked = now();
+        let mut held_up = false;
+        // Time that other programs took is not a limit that was chosen too short.
+        let blame = |reason, held_up| if held_up && reason == "reference_deadline" { BUSY } else { reason };
+        loop {
+            let start = now();
+            let run_end = end.min(start + LAUNCHER_CEILING);
+            let left = run_end.saturating_duration_since(start);
+            if left.is_zero() {
+                return Err(blame("reference_deadline", held_up));
             }
-            result => return Ok((result?, finished.duration_since(start))),
+            let reply = measure(setting, on_card, left);
+            let finished = now();
+            match comparison_reply(reply, on_card, run_end, end, finished) {
+                Err(BUSY) if finished.duration_since(asked) < PATIENCE => {
+                    (repeated, held_up) = (repeated + 1, true);
+                    wait(PAUSE.min(end.saturating_duration_since(now()))).map_err(|reason| blame(reason, true))?;
+                    waited.set(waited.get() + now().duration_since(start));
+                }
+                result => return Ok((result.map_err(|reason| blame(reason, held_up))?, finished.duration_since(start))),
+            }
         }
     };
     let (first, _) = run(0, false)?;
@@ -246,8 +255,9 @@ fn compare_with_clock(
             let measured = done - done_on_card;
             let pace = if measured < settings { fastest / 2 } else { fastest };
             let runs = u32::try_from(settings * thread_settings::ROUNDS - measured).map_err(|_| FAILED)?;
-            if measured > 1 && pace * runs > end.saturating_duration_since(now()) {
-                return Err("reference_too_slow");
+            let left = end.saturating_duration_since(now());
+            if measured > 1 && pace * runs > left {
+                return Err(if pace * runs > left + waited.get() { "reference_too_slow" } else { BUSY });
             }
         }
     }
@@ -515,7 +525,38 @@ mod tests {
         };
         let (result, runs) = busy(3);
         assert_eq!((result.unwrap()["repeated"].as_u64(), runs), (Some(3), vec![0, 1, 1, 1, 1, 2, 2, 1, 0, 0, 1, 2]));
-        assert_eq!(busy(4), (Err("reference_computer_busy"), vec![0, 1, 1, 1, 1]));
+        // More refusals than the pressure average needs to fall again.
+        assert_eq!(busy(20).0.unwrap()["repeated"], 20);
+    }
+
+    #[test]
+    fn waiting_for_other_programs_ends_and_is_named_as_such() {
+        // `refused` says which runs are refused; every run takes ten seconds.
+        let compare = |limit: u64, refused: &dyn Fn(usize) -> bool| {
+            let (start, runs) = (Instant::now(), std::cell::Cell::new(0));
+            let clock = std::cell::Cell::new(start);
+            let end = start + Duration::from_secs(limit);
+            let result = compare_with_clock(Duration::from_secs(limit), false, |setting, _, _| {
+                runs.set(runs.get() + 1);
+                clock.set(clock.get() + Duration::from_secs(10));
+                if refused(runs.get()) { Err(BUSY) } else { Ok(measured(setting, 10.0)) }
+            }, |_, _| (), |pause| {
+                clock.set(clock.get() + pause);
+                within_limit_at(Ok(()), end, clock.get())
+            }, || clock.get());
+            (result.map(|value| value["repeated"].clone()), clock.get().duration_since(start).as_secs())
+        };
+        // Always busy: stop after the patience for one run, or at the end of a shorter limit.
+        assert_eq!(compare(86_400, &|_| true), (Err(BUSY), 610));
+        let (result, took) = compare(60, &|_| true);
+        assert_eq!(result, Err(BUSY));
+        assert!(took <= 60);
+        // The wait used the time that the other runs needed.
+        assert_eq!(compare(120, &|run| (2..8).contains(&run)).0, Err(BUSY));
+        assert_eq!(compare(120, &|_| false).0, Ok(json!(0)));
+        // Without a wait, or when that made no difference, the limit was too short.
+        assert_eq!(compare(50, &|_| false).0, Err("reference_too_slow"));
+        assert_eq!(compare(45, &|run| run == 2).0, Err("reference_too_slow"));
     }
 
     #[test]

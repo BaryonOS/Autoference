@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Andre programmer bruger meget hukommelse eller disk. Sammenligningen venter og prøver selv igen.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Brug denne kontekststørrelse til næste måling",
       "source": "73462e2c",

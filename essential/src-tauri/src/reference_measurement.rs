@@ -55,6 +55,8 @@ pub(crate) struct ReferenceRun {
     cancel: AtomicBool,
     /// Completed units in the high half, planned units in the low half.
     progress: AtomicU64,
+    /// Other programs hold up the next run of a comparison.
+    waiting: AtomicBool,
 }
 
 /// The last finished comparison. Only a setting it found better can be chosen,
@@ -423,6 +425,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let mut phase = run.phase.lock().map_err(|_| "unavailable")?;
         run.cancel.store(false, Ordering::Release);
         run.progress.store(0, Ordering::Release);
+        run.waiting.store(false, Ordering::Release);
         *phase = Phase::Measuring(run_id);
         (model, runtime, folder, selection)
     };
@@ -508,8 +511,14 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                     Ok(true)
                 })
             },
-            |done, planned| show(count(done), count(planned)),
-            |pause| run.wait(pause, end))
+            |done, planned| {
+                run.waiting.store(false, Ordering::Release);
+                show(count(done), count(planned));
+            },
+            |pause| {
+                run.waiting.store(true, Ordering::Release);
+                run.wait(pause, end)
+            })
             .and_then(|value| finish(value, end)).map_err(|reason| match reason {
                 "reference_too_slow" | "reference_deadline" if limit < inputs.deadline => "reference_total_used",
                 reason => reason,
@@ -756,7 +765,7 @@ impl ReferenceRun {
         let phase = self.phase.lock().unwrap_or_else(|e| e.into_inner());
         let packed = self.progress.load(Ordering::Acquire);
         let mut reply = json!({"schema":"essential-reference-progress-v1", "running":*phase != Phase::Idle,
-            "completed":packed >> 32, "planned":packed & 0xffff_ffff});
+            "completed":packed >> 32, "planned":packed & 0xffff_ffff, "waiting":self.waiting.load(Ordering::Acquire)});
         if let Some(id) = run_id {
             let measuring = *phase == Phase::Measuring(id);
             let requested = measuring && self.cancel.load(Ordering::Acquire);
@@ -808,7 +817,7 @@ fn progress_only_confirms_the_requested_live_run_without_disclosing_its_id() {
     run.progress.store(2_u64 << 32 | 7, Ordering::Release);
     let check = |id, running: bool, matches: bool, can_stop: bool, requested: bool| {
         let mut expected = json!({"schema":"essential-reference-progress-v1", "running":running,
-            "completed":2, "planned":7});
+            "completed":2, "planned":7, "waiting":false});
         assert_eq!(run.progress(None), expected);
         expected["matches_run"] = json!(matches);
         expected["can_stop"] = json!(can_stop);
