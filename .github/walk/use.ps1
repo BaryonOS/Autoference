@@ -76,7 +76,19 @@ try {
   foreach ($n in 1..60) { if (Has 'Trust this copy') { break }; Start-Sleep 1 }
   Look '3-review'; Press 'Trust this copy'; Start-Sleep 4; Look '4-trusted'
   Press 'Choose GGUF file'; Choose $model; Confirm; Start-Sleep 5; Look '5-model'
+  function Memory($when) { $os = Get-CimInstance Win32_OperatingSystem; "MEMORY $when total=$([math]::Round($os.TotalVisibleMemorySize/1MB,2)) free=$([math]::Round($os.FreePhysicalMemory/1MB,2)) GiB" }
+  Memory 'before'
+  # What the AI software itself needs with the settings of a measurement.
+  $trial = Start-Process $server -PassThru -WindowStyle Hidden -ArgumentList '-m', $model, '-c', '4096', '-b', '256', '-ub', '64', '-ctk', 'q8_0', '-ctv', 'q8_0', '-fa', 'on', '--port', '18099', '--host', '127.0.0.1'
+  Start-Sleep 8; $trial.Refresh()
+  "PEAK exited=$($trial.HasExited) working=$([math]::Round($trial.PeakWorkingSet64/1MB)) MiB commit=$([math]::Round($trial.PeakPagedMemorySize64/1MB)) MiB"
+  Stop-Process -Id $trial.Id -ErrorAction SilentlyContinue
   Press 'Run reference measurement'; Until-Stopped 200; Look '6-measured'
+  # Make room as a person would, by closing what is not needed.
+  Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 12 | ForEach-Object { "  $($_.ProcessName) $([math]::Round($_.WorkingSet64/1MB)) MiB" }
+  Get-Service docker, W3SVC, 'MSSQL*', MongoDB, 'postgresql*', MySQL*, WSearch, SysMain -ErrorAction SilentlyContinue | Where-Object Status -eq Running | Stop-Service -Force -ErrorAction SilentlyContinue
+  Start-Sleep 5; Memory 'after closing'
+  Press 'Run reference measurement'; Until-Stopped 200; Look '6b-measured'
   Press 'Compare settings'; Start-Sleep 20; Look '7-comparing'; Until-Stopped 700; Look '8-compared'
   Stop-Process -Id $app.Id; Start-Sleep 3
   Open-App; Press 'Local AI'; Look '9-restarted'
