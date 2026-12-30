@@ -837,6 +837,14 @@
     "compare_busy": {
       "text": "Other programs were using the processor during this comparison, so the result can differ on a quiet computer. Compare again when nothing else is busy."
     },
+    "settings_view_context": {
+      "text": "View setting for context size (tokens)",
+      "context": "Label for a menu of saved or compared context sizes in tokens"
+    },
+    "settings_last_comparison": {
+      "text": "Last comparison",
+      "context": "Suffix identifying the context size from the last comparison"
+    },
     "settings_saved_profile": {
       "text": "Saved setting",
       "context": "Heading for the saved setting"

@@ -341,3 +341,18 @@ test("only recalled undo can show a different context after restoring this one t
     assert.deepEqual(chosenNotes(invalid), []);
   }
 });
+
+test("browse only saved or measured contexts offered by a readable native view", () => {
+  const view = (available_contexts, extra = {}) => parseChosen(answer(null, [4, 8],
+    {available_contexts, measured_context: 32768, ...extra}));
+  const sizes = [4096, 8192, 32768];
+  const shown = view(sizes);
+  assert.deepEqual(shown.contexts, sizes);
+  assert.equal(shown.measuredContext, 32768);
+  assert.deepEqual(changedChoice(shown, "invalid").contexts, []);
+  assert.deepEqual(view(sizes, {view_id: null}).contexts, []);
+  assert.equal(view([4096]).measuredContext, undefined);
+  for (const bad of [null, [8192, 4096], [4096, 4096], [0], [1.5], ["4096"], [2 ** 32]]) {
+    assert.deepEqual(view(bad).contexts, []);
+  }
+});

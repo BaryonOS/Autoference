@@ -1243,6 +1243,16 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "settings_view_context": {
+      "text": "Kuva konteksti suurusele vastav säte (sõnedes)",
+      "source": "43494b7e",
+      "status": "machine-translated"
+    },
+    "settings_last_comparison": {
+      "text": "Viimane võrdlus",
+      "source": "bb9dd142",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Salvestatud säte",
       "source": "1fee2c03",

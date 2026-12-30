@@ -19,6 +19,8 @@ function profile(label: Profile["label"], threads: unknown, card: unknown): Prof
 export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
   viewId: number | null;
+  contexts: number[];
+  measuredContext?: number;
   profiles: Profile[];
   stale?: boolean;
   savedSaving?: number;
@@ -50,6 +52,11 @@ export function parseChosen(value: unknown): Chosen | null {
   const digest = (id: unknown) => typeof id === "string" && /^[0-9a-f]{64}$/i.test(id);
   const saved = flags !== null ? profile("settings_saved_profile", chosen, value.chosen_card) : null;
   if (flags !== null ? !saved : chosen != null) return null;
+  const available = value.available_contexts;
+  const contexts: number[] = !unreadable && viewId !== null && Array.isArray(available) &&
+    available.every((n, i) => positiveInteger(n) && n <= 0xffffffff && (!i || n > available[i - 1])) ? available : [];
+  const measuredContext = typeof value.measured_context === "number" && contexts.includes(value.measured_context)
+    ? value.measured_context : undefined;
   const profiles = saved ? [saved] : [];
   const preview = saved && viewId !== null ? value.undo_preview : null;
   let undoStandard = preview === "standard";
@@ -71,7 +78,7 @@ export function parseChosen(value: unknown): Chosen | null {
   const hardwareChanged = value.hardware_changed === true;
   const recalled = value.comparison.recalled === true;
   const undoSkipped = value.undo_skipped === true;
-  if (better === null) return {context, viewId, profiles, undoStandard, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
+  if (better === null) return {context, contexts, measuredContext, viewId, profiles, undoStandard, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
     hardwareChanged, current: !hardwareChanged && recalled && flags !== null, canSave: false, unreadable, recalled};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number" ||
       !(better.least_saving > 0 && better.least_saving <= 1)) return null;
@@ -89,7 +96,7 @@ export function parseChosen(value: unknown): Chosen | null {
   const gain = value.saved_least_saving;
   const savedSaving = saved && canSave && typeof gain === "number" && gain > 0 && gain <= 1 ? gain : undefined;
   const keepSaved = saved !== null && eligible && value.can_save === false;
-  return {context, viewId, profiles, undoStandard, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
+  return {context, contexts, measuredContext, viewId, profiles, undoStandard, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
     current, hardwareChanged, canSave, savedSaving, keepSaved, unreadable};
 }
 
@@ -101,7 +108,7 @@ export function reloadedChoice(before: Chosen, value: unknown): Chosen | null {
 
 /** A refused save or copy leaves the prior choice available for native undo validation. */
 export function changedChoice(before: Chosen, action: "copy" | "save" | "undo" | "invalid"): Chosen {
-  return {...before, profiles: [], savedSaving: undefined, keepSaved: false, viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
+  return {...before, contexts: [], profiles: [], savedSaving: undefined, keepSaved: false, viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
 }
 
 /** A new native check must still describe the options the person asked to copy. */
