@@ -107,6 +107,9 @@ struct RuntimeOffer {
     from: FolderId,
     _pinned: std::fs::File,
     offer: autoference_storage::runtime_trust::TrustOffer,
+    #[cfg(target_os = "linux")]
+    copy: autoference_core::runtime::import::StagedRuntime,
+    #[cfg(windows)]
     copy: autoference_core::runtime::import::ImportedRuntime,
 }
 
@@ -309,6 +312,8 @@ impl RuntimeOffer {
             GrantError::Store(TrustStoreError::Revoked) => "trust_revoked",
             GrantError::Store(_) => "unavailable",
         })?;
+        #[cfg(target_os = "linux")]
+        let copy = copy.keep();
         Ok(copy)
     }
 }
@@ -316,7 +321,7 @@ impl RuntimeOffer {
 #[cfg(all(test, target_os = "linux"))]
 #[test]
 fn confirmation_promotes_only_its_own_import_even_after_another_pick() {
-    use autoference_storage::runtime_trust::{offer_import, RuntimeTrustStore, STORE_FILE};
+    use autoference_storage::runtime_trust::{stage_offer, RuntimeTrustStore, STORE_FILE};
     use std::{fs, os::unix::fs::DirBuilderExt, sync::atomic::AtomicBool, time::{Duration, Instant}};
 
     let root = ["XDG_RUNTIME_DIR", "HOME"].into_iter().filter_map(std::env::var_os)
@@ -331,19 +336,23 @@ fn confirmation_promotes_only_its_own_import_even_after_another_pick() {
     let pick = |name: &str| {
         let path = root.join(name);
         fs::copy("/bin/true", &path).unwrap();
-        let (offer, copy) = offer_import(&path, &root.join("runtimes"),
+        let (offer, copy) = stage_offer(&path, &root.join("runtimes"),
             Instant::now() + Duration::from_secs(30), &AtomicBool::new(false)).unwrap();
         let reply = slot.publish(RuntimeOffer { from: here, _pinned: folder.try_clone().unwrap(), offer, copy }).unwrap();
         reply["identity"].as_str().unwrap().to_owned()
     };
     let take = || slot.0.lock().unwrap().take().unwrap();
+    let copies = || fs::read_dir(root.join("runtimes")).unwrap().count();
+    pick("superseded");
     let first = pick("first");
+    assert_eq!(copies(), 1);
     let answering = take();
     let second = pick("second");
     assert_ne!(first, second);
     let granted = answering.grant_copy(&here, &store, &first, true).unwrap();
     assert_eq!(autoference_storage::last_choice::name(&granted.executable).as_deref(), Some("first"));
     assert_eq!(take().grant_copy(&here, &store, &second, false).err(), Some("cancelled"));
+    assert_eq!(copies(), 1);
     pick("second");
     assert_eq!(take().grant_copy(&here, &store, &first, true).err(), Some("trust_unknown"));
     pick("second");
@@ -352,6 +361,18 @@ fn confirmation_promotes_only_its_own_import_even_after_another_pick() {
     store.revoke(&first).unwrap();
     pick("first");
     assert_eq!(take().grant_copy(&here, &store, &first, true).err(), Some("trust_revoked"));
+    assert_eq!(copies(), 1);
+    assert!(root.join("second").is_file());
+
+    let id = pick("replace");
+    let staged = fs::read_dir(root.join("runtimes")).unwrap().map(|e| e.unwrap().path())
+        .find(|dir| dir.join("replace").exists()).unwrap();
+    fs::remove_file(staged.join("replace")).unwrap();
+    fs::write(staged.join("replace"), b"replacement").unwrap();
+    fs::write(staged.join("other"), b"unrelated").unwrap();
+    assert_eq!(take().grant_copy(&here, &store, &id, false).err(), Some("cancelled"));
+    assert_eq!(fs::read(staged.join("replace")).unwrap(), b"replacement");
+    assert_eq!(fs::read(staged.join("other")).unwrap(), b"unrelated");
     drop(store);
     fs::remove_dir_all(root).unwrap();
 }

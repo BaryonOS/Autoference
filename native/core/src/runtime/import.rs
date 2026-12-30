@@ -59,6 +59,60 @@ pub fn import_checked<T>(
     cancel: &AtomicBool,
     inspect: impl FnOnce(&File, &File) -> Result<T, RuntimeError>,
 ) -> Result<(ImportedRuntime, T), RuntimeError> {
+    stage_checked(source, name, destination, max_bytes, cancel, inspect).map(|(copy, checked)| (copy.keep(), checked))
+}
+
+/// A fresh Linux import awaiting a decision. Never constructed for a restored copy.
+pub struct StagedRuntime {
+    runtime: Option<ImportedRuntime>,
+    parent: File,
+    folder: String,
+    written: Vec<(String, File)>,
+}
+
+impl StagedRuntime {
+    pub fn keep(mut self) -> ImportedRuntime {
+        self.runtime.take().expect("a staged copy is consumed once")
+    }
+}
+
+impl Drop for StagedRuntime {
+    fn drop(&mut self) {
+        if let Some(copy) = &self.runtime {
+            discard(&self.parent, &self.folder, &copy.directory, &self.written);
+        }
+    }
+}
+
+// Only unlink our own entries relative to the pinned directories. Leave
+// substitutions, additional files and anything we cannot verify alone.
+fn discard(parent: &File, folder: &str, directory: &File, written: &[(String, File)]) {
+    let matches = |base: &File, name: &str, held: &File| {
+        let Ok(current) = statat(base, name, AtFlags::SYMLINK_NOFOLLOW) else { return false };
+        let Ok(original) = rustix::fs::fstat(held) else { return false };
+        (current.st_dev, current.st_ino) == (original.st_dev, original.st_ino)
+    };
+    if !matches(parent, folder, directory) { return; }
+    for (name, file) in written {
+        if matches(directory, name, file) {
+            let _ = rustix::fs::unlinkat(directory, name.as_str(), AtFlags::empty());
+        }
+    }
+    if matches(parent, folder, directory) {
+        let _ = rustix::fs::unlinkat(parent, folder, AtFlags::REMOVEDIR);
+    }
+}
+
+/// Defer retention until the caller accepts the inspected copy.
+pub fn stage_checked<T>(
+    source: &File,
+    name: &str,
+    destination: &File,
+    max_bytes: u64,
+    cancel: &AtomicBool,
+    inspect: impl FnOnce(&File, &File) -> Result<T, RuntimeError>,
+) -> Result<(StagedRuntime, T), RuntimeError> {
+    let parent = destination.try_clone().map_err(io)?;
     let mut random = [0u8; 8];
     rustix::rand::getrandom(&mut random, rustix::rand::GetRandomFlags::empty()).map_err(io)?;
     let folder = format!("runtime-{}", random.iter().map(|b| format!("{b:02x}")).collect::<String>());
@@ -82,21 +136,16 @@ pub fn import_checked<T>(
             let checked = inspect(&directory, &executable)?;
             Ok((executable, checked))
         });
-    if copied.is_err() {
-        for entry in &written {
-            let _ = rustix::fs::unlinkat(&directory, entry.as_str(), AtFlags::empty());
-        }
-        let _ = rustix::fs::unlinkat(destination, folder.as_str(), AtFlags::REMOVEDIR);
-    }
-    let (executable, checked) = copied?;
-    Ok((ImportedRuntime { directory, executable }, checked))
+    let (executable, checked) = copied.inspect_err(|_| discard(&parent, &folder, &directory, &written))?;
+    let runtime = Some(ImportedRuntime { directory, executable });
+    Ok((StagedRuntime { runtime, parent, folder, written }, checked))
 }
 
 fn copy_closure(
     source: &File,
     name: &str,
     directory: &File,
-    written: &mut Vec<String>,
+    written: &mut Vec<(String, File)>,
     mut budget: u64,
     cancel: &AtomicBool,
 ) -> Result<File, RuntimeError> {
@@ -105,13 +154,13 @@ fn copy_closure(
     loop {
         // Only once the linked libraries are known.
         if queue.is_empty() && std::mem::take(&mut linked_only) {
-            let linked = |library: &str| written.iter().any(|name| name.starts_with(library));
+            let linked = |library: &str| written.iter().any(|(name, _)| name.starts_with(library));
             if linked("libggml.so") && !linked("libggml-cpu") {
                 queue.extend(loadable_backends(source)?);
             }
         }
         let Some(wanted) = queue.pop_front() else { break };
-        if written.contains(&wanted) {
+        if written.iter().any(|(name, _)| name == &wanted) {
             continue;
         }
         if cancel.load(Ordering::Acquire) {
@@ -130,8 +179,8 @@ fn copy_closure(
         let mode = if wanted == name { 0o500 } else { 0o400 };
         let fd = openat(directory, wanted.as_str(), OFlags::RDWR | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC, Mode::from_raw_mode(mode))
             .map_err(io)?;
-        written.push(wanted);
-        let mut copy = File::from(fd);
+        written.push((wanted, File::from(fd)));
+        let copy = &mut written.last_mut().unwrap().1;
         copy.write_all(&bytes).map_err(io)?;
         copy.sync_all().map_err(io)?;
         copy.seek(SeekFrom::Start(0)).map_err(io)?;

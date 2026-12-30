@@ -264,14 +264,27 @@ pub fn offer_import(
     deadline: std::time::Instant,
     cancel: &std::sync::atomic::AtomicBool,
 ) -> Result<(TrustOffer, autoference_core::runtime::import::ImportedRuntime), RuntimeError> {
-    use autoference_core::runtime::{import::import_checked, trust::{private_folder, ClosureError}};
+    let (offer, staged) = stage_offer(runtime, runtimes, deadline, cancel)?;
+    Ok((offer, staged.keep()))
+}
+
+/// Inspect a fresh private copy. Dropping the stage discards that copy
+/// without granting trust.
+#[cfg(target_os = "linux")]
+pub fn stage_offer(
+    runtime: &std::path::Path,
+    runtimes: &std::path::Path,
+    deadline: std::time::Instant,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<(TrustOffer, autoference_core::runtime::import::StagedRuntime), RuntimeError> {
+    use autoference_core::runtime::{import::stage_checked, trust::{private_folder, ClosureError}};
     let io = |_| RuntimeError::Closure(ClosureError::Io);
     let name = runtime.file_name().and_then(|name| name.to_str()).ok_or(RuntimeError::Closure(ClosureError::InvalidName))?;
     // A non-directory fails at the first openat below it.
     let source = std::fs::File::open(runtime.parent().ok_or(RuntimeError::Closure(ClosureError::Io))?).map_err(io)?;
     // Checked before anything is created or copied.
     let destination = private_folder(runtimes)?;
-    let (held, closure) = import_checked(&source, name, &destination, MAX_RUNTIME_BYTES, cancel, |directory, executable| {
+    let (held, closure) = stage_checked(&source, name, &destination, MAX_RUNTIME_BYTES, cancel, |directory, executable| {
         RuntimeClosure::inspect(directory.try_clone().map_err(io)?, executable, MAX_RUNTIME_BYTES, deadline, cancel)
     })?;
     Ok((TrustOffer::new(&closure), held))
@@ -444,6 +457,27 @@ mod tests {
             assert!(previous.join("server.exe").is_file() && source.is_file());
         }
         assert!(held.executable.metadata().unwrap().is_file());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn dropping_a_staged_offer_removes_only_its_fresh_copy() {
+        use std::{fs, sync::atomic::AtomicBool, time::Instant};
+        let root = private_dir("staged", 0o700);
+        let source = root.0.join("server");
+        fs::copy(std::env::current_exe().unwrap(), &source).unwrap();
+        let runtimes = root.0.join("runtimes");
+        let cancel = AtomicBool::new(false);
+        let stage = || stage_offer(&source, &runtimes, Instant::now() + Duration::from_secs(60), &cancel).unwrap();
+        let (_, first) = stage();
+        let kept = first.keep();
+        let previous = fs::read_dir(&runtimes).unwrap().next().unwrap().unwrap().path();
+        drop(kept);
+        let (_, pending) = stage();
+        assert_eq!(fs::read_dir(&runtimes).unwrap().count(), 2);
+        drop(pending);
+        assert_eq!(fs::read_dir(&runtimes).unwrap().count(), 1);
+        assert!(previous.join("server").is_file() && source.is_file());
     }
 
     /// The offer names the protected copy: a 0775 source that the strict
