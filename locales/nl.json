@@ -1253,6 +1253,41 @@
       "source": "bb9dd142",
       "status": "machine-translated"
     },
+    "settings_times": {
+      "text": "Gemeten tijden",
+      "source": "ff665eec",
+      "status": "machine-translated"
+    },
+    "settings_times_note": {
+      "text": "Mediaan van de tijden in seconden per ronde. Een lagere waarde betekent een snellere verwerking.",
+      "source": "c6d1e0f5",
+      "status": "machine-translated"
+    },
+    "settings_round": {
+      "text": "Ronde",
+      "source": "cd9558ac",
+      "status": "machine-translated"
+    },
+    "settings_cold": {
+      "text": "Lege cache",
+      "source": "ff8007e2",
+      "status": "machine-translated"
+    },
+    "settings_warm": {
+      "text": "Opgewarmde cache",
+      "source": "16370d6a",
+      "status": "machine-translated"
+    },
+    "settings_baseline": {
+      "text": "Standaardinstelling",
+      "source": "af9e09a7",
+      "status": "machine-translated"
+    },
+    "settings_not_measured": {
+      "text": "In deze vergelijking is de tijd met de opgeslagen instelling niet gemeten.",
+      "source": "d40e6048",
+      "status": "machine-translated"
+    },
     "settings_saved_profile": {
       "text": "Opgeslagen instelling",
       "source": "1fee2c03",

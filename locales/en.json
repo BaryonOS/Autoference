@@ -845,6 +845,34 @@
       "text": "Last comparison",
       "context": "Suffix identifying the context size from the last comparison"
     },
+    "settings_times": {
+      "text": "Measured times",
+      "context": "Heading for the results by round"
+    },
+    "settings_times_note": {
+      "text": "Median time in seconds for each round. Lower is faster.",
+      "context": "Explanation of the times in the table"
+    },
+    "settings_round": {
+      "text": "Round",
+      "context": "Column heading for a measurement round"
+    },
+    "settings_cold": {
+      "text": "Empty cache",
+      "context": "Round with an empty cache"
+    },
+    "settings_warm": {
+      "text": "Warm cache",
+      "context": "Round with an already primed cache"
+    },
+    "settings_baseline": {
+      "text": "Standard setting",
+      "context": "Label for the standard setting in the comparison"
+    },
+    "settings_not_measured": {
+      "text": "The saved setting was not measured in this comparison.",
+      "context": "Notice when no measured time is available for the saved setting"
+    },
     "settings_saved_profile": {
       "text": "Saved setting",
       "context": "Heading for the saved setting"

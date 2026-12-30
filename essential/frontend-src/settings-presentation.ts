@@ -1,18 +1,53 @@
 import {researchLocales} from "./research-presentation.js";
 
-interface Profile {
+interface Profile extends Setting {
   label: "settings_saved_profile" | "settings_faster_profile" | "settings_undo_profile";
   context?: number;
+}
+interface Setting {
   generation: number;
   prompt: number;
   card: boolean;
 }
 
 // Native Threads are ordered as generation, prompt. Never parse command-line flags for display.
-function profile(label: Profile["label"], threads: unknown, card: unknown): Profile | null {
+function setting(threads: unknown, card: unknown): Setting | null {
   if (typeof card !== "boolean" || !Array.isArray(threads) || threads.length !== 2 ||
       !threads.every(n => Number.isInteger(n) && n > 0 && n <= 0xffffffff)) return null;
-  return {label, generation: threads[0], prompt: threads[1], card};
+  return {generation: threads[0], prompt: threads[1], card};
+}
+
+function profile(label: Profile["label"], threads: unknown, card: unknown): Profile | null {
+  const values = setting(threads, card);
+  return values && {label, ...values};
+}
+
+function sameSetting(a: Setting | null, b: Setting): boolean {
+  return a?.generation === b.generation && a.prompt === b.prompt && a.card === b.card;
+}
+
+interface Measured extends Setting {
+  saved: boolean;
+  seconds: [number, number][];
+}
+
+// Only the native replay can attest that all rounds belong to this comparison.
+// Display the original pairs in order, never infer a winner from rounded times.
+function measuredTimes(settings: unknown[], rounds: unknown, saved: Profile | null): Measured[] {
+  if (!positiveInteger(rounds)) return [];
+  const rows: Measured[] = [];
+  for (const row of settings) {
+    if (!record(row) || !Array.isArray(row.seconds) || row.seconds.length !== rounds) return [];
+    const values = setting(row.threads, row.card === undefined ? false : row.card);
+    if (!values) return [];
+    const seconds: [number, number][] = [];
+    for (const pair of row.seconds) {
+      if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(n => Number.isFinite(n) && n > 0)) return [];
+      seconds.push([pair[0], pair[1]]);
+    }
+    rows.push({...values, saved: sameSetting(saved, values), seconds});
+  }
+  return rows;
 }
 
 /** The last comparison, with what is saved for its model, AI software and context. */
@@ -22,6 +57,7 @@ export interface Chosen {
   contexts: number[];
   measuredContext?: number;
   profiles: Profile[];
+  timings: Measured[];
   stale?: boolean;
   savedSaving?: number;
   keepSaved?: boolean;
@@ -78,7 +114,8 @@ export function parseChosen(value: unknown): Chosen | null {
   const hardwareChanged = value.hardware_changed === true;
   const recalled = value.comparison.recalled === true;
   const undoSkipped = value.undo_skipped === true;
-  if (better === null) return {context, contexts, measuredContext, viewId, profiles, undoStandard, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
+  const timings = recalled || unreadable ? [] : measuredTimes(settings, value.measured_rounds, saved);
+  if (better === null) return {context, contexts, measuredContext, viewId, profiles, timings, undoStandard, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
     hardwareChanged, current: !hardwareChanged && recalled && flags !== null, canSave: false, unreadable, recalled};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number" ||
       !(better.least_saving > 0 && better.least_saving <= 1)) return null;
@@ -88,7 +125,7 @@ export function parseChosen(value: unknown): Chosen | null {
   const faster = profile("settings_faster_profile", found.threads, found.card === undefined ? false : found.card);
   if (!faster) return null;
   const {card} = faster;
-  const same = saved?.generation === faster.generation && saved.prompt === faster.prompt && saved.card === card;
+  const same = sameSetting(saved, faster);
   if (!same) profiles.push(faster);
   const current = !hardwareChanged && same;
   const eligible = viewId !== null && !hardwareChanged && !unreadable && !current && !recalled;
@@ -96,7 +133,7 @@ export function parseChosen(value: unknown): Chosen | null {
   const gain = value.saved_least_saving;
   const savedSaving = saved && canSave && typeof gain === "number" && gain > 0 && gain <= 1 ? gain : undefined;
   const keepSaved = saved !== null && eligible && value.can_save === false;
-  return {context, contexts, measuredContext, viewId, profiles, undoStandard, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
+  return {context, contexts, measuredContext, viewId, profiles, timings, undoStandard, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
     current, hardwareChanged, canSave, savedSaving, keepSaved, unreadable};
 }
 
@@ -108,7 +145,7 @@ export function reloadedChoice(before: Chosen, value: unknown): Chosen | null {
 
 /** A refused save or copy leaves the prior choice available for native undo validation. */
 export function changedChoice(before: Chosen, action: "copy" | "save" | "undo" | "invalid"): Chosen {
-  return {...before, contexts: [], measuredContext: undefined, profiles: [], savedSaving: undefined, keepSaved: false, viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
+  return {...before, contexts: [], measuredContext: undefined, profiles: [], timings: [], savedSaving: undefined, keepSaved: false, viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
 }
 
 /** A new native check must still describe the options the person asked to copy. */

@@ -360,3 +360,28 @@ test("browse only saved or measured contexts offered by a readable native view",
     assert.deepEqual(view(bad).contexts, []);
   }
 });
+
+test("only complete replayed rounds show paired medians and the exact saved device", () => {
+  const view = answer(faster, [14, 28], {measured_rounds: 3, chosen_card: true});
+  const rows = [...settings, {threads: [14, 28], card: true}].map((row, i) => ({
+    ...row, seconds: [[10 + i, 1], [20 + i, 2], [30 + i, 3]],
+  }));
+  view.comparison = {...view.comparison, settings: rows};
+  const shown = parseChosen(view);
+  assert.deepEqual(shown.timings.map(row => row.saved), [false, false, false, true]);
+  assert.deepEqual(shown.timings[3].seconds, [[13, 1], [23, 2], [33, 3]]);
+  assert.equal(shown.timings[0].prompt, 28);
+  assert.equal(shown.timings[0].generation, 14);
+  assert.deepEqual(changedChoice(shown, "undo").timings, []);
+  const tied = {...view, comparison: {...view.comparison, better: null}};
+  assert.equal(parseChosen(tied).timings.length, 4);
+  assert.ok(parseChosen({...tied, chosen: [5, 6]}).timings.every(row => !row.saved));
+  for (const bad of [{measured_rounds: undefined}, {measured_rounds: 2}, {unreadable: true},
+    {comparison: {...tied.comparison, recalled: true}}]) {
+    assert.deepEqual(parseChosen({...tied, ...bad}).timings, []);
+  }
+  for (const bad of [null, [1], [1, 0], ["2", 1], [Infinity, 1], [1, NaN]]) {
+    rows[2].seconds[1] = bad;
+    assert.deepEqual(parseChosen(view).timings, []);
+  }
+});
