@@ -1243,6 +1243,21 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "settings_saved_profile": {
+      "text": "Mentett beállítás",
+      "source": "1fee2c03",
+      "status": "machine-translated"
+    },
+    "settings_faster_profile": {
+      "text": "Ebben az összehasonlításban gyorsabb",
+      "source": "de17553d",
+      "status": "machine-translated"
+    },
+    "settings_cpu_threads": {
+      "text": "Processzorszálak",
+      "source": "661dbf68",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Beállítás mentése",
       "source": "7865e600",

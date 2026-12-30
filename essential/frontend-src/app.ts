@@ -340,15 +340,20 @@ function paintHardware(format: Intl.NumberFormat): void {
     devices.append(item);
   }
 }
+function appendDetail(list: HTMLElement, label: string, value: string, ...lines: string[]): HTMLElement {
+  const term = document.createElement("dt"); term.textContent = label;
+  const detail = document.createElement("dd"); detail.textContent = value;
+  for (const line of lines) detail.append(document.createElement("br"), line);
+  list.append(term, detail);
+  return term;
+}
 type FoundRow = [label: string, value: string, found: boolean];
 // What was found stays in view; the rest goes to the one closed list.
 function paintRows(name: string, rows: FoundRow[]): void {
   const found = element(name + "-list"), missing = element(name + "-missing");
   for (const list of [found, missing]) list.replaceChildren();
   for (const [label, value, seen] of rows) {
-    const term = document.createElement("dt"); term.textContent = label;
-    const detail = document.createElement("dd"); detail.textContent = value;
-    (seen ? found : missing).append(term, detail);
+    appendDetail(seen ? found : missing, label, value);
   }
   for (const list of [found, missing]) list.hidden = !list.childElementCount;
 }
@@ -738,6 +743,9 @@ function paintChoiceAvailability(): void {
 }
 function paintChosen(): void {
   paintChoiceAvailability();
+  const profiles = element("chosen-profiles");
+  profiles.replaceChildren();
+  profiles.hidden = !chosen?.profiles.length;
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
@@ -749,6 +757,14 @@ function paintChosen(): void {
   showParts(element("chosen-state"), [`${t("reference_context")}: ${new Intl.NumberFormat(language).format(chosen.context)}.`,
     ...chosenNotes(chosen).map(key => ({key})),
     ...(saved === null ? [] : [{key: saved}])]);
+  const count = new Intl.NumberFormat(language);
+  for (const profile of chosen.profiles) {
+    const device = profile.card ? "GPU" : t("learning_cpu");
+    const term = appendDetail(profiles, t(profile.label), t("settings_cpu_threads"),
+      t("prefill") + "\u00a0" + count.format(profile.prompt),
+      t("generation") + "\u00a0" + count.format(profile.generation));
+    term.append(document.createElement("br"), device);
+  }
   // Each option stays whole on its line; the copied text has no line breaks.
   element("chosen-flags").replaceChildren(...optionParts(chosen.current ? chosen.saved : null).flatMap((part, index) => {
     const span = document.createElement("span");

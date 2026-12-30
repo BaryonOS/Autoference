@@ -1243,6 +1243,21 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "settings_saved_profile": {
+      "text": "Ajuste guardado",
+      "source": "1fee2c03",
+      "status": "machine-translated"
+    },
+    "settings_faster_profile": {
+      "text": "Más rápido en esta comparación",
+      "source": "de17553d",
+      "status": "machine-translated"
+    },
+    "settings_cpu_threads": {
+      "text": "Hilos del procesador",
+      "source": "661dbf68",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Guardar este ajuste",
       "source": "7865e600",

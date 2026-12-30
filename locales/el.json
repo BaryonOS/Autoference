@@ -1243,6 +1243,21 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "settings_saved_profile": {
+      "text": "Αποθηκευμένη ρύθμιση",
+      "source": "1fee2c03",
+      "status": "machine-translated"
+    },
+    "settings_faster_profile": {
+      "text": "Ταχύτερη σε αυτή τη σύγκριση",
+      "source": "de17553d",
+      "status": "machine-translated"
+    },
+    "settings_cpu_threads": {
+      "text": "Νήματα επεξεργαστή",
+      "source": "661dbf68",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Αποθήκευση αυτής της ρύθμισης",
       "source": "7865e600",
