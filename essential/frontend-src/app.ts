@@ -533,6 +533,7 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
   try {
     runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {language} : {}));
     trustedCopy = null;
+    trustedCopies = [];  // They belong to the folder before.
     runtimeSelected = false;
     chosen = null;
     dropRemembered();
@@ -553,6 +554,7 @@ function paintTrust(state = trustState): void {
   paintRuntimeFolder();
   (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || !measures();
   element("trust-revoke").hidden = trustedCopy === null;
+  element("trust-others").inert = trustBusy;  // A folder may be changing.
   showParts(element("trust-state"), state ? [{key: state}] : []);
   paintTrusted();
 }
