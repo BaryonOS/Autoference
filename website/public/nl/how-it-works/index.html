@@ -86,7 +86,12 @@
         <h2>Wat vergelijkt de desktopapplicatie?</h2>
         <p><strong>Status: experimenteel.</strong> De ontwikkelversie voor Linux is nog niet uitgebracht. Ze voert dezelfde gegenereerde taak meermaals uit met verschillende aantallen processorthreads, in drie ronden. Als het kan, probeert ze ook één grafische kaart van AMD. Een andere instelling geldt pas als beter wanneer die in elke ronde minstens 5% van de tijd bespaart en bij herhaalde tekst nooit meer dan 5% trager is. Anders blijft de standaardinstelling staan.</p>
         <p>De maximale tijd geldt voor de hele vergelijking en is in te stellen tot 24 uur; één run krijgt hoogstens een uur. Kan de vergelijking niet klaar zijn in de tijd die over is, dan stopt ze eerder. Ze geeft dan een ruwe schatting van de te kiezen tijd, als die in te stellen is. Een echte vergelijking van meer dan een uur is nog niet geprobeerd. Is de processor te warm voor een run, dan wacht de vergelijking 30 seconden en probeert ze die run opnieuw, hoogstens twee keer. Deze pauzes tellen mee voor de maximale tijd.</p>
-        <p>Een snellere instelling is te bewaren voor dat model, die AI-software en die contextgrootte. Ze is ook later ongedaan te maken; soms moet het model dan eerst opnieuw worden gecontroleerd. Autoference wijzigt geen ander programma: de gebruiker kopieert de opties zelf. Als andere programma’s vlak voor een run de processor gebruikten, staat dat bij het resultaat, want op een rustige computer kan het anders uitvallen.</p>
+        <p>Als andere programma’s vlak voor een run de processor gebruikten, staat dat bij het resultaat, want op een rustige computer kan het anders uitvallen.</p>
+
+        <h2>Welke instelling houd ik?</h2>
+        <p>De instelling die bij deze vergelijking sneller was, kan verschillen van de instelling die je hebt bewaard. Autoference Essential laat per instelling zien of de processor of de grafische kaart het werk doet. Je ziet ook hoeveel processorthreads de opdracht lezen en hoeveel het antwoord schrijven. Zijn de instellingen gelijk, dan zie je er maar één.</p>
+        <p>Je kunt de snellere instelling bewaren voor dit model, deze AI-software en deze contextgrootte. Wil je de instelling in een ander programma gebruiken, dan kopieer je de opties zelf.</p>
+        <p>Je kunt je keuze later ongedaan maken. Soms moet je het model eerst opnieuw controleren. Is de bewaarde instelling intussen gewijzigd, dan blijft de nieuwere keuze staan. Controleer die voordat je het opnieuw probeert.</p>
 
         <h2>Wat houdt een run binnen de grenzen?</h2>
         <p>Naast de benchmark draait een onafhankelijke bewaking. Die handhaaft tijdslimieten, controleert of het bovenliggende proces nog actief is en bevestigt het opruimen. De benchmark draait in een eigen control group met een geheugenlimiet, zonder swap, met een processorquotum en met een limiet op het aantal taken. De limieten voor geheugen, swap en processor, het lidmaatschap van de groep en de processoraffiniteit worden vóór de uitvoering teruggelezen. Als de isolatie mislukt, wordt er niet teruggevallen op een onbegrensde start.</p>
@@ -98,6 +103,7 @@
         <div class="guide-links">
           <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/safety-and-quality.md">Invarianten voor veiligheid en kwaliteit <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/BaryonOS/Autoference/blob/main/research/methodology/search.md">Zoekmethodologie <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/BaryonOS/Autoference/blob/619aff781d08f90f6212a7a301ecde46ee276af8/essential/frontend-src/settings-presentation.ts#L42-L71">Hoe de desktopapp instellingen vergelijkt <span aria-hidden="true">↗</span></a>
           <a href="/nl/evidence/">Benchmarks en bewijs <span aria-hidden="true">→</span></a>
         </div>
       </article>

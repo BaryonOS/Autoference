@@ -86,7 +86,12 @@
         <h2>What does the desktop application compare?</h2>
         <p><strong>Status: experimental.</strong> The development version for Linux has not been released. It runs the same generated task several times with different numbers of processor threads, in three rounds. If possible, it also tries one AMD graphics card. Another setting counts as better only when it saves at least 5% of the time in every round and is never more than 5% slower with repeated text. Otherwise the standard setting stays.</p>
         <p>The maximum time covers the whole comparison and can be set up to 24 hours; a single run gets at most one hour. When the comparison cannot finish in the time that is left, it stops early. It then gives a rough estimate of the time to choose, if that much can be set. No real comparison of more than an hour has been tried yet. If the processor is too warm for a run, the comparison waits 30 seconds and tries that run again, at most twice. These pauses count towards the maximum time.</p>
-        <p>A faster setting can be saved for that model, that AI software and that context size. It can also be undone later; the model may first have to be checked again. Autoference changes no other program: the user copies the options. If other programs were using the processor just before a run, the result says so, because it can differ on a quiet computer.</p>
+        <p>If other programs were using the processor just before a run, the result says so, because it can differ on a quiet computer.</p>
+
+        <h2>Which setting will I keep?</h2>
+        <p>A setting that was faster in this comparison may differ from the one you saved. Autoference Essential shows whether each setting uses the CPU or the graphics card. It also shows how many CPU threads read the prompt and how many generate the answer. If the settings match, you see them only once.</p>
+        <p>You can save the faster setting for this model, AI software and context size. To use it in another program, copy the options there yourself.</p>
+        <p>You can undo the choice later. You may need to verify the model again. If the saved setting has changed in the meantime, the newer choice stays in place. Check it before trying again.</p>
 
         <h2>What keeps a run within bounds?</h2>
         <p>An independent guard runs beside the benchmark. It enforces time limits, checks that the parent process is alive and confirms the clean-up. The benchmark runs in its own control group with a memory limit, no swap, a processor quota and a task limit. The memory, swap and processor limits, the group membership and the processor affinity are read back before execution. When isolation fails, there is no fallback to an unbounded launch.</p>
@@ -98,6 +103,7 @@
         <div class="guide-links">
           <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/safety-and-quality.md">Safety and quality invariants <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/BaryonOS/Autoference/blob/main/research/methodology/search.md">Search methodology <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/BaryonOS/Autoference/blob/619aff781d08f90f6212a7a301ecde46ee276af8/essential/frontend-src/settings-presentation.ts#L42-L71">How the desktop app compares settings <span aria-hidden="true">↗</span></a>
           <a href="/evidence/">Benchmarks and evidence <span aria-hidden="true">→</span></a>
         </div>
       </article>
