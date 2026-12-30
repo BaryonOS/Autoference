@@ -141,7 +141,8 @@ pub fn watch(
         broken = broken.or_else(|| {
             if cancel.load(Ordering::Acquire) { return Some("reference_cancelled"); }
             if now() >= deadline { return Some("reference_deadline"); }
-            allowed(read()).err()
+            // There was room at the start, so other programs took it.
+            allowed(read()).err().map(|reason| if reason == "reference_memory_insufficient" { "reference_computer_busy" } else { reason })
         });
         if broken.is_some() { stop(); }
         std::thread::sleep(LOOK);
@@ -271,5 +272,8 @@ mod tests {
             || { looks.set(looks.get() + 1); Reading { on_mains: Some(looks.get() != 3), memory_left: Some(true) } },
             || { stops.set(stops.get() + 1); if stops.get() == 2 { done.store(true, Ordering::Release) } });
         assert_eq!((broken, stops.get(), looks.get()), (Some(NOT_ON_MAINS), 2, 3));
+        let done = AtomicBool::new(false);
+        assert_eq!(watch(start + RUN, &cancel, &done, || start, || Reading { on_mains: Some(true), memory_left: Some(false) },
+            || done.store(true, Ordering::Release)), Some("reference_computer_busy"));
     }
 }
