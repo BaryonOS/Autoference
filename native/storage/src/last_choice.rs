@@ -66,6 +66,10 @@ pub fn load_with_status(folder: &File) -> (LastChoice, bool) {
     };
     let mut text = String::new();
     // A valid JSON prefix at the limit is not proof of EOF.
+    // Linux can open a directory read-only. Forget only removes a file.
+    if file.metadata().is_ok_and(|entry| entry.is_dir()) {
+        return (LastChoice::default(), false);
+    }
     let read = file.take(MAX_BYTES + 1).read_to_string(&mut text).ok()
         .filter(|&size| size as u64 <= MAX_BYTES);
     let Some(value) = read.and_then(|_| serde_json::from_str::<Value>(&text).ok()).filter(|v| v["schema"] == SCHEMA) else {
@@ -241,6 +245,19 @@ mod tests {
             }, |_, _| ()).unwrap();
         LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()), digest: Some("a".repeat(64)),
             runtime: Some(ImportedRuntime { directory, executable }), identity: Some("b".repeat(64)), comparison: Some(comparison) }
+    }
+
+    #[test]
+    fn a_directory_is_not_a_saved_choice() {
+        let (root, open) = folder("directory-entry");
+        let entry = root.0.join(FILE);
+        std::fs::create_dir(&entry).unwrap();
+        let other = entry.join("other");
+        std::fs::write(&other, "unchanged").unwrap();
+        let (choice, incomplete) = load_with_status(&open);
+        assert!(!incomplete && choice.model.is_none() && choice.runtime.is_none());
+        assert!(clear(&open).is_err());
+        assert_eq!(std::fs::read_to_string(other).unwrap(), "unchanged");
     }
 
     #[cfg(target_os = "linux")]
