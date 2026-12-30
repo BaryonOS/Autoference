@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Anmodningen om at stoppe blev ikke bekræftet. Du kan prøve at stoppe målingen igen.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Anmodningen om at stoppe blev ikke accepteret. Venter på resultatet.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Stopper og rydder op…",
       "source": "042ebb78",

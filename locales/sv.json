@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Begäran om att stoppa mätningen bekräftades inte. Du kan försöka stoppa mätningen igen.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Begäran om att stoppa mätningen godkändes inte. Väntar på resultatet.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Stoppar och städar upp…",
       "source": "042ebb78",

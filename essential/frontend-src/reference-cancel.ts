@@ -4,7 +4,11 @@ export class ReferenceCancel {
   private retried = false;
   private pending = Promise.resolve();
 
-  constructor(private readonly send: () => Promise<unknown>) {}
+  private attempt = 0;
+  private timer?: ReturnType<typeof setTimeout>;
+
+  constructor(private readonly send: () => Promise<unknown>,
+    private readonly notice?: (result: "unconfirmed" | "refused") => void) {}
 
   get requested(): boolean { return this.state !== "open"; }
 
@@ -28,6 +32,7 @@ export class ReferenceCancel {
   finish(): Promise<void> {
     const draining = this.state === "sent";
     this.state = "closed";
+    clearTimeout(this.timer);
     if (!draining) return Promise.resolve();
     return new Promise(resolve => {
       const timer = setTimeout(resolve, 1000);
@@ -40,15 +45,36 @@ export class ReferenceCancel {
 
   private async stop(): Promise<void> {
     this.state = "sent";
+    const attempt = ++this.attempt;
+    // The run ID isolates measurements. The attempt also isolates explicit retries
+    // within this run, including a late reply after a lost acknowledgement.
+    const active = () => this.state !== "closed" && attempt === this.attempt;
+    const unconfirmed = () => {
+      if (!active()) return;
+      clearTimeout(this.timer);
+      this.attempt++;
+      this.state = "open";
+      this.notice?.("unconfirmed");
+    };
+    clearTimeout(this.timer);
+    this.timer = setTimeout(unconfirmed, 3000);
+    let reply: unknown;
     try {
-      const reply = await this.send();
-      // A synchronous stop can arrive before the async start. Publication also refuses a stop,
-      // but reports running=true and must not trigger a retry.
-      if (!this.retried && this.state === "sent" && reply && typeof reply === "object" &&
-          "running" in reply && reply.running === false &&
-          "cancel_requested" in reply && reply.cancel_requested === false) this.state = "early";
+      reply = await this.send();
     } catch {
-      if (this.state === "sent") this.state = "open";
+      return unconfirmed();
     }
+    if (!active()) return;
+    if (!reply || typeof reply !== "object" || !("running" in reply) || typeof reply.running !== "boolean" ||
+        !("cancel_requested" in reply) || typeof reply.cancel_requested !== "boolean" ||
+        (!reply.running && reply.cancel_requested)) return unconfirmed();
+    // A synchronous stop can arrive before the async start. Keep the timeout
+    // until progress confirms startup, then send the one existing early retry.
+    if (!this.retried && !reply.running) {
+      this.state = "early";
+      return;
+    }
+    clearTimeout(this.timer);
+    if (!reply.cancel_requested) this.notice?.("refused");
   }
 }

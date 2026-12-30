@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Apturēšanas pieprasījums netika apstiprināts. Varat vēlreiz mēģināt apturēt mērīšanu.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Apturēšanas pieprasījums netika pieņemts. Tiek gaidīts rezultāts.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Notiek apturēšana un tīrīšana…",
       "source": "042ebb78",

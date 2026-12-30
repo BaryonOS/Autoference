@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "It-talba biex jitwaqqaf il-kejl ma ġietx ikkonfermata. Tista’ terġa’ tipprova twaqqaf il-kejl.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "It-talba biex jitwaqqaf il-kejl ma ġietx aċċettata. Qed nistennew ir-riżultat.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Qed jitwaqqaf u jitnaddaf…",
       "source": "042ebb78",

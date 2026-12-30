@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Zahteva za ustavitev ni bila potrjena. Merjenje lahko znova poskusiš ustaviti.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Zahteva za ustavitev ni bila sprejeta. Čakanje na rezultat.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Ustavljanje in čiščenje …",
       "source": "042ebb78",

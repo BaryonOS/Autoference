@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "O pedido de paragem não foi confirmado. Pode voltar a tentar parar a medição.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "O pedido de paragem não foi aceite. A aguardar o resultado.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "A parar e a limpar…",
       "source": "042ebb78",
