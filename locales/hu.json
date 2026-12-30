@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Ugrás a tárolási lehetőségekhez",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Ugrás a futtatókörnyezetek bizalmi beállításaihoz",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Ugrás a mérési beállításokhoz",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "A modell ellenőrzése folyamatban. A rendszerablakban megszakíthatja.",
       "source": "83cc0b2d",

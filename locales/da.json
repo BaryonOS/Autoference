@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Gå til lagringsmuligheder",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Gå til tillid til runtimes",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Gå til måleindstillinger",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "Modelkontrol i gang. Du kan annullere i systemvinduet.",
       "source": "83cc0b2d",

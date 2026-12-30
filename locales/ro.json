@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Accesați opțiunile de stocare",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Accesați setările de încredere în runtime",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Accesați setările de măsurare",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "Inspecția modelului este în curs. Puteți anula în fereastra nativă.",
       "source": "83cc0b2d",

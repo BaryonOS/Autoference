@@ -1165,6 +1165,18 @@
     "gguf_choose": {
       "text": "Choose GGUF file"
     },
+    "gguf_go_folder": {
+      "text": "Go to storage options",
+      "context": "Navigation button only. Does not select a folder."
+    },
+    "gguf_go_runtime": {
+      "text": "Go to runtime trust",
+      "context": "Navigation button only. Does not grant trust."
+    },
+    "gguf_go_measurement": {
+      "text": "Go to measurement settings",
+      "context": "Navigation button only. Does not start a measurement."
+    },
     "gguf_pending": {
       "text": "Model inspection in progress. You can cancel in the native window."
     },

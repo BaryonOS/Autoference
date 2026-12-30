@@ -1,4 +1,4 @@
-import { ReferenceCancel, missingInputControl, parseRunId, recoveryState } from "./reference-cancel.js";
+import { ReferenceCancel, measurementStep, missingInputControl, parseRunId, recoveryState } from "./reference-cancel.js";
 import { acceleratorReport, inventoryCount } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
@@ -495,6 +495,8 @@ function validServiceReports(response: ServiceModels, selected: boolean): boolea
 // the offered digest and returns the user's answer. It never sees a path.
 let trustOffer: {identity: string; backend: string; revision: string} | null = null;
 let trustedCopy: string | null = null;
+// A forgotten copy can still be revoked, but is no longer selected.
+let runtimeSelected = false;
 let trustBusy = false;
 const hex64 = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 // The folder's path never reaches the WebView: only which choice applies and whether it passes.
@@ -527,6 +529,7 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
   try {
     runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {language} : {}));
     trustedCopy = null;
+    runtimeSelected = false;
     chosen = null;
     dropRemembered();
     paintReference();
@@ -599,6 +602,7 @@ async function revokeTrust(): Promise<void> {
   try {
     await bridge.invoke<unknown>("revoke_runtime_trust", {identity});
     trustedCopy = null;
+    runtimeSelected = false;
     chosen = null;
     dropRemembered();
     paintReference();
@@ -760,7 +764,21 @@ function canReadSettings(): boolean {
 function canCopySettings(): boolean {
   return canReadSettings() && !!chosen?.current && !!chosen.copyIdentity;
 }
+function nextMeasurementStep() {
+  const refused = status?.os === "linux" && !!runtimeFolder?.choice && runtimeFolder.state !== "ready";
+  return measurementStep(refused, runtimeSelected);
+}
+function focusMeasurementControl(id: string): void {
+  const target = element(id);
+  target.scrollIntoView({block: "center"});
+  target.focus({preventScroll: true});
+}
 function paintChoiceAvailability(): void {
+  const next = element("gguf-next") as HTMLButtonElement;
+  next.hidden = ggufState !== "gguf_done" || !ggufDetails.some(([key, count]) => key === "gguf_files" && count === 1) ||
+    !referenceLimits?.inference_enabled;
+  next.disabled = !canReadSettings() || !measures();
+  if (!next.hidden) next.textContent = t(nextMeasurementStep().label);
   element("settings-use-context").hidden = offeredContext() === null;
   for (const id of ["settings-use-context", "reference-use-estimate"]) {
     (element(id) as HTMLButtonElement).disabled = !canReadSettings() || !measures();
@@ -970,13 +988,22 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
         !value.names.every((name): name is string => typeof name === "string")) throw "settings_unreadable";
     const next = reload ? reloadedChoice(reload, value.settings) : parseChosen(value.settings);
     if (reload && !next) throw "settings_unreadable";
-    if (forget) clearReferenceResult();
+    if (forget) {
+      clearReferenceResult();
+      ggufDetails = [];
+      ggufState = "";
+    }
     rememberedNames = value.names;
     // Forgetting the choice does not end the trust, so that can still be revoked.
-    if (!forget && hex64(value.trusted)) trustedCopy = value.trusted;
+    runtimeSelected = !forget && hex64(value.trusted);
+    if (runtimeSelected) {
+      trustedCopy = value.trusted as string;
+      if (referenceParts.some(part => "key" in part && part.key === "reference_runtime_not_selected")) referenceParts = [];
+    }
     chosen = next;
     chosenFailure = null;
   } catch (reason) {
+    if (turn === rememberedTurn && !forget) runtimeSelected = false;
     if (reload && turn === rememberedTurn && chosen === reload) {
       chosen = changedChoice(reload, "invalid");
       chosenFailure = "settings_unreadable";
@@ -1197,6 +1224,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
     // A cold stop retains local history. Use the neutral local-task message.
     const key = cold && reason === "reference_cancelled" ? "chat_cancelled" : referenceReason(reason);
     missing = missingInputControl(reason);
+    if (missing === "trust-runtime" && stillSelected()) runtimeSelected = false;
     const parts: ReferencePart[] = [{key: cold && noHistoryMessages.has(key) ? "cold_unavailable" : key}];
     if (compare && (reason === "reference_too_slow" || reason === "reference_deadline")) {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress").catch(() => null);
@@ -1213,11 +1241,9 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
     // WebKit can still report the hidden Stop button as active.
     const active = document.activeElement;
     if (view === "runtimes" && (active === document.body || active === element("reference-cancel"))) {
-      const target = missing && stillSelected() ? element(missing) as HTMLButtonElement : null;
-      if (target && !target.disabled) {
-        target.scrollIntoView({block: "center"});
-        target.focus({preventScroll: true});
-      } else element(`${mode}-run`).focus({preventScroll: compare});
+      const control = missing === "trust-runtime" ? nextMeasurementStep().control : missing;
+      if (control && stillSelected() && !element(control).matches(":disabled")) focusMeasurementControl(control);
+      else element(`${mode}-run`).focus({preventScroll: compare});
     }
   }
 }
@@ -2080,6 +2106,10 @@ element("review-device").addEventListener("click", () => {
   showView("runtimes");
 });
 element("refresh").addEventListener("click", () => { void refresh(); });
+element("gguf-next").addEventListener("click", () => {
+  const next = element("gguf-next") as HTMLButtonElement;
+  if (!next.hidden && !next.disabled) focusMeasurementControl(nextMeasurementStep().control);
+});
 element("inspect-gguf").addEventListener("click", () => { void inspectGguf(); });
 element("inspect-folder").addEventListener("click", () => { void inspectLocation(true); });
 element("inspect-runtime").addEventListener("click", () => { void inspectLocation(false); });

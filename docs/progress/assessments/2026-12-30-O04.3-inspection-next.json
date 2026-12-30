@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "f6117f49bed803e6044158b05274960d0540dac1",
+  "status": "in_progress",
+  "summary": "Navigate from a checked model to storage, runtime trust or measurement settings. Linux WebView with a synthetic file and simulated IPC in Chromium.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/f6117f49bed803e6044158b05274960d0540dac1/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/f6117f49bed803e6044158b05274960d0540dac1/essential/frontend-src/reference-cancel.ts",
+    "https://github.com/BaryonOS/Autoference/blob/f6117f49bed803e6044158b05274960d0540dac1/tests/essential_reference_cancel.test.mjs"
+  ]
+}

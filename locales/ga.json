@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Téigh chuig na roghanna stórála",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Téigh chuig na socruithe muiníne do chórais am rite",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Téigh chuig na socruithe tomhais",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "Iniúchadh na samhla ar siúl. Is féidir leat cealú san fhuinneog dhúchasach.",
       "source": "83cc0b2d",

@@ -361,7 +361,7 @@
           <p id="runtime-source-windows" hidden data-i18n="runtime_source_windows">Autoference does not include AI software. Autoference is made for release b13069 of llama.cpp. Open release b13069 of ggml-org/llama.cpp on GitHub and download llama-b13069-bin-win-cpu-x64.zip. This file works with the processor. Unpack it and choose llama-server.exe in the unpacked folder.</p>
           <p id="runtime-folder-state" role="status" aria-live="polite"></p>
           <div class="toolbar" id="runtime-folder-choices">
-            <button type="button" id="runtime-folder-choose" data-i18n="runtime_folder_choose">Choose a folder…</button>
+            <button type="button" id="runtime-folder-choose" aria-describedby="runtime-folder-state" data-i18n="runtime_folder_choose">Choose a folder…</button>
             <button type="button" id="runtime-folder-temporary" data-i18n="runtime_folder_temporary">Use temporary storage for this session</button>
           </div>
           <div class="toolbar">
@@ -454,6 +454,7 @@
           <p id="gguf-intro-windows" data-i18n="gguf_intro_windows" hidden>Choose one GGUF file in the Windows file window. After you confirm, Autoference reads and hashes it locally. No upload or inference.</p>
           <button type="button" id="inspect-gguf" data-i18n="gguf_choose">Choose GGUF file</button>
           <p id="gguf-state" role="status" aria-live="polite"></p>
+          <button type="button" id="gguf-next" hidden></button>
           <dl id="gguf-details"></dl>
         </div>
         <article class="gpu-card" id="chat-presentation" hidden aria-labelledby="chat-title">
