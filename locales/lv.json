@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Vispirms sadaļā Modeļi pārbaudiet vienu GGUF failu.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Vispirms pārbaudiet vienā failā saglabātu lokālu GGUF modeli.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Vispirms augstāk kopējiet izpildvidi un uzticieties tai.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Vispirms pārskatiet lokālu izpildvidi un atzīmējiet to kā uzticamu.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Mērījums jau notiek.",

@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Prüfe zuerst eine einzelne GGUF-Datei unter Modelle.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Prüfe zuerst ein lokales GGUF-Modell in einer einzigen Datei.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Kopiere zuerst weiter oben eine Runtime und vertraue ihr.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Prüfe zuerst eine lokale Runtime und vertraue ihr.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Es läuft bereits eine Messung.",

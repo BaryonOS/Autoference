@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Kontrollera först en enskild GGUF-fil under Modeller.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Kontrollera först en lokal GGUF-modell i en enda fil.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Kopiera först en körmiljö ovan och lita på den.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Granska först en lokal körmiljö och markera den som betrodd.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "En mätning pågår redan.",

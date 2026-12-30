@@ -1049,10 +1049,10 @@
       "text": "The runtime did not return a usable tokenization of the test prompt. Nothing was measured."
     },
     "reference_model_not_selected": {
-      "text": "Check a single GGUF file under Models first."
+      "text": "Check a local GGUF model stored in a single file first."
     },
     "reference_runtime_not_selected": {
-      "text": "Copy and trust a runtime above first."
+      "text": "Review and trust a local runtime first."
     },
     "reference_busy": {
       "text": "A measurement is already running."

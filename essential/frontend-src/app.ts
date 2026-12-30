@@ -1,4 +1,4 @@
-import { ReferenceCancel, parseRunId, recoveryState } from "./reference-cancel.js";
+import { ReferenceCancel, missingInputControl, parseRunId, recoveryState } from "./reference-cancel.js";
 import { acceleratorReport, inventoryCount } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
@@ -584,7 +584,7 @@ async function answerTrust(confirmed: boolean): Promise<void> {
   try {
     await bridge.invoke<unknown>("confirm_runtime_trust", {identity: offer.identity, confirmed});
     trustedCopy = offer.identity;
-    await recallSettings();
+    await recallSettings("trust-runtime");
     paintTrust("trust_granted");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "trust_declined" : reason === "trust_unknown" ? "trust_unknown" :
@@ -986,7 +986,10 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
   }
 }
 // Another model or copy: the names of last time go, and what was saved for this one comes back.
-async function recallSettings(): Promise<void> {
+async function recallSettings(checked: ReturnType<typeof missingInputControl>): Promise<void> {
+  if (checked && referenceParts.some(part => "key" in part && missingInputControl(part.key) === checked)) {
+    referenceParts = [];
+  }
   chosen = null;
   clearReferenceResult();
   paintReference();  // The previous options must not stay copyable while reading.
@@ -1136,6 +1139,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
     } catch { /* the run's own result reports failures */ }
     finally { polling = false; }
   }, 1000);
+  let missing: ReturnType<typeof missingInputControl> = null;
   let measuredMs = 0;
   try {
     let result: unknown;
@@ -1192,6 +1196,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   } catch (reason) {
     // A cold stop retains local history. Use the neutral local-task message.
     const key = cold && reason === "reference_cancelled" ? "chat_cancelled" : referenceReason(reason);
+    missing = missingInputControl(reason);
     const parts: ReferencePart[] = [{key: cold && noHistoryMessages.has(key) ? "cold_unavailable" : key}];
     if (compare && (reason === "reference_too_slow" || reason === "reference_deadline")) {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress").catch(() => null);
@@ -1204,8 +1209,16 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   } finally {
     referenceBusy = false;
     paintReference();
-    // The result of a comparison stays in view.
-    element(`${mode}-run`).focus({preventScroll: compare});
+    // Let the user keep focus if they moved elsewhere while measuring.
+    // WebKit can still report the hidden Stop button as active.
+    const active = document.activeElement;
+    if (view === "runtimes" && (active === document.body || active === element("reference-cancel"))) {
+      const target = missing && stillSelected() ? element(missing) as HTMLButtonElement : null;
+      if (target && !target.disabled) {
+        target.scrollIntoView({block: "center"});
+        target.focus({preventScroll: true});
+      } else element(`${mode}-run`).focus({preventScroll: compare});
+    }
   }
 }
 function cancelReference(): void {
@@ -1368,7 +1381,7 @@ async function inspectGguf(): Promise<void> {
       ggufDetails.push(["gguf_pressure", file.cpu_pressure_exceeded == null ? "gguf_pressure_unknown"
         : file.cpu_pressure_exceeded ? "gguf_pressure_high" : "gguf_pressure_low"]);
     }
-    await recallSettings();
+    await recallSettings(file.file_count === 1 ? "inspect-gguf" : null);
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = ggufFailure(reason);

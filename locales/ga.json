@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Seiceáil comhad GGUF amháin faoi Samhlacha ar dtús.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Seiceáil samhail áitiúil GGUF i gcomhad amháin ar dtús.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Cóipeáil córas am rite thuas agus cuir muinín ann ar dtús.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Athbhreithnigh córas áitiúil am rite ar dtús agus cuir muinín ann.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Tá tomhas ar siúl cheana.",

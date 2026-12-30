@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Pirmiausia skiltyje „Modeliai“ patikrinkite vieną GGUF failą.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Pirmiausia patikrinkite vietinį GGUF modelį viename faile.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Pirmiausia aukščiau nukopijuokite vykdyklę ir nurodykite, kad ja pasitikite.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Pirmiausia peržiūrėkite vietinę vykdyklę ir pažymėkite ją kaip patikimą.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Matavimas jau vyksta.",

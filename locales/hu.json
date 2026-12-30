@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Előbb ellenőrizzen egyetlen GGUF-fájlt a Modellek alatt.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Először ellenőrizz egyetlen fájlban tárolt helyi GGUF-modellt.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Előbb másoljon át fent egy futtatókörnyezetet, és bízzon meg benne.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Először tekints át egy helyi futtatókörnyezetet, és jelöld megbízhatónak.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Már fut egy mérés.",

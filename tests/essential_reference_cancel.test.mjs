@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ReferenceCancel, parseRunId, recoveryState} from "../essential/frontend/reference-cancel.js";
+import {ReferenceCancel, missingInputControl, parseRunId, recoveryState} from "../essential/frontend/reference-cancel.js";
 
 const early = {running: false, cancel_requested: false};
 
@@ -191,5 +191,14 @@ test("only a matching native measurement can regain stop control", () => {
   for (const invalid of [null, {}, {...running, running: false}, {...running, matches_run: false},
     {...running, cancel_requested: true}, {...running, schema: "old"}, {...running, can_stop: 1}]) {
     assert.equal(recoveryState(invalid), "unknown");
+  }
+});
+
+test("only explicit missing inputs point to a chooser", () => {
+  assert.equal(missingInputControl("reference_model_not_selected"), "inspect-gguf");
+  assert.equal(missingInputControl("reference_runtime_not_selected"), "trust-runtime");
+  for (const reason of ["reference_runtime_not_ready", "reference_cancelled", "reference_busy",
+    "reference_scope_unavailable", "reference_failed", null, {key: "reference_model_not_selected"}]) {
+    assert.equal(missingInputControl(reason), null);
   }
 });

@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Najprv skontrolujte jeden súbor GGUF v časti Modely.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Najprv skontrolujte lokálny model GGUF uložený v jednom súbore.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Najprv vyššie skopírujte behové prostredie a udeľte mu dôveru.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Najprv posúďte lokálne behové prostredie a označte ho ako dôveryhodné.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Meranie už prebieha.",
