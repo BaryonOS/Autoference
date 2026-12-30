@@ -224,10 +224,13 @@ impl ChosenSettings {
         chosen: Option<Threads>, checked: Option<&crate::reference_compare::Replay>) -> Value {
         // Advisory only. A concurrent writer may change the choice before save_and_view.
         let mut hardware_changed = false;
+        let mut saved_saving = None;
         let can_save = checked.is_some_and(|checked| {
             let Some(winner) = checked.winner() else { return false };
             hardware_changed = !checked.matches_budget(self.capacity(winner.card, model, context));
-            !hardware_changed && chosen.is_none_or(|old| checked.beats(old))
+            if hardware_changed { return false; }
+            saved_saving = chosen.and_then(|old| checked.saving_against(old));
+            chosen.is_none() || saved_saving.is_some()
         });
         // A recalled choice has no comparison to replay. Check only whether its
         // options still fit, without asserting a speedup or a matching device.
@@ -241,8 +244,12 @@ impl ChosenSettings {
         let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
             --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
             if t.card { "--device Vulkan0 --gpu-layers 9999" } else { "--device none --no-kv-offload" }));
-        json!({"schema":"essential-chosen-settings-v1", "comparison":comparison, "can_save":can_save, "hardware_changed":hardware_changed,
-            "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false})
+        let mut view = json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
+            "saved_least_saving":saved_saving, "can_save":can_save, "hardware_changed":hardware_changed,
+            "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false});
+        // Derive both percentages from the same replay, including after undo.
+        if let Some(replay) = checked { view["comparison"]["better"] = replay.better.clone(); }
+        view
     }
 
     /// Save the setting that the comparison found better.
@@ -271,11 +278,9 @@ impl ChosenSettings {
                 reason = "reference_changed";
                 return false;
             }
-            old.is_none_or(|current| current == threads || checked.beats(current))
+            old.is_none_or(|current| current == threads || checked.saving_against(current).is_some())
         }).map_err(|_| reason)?;
-        let mut result = self.render_checked(comparison, model, context, Some(threads), Some(&checked));
-        result["comparison"]["better"] = checked.better;
-        Ok(result)
+        Ok(self.render_checked(comparison, model, context, Some(threads), Some(&checked)))
     }
 
     /// Undo for the model of this comparison. A recalled one with nothing left
@@ -497,14 +502,21 @@ mod tests {
         slower_warm["settings"][1]["seconds"][2][1] = json!(90);
         for rejected in [absent, slower_cold, slower_warm, measured(8192, [100,79,90,80], 1),
             measured(8192, [100,95,90,80], 1)] {
-            assert_eq!(store.view(&rejected).unwrap()["can_save"], false);
+            let view = store.view(&rejected).unwrap();
+            assert_eq!(view["can_save"], false);
+            assert!(view["saved_least_saving"].is_null());
             assert!(store.use_better(&rejected).is_err());
             assert_eq!(store.view(&card).unwrap(), before);
         }
-        let faster = measured(8192, [100,60,90,80], 1);
-        assert_eq!(store.view(&faster).unwrap()["can_save"], true);
+        let mut faster = measured(8192, [100,60,90,80], 1);
+        faster["better"]["least_saving"] = json!(0.99);
+        let offer = store.view(&faster).unwrap();
+        assert_eq!(offer["can_save"], true);
+        assert_eq!(offer["comparison"]["better"]["least_saving"], 0.4);
+        assert_eq!(offer["saved_least_saving"], 0.25);
         let saved = store.save_and_view(&faster).unwrap();
         assert_eq!(saved["chosen"], json!([14,14]));
+        assert!(saved["saved_least_saving"].is_null());
         assert_eq!(saved["can_save"], false);
         store.use_better(&faster).unwrap();
         assert_eq!(store.undo_and_view(&card).unwrap().1, before);

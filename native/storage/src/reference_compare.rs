@@ -295,10 +295,9 @@ impl Replay {
 
     /// The standard may be slower than a previously saved setting. Compare
     /// the two in the same rounds, including the repeated-question limit.
-    pub fn beats(&self, current: Threads) -> bool {
-        let Some(old) = self.settings.iter().position(|&s| s == current) else { return false };
-        let Some(new) = self.winner_index() else { return false };
-        thread_settings::beats(&self.rounds, new, old)
+    pub fn saving_against(&self, current: Threads) -> Option<f64> {
+        let old = self.settings.iter().position(|&s| s == current)?;
+        thread_settings::least_saving(&self.rounds, self.winner_index()?, old)
     }
 }
 
