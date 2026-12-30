@@ -66,6 +66,18 @@ test("reload requires a readable fresh revision and replaces the previous choice
   assert.equal(fresh.viewId, 2);
 });
 
+test("skipped undo is explicit even when the new choice looks identical", () => {
+  for (const better of [null, faster]) {
+    const view = answer(better, [14, 14], {view_id: 2});
+    const refreshed = parseChosen({...view, undo_skipped: true});
+    assert.deepEqual(chosenNotes(refreshed), ["settings_undo_skipped"]);
+    assert.equal(refreshed.saved, "--threads");
+    assert.equal(refreshed.viewId, 2);
+    assert.deepEqual(chosenNotes(parseChosen(view)), []);
+    assert.deepEqual(chosenNotes(parseChosen({...view, undo_skipped: "true"})), []);
+  }
+});
+
 test("a stale choice makes no claim about hardware, savings or the saved setting", () => {
   for (const recalled of [true, false]) {
     const view = answer(faster, [14, 14], {hardware_changed: false});

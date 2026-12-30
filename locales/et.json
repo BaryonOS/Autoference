@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Midagi ei võetud tagasi. Enne uuesti proovimist kontrolli praegust sätet.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Selle mudeli ja selle tehisintellekti tarkvara jaoks on salvestatud säte varasemast võrdlusest.",
       "source": "8b980fd9",

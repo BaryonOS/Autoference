@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "No se ha deshecho nada. Comprueba el ajuste actual antes de volver a intentarlo.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Hay un ajuste guardado, procedente de una comparación anterior, para este modelo y este software de IA.",
       "source": "8b980fd9",

@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Nenhuma alteração foi anulada. Verifique a definição atual antes de tentar novamente.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Está guardada uma definição proveniente de uma comparação anterior para este modelo e este software de IA.",
       "source": "8b980fd9",

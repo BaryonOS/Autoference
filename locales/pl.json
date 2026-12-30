@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Nic nie zostało cofnięte. Sprawdź bieżące ustawienie, zanim spróbujesz ponownie.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Dla tego modelu i tego oprogramowania AI zapisano ustawienie z wcześniejszego porównania.",
       "source": "8b980fd9",

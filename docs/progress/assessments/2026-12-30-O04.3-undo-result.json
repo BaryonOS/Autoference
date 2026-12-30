@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "5dcc35ec58c66e9532353bf3007fa31339f5d052",
+  "status": "in_progress",
+  "summary": "A skipped undo is now reported separately from a refreshed display. Storage and desktop host tests plus synthetic IPC only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/5dcc35ec58c66e9532353bf3007fa31339f5d052/native/storage/src/chosen_settings.rs",
+    "https://github.com/BaryonOS/Autoference/blob/5dcc35ec58c66e9532353bf3007fa31339f5d052/essential/src-tauri/src/reference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/blob/5dcc35ec58c66e9532353bf3007fa31339f5d052/tests/essential_settings_presentation.test.mjs"
+  ]
+}

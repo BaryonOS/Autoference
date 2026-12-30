@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Nu s-a anulat nimic. Verificați setarea actuală înainte de a încerca din nou.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Pentru acest model și acest software de IA este salvată o setare dintr-o comparație anterioară.",
       "source": "8b980fd9",

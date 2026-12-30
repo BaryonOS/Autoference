@@ -5,6 +5,7 @@ export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
   viewId: number | null;
   stale?: boolean;
+  undoSkipped: boolean;
   copyIdentity: string | null;
   /** Whether the saved setting is the one this comparison found, or was recalled. */
   current: boolean; hardwareChanged: boolean; canSave: boolean; unreadable: boolean;
@@ -34,14 +35,15 @@ export function parseChosen(value: unknown): Chosen | null {
   const cardRefused = typeof value.comparison.card_refused === "string";
   const hardwareChanged = value.hardware_changed === true;
   const recalled = value.comparison.recalled === true;
-  if (better === null) return {context, viewId, copyIdentity, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
+  const undoSkipped = value.undo_skipped === true;
+  if (better === null) return {context, viewId, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
     hardwareChanged, current: !hardwareChanged && recalled && flags !== null, canSave: false, unreadable, recalled};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
   const found: unknown = settings[better.setting];
   if (!record(found)) return null;
   const card = found.card === true;
   const current = !hardwareChanged && flags !== null && JSON.stringify(found.threads) === JSON.stringify(chosen) && card === (value.chosen_card === true);
-  return {context, viewId, copyIdentity, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
+  return {context, viewId, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
     current, hardwareChanged, canSave: viewId !== null && !hardwareChanged && value.can_save === true && !unreadable && !current && !recalled, unreadable};
 }
 
@@ -75,7 +77,7 @@ export function chosenKeys(chosen: Chosen, failure: string | null): {found: stri
 /** What to know beside the result. */
 export function chosenNotes(chosen: Chosen | null): string[] {
   if (chosen?.stale) return [];
-  return [...(chosen?.hardwareChanged ? ["reference_changed"] : []), ...(chosen?.card ? ["compare_card"] : []), ...(chosen?.cardRefused ? ["compare_card_refused"] : []), ...(chosen?.busy ? ["compare_busy"] : [])];
+  return [...(chosen?.undoSkipped ? ["settings_undo_skipped"] : []), ...(chosen?.hardwareChanged ? ["reference_changed"] : []), ...(chosen?.card ? ["compare_card"] : []), ...(chosen?.cardRefused ? ["compare_card_refused"] : []), ...(chosen?.busy ? ["compare_busy"] : [])];
 }
 
 /** The saved options, each with its own value. */

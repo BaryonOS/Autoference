@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Нищо не беше отменено. Проверете текущата настройка, преди да опитате отново.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "За този модел и този софтуер за ИИ е запазена настройка от по-ранно сравнение.",
       "source": "8b980fd9",

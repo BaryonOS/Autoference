@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Ingenting ångrades. Kontrollera den aktuella inställningen innan du försöker igen.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "En inställning från en tidigare jämförelse är sparad för den här modellen och den här AI-programvaran.",
       "source": "8b980fd9",

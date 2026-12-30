@@ -67,6 +67,20 @@ pub struct Displayed {
     version: i64,
 }
 
+/// A refreshed display can switch context even when another writer already removed the choice.
+#[derive(Debug, PartialEq, Eq)]
+pub struct UndoOutcome {
+    pub switched: bool,
+    pub removed: bool,
+}
+
+struct UndoRead {
+    next: Option<Value>,
+    view: Value,
+    version: i64,
+    removed: bool,
+}
+
 impl Displayed {
     pub fn view(&self) -> &Value { &self.view }
 
@@ -97,10 +111,14 @@ impl Displayed {
 
     /// True if undo moved the display to another recalled context.
     pub fn undo(&mut self) -> Result<bool, &'static str> {
-        let (next, view, version) = self.store.undo_checked(&self.view["comparison"], Some(self.version))?;
-        self.view = view;
-        self.version = version;
-        Ok(next.is_some())
+        Ok(self.undo_with_outcome()?.switched)
+    }
+
+    pub fn undo_with_outcome(&mut self) -> Result<UndoOutcome, &'static str> {
+        let read = self.store.undo_checked(&self.view["comparison"], Some(self.version))?;
+        self.view = read.view;
+        self.version = read.version;
+        Ok(UndoOutcome { switched: read.next.is_some(), removed: read.removed })
     }
 }
 
@@ -176,17 +194,17 @@ impl ChosenSettings {
     /// Back to the choice before the last one; returns what is now in use.
     pub fn undo(&mut self, model: &str, runtime: &str, context: u32) -> Result<Option<Threads>, StoreError> {
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
-        let left = self.remove_last(&tx, model, runtime, context)?;
+        let (left, _) = self.remove_last(&tx, model, runtime, context)?;
         tx.commit()?;
         Ok(left)
     }
 
     fn remove_last(&self, tx: &rusqlite::Transaction<'_>, model: &str, runtime: &str, context: u32)
-        -> Result<Option<Threads>, StoreError>
+        -> Result<(Option<Threads>, bool), StoreError>
     {
-        tx.execute("DELETE FROM chosen WHERE place=(SELECT max(place) FROM chosen WHERE model=?1 AND runtime=?2 AND context=?3)",
+        let removed = tx.execute("DELETE FROM chosen WHERE place=(SELECT max(place) FROM chosen WHERE model=?1 AND runtime=?2 AND context=?3)",
             params![model, runtime, context])?;
-        self.current(model, runtime, context)
+        Ok((self.current(model, runtime, context)?, removed == 1))
     }
 
     /// The comparison with the setting now in use for its model and AI software.
@@ -278,11 +296,11 @@ impl ChosenSettings {
     }
 
     pub fn undo_and_view(&mut self, comparison: &Value) -> Result<(Option<Value>, Value), &'static str> {
-        self.undo_checked(comparison, None).map(|(next, view, _)| (next, view))
+        self.undo_checked(comparison, None).map(|read| (read.next, read.view))
     }
 
     /// Read the whole replacement before committing, including any other context.
-    fn undo_checked(&mut self, comparison: &Value, shown: Option<i64>) -> Result<(Option<Value>, Value, i64), &'static str> {
+    fn undo_checked(&mut self, comparison: &Value, shown: Option<i64>) -> Result<UndoRead, &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let unreadable = "settings_unreadable";
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)
@@ -291,8 +309,8 @@ impl ChosenSettings {
         let current = self.current(model, runtime, context).map_err(|_| unreadable)?;
         // The refreshed view and the version for its next undo share this transaction.
         let version = self.version()?;
-        let left = if current.is_none() || shown.is_some_and(|previous| previous != version) {
-            current
+        let (left, removed) = if current.is_none() || shown.is_some_and(|previous| previous != version) {
+            (current, false)
         } else {
             self.remove_last(&tx, model, runtime, context).map_err(|_| unreadable)?
         };
@@ -309,7 +327,7 @@ impl ChosenSettings {
         tx.commit().map_err(|_| unreadable)?;
         // Undo needs a consistent replacement, but hardware only affects the options shown afterwards.
         let view = self.render(visible, key, selected);
-        Ok((next, view, version))
+        Ok(UndoRead { next, view, version, removed })
     }
 }
 
@@ -680,21 +698,21 @@ mod tests {
         let mut shown = ChosenSettings::open(&db).unwrap().present(&comparison, false).unwrap();
         writer.undo(&model, &runtime, 8192).unwrap();
         writer.choose(&model, &runtime, 8192, cpu).unwrap();
-        assert!(!shown.undo().unwrap());
+        assert_eq!(shown.undo_with_outcome().unwrap(), UndoOutcome { switched: false, removed: false });
         assert_eq!(writer.current(&model, &runtime, 8192), Ok(Some(cpu)));
         let mut measured_view = ChosenSettings::open(&db).unwrap()
             .present(&measured(8192, [100, 90, 95, 80], 3), false).unwrap();
         writer.undo(&model, &runtime, 8192).unwrap();
         // Keep a measurement in its own context. A recalled placeholder can
         // reveal another saved choice, but only a new action may delete it.
-        assert!(!measured_view.undo().unwrap());
+        assert_eq!(measured_view.undo_with_outcome().unwrap(), UndoOutcome { switched: false, removed: false });
         assert_eq!(measured_view.view()["comparison"]["context"], 8192);
         assert!(measured_view.view()["chosen"].is_null());
-        assert!(shown.undo().unwrap());
+        assert_eq!(shown.undo_with_outcome().unwrap(), UndoOutcome { switched: true, removed: false });
         assert_eq!(shown.view()["comparison"]["context"], 4096);
         assert_eq!(shown.view()["chosen"], json!([4,8]));
         assert_eq!(writer.current(&model, &runtime, 4096), Ok(Some(cpu)));
-        assert!(!shown.undo().unwrap());
+        assert_eq!(shown.undo_with_outcome().unwrap(), UndoOutcome { switched: false, removed: true });
         assert_eq!(writer.current(&model, &runtime, 4096), Ok(None));
         drop((shown, measured_view, writer));
         std::fs::remove_dir_all(root).unwrap();

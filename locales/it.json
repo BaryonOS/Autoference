@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Non è stata annullata alcuna modifica. Controlla l’impostazione attuale prima di riprovare.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Per questo modello e questo software di IA è salvata un'impostazione proveniente da un confronto precedente.",
       "source": "8b980fd9",

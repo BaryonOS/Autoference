@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Nič ni bilo razveljavljeno. Preden poskusiš znova, preveri trenutno nastavitev.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Za ta model in to programsko opremo za UI je shranjena nastavitev iz prejšnje primerjave.",
       "source": "8b980fd9",

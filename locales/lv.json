@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Nekas netika atsaukts. Pirms atkārtota mēģinājuma pārbaudiet pašreizējo iestatījumu.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Šim modelim un šai MI programmatūrai ir saglabāts iestatījums no agrākas salīdzināšanas.",
       "source": "8b980fd9",
