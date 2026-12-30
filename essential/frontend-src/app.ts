@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, fittingContext, formatMinutes, formatRemaining, matchingOptions, measuredRates, measurementContext, readSelection, minimumSaving, optionParts, parseChosen, parseRates, parseSpeeds, parseTrusted, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, fittingContext, formatMinutes, formatRemaining, matchingOptions, measuredRates, measurementContext, readSelection, minimumSaving, optionParts, parseChosen, parseRates, parseSpeeds, type Speeds, parseTrusted, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen, Rates, TrustedCopy} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -718,6 +718,10 @@ const measuredSetting = (key: string, rates: Rates): ReferencePart[] => [
   {key, heading: true}, {key: "prefill"}, {range: rates.prefill},
   {key: "generation"}, {range: rates.generation},
 ];
+const keptSpeeds = ({context, weaker, rates}: Speeds): ReferencePart[] => [
+  {key: "reference_last", heading: true}, {key: "reference_context"}, {tokens: context},
+  ...(weaker ? [{key: "reference_weaker"}] : []), ...measuredSetting("cold_baseline", rates),
+];
 // Cold runs retain local history, including incomplete trials.
 const noHistoryMessages = new Set([
   "reference_deadline", "reference_too_slow", "reference_run_too_long", "reference_computer_busy",
@@ -1076,8 +1080,7 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
     chosen = next;
     chosenFailure = null;
     const speeds = parseSpeeds(value.speeds);
-    lastMeasurement = speeds ? [{key: "reference_last", heading: true}, {key: "reference_context"}, {tokens: speeds.context},
-      ...(speeds.weaker ? [{key: "reference_weaker"}] : []), ...measuredSetting("cold_baseline", speeds.rates)] : [];
+    lastMeasurement = speeds ? keptSpeeds(speeds) : [];
   } catch (reason) {
     if (turn === rememberedTurn && !forget) runtimeSelected = false;
     if (reload && turn === rememberedTurn && chosen === reload) {
@@ -1293,6 +1296,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
     if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v3") throw "reference_failed";
     const rates = measuredRates(result.measurement);
     if (!rates) throw "reference_failed";
+    lastMeasurement = keptSpeeds({context, weaker: result.isolation_weaker === true, rates});
     referenceBusy = false;
     paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : []),
       ...measuredSetting("cold_baseline", rates)]);
