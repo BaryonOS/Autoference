@@ -84,11 +84,7 @@ try {
   "PEAK exited=$($trial.HasExited) working=$([math]::Round($trial.PeakWorkingSet64/1MB)) MiB commit=$([math]::Round($trial.PeakPagedMemorySize64/1MB)) MiB"
   Stop-Process -Id $trial.Id -ErrorAction SilentlyContinue
   Press 'Run reference measurement'; Until-Stopped 200; Look '6-measured'
-  # Make room as a person would, by closing what is not needed.
-  Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 12 | ForEach-Object { "  $($_.ProcessName) $([math]::Round($_.WorkingSet64/1MB)) MiB" }
-  Get-Service docker, W3SVC, 'MSSQL*', MongoDB, 'postgresql*', MySQL*, WSearch, SysMain -ErrorAction SilentlyContinue | Where-Object Status -eq Running | Stop-Service -Force -ErrorAction SilentlyContinue
-  Start-Sleep 5; Memory 'after closing'
-  Press 'Run reference measurement'; Until-Stopped 200; Look '6b-measured'
+  Memory 'after measuring'; Start-Sleep 150  # the rest the app asks for
   Press 'Compare settings'; Start-Sleep 20; Look '7-comparing'; Until-Stopped 700; Look '8-compared'
   Stop-Process -Id $app.Id; Start-Sleep 3
   Open-App; Press 'Local AI'; Look '9-restarted'
