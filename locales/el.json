@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Επιλογή που διατηρείται από την προηγούμενη φορά:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Τρέχουσα επιλογή",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Διαγραφή αυτών των επιλογών από τη μνήμη",

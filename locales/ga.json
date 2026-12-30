@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Fós roghnaithe ón uair dheireanach:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "An rogha reatha",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Déan dearmad ar na roghanna seo",

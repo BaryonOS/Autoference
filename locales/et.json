@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Eelmisest korrast endiselt valitud:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Praegune valik",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Unusta need valikud",

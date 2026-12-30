@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Stále vybráno z minula:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Aktuální výběr",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Zapomenout tyto volby",

@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Fortfarande valt sedan förra gången:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Aktuellt val",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Glöm de här valen",

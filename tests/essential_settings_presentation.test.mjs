@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -406,4 +406,13 @@ test("a completed comparison must match the requested size and cannot be a recal
   const old = answer(null, [4, 8]);
   old.comparison.recalled = true;
   assert.equal(completedComparison(old, 8192), null);
+});
+
+test("current selection keeps plain filenames and hides paths and directional overrides", () => {
+  for (const name of ["sample.gguf", "llama-server.exe", "ملف.gguf", "two · parts.gguf"]) {
+    assert.equal(selectionName(name), name);
+  }
+  for (const name of ["", "  ", "/private/model.gguf", "C:\\folder\\model.gguf", "a\nb", "abc\u202egguF"]) {
+    assert.equal(selectionName(name), null);
+  }
 });

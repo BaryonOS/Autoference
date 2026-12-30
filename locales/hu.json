@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Még a múltkori választás szerint:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Jelenlegi kiválasztás",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Választások elfelejtése",

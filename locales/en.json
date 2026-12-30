@@ -806,7 +806,7 @@
       "text": "This model does not support that context size. Choose a smaller one."
     },
     "remembered_label": {
-      "text": "Still chosen from last time:"
+      "text": "Current selection"
     },
     "remembered_forget": {
       "text": "Forget these choices"

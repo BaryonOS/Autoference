@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Še vedno izbrano od zadnjič:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Trenutna izbira",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Pozabi te izbire",
