@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "fe0c1109d37c4c3d42fc294deb945adeb55eea5a",
+  "status": "in_progress",
+  "summary": "The comparison shows device and per-phase CPU threads for saved and faster settings. Presentation tests and synthetic IPC only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/fe0c1109d37c4c3d42fc294deb945adeb55eea5a/essential/frontend-src/settings-presentation.ts",
+    "https://github.com/BaryonOS/Autoference/blob/fe0c1109d37c4c3d42fc294deb945adeb55eea5a/tests/essential_settings_presentation.test.mjs"
+  ]
+}
