@@ -252,12 +252,10 @@ pub fn folder_advice(refused: &std::path::Path, home: &std::path::Path) -> Optio
 /// Largest runtime closure Autoference imports and hashes.
 pub const MAX_RUNTIME_BYTES: u64 = 2 << 30;
 
-/// Copy the runtime at `runtime` with its libraries into a new protected
-/// folder below `runtimes` (created 0700 if missing), inspect the copy and
-/// offer its identity, with the copy's held directory and executable. The
-/// source is only read. On this host shape the strict ancestor rules apply
-/// to `runtimes`, never to the source.
-#[cfg(target_os = "linux")]
+/// Import and keep an inspected private copy with its libraries and offer
+/// its identity. The source is read only. On Linux the strict ancestor rules
+/// apply to the destination, created with mode 0700 if missing.
+#[cfg(any(target_os = "linux", windows))]
 pub fn offer_import(
     runtime: &std::path::Path,
     runtimes: &std::path::Path,
@@ -292,23 +290,23 @@ pub fn stage_offer(
 
 /// The same on Windows. `runtimes` is created for this user only if missing.
 #[cfg(windows)]
-pub fn offer_import(
+pub fn stage_offer(
     runtime: &std::path::Path,
     runtimes: &std::path::Path,
     deadline: std::time::Instant,
     cancel: &std::sync::atomic::AtomicBool,
-) -> Result<(TrustOffer, autoference_core::runtime::import::ImportedRuntime), RuntimeError> {
-    use autoference_core::runtime::{import::{import_checked, open_fixed, ImportedRuntime}, trust::{private_folder_at, ClosureError}};
+) -> Result<(TrustOffer, autoference_core::runtime::import::StagedRuntime), RuntimeError> {
+    use autoference_core::runtime::{import::{stage_checked, open_fixed}, trust::{private_folder_at, ClosureError}};
     let name = runtime.file_name().and_then(|name| name.to_str()).ok_or(RuntimeError::Closure(ClosureError::InvalidName))?;
     let source = runtime.parent().ok_or(RuntimeError::Closure(ClosureError::Io))?;
     let (_held, runtimes) = private_folder_at(runtimes)?;
-    let (directory, _, (executable, closure)) = import_checked(source, name, &runtimes, MAX_RUNTIME_BYTES, cancel, |directory, folder| {
+    let (staged, offer) = stage_checked(source, name, &runtimes, MAX_RUNTIME_BYTES, cancel, |directory, folder| {
         let executable = open_fixed(&folder.join(name))?;
         let held = directory.try_clone().map_err(|_| RuntimeError::Closure(ClosureError::Io))?;
         let closure = RuntimeClosure::inspect_copy(held, folder.to_owned(), name, MAX_RUNTIME_BYTES, deadline, cancel)?;
-        Ok((executable, closure))
+        Ok((executable, TrustOffer::new(&closure)))
     })?;
-    Ok((TrustOffer::new(&closure), ImportedRuntime { directory, executable }))
+    Ok((offer, staged))
 }
 
 impl TrustLookup for RuntimeTrustStore {

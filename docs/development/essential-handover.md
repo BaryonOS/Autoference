@@ -1,5 +1,19 @@
 # Essential application — persistent development handover
 
+## O04.3 Windows runtime cancellation · 2026-12-30
+
+Both desktop pickers now defer retention until the trust grant succeeds.
+On Windows each new entry gets an identity handle before payload bytes are
+written. On ordinary refusal the executable closes first, then the importer
+requests deletion on a matching handle for each entry and the empty folder.
+No recursive removal or cleanup by name alone is attempted. Failure to
+capture an identity may leave an empty entry. Sharing conflicts or a crash
+can leave data behind. Previously accepted copies remain outside this path.
+
+The Windows regression uses generated PE fixtures, including a moved library
+with a replacement at its old path. It does not exercise the desktop picker
+or execute a model.
+
 ## O04.3 Linux runtime cancellation · 2026-12-30
 
 In a temporary profile, cancelling the trust dialog previously left a private

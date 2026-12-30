@@ -2,6 +2,7 @@
 //! from its own folder into a new folder that only this user can open. The
 //! source is only read. The copy has its own identity and no trust decision.
 use super::{pe, trust::ClosureError, RuntimeError};
+use autoference_windows_fs::program::RemovalTarget;
 use autoference_contracts::file_identity::IdentityError;
 use std::collections::{BTreeMap, VecDeque};
 use std::fs::{File, OpenOptions};
@@ -57,8 +58,8 @@ pub(crate) fn open_fixed_again(held: &File, path: &Path) -> Result<File, Runtime
 /// library it names that lies beside it into a new folder below `destination`,
 /// a held private folder. A library that is not there is left to Windows. A
 /// build that loads its processor backend when it starts gets those copied too,
-/// and no other. At most `max_bytes` in total. On refusal the partial copy is
-/// removed. Returns the new folder, held, and its path; inspect it next.
+/// and no other. At most `max_bytes` in total. On refusal cleanup is
+/// best effort for verified entries. Returns the new folder, held, and its path; inspect it next.
 pub fn import_runtime(
     source: &Path,
     name: &str,
@@ -79,28 +80,74 @@ pub fn import_checked<T>(
     cancel: &AtomicBool,
     inspect: impl FnOnce(&File, &Path) -> Result<T, RuntimeError>,
 ) -> Result<(File, PathBuf, T), RuntimeError> {
-    let mut random = [0u8; 8];
-    getrandom::fill(&mut random).map_err(io)?;
-    let folder = destination.join(format!("runtime-{:016x}", u64::from_le_bytes(random)));
-    let (held, folder) = autoference_windows_fs::create_private_folder(&folder).map_err(super::trust::private_folder_error)?;
-    let mut copied = Vec::new();
-    let result = copy_closure(source, name, &folder, max_bytes, cancel, &mut copied)
-        .and_then(|()| inspect(&held, &folder));
-    match result {
-        Ok(checked) => Ok((held, folder, checked)),
-        Err(error) => {
-            // Inspection handles are closed. Keep the directory pinned until its own files are gone.
-            for entry in copied {
-                let _ = std::fs::remove_file(folder.join(entry));
-            }
-            drop(held);
-            let _ = std::fs::remove_dir(&folder);
-            Err(error)
-        }
+    let mut stage = stage_folder(source, name, destination, max_bytes, cancel)?;
+    let checked = inspect(stage.directory(), &stage.path)?;
+    Ok((stage.keep(), std::mem::take(&mut stage.path), checked))
+}
+
+/// Close the executable before discarding the private folder on refusal.
+pub struct StagedRuntime {
+    executable: File,
+    folder: StagedFolder,
+}
+
+impl StagedRuntime {
+    pub fn keep(mut self) -> ImportedRuntime {
+        ImportedRuntime { directory: self.folder.keep(), executable: self.executable }
     }
 }
 
-fn copy_closure(source: &Path, name: &str, folder: &Path, mut budget: u64, cancel: &AtomicBool, copied: &mut Vec<String>) -> Result<(), RuntimeError> {
+/// Retain the inspected copy only after a successful trust grant.
+pub fn stage_checked<T>(
+    source: &Path,
+    name: &str,
+    destination: &Path,
+    max_bytes: u64,
+    cancel: &AtomicBool,
+    inspect: impl FnOnce(&File, &Path) -> Result<(File, T), RuntimeError>,
+) -> Result<(StagedRuntime, T), RuntimeError> {
+    let folder = stage_folder(source, name, destination, max_bytes, cancel)?;
+    let (executable, checked) = inspect(folder.directory(), &folder.path)?;
+    Ok((StagedRuntime { executable, folder }, checked))
+}
+
+struct StagedFolder {
+    held: Option<(File, RemovalTarget)>,
+    path: PathBuf,
+    copied: Vec<(String, RemovalTarget)>,
+}
+
+impl StagedFolder {
+    fn directory(&self) -> &File { &self.held.as_ref().expect("pending import").0 }
+    fn keep(&mut self) -> File { self.held.take().expect("pending import").0 }
+}
+
+impl Drop for StagedFolder {
+    fn drop(&mut self) {
+        let Some((held, folder)) = self.held.take() else { return };
+        for (name, target) in self.copied.drain(..) {
+            let _ = target.discard(&self.path.join(name));
+        }
+        drop(held);
+        let _ = folder.discard(&self.path);
+    }
+}
+
+fn stage_folder(
+    source: &Path, name: &str, destination: &Path, max_bytes: u64, cancel: &AtomicBool,
+) -> Result<StagedFolder, RuntimeError> {
+    let mut random = [0u8; 8];
+    getrandom::fill(&mut random).map_err(io)?;
+    let folder = destination.join(format!("runtime-{:016x}", u64::from_le_bytes(random)));
+    let (held, path) = autoference_windows_fs::create_private_folder(&folder).map_err(super::trust::private_folder_error)?;
+    let target = RemovalTarget::capture(&held, &path).map_err(io)?;
+    let mut stage = StagedFolder { held: Some((held, target)), path, copied: Vec::new() };
+    copy_closure(source, name, &stage.path, max_bytes, cancel, &mut stage.copied)?;
+    Ok(stage)
+}
+
+fn copy_closure(source: &Path, name: &str, folder: &Path, mut budget: u64, cancel: &AtomicBool,
+    copied: &mut Vec<(String, RemovalTarget)>) -> Result<(), RuntimeError> {
     // Windows ignores case in names, so a library is found by its lower-case name.
     let mut beside = BTreeMap::new();
     for entry in std::fs::read_dir(source).map_err(io)? {
@@ -115,14 +162,14 @@ fn copy_closure(source: &Path, name: &str, folder: &Path, mut budget: u64, cance
     loop {
         // Only once the linked libraries are known.
         if queue.is_empty() && std::mem::take(&mut linked_only) {
-            let linked = |library: &str| copied.iter().any(|name: &String| name.starts_with(library));
+            let linked = |library: &str| copied.iter().any(|(name, _)| name.starts_with(library));
             if linked("ggml.dll") && !linked("ggml-cpu") {
                 queue.extend(beside.keys().filter(|name| name.starts_with("ggml-cpu") && name.ends_with(".dll")).cloned());
             }
         }
         let Some(wanted) = queue.pop_front() else { return Ok(()) };
         if cancel.load(Ordering::Acquire) { return Err(RuntimeError::Identity(IdentityError::Cancelled)); }
-        if copied.contains(&wanted) { continue; }
+        if copied.iter().any(|(name, _)| name == &wanted) { continue; }
         let Some(found) = beside.get(&wanted) else { continue };  // A library of Windows itself.
         if copied.len() == MAX_FILES { return Err(refuse(ClosureError::Io)); }
         let mut bytes = Vec::new();
@@ -131,7 +178,7 @@ fn copy_closure(source: &Path, name: &str, folder: &Path, mut budget: u64, cance
         queue.extend(pe::needed(&bytes)?.iter().map(|name| name.to_ascii_lowercase()));
         let target = folder.join(&wanted);  // One spelling, one identity.
         let mut copy = OpenOptions::new().write(true).create_new(true).share_mode(0).open(&target).map_err(io)?;
-        copied.push(wanted);
+        copied.push((wanted, RemovalTarget::capture(&copy, &target).map_err(io)?));
         copy.write_all(&bytes).and_then(|()| copy.sync_all()).map_err(io)?;
         drop(copy);
         let mut back = Vec::with_capacity(bytes.len());
@@ -174,6 +221,38 @@ mod tests {
     }
     fn inspect(copy: (File, PathBuf)) -> Result<RuntimeClosure, RuntimeError> {
         RuntimeClosure::inspect_copy(copy.0, copy.1, "llama-server.exe", 1 << 20, Instant::now() + Duration::from_secs(60), &NEVER)
+    }
+
+    #[test]
+    fn only_a_confirmed_stage_survives_and_replacements_are_preserved() {
+        let folder = Folder::new("trust-stage");
+        let program = "llama-server.exe";
+        folder.put(program, &image(&["llama.dll"], &[]));
+        folder.put("llama.dll", &image(&[], &[]));
+        let source = folder.0.join("source");
+        let (_held, own) = private_folder_at(&folder.0.join("own")).unwrap();
+        let stage = || stage_checked(&source, program, &own, 1 << 20, &NEVER, |directory, path| {
+            let closure = inspect((directory.try_clone().map_err(io)?, path.to_owned()))?;
+            Ok((open_fixed(&path.join(program))?, closure.identity().to_owned()))
+        }).unwrap();
+        let (first, identity) = stage();
+        let accepted = first.folder.path.clone();
+        let kept = first.keep();
+        let (second, repeated) = stage();
+        assert_eq!(identity, repeated);
+        assert_eq!(folder.copies(), 2);
+        drop(second);
+        assert_eq!(folder.copies(), 1);
+        assert!(open_fixed_again(&kept.executable, &accepted.join(program)).is_ok());
+        assert_eq!(names(&source), ["llama-server.exe", "llama.dll"]);
+
+        let (changed, _) = stage();
+        let path = changed.folder.path.clone();
+        fs::rename(path.join("llama.dll"), path.join("moved.dll")).unwrap();
+        fs::write(path.join("llama.dll"), b"replacement").unwrap();
+        drop(changed);
+        assert_eq!(names(&path), ["llama.dll", "moved.dll"]);
+        assert_eq!(fs::read(path.join("llama.dll")).unwrap(), b"replacement");
     }
 
     #[test]

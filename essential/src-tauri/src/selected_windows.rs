@@ -72,7 +72,7 @@ pub async fn offer_runtime(window: tauri::WebviewWindow, language: &str) -> Repl
         let (folder, _) = super::runtime_folder(&app)?;
         let held = super::folder_id(&folder)?;
         let deadline = Instant::now() + Duration::from_secs(120);
-        let (offer, copy) = autoference_storage::runtime_trust::offer_import(&path, &held.join("runtimes"), deadline, &AtomicBool::new(false))
+        let (offer, copy) = autoference_storage::runtime_trust::stage_offer(&path, &held.join("runtimes"), deadline, &AtomicBool::new(false))
             .map_err(|error| match error {
                 RuntimeError::Closure(reason) => reason.code(),
                 _ => "unavailable",
