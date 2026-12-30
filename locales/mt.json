@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Wara li tneħħi l-bidla",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Meta tneħħi l-bidla, jerġa’ jidħol fis-seħħ l-issettjar standard għal dan il-kuntest.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Ma tneħħiet l-ebda bidla. Iċċekkja l-issettjar attwali qabel terġa’ tipprova.",
       "source": "d636e126",

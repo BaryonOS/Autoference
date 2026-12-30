@@ -84,6 +84,19 @@ struct UndoRead {
 impl Displayed {
     pub fn view(&self) -> &Value { &self.view }
 
+    /// Advisory only. Never expose a previous setting as executable options.
+    pub fn undo_preview(&self) -> Option<Value> {
+        if self.view["chosen"].is_null() { return None; }
+        let (model, runtime, context) = identity(&self.view["comparison"]).ok()?;
+        let previous = self.store.setting_at(model, runtime, context, 1).ok()?;
+        // A concurrent replacement can reuse the same rowid and thread counts.
+        if self.store.version().ok()? != self.version { return None; }
+        Some(match previous {
+            Some(t) => json!({"threads":[t.generation, t.prompt], "card":t.card}),
+            None => json!("standard"),
+        })
+    }
+
     /// Revalidate the exact options shown before copying, without changing undo.
     pub fn checked_view(&self) -> Result<Value, &'static str> {
         let changed = "reference_changed";
@@ -160,9 +173,13 @@ impl ChosenSettings {
 
     /// `None` is the standard.
     pub fn current(&self, model: &str, runtime: &str, context: u32) -> Result<Option<Threads>, StoreError> {
+        self.setting_at(model, runtime, context, 0)
+    }
+
+    fn setting_at(&self, model: &str, runtime: &str, context: u32, offset: u32) -> Result<Option<Threads>, StoreError> {
         Ok(self.conn.query_row(
-            "SELECT generation,prompt,card FROM chosen WHERE model=?1 AND runtime=?2 AND context=?3 ORDER BY place DESC LIMIT 1",
-            params![model, runtime, context], |row| Ok(Threads { generation: row.get(0)?, prompt: row.get(1)?, card: row.get(2)? })).optional()?)
+            "SELECT generation,prompt,card FROM chosen WHERE model=?1 AND runtime=?2 AND context=?3 ORDER BY place DESC LIMIT 1 OFFSET ?4",
+            params![model, runtime, context, offset], |row| Ok(Threads { generation: row.get(0)?, prompt: row.get(1)?, card: row.get(2)? })).optional()?)
     }
 
     /// Stands in for a comparison when none is held, so a setting saved earlier
@@ -362,6 +379,29 @@ mod tests {
     }
 
     #[test]
+    fn undo_preview_tracks_only_the_displayed_context_without_changing_history() {
+        let mut store = fixture(Path::new(""));
+        let cpu = measured(8192, [100, 65, 90, 85], 1);
+        let (model, runtime, context) = identity(&cpu).unwrap();
+        let card = Threads { generation: 7, prompt: 28, card: true };
+        let other = Threads { generation: 4, prompt: 8, card: false };
+        store.choose(model, runtime, context, card).unwrap();
+        store.choose(model, runtime, 4096, other).unwrap();
+        store.choose(model, runtime, context, other).unwrap();
+        let mut shown = store.present(&cpu, false).unwrap();
+        let expected = json!({"threads":[7,28], "card":true});
+        assert_eq!(shown.undo_preview(), Some(expected.clone()));
+        assert_eq!(shown.undo_preview(), Some(expected));
+        shown.undo().unwrap();
+        assert_eq!(shown.view()["chosen"], json!([7,28]));
+        assert_eq!(shown.view()["chosen_card"], true);
+        assert_eq!(shown.undo_preview(), Some(json!("standard")));
+        shown.undo().unwrap();
+        assert_eq!(shown.undo_preview(), None);
+        assert_eq!(shown.store.current(model, runtime, 4096), Ok(Some(other)));
+    }
+
+    #[test]
     fn saving_rechecks_the_whole_processor_budget_and_card_before_replacing_a_choice() {
         let mut store = fixture(Path::new(""));
         let cpu = measured(8192, [100, 65, 90, 85], 1);
@@ -448,6 +488,7 @@ mod tests {
             Some(1024)
         });
         assert_eq!(shown.checked_view(), Err("reference_changed"));
+        assert_eq!(shown.undo_preview(), None);
         shown.store.card_bytes = Box::new(|_, _| panic!("stale view reached the card probe"));
         assert_eq!(shown.checked_view(), Err("reference_changed"));
         shown.store.card_bytes = Box::new(|_, _| Some(1024));

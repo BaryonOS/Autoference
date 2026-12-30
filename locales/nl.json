@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Na het terugdraaien",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Terugdraaien herstelt de standaardinstelling voor deze context.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Er is niets teruggedraaid. Controleer de huidige instelling voordat je het opnieuw probeert.",
       "source": "d636e126",

@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Pēc atsaukšanas",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Atsaucot izmaiņas, tiek atjaunots šī konteksta standarta iestatījums.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Nekas netika atsaukts. Pirms atkārtota mēģinājuma pārbaudiet pašreizējo iestatījumu.",
       "source": "d636e126",

@@ -1,7 +1,7 @@
 import {researchLocales} from "./research-presentation.js";
 
 interface Profile {
-  label: "settings_saved_profile" | "settings_faster_profile";
+  label: "settings_saved_profile" | "settings_faster_profile" | "settings_undo_profile";
   generation: number;
   prompt: number;
   card: boolean;
@@ -22,6 +22,7 @@ export interface Chosen {
   stale?: boolean;
   savedSaving?: number;
   keepSaved?: boolean;
+  undoStandard?: boolean;
   undoSkipped: boolean;
   copyIdentity: string | null;
   /** Whether the saved setting is the one this comparison found, or was recalled. */
@@ -49,6 +50,12 @@ export function parseChosen(value: unknown): Chosen | null {
   const saved = flags !== null ? profile("settings_saved_profile", chosen, value.chosen_card) : null;
   if (flags !== null ? !saved : chosen != null) return null;
   const profiles = saved ? [saved] : [];
+  const preview = saved && viewId !== null ? value.undo_preview : null;
+  const undoStandard = preview === "standard";
+  if (record(preview)) {
+    const previous = profile("settings_undo_profile", preview.threads, preview.card);
+    if (previous) profiles.push(previous);
+  }
   // Model and runtime are exact SQLite keys, including case.
   const copyIdentity = digest(model_sha256) && digest(runtime_identity) && value.hardware_changed === false &&
     saved !== null
@@ -58,7 +65,7 @@ export function parseChosen(value: unknown): Chosen | null {
   const hardwareChanged = value.hardware_changed === true;
   const recalled = value.comparison.recalled === true;
   const undoSkipped = value.undo_skipped === true;
-  if (better === null) return {context, viewId, profiles, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
+  if (better === null) return {context, viewId, profiles, undoStandard, copyIdentity, undoSkipped, busy, card: false, cardRefused, better: null, saving: 0, saved: flags,
     hardwareChanged, current: !hardwareChanged && recalled && flags !== null, canSave: false, unreadable, recalled};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number" ||
       !(better.least_saving > 0 && better.least_saving <= 1)) return null;
@@ -76,7 +83,7 @@ export function parseChosen(value: unknown): Chosen | null {
   const gain = value.saved_least_saving;
   const savedSaving = saved && canSave && typeof gain === "number" && gain > 0 && gain <= 1 ? gain : undefined;
   const keepSaved = saved !== null && eligible && value.can_save === false;
-  return {context, viewId, profiles, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
+  return {context, viewId, profiles, undoStandard, copyIdentity, undoSkipped, busy, card, cardRefused, recalled, better: better.setting, saving: better.least_saving, saved: flags,
     current, hardwareChanged, canSave, savedSaving, keepSaved, unreadable};
 }
 
@@ -111,7 +118,7 @@ export function chosenKeys(chosen: Chosen, failure: string | null): {found: stri
 /** What to know beside the result. */
 export function chosenNotes(chosen: Chosen | null): string[] {
   if (chosen?.stale) return [];
-  return [...(chosen?.undoSkipped ? ["settings_undo_skipped"] : []), ...(chosen?.keepSaved ? ["settings_keep_saved"] : []), ...(chosen?.hardwareChanged ? ["reference_changed"] : []), ...(chosen?.card ? ["compare_card"] : []), ...(chosen?.cardRefused ? ["compare_card_refused"] : []), ...(chosen?.busy ? ["compare_busy"] : [])];
+  return [...(chosen?.undoSkipped ? ["settings_undo_skipped"] : []), ...(chosen?.undoStandard ? ["settings_undo_standard"] : []), ...(chosen?.keepSaved ? ["settings_keep_saved"] : []), ...(chosen?.hardwareChanged ? ["reference_changed"] : []), ...(chosen?.card ? ["compare_card"] : []), ...(chosen?.cardRefused ? ["compare_card_refused"] : []), ...(chosen?.busy ? ["compare_busy"] : [])];
 }
 
 /** The saved options, each with its own value. */

@@ -518,6 +518,7 @@ impl Compared {
 
     fn response(displayed: &Displayed, id: u32) -> Value {
         let mut view = displayed.view().clone();
+        if let Some(preview) = displayed.undo_preview() { view["undo_preview"] = preview; }
         view["view_id"] = json!(id);
         view
     }
@@ -593,6 +594,7 @@ fn late_undo_only_switches_the_original_choice() {
     let (moved, refreshed) = state.change(current, true).unwrap();
     assert!(!moved);
     assert_eq!(refreshed["undo_skipped"], true);
+    assert_eq!(refreshed["undo_preview"], "standard");
     assert_eq!(writer.current(&model, &runtime, 8192), Ok(Some(choice)));
     assert_eq!(state.change(current, true), Err("reference_changed"));
     let current = refreshed["view_id"].as_u64().unwrap() as u32;

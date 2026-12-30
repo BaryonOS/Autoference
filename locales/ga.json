@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Tar éis an chealaithe",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Nuair a chealaíonn tú an t-athrú, cuirtear an socrú caighdeánach don chomhthéacs seo ar ais.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Níor cealaíodh aon rud. Seiceáil an socrú reatha sula mbainfidh tú triail eile as.",
       "source": "d636e126",

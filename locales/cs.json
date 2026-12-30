@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Po vrácení změny",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Vrácením změny se obnoví standardní nastavení pro tento kontext.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Nic nebylo vráceno zpět. Před dalším pokusem zkontrolujte aktuální nastavení.",
       "source": "d636e126",
