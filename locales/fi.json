@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Käytä arvioitua enimmäisaikaa",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Enimmäisaika",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Muut ohjelmat käyttivät suoritinta tämän vertailun aikana, joten tulos voi olla erilainen tietokoneella, jota mikään muu ei kuormita. Vertaa uudelleen, kun mikään muu ei kuormita tietokonetta.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Käytä tätä kontekstin kokoa seuraavassa mittauksessa",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Näytä kontekstin kokoa vastaava asetus (tokeneina)",

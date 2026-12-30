@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Folosiți limita de timp estimată",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Timp maxim",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Alte programe foloseau procesorul în timpul acestei comparații, așa că rezultatul poate fi diferit pe un calculator neocupat. Comparați din nou când calculatorul nu mai este ocupat cu altceva.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Folosiți această dimensiune a contextului pentru următoarea măsurătoare",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Vedeți setarea pentru dimensiunea contextului (în tokenuri)",

@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Kasuta hinnangulist ajapiirangut",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Maksimaalne aeg",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Selle võrdluse ajal kasutasid protsessorit ka teised programmid, seega võib tulemus koormamata arvutis olla teistsugune. Võrdle uuesti, kui arvuti ei ole millegi muuga hõivatud.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Kasuta järgmisel mõõtmisel seda konteksti suurust",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Kuva konteksti suurusele vastav säte (sõnedes)",

@@ -1913,3 +1913,16 @@ is required. Recalled settings without measurements have no timing table.
 Storage tests cover valid, tied, malformed and recalled comparisons.
 Synthetic keyboard and layout checks covered 24 languages at 480 CSS
 pixels. Live-model and physical-device performance remain unverified.
+
+### O04.3 — Prepare a comparison
+
+Separate actions transfer an offered context from the displayed setting
+or a bounded estimate from an incomplete comparison into the measurement
+controls. Each moves focus to the edited input. Neither starts a run.
+Changing the limit or context discards the old estimate. A mismatched or
+recalled reply cannot replace a completed measurement.
+
+Synthetic Chromium checks covered keyboard use and explicit start in
+24 languages, changed limits and context, disabled inference and a
+mismatched reply. These checks do not measure live inference or establish
+whether a particular model will finish within the estimate.

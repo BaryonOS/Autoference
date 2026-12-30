@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -384,4 +384,26 @@ test("only complete replayed rounds show paired medians and the exact saved devi
     rows[2].seconds[1] = bad;
     assert.deepEqual(parseChosen(view).timings, []);
   }
+});
+
+test("prepare only a different supported and readable context without changing the saved choice", () => {
+  const offered = [4096, 8192];
+  const saved = parseChosen(answer(null, [4, 8]));
+  assert.equal(measurementContext(saved, offered, 4096), 8192);
+  assert.equal(measurementContext(saved, offered, 8192), null);
+  assert.equal(measurementContext(saved, [4096], 4096), null);
+  for (const bad of [null, changedChoice(saved, "copy"), {...saved, viewId: null}, {...saved, unreadable: true}]) {
+    assert.equal(measurementContext(bad, offered, 4096), null);
+  }
+  assert.equal(saved.context, 8192);
+  assert.deepEqual(offered, [4096, 8192]);
+});
+
+test("a completed comparison must match the requested size and cannot be a recalled choice", () => {
+  const result = answer(faster, null);
+  assert.equal(completedComparison(result, 8192).better, 1);
+  assert.equal(completedComparison(result, 4096), null);
+  const old = answer(null, [4, 8]);
+  old.comparison.recalled = true;
+  assert.equal(completedComparison(old, 8192), null);
 });

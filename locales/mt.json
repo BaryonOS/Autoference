@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Uża l-limitu ta’ żmien stmat",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Ħin massimu",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Programmi oħra kienu qed jużaw il-proċessur waqt dan it-tqabbil, għalhekk ir-riżultat jista' jkun differenti fuq kompjuter li mhux mgħobbi. Qabbel mill-ġdid meta l-kompjuter ma jkunx okkupat b'xi ħaġa oħra.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Uża dan id-daqs tal-kuntest għall-kejl li jmiss",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Ara l-issettjar għad-daqs tal-kuntest (f’tokens)",

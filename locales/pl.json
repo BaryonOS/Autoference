@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Użyj szacowanego limitu czasu",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Maksymalny czas",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Podczas tego porównania inne programy używały procesora, więc na nieobciążonym komputerze wynik może być inny. Porównaj ponownie, gdy komputer nie będzie zajęty niczym innym.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Użyj tego rozmiaru kontekstu przy następnym pomiarze",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Pokaż ustawienie dla rozmiaru kontekstu (w tokenach)",

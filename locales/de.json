@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Geschätzte Höchstdauer verwenden",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Höchstdauer",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Während dieses Vergleichs haben andere Programme den Prozessor genutzt, daher kann das Ergebnis auf einem nicht ausgelasteten Computer anders ausfallen. Vergleiche erneut, wenn der Computer sonst nichts zu tun hat.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Diese Kontextgröße für die nächste Messung verwenden",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Einstellung für Kontextgröße anzeigen (Tokens)",

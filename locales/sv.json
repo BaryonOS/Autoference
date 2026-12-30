@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Använd den uppskattade tidsgränsen",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Maxtid",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Andra program använde processorn under den här jämförelsen, så resultatet kan bli annorlunda på en dator utan annan belastning. Jämför igen när datorn inte är upptagen med annat.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Använd den här kontextstorleken för nästa mätning",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Visa inställning för kontextstorlek (tokens)",

@@ -744,6 +744,10 @@
       "text": "Windows does not let Autoference read the temperature of the processor. That is why Autoference measures only on mains power, for at most 2 minutes at a time with at least as much rest after it, and for at most 30 minutes in total. Stop the measurement if the computer becomes unusually hot.",
       "critical": true
     },
+    "reference_use_estimate": {
+      "text": "Use the estimated time limit",
+      "context": "Button that sets the estimated time limit without starting a measurement"
+    },
     "reference_limit": {
       "text": "Maximum time"
     },
@@ -836,6 +840,10 @@
     },
     "compare_busy": {
       "text": "Other programs were using the processor during this comparison, so the result can differ on a quiet computer. Compare again when nothing else is busy."
+    },
+    "settings_use_context": {
+      "text": "Use this context size for the next measurement",
+      "context": "Button that selects the context size without starting a measurement"
     },
     "settings_view_context": {
       "text": "View setting for context size (tokens)",

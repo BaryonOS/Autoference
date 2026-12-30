@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Naudoti numatomą laiko ribą",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Maksimalus laikas",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Per šį palyginimą procesorių naudojo ir kitos programos, todėl neapkrautame kompiuteryje rezultatas gali skirtis. Palyginkite dar kartą, kai kompiuteris nebus užimtas niekuo kitu.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Kitam matavimui naudoti šį konteksto dydį",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Rodyti konteksto dydį atitinkančią nuostatą (žetonais)",

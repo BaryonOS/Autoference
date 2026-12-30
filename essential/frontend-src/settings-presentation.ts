@@ -212,3 +212,16 @@ export function formatRemaining(seconds: number, language: string): string {
 export function minimumSaving(fraction: number): number {
   return Math.floor((fraction + Number.EPSILON) * 100) / 100;
 }
+
+/** Browsing never changes measurement inputs. Only offer an explicit, supported transfer. */
+export function measurementContext(choice: Chosen | null, offered: number[], selected: number): number | null {
+  return choice && !choice.stale && !choice.unreadable && choice.viewId !== null &&
+    positiveInteger(choice.context) && choice.context !== selected && offered.includes(choice.context)
+    ? choice.context : null;
+}
+
+/** Never present an older saved result as the comparison that just finished. */
+export function completedComparison(value: unknown, context: number): Chosen | null {
+  const result = parseChosen(value);
+  return result && result.context === context && !result.recalled ? result : null;
+}

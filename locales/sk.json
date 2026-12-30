@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Použiť odhadovaný časový limit",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Maximálny čas",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Počas tohto porovnania používali procesor aj iné programy, takže na nevyťaženom počítači môže byť výsledok iný. Porovnajte znova, keď počítač nebude zaneprázdnený ničím iným.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Použiť túto veľkosť kontextu pri ďalšom meraní",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Zobraziť nastavenie pre veľkosť kontextu (v tokenoch)",

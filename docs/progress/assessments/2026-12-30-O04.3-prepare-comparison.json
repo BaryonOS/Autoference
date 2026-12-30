@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "1fd4f2c72dccdd0eb71f39aadd1ffa0e85c0ccbd",
+  "status": "in_progress",
+  "summary": "Explicit preparation of comparison size and bounded retry limit. Host and synthetic IPC evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/1fd4f2c72dccdd0eb71f39aadd1ffa0e85c0ccbd/essential/frontend-src/settings-presentation.ts",
+    "https://github.com/BaryonOS/Autoference/blob/1fd4f2c72dccdd0eb71f39aadd1ffa0e85c0ccbd/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/1fd4f2c72dccdd0eb71f39aadd1ffa0e85c0ccbd/tests/essential_settings_presentation.test.mjs"
+  ]
+}
