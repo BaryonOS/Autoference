@@ -325,3 +325,19 @@ test("undo preview belongs to an actionable saved setting and disappears on a st
   assert.equal(shown(prior, {view_id: null}).profiles.length, 1);
   assert.deepEqual(chosenNotes(parseChosen(answer(null, null, {undo_preview: "standard"}))), []);
 });
+
+test("only recalled undo can show a different context after restoring this one to standard", () => {
+  const view = (context, recalled) => {
+    const response = answer(null, [4, 8], {undo_preview: {threads: [7, 14], card: true, context}});
+    response.comparison.recalled = recalled;
+    return parseChosen(response);
+  };
+  const switched = view(4096, true);
+  assert.deepEqual(chosenNotes(switched), ["settings_undo_standard"]);
+  assert.deepEqual(switched.profiles[1], {label: "settings_undo_profile", context: 4096,
+    generation: 7, prompt: 14, card: true});
+  for (const invalid of [view(4096, false), view(8192, true), view(0, true), view("4096", true)]) {
+    assert.equal(invalid.profiles.length, 1);
+    assert.deepEqual(chosenNotes(invalid), []);
+  }
+});

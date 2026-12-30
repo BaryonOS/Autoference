@@ -2,6 +2,7 @@ import {researchLocales} from "./research-presentation.js";
 
 interface Profile {
   label: "settings_saved_profile" | "settings_faster_profile" | "settings_undo_profile";
+  context?: number;
   generation: number;
   prompt: number;
   card: boolean;
@@ -51,10 +52,15 @@ export function parseChosen(value: unknown): Chosen | null {
   if (flags !== null ? !saved : chosen != null) return null;
   const profiles = saved ? [saved] : [];
   const preview = saved && viewId !== null ? value.undo_preview : null;
-  const undoStandard = preview === "standard";
+  let undoStandard = preview === "standard";
   if (record(preview)) {
     const previous = profile("settings_undo_profile", preview.threads, preview.card);
-    if (previous) profiles.push(previous);
+    if (previous && preview.context === undefined) profiles.push(previous);
+    else if (previous && value.comparison.recalled === true && better === null &&
+        positiveInteger(preview.context) && preview.context <= 0xffffffff && preview.context !== context) {
+      undoStandard = true;
+      profiles.push({...previous, context: preview.context});
+    }
   }
   // Model and runtime are exact SQLite keys, including case.
   const copyIdentity = digest(model_sha256) && digest(runtime_identity) && value.hardware_changed === false &&

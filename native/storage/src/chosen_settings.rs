@@ -89,12 +89,19 @@ impl Displayed {
         if self.view["chosen"].is_null() { return None; }
         let (model, runtime, context) = identity(&self.view["comparison"]).ok()?;
         let previous = self.store.setting_at(model, runtime, context, 1).ok()?;
-        // A concurrent replacement can reuse the same rowid and thread counts.
-        if self.store.version().ok()? != self.version { return None; }
-        Some(match previous {
+        let mut preview = match previous {
             Some(t) => json!({"threads":[t.generation, t.prompt], "card":t.card}),
             None => json!("standard"),
-        })
+        };
+        // Only a recalled view follows the newest remaining context on undo.
+        if previous.is_none() && self.view["comparison"]["recalled"] == true {
+            if let Some(next) = self.store.latest_context(model, runtime, Some(context)).ok()? {
+                let t = self.store.current(model, runtime, next).ok()??;
+                preview = json!({"context":next, "threads":[t.generation, t.prompt], "card":t.card});
+            }
+        }
+        // A concurrent replacement can reuse the same rowid and thread counts.
+        (self.store.version().ok()? == self.version).then_some(preview)
     }
 
     /// Revalidate the exact options shown before copying, without changing undo.
@@ -185,10 +192,14 @@ impl ChosenSettings {
     /// Stands in for a comparison when none is held, so a setting saved earlier
     /// for this model and AI software can still be seen and undone. Says nothing about what is faster.
     pub fn recalled(&self, model: &str, runtime: &str) -> Result<Option<Value>, StoreError> {
-        let context: Option<u32> = self.conn.query_row("SELECT context FROM chosen WHERE model=?1 AND runtime=?2 ORDER BY place DESC LIMIT 1",
-            params![model, runtime], |row| row.get(0)).optional()?;
+        let context = self.latest_context(model, runtime, None)?;
         Ok(context.map(|context| json!({"schema": crate::reference_compare::SCHEMA, "model_sha256": model, "runtime_identity": runtime,
             "context": context, "settings": [], "better": null, "recalled": true})))
+    }
+
+    fn latest_context(&self, model: &str, runtime: &str, exclude: Option<u32>) -> Result<Option<u32>, StoreError> {
+        Ok(self.conn.query_row("SELECT context FROM chosen WHERE model=?1 AND runtime=?2 AND context IS NOT ?3 ORDER BY place DESC LIMIT 1",
+            params![model, runtime, exclude], |row| row.get(0)).optional()?)
     }
 
     /// Choosing what is already in use adds nothing to undo.

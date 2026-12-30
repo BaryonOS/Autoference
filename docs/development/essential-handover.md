@@ -1880,7 +1880,9 @@ Essential displays the prior device and thread counts or a return to the
 standard setting for the displayed context. The preview reads one earlier
 entry for the exact model and runtime, then checks the displayed database
 revision. A missing preview leaves the existing guarded undo available.
-The previous setting supplies no command options or activation authority.
+A recalled view also identifies the next visible context when undo removes
+the final entry for this one. The preview supplies no command options
+or activation authority.
 Storage and desktop tests cover revision changes and context isolation.
 Synthetic Chromium checks covered save and undo in 24 languages at 480 CSS
 pixels. A packaged trial with a live model and human language review remain open.
