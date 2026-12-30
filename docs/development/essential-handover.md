@@ -1873,3 +1873,14 @@ qualifying paired replay against the actual choice. The native transaction
 still revalidates the choice before a write. Synthetic Chromium covered
 both percentages, save and a refusal in 24 languages. A packaged trial
 with an authorised local model remains open.
+
+### O04.3 — Preview before undo
+
+Essential displays the prior device and thread counts or a return to the
+standard setting for the displayed context. The preview reads one earlier
+entry for the exact model and runtime, then checks the displayed database
+revision. A missing preview leaves the existing guarded undo available.
+The previous setting supplies no command options or activation authority.
+Storage and desktop tests cover revision changes and context isolation.
+Synthetic Chromium checks covered save and undo in 24 languages at 480 CSS
+pixels. A packaged trial with a live model and human language review remain open.
