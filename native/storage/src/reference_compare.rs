@@ -174,10 +174,11 @@ fn compare_with_clock(
     let end = now() + limit;
     let (mut repeated, waited) = (0, std::cell::Cell::new(Duration::ZERO));
     let mut run = |setting, on_card| {
-        let asked = now();
-        let mut held_up = false;
+        let mut held_up = None;
         // Time that other programs took is not a limit that was chosen too short.
-        let blame = |reason, held_up| if held_up && reason == "reference_deadline" { BUSY } else { reason };
+        let blame = |reason, held_up: Option<Instant>| {
+            if reason == "reference_deadline" && (held_up.is_some() || waited.get() * 2 > limit) { BUSY } else { reason }
+        };
         loop {
             let start = now();
             let run_end = end.min(start + LAUNCHER_CEILING);
@@ -188,9 +189,10 @@ fn compare_with_clock(
             let reply = measure(setting, on_card, left);
             let finished = now();
             match comparison_reply(reply, on_card, run_end, end, finished) {
-                Err(BUSY) if finished.duration_since(asked) < PATIENCE => {
-                    (repeated, held_up) = (repeated + 1, true);
-                    wait(PAUSE.min(end.saturating_duration_since(now()))).map_err(|reason| blame(reason, true))?;
+                Err(BUSY) if held_up.is_none_or(|since| finished.duration_since(since) < PATIENCE) => {
+                    held_up = held_up.or(Some(finished));
+                    repeated += 1;
+                    wait(PAUSE.min(end.saturating_duration_since(now()))).map_err(|reason| blame(reason, held_up))?;
                     waited.set(waited.get() + now().duration_since(start));
                 }
                 result => return Ok((result.map_err(|reason| blame(reason, held_up))?, finished.duration_since(start))),
@@ -531,14 +533,14 @@ mod tests {
 
     #[test]
     fn waiting_for_other_programs_ends_and_is_named_as_such() {
-        // `refused` says which runs are refused; every run takes ten seconds.
-        let compare = |limit: u64, refused: &dyn Fn(usize) -> bool| {
+        // `refused` says which runs are refused; every run takes `seconds`.
+        let compare = |limit: u64, seconds: u64, refused: &dyn Fn(usize) -> bool| {
             let (start, runs) = (Instant::now(), std::cell::Cell::new(0));
             let clock = std::cell::Cell::new(start);
             let end = start + Duration::from_secs(limit);
             let result = compare_with_clock(Duration::from_secs(limit), false, |setting, _, _| {
                 runs.set(runs.get() + 1);
-                clock.set(clock.get() + Duration::from_secs(10));
+                clock.set(clock.get() + Duration::from_secs(seconds));
                 if refused(runs.get()) { Err(BUSY) } else { Ok(measured(setting, 10.0)) }
             }, |_, _| (), |pause| {
                 clock.set(clock.get() + pause);
@@ -547,16 +549,20 @@ mod tests {
             (result.map(|value| value["repeated"].clone()), clock.get().duration_since(start).as_secs())
         };
         // Always busy: stop after the patience for one run, or at the end of a shorter limit.
-        assert_eq!(compare(86_400, &|_| true), (Err(BUSY), 610));
-        let (result, took) = compare(60, &|_| true);
+        assert_eq!(compare(86_400, 10, &|_| true), (Err(BUSY), 610));
+        let (result, took) = compare(60, 10, &|_| true);
         assert_eq!(result, Err(BUSY));
         assert!(took <= 60);
+        // A long run that is refused at its end is repeated as well.
+        assert_eq!(compare(86_400, 660, &|run| run == 2).0, Ok(json!(1)));
+        // The first run waited for most of the time; the second one ran out of it.
+        assert_eq!(compare(45, 10, &|run| run < 3).0, Err(BUSY));
         // The wait used the time that the other runs needed.
-        assert_eq!(compare(120, &|run| (2..8).contains(&run)).0, Err(BUSY));
-        assert_eq!(compare(120, &|_| false).0, Ok(json!(0)));
+        assert_eq!(compare(120, 10, &|run| (2..8).contains(&run)).0, Err(BUSY));
+        assert_eq!(compare(120, 10, &|_| false).0, Ok(json!(0)));
         // Without a wait, or when that made no difference, the limit was too short.
-        assert_eq!(compare(50, &|_| false).0, Err("reference_too_slow"));
-        assert_eq!(compare(45, &|run| run == 2).0, Err("reference_too_slow"));
+        assert_eq!(compare(50, 10, &|_| false).0, Err("reference_too_slow"));
+        assert_eq!(compare(45, 10, &|run| run == 2).0, Err("reference_too_slow"));
     }
 
     #[test]
