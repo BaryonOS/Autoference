@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Kai kurių įrašytų pasirinkimų nepavyko atkurti. Pasirinkite iš naujo arba pamirškite įrašytus pasirinkimus.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Pamiršti šiuos pasirinkimus",
       "source": "f61a7f3b",

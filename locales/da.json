@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Nogle gemte valg kunne ikke gendannes. Vælg igen, eller glem de gemte valg.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Glem disse valg",
       "source": "f61a7f3b",

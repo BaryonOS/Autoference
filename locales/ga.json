@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Níorbh fhéidir cuid de na roghanna sábháilte a chur ar ais. Roghnaigh arís nó déan dearmad ar na roghanna sábháilte.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Déan dearmad ar na roghanna seo",
       "source": "f61a7f3b",

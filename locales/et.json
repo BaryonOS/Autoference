@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Mõnda salvestatud valikut ei saanud taastada. Vali uuesti või unusta salvestatud valikud.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Unusta need valikud",
       "source": "f61a7f3b",

@@ -808,6 +808,10 @@
     "remembered_label": {
       "text": "Current selection"
     },
+    "remembered_incomplete": {
+      "text": "Some saved choices could not be restored. Choose again or forget the saved choices.",
+      "context": "One or both selections could not be restored. Forgetting the choices leaves the files in place."
+    },
     "remembered_forget": {
       "text": "Forget these choices"
     },

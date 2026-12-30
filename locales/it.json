@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Non è stato possibile ripristinare alcune scelte salvate. Scegli di nuovo o dimentica le scelte salvate.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Dimentica queste scelte",
       "source": "f61a7f3b",

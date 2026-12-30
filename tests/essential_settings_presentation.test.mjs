@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, readSelection, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -414,5 +414,21 @@ test("current selection keeps plain filenames and hides paths and directional ov
   }
   for (const name of ["", "  ", "/private/model.gguf", "C:\\folder\\model.gguf", "a\nb", "abc\u202egguF"]) {
     assert.equal(selectionName(name), null);
+  }
+});
+
+test("an unrestored choice can be forgotten without exposing a missing filename", () => {
+  const empty = {schema: "essential-remembered-choice-v1", names: []};
+  assert.equal(readSelection(empty, false).incomplete, false);
+  assert.equal(readSelection({...empty, incomplete: false}, true).incomplete, false);
+  for (const names of [[], ["llama-server"]]) {
+    const saved = {...empty, names, incomplete: true};
+    assert.equal(readSelection(saved, false).incomplete, true);
+    assert.deepEqual(readSelection(saved, false).names, names);
+    assert.equal(readSelection(saved, true), null);
+  }
+  assert.equal(readSelection({...empty, names: ["model.gguf"]}, true), null);
+  for (const incomplete of ["true", null, 0, {}]) {
+    assert.equal(readSelection({...empty, incomplete}, false), null);
   }
 });

@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Kaikkia tallennettuja valintoja ei voitu palauttaa. Valitse uudelleen tai unohda tallennetut valinnat.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Unohda nämä valinnat",
       "source": "f61a7f3b",

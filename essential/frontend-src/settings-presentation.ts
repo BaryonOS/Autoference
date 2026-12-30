@@ -231,3 +231,14 @@ export function completedComparison(value: unknown, context: number): Chosen | n
 export function selectionName(name: string): string | null {
   return !name.trim() || /[\/\\\p{Cc}\p{Bidi_Control}]/u.test(name) ? null : name;
 }
+
+// Earlier v1 replies omit incomplete. A failed restore still has a saved
+// selection to forget, even when it yielded no displayable files.
+export function readSelection(value: unknown, forget: boolean) {
+  if (!record(value) || value.schema !== "essential-remembered-choice-v1" || !Array.isArray(value.names) ||
+      !value.names.every((name): name is string => typeof name === "string") ||
+      ("incomplete" in value && typeof value.incomplete !== "boolean")) return null;
+  const incomplete = value.incomplete === true;
+  if (forget && (incomplete || value.names.length !== 0)) return null;
+  return {names: value.names.map(selectionName), incomplete, settings: value.settings, trusted: value.trusted};
+}

@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Niet alle opgeslagen keuzes konden worden hersteld. Kies opnieuw of laat de app de opgeslagen keuzes vergeten.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Deze keuzes vergeten",
       "source": "f61a7f3b",

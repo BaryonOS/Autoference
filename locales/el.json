@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Δεν ήταν δυνατή η επαναφορά ορισμένων αποθηκευμένων επιλογών. Επιλέξτε ξανά ή διαγράψτε τις αποθηκευμένες επιλογές από τη μνήμη.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Διαγραφή αυτών των επιλογών από τη μνήμη",
       "source": "f61a7f3b",

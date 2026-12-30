@@ -1198,6 +1198,11 @@
       "source": "ba8fc363",
       "status": "machine-translated"
     },
+    "remembered_incomplete": {
+      "text": "Não foi possível restaurar algumas escolhas guardadas. Escolha novamente ou esqueça as escolhas guardadas.",
+      "source": "270b85ca",
+      "status": "machine-translated"
+    },
     "remembered_forget": {
       "text": "Esquecer estas escolhas",
       "source": "f61a7f3b",
