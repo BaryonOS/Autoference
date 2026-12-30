@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "Posledné meranie",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "Sady CPU neboli dostupné, preto bol beh obmedzený kvótou CPU a afinitou. Takáto izolácia je slabšia.",
       "source": "4c9a507e",

@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, fittingContext, formatMinutes, formatRemaining, matchingOptions, measuredRates, measurementContext, readSelection, minimumSaving, optionParts, parseChosen, parseRates, parseTrusted, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, fittingContext, formatMinutes, formatRemaining, matchingOptions, measuredRates, measurementContext, readSelection, minimumSaving, optionParts, parseChosen, parseRates, parseSpeeds, parseTrusted, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen, Rates, TrustedCopy} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -725,8 +725,10 @@ const noHistoryMessages = new Set([
   "reference_sensor_missing", "reference_runtime_not_ready", "reference_failed",
 ]);
 // Keep values until rendering so a language change also updates the current result.
-type ReferencePart = {key: string; heading?: boolean} | {range: [number, number]} | {done: number; planned: number} | {seconds: number} | {minutes: number};
+type ReferencePart = {key: string; heading?: boolean} | {range: [number, number]} | {done: number; planned: number} | {seconds: number} | {minutes: number} | {tokens: number};
 let referenceParts: ReferencePart[] = [];
+// Shown when nothing newer is reported, so a restart does not lose the measured speeds.
+let lastMeasurement: ReferencePart[] = [];
 // Clear only displayed results. Preserve active progress, safety notices and local history.
 function clearReferenceResult(): void {
   if (referenceParts.some(part => "key" in part &&
@@ -782,7 +784,7 @@ function paintReference(parts?: ReferencePart[]): void {
     bar.max = progress?.planned ?? 1;
     bar.value = progress?.done ?? 0;
   }
-  showParts(element("reference-state"), referenceParts.map(part => {
+  showParts(element("reference-state"), (referenceParts.length ? referenceParts : lastMeasurement).map(part => {
     if ("key" in part) return part;
     if ("range" in part) {
       const rate = new Intl.NumberFormat(researchLocales(language), {maximumSignificantDigits: 5});
@@ -791,6 +793,7 @@ function paintReference(parts?: ReferencePart[]): void {
     if ("minutes" in part) return formatMinutes(part.minutes, language);
     if ("seconds" in part) return formatRemaining(part.seconds, language);
     const count = new Intl.NumberFormat(researchLocales(language));
+    if ("tokens" in part) return count.format(part.tokens);
     return `${count.format(part.done)} / ${count.format(part.planned)}`;
   }));
   element("remembered").hidden = !rememberedIncomplete && rememberedNames.length === 0;
@@ -1020,6 +1023,7 @@ function dropRemembered(): void {
   rememberedNames = [];
   rememberedIncomplete = false;
   forgetError = "";
+  lastMeasurement = [];
   clearReferenceResult();
 }
 async function readRemembered(forget: boolean, reload?: Chosen): Promise<void> {
@@ -1071,6 +1075,9 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
     }
     chosen = next;
     chosenFailure = null;
+    const speeds = parseSpeeds(value.speeds);
+    lastMeasurement = speeds ? [{key: "reference_last", heading: true}, {key: "reference_context"}, {tokens: speeds.context},
+      ...(speeds.weaker ? [{key: "reference_weaker"}] : []), ...measuredSetting("cold_baseline", speeds.rates)] : [];
   } catch (reason) {
     if (turn === rememberedTurn && !forget) runtimeSelected = false;
     if (reload && turn === rememberedTurn && chosen === reload) {

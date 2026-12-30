@@ -24,6 +24,8 @@ pub struct LastChoice {
     /// Under which `runtime` was trusted; the trust store decides, this only names it.
     pub identity: Option<String>,
     pub comparison: Option<Value>,
+    /// What the last single measurement of this model with this copy showed.
+    pub speeds: Option<Value>,
 }
 
 /// The last part of the path, for display.
@@ -36,7 +38,7 @@ pub fn save(folder: &File, choice: &LastChoice) -> std::io::Result<()> {
     let model = choice.model.as_ref().and_then(|file| Some(json!({"path": location(file)?.to_str()?, "stamp": stamp(file)?, "sha256": choice.digest})));
     let runtime = choice.runtime.as_ref().and_then(|copy| Some(json!(
         [name(&copy.directory)?, name(&copy.executable)?, stamp(&copy.directory)?, stamp(&copy.executable)?])));
-    let value = json!({"schema": SCHEMA, "model": model, "runtime": runtime, "identity": choice.identity, "comparison": choice.comparison});
+    let value = json!({"schema": SCHEMA, "model": model, "runtime": runtime, "identity": choice.identity, "comparison": choice.comparison, "speeds": choice.speeds});
     let bytes = value.to_string();
     if bytes.len() as u64 > MAX_BYTES {
         return Err(std::io::ErrorKind::InvalidInput.into());
@@ -83,10 +85,16 @@ pub fn load_with_status(folder: &File) -> (LastChoice, bool) {
     let comparison = digest.zip(identity).and_then(|(model, runtime)| {
         restore_comparison(&value["comparison"], model, runtime)
     });
+    let speeds = digest.zip(identity).and_then(|(model, runtime)| speeds_of(&value["speeds"], model, runtime));
     let incomplete = (!value["model"].is_null() && digest.is_none())
         || (!value["runtime"].is_null() && identity.is_none());
-    let choice = LastChoice { model, runtime, comparison, digest: digest.map(str::to_owned), identity: identity.map(str::to_owned) };
+    let choice = LastChoice { model, runtime, comparison, speeds, digest: digest.map(str::to_owned), identity: identity.map(str::to_owned) };
     (choice, incomplete)
+}
+
+/// Speeds are only shown with the model and the copy that they were measured with.
+pub fn speeds_of(value: &Value, model: &str, runtime: &str) -> Option<Value> {
+    (value["model_sha256"] == model && value["runtime_identity"] == runtime).then(|| value.clone())
 }
 
 fn restore_comparison(value: &Value, model: &str, runtime: &str) -> Option<Value> {
@@ -244,7 +252,8 @@ mod tests {
                     "measurement":{"results":{"cold":phase,"warm":phase}}}))
             }, |_, _| ()).unwrap();
         LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()), digest: Some("a".repeat(64)),
-            runtime: Some(ImportedRuntime { directory, executable }), identity: Some("b".repeat(64)), comparison: Some(comparison) }
+            runtime: Some(ImportedRuntime { directory, executable }), identity: Some("b".repeat(64)), comparison: Some(comparison),
+            speeds: Some(json!({"model_sha256":"a".repeat(64), "runtime_identity":"b".repeat(64), "context":8192})) }
     }
 
     #[test]
@@ -289,6 +298,23 @@ mod tests {
         assert_eq!(found.runtime.and_then(|copy| name(&copy.executable)).as_deref(), Some(unusual));
         assert_eq!(found.identity, choice.identity);
         assert_eq!(found.comparison, choice.comparison);
+    }
+
+    #[test]
+    fn a_restart_restores_speeds_only_for_their_own_model_and_copy() {
+        let (root, open) = folder("speeds");
+        let mut choice = chosen(&root.0);
+        save(&open, &choice).unwrap();
+        assert!(choice.speeds.is_some());
+        assert_eq!(load(&open).speeds, choice.speeds);
+        for key in ["model_sha256", "runtime_identity"] {
+            let measured = choice.speeds.clone();
+            choice.speeds.as_mut().unwrap()[key] = json!("c".repeat(64));
+            save(&open, &choice).unwrap();
+            let (found, incomplete) = load_with_status(&open);
+            assert!(found.speeds.is_none() && found.comparison.is_some() && !incomplete);
+            choice.speeds = measured;
+        }
     }
 
     #[test]

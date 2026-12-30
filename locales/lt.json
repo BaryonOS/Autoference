@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "Paskutinis matavimas",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "CPU rinkiniai buvo nepasiekiami, todėl matavimas ribotas CPU kvota ir CPU priskyrimu. Tokia izoliacija silpnesnė.",
       "source": "4c9a507e",

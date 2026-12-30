@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "Legutóbbi mérés",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "CPU-készletek nem voltak elérhetők, ezért a futtatást CPU-kvóta és affinitás korlátozta. Ez az elkülönítés gyengébb.",
       "source": "4c9a507e",

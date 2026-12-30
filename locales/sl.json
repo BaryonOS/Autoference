@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "Zadnja meritev",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "Nabori CPU niso bili na voljo, zato je bila izvedba omejena s kvoto CPU in afiniteto. Takšna osamitev je šibkejša.",
       "source": "4c9a507e",

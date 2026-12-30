@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "L-aħħar kejl",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "Is-settijiet tas-CPU ma kinux disponibbli, għalhekk l-eżekuzzjoni ġiet limitata bi kwota u affinità tas-CPU. Dak l-iżolament huwa aktar dgħajjef.",
       "source": "4c9a507e",
