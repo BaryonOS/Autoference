@@ -1248,6 +1248,16 @@
       "source": "7865e600",
       "status": "ai-verified"
     },
+    "settings_reload": {
+      "text": "Lataa tallennettu asetus uudelleen",
+      "source": "cc42dbce",
+      "status": "machine-translated"
+    },
+    "settings_stale": {
+      "text": "Näytetty asetus saattaa olla vanhentunut.",
+      "source": "626e8c05",
+      "status": "machine-translated"
+    },
     "settings_undo": {
       "text": "Palaa edelliseen asetukseen",
       "source": "3ce707f0",

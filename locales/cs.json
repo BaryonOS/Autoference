@@ -1248,6 +1248,16 @@
       "source": "7865e600",
       "status": "ai-verified"
     },
+    "settings_reload": {
+      "text": "Znovu načíst uložené nastavení",
+      "source": "cc42dbce",
+      "status": "machine-translated"
+    },
+    "settings_stale": {
+      "text": "Zobrazené nastavení už nemusí být aktuální.",
+      "source": "626e8c05",
+      "status": "machine-translated"
+    },
     "settings_undo": {
       "text": "Vrátit se k předchozímu nastavení",
       "source": "3ce707f0",

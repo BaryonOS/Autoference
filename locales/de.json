@@ -1248,6 +1248,16 @@
       "source": "7865e600",
       "status": "ai-verified"
     },
+    "settings_reload": {
+      "text": "Gespeicherte Einstellung neu laden",
+      "source": "cc42dbce",
+      "status": "machine-translated"
+    },
+    "settings_stale": {
+      "text": "Die angezeigte Einstellung ist möglicherweise nicht mehr aktuell.",
+      "source": "626e8c05",
+      "status": "machine-translated"
+    },
     "settings_undo": {
       "text": "Zur vorherigen Einstellung zurückkehren",
       "source": "3ce707f0",

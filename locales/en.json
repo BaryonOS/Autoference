@@ -841,6 +841,13 @@
       "text": "Save this setting",
       "context": "Button"
     },
+    "settings_reload": {
+      "text": "Reload saved setting",
+      "context": "Button"
+    },
+    "settings_stale": {
+      "text": "The displayed setting may be out of date."
+    },
     "settings_undo": {
       "text": "Go back to the previous setting",
       "context": "Button"
