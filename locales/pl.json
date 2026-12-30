@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Najpierw sprawdź pojedynczy plik GGUF w sekcji Modele.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Najpierw sprawdź lokalny model GGUF zapisany w jednym pliku.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Najpierw skopiuj powyżej środowisko uruchomieniowe i mu zaufaj.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Najpierw sprawdź lokalne środowisko uruchomieniowe i oznacz je jako zaufane.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Pomiar już trwa.",

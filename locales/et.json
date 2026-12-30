@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Kontrolli esmalt jaotises Mudelid ühte GGUF-faili.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Kontrolli esmalt ühte faili salvestatud kohalikku GGUF-mudelit.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Esmalt kopeeri ülal käituskeskkond ja usalda seda.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Vaata esmalt kohalik käituskeskkond üle ja märgi see usaldusväärseks.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Mõõtmine juba käib.",

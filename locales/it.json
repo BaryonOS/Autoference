@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Controlla prima un singolo file GGUF in Modelli.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Prima controlla un modello GGUF locale in un unico file.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Prima copia un runtime qui sopra e dai fiducia alla copia.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Prima esamina un runtime locale e contrassegnalo come attendibile.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Una misurazione è già in corso.",

@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Първо проверете един GGUF файл в раздела Модели.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Първо проверете локален GGUF модел в един файл.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Първо копирайте среда за изпълнение по-горе и ѝ се доверете.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Първо прегледайте локална среда за изпълнение и ѝ се доверете.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Вече се изпълнява измерване.",

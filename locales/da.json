@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Kontrollér først en enkelt GGUF-fil under Modeller.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Kontrollér først en lokal GGUF-model i én fil.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Kopiér først en runtime ovenfor, og vælg at stole på den.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Gennemgå først en lokal runtime, og vælg at stole på den.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "En måling kører allerede.",

@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "L-ewwel iċċekkja fajl GGUF wieħed taħt Mudelli.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "L-ewwel iċċekkja mudell GGUF lokali f’fajl wieħed.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "L-ewwel ikkopja u afda runtime hawn fuq.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "L-ewwel irrevedi runtime lokali u mmarkah bħala wieħed ta’ min jafdah.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Diġà għaddej kejl.",

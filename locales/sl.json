@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Najprej v razdelku Modeli preverite eno samo datoteko GGUF.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Najprej preveri lokalni model GGUF v eni sami datoteki.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Najprej zgoraj kopirajte izvajalno okolje in mu zaupajte.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Najprej preglej lokalno izvajalno okolje in ga označi kot zaupanja vredno.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Meritev že poteka.",

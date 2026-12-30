@@ -102,3 +102,10 @@ export function recoveryState(reply: unknown): "unknown" | "ended" | "other" | "
   if (!reply.running || (reply.can_stop && reply.cancel_requested)) return "unknown";
   return reply.can_stop ? "measuring" : reply.cancel_requested ? "stopping" : "finishing";
 }
+
+// Return a focus target only. Opening a chooser still takes a separate user action.
+export function missingInputControl(reason: unknown): "inspect-gguf" | "trust-runtime" | null {
+  if (reason === "reference_model_not_selected") return "inspect-gguf";
+  if (reason === "reference_runtime_not_selected") return "trust-runtime";
+  return null;
+}

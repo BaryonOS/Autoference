@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Ελέγξτε πρώτα ένα μόνο αρχείο GGUF στα Μοντέλα.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Ελέγξτε πρώτα ένα τοπικό μοντέλο GGUF σε ένα μόνο αρχείο.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Πρώτα αντιγράψτε και εμπιστευτείτε ένα περιβάλλον εκτέλεσης παραπάνω.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Εξετάστε πρώτα ένα τοπικό περιβάλλον εκτέλεσης και ορίστε το ως αξιόπιστο.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Εκτελείται ήδη μια μέτρηση.",

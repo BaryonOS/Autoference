@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Controleer eerst één GGUF-bestand onder Modellen.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Controleer eerst een lokaal GGUF-model dat in één bestand is opgeslagen.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Kopieer en vertrouw eerst hierboven een runtime.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Beoordeel eerst een lokale runtime en markeer deze als vertrouwd.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Er loopt al een meting.",

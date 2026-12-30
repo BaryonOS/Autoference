@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Verificați mai întâi un singur fișier GGUF la Modele.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Verificați mai întâi un model GGUF local într-un singur fișier.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Mai întâi copiați un runtime mai sus și acordați-i încredere.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Examinați mai întâi un runtime local și marcați-l ca fiind de încredere.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "O măsurătoare este deja în curs.",

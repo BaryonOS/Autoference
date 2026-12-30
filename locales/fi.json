@@ -1554,14 +1554,14 @@
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
-      "text": "Tarkista ensin yksi GGUF-tiedosto kohdassa Mallit.",
-      "source": "78ba3bbb",
-      "status": "ai-verified"
+      "text": "Tarkista ensin yhteen tiedostoon tallennettu paikallinen GGUF-malli.",
+      "source": "e3e41ca0",
+      "status": "machine-translated"
     },
     "reference_runtime_not_selected": {
-      "text": "Kopioi ensin ajoympäristö yllä ja luota siihen.",
-      "source": "876dc13c",
-      "status": "ai-verified"
+      "text": "Tarkista ensin paikallinen ajoympäristö ja merkitse se luotettavaksi.",
+      "source": "0960524b",
+      "status": "machine-translated"
     },
     "reference_busy": {
       "text": "Mittaus on jo käynnissä.",
