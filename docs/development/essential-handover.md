@@ -1958,3 +1958,16 @@ This is same-window recovery while the native process survives. Blocked
 session storage leaves the original page controls intact. Desktop tests
 cover ID matching and phase transitions. Chromium reload and keyboard
 checks used synthetic IPC. A live-model interruption remains unverified.
+
+### O04.3 — Missing measurement inputs
+
+When the native command reports a missing model or runtime, focus moves
+to the corresponding existing control if the user has not moved away.
+Opening a chooser and granting trust remain separate user actions. Only
+single-file GGUF inspection can provide a model for this measurement.
+Successful inspection of a split model does not resolve that requirement.
+
+Linux WebKitGTK under Xvfb verified the missing-model path through AT-SPI
+with a fresh profile. Synthetic Chromium IPC covered both controls,
+an unrelated runtime failure and focus moved during a pending request.
+No model execution or physical device results are inferred.
