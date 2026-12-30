@@ -495,7 +495,10 @@ function validServiceReports(response: ServiceModels, selected: boolean): boolea
 // the offered digest and returns the user's answer. It never sees a path.
 let trustOffer: {identity: string; backend: string; revision: string} | null = null;
 let trustedCopy: string | null = null;
-let trustedCopies: TrustedCopy[] = [];
+// Null when the trust decisions could not be read.
+let trustedCopies: TrustedCopy[] | null = [];
+let trustedTurn = 0;
+let paintedTrusted = "";
 // A forgotten copy can still be revoked, but is no longer selected.
 let runtimeSelected = false;
 let trustBusy = false;
@@ -550,8 +553,17 @@ function paintTrust(state = trustState): void {
   paintRuntimeFolder();
   (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || !measures();
   element("trust-revoke").hidden = trustedCopy === null;
-  const others = trustedCopies.filter(copy => copy.identity !== trustedCopy);
-  element("trust-others").hidden = others.length === 0;
+  showParts(element("trust-state"), state ? [{key: state}] : []);
+  paintTrusted();
+}
+function paintTrusted(): void {
+  const others = trustedCopies?.filter(copy => copy.identity !== trustedCopy) ?? [];
+  // A measurement repaints every second; a button that is replaced loses its focus.
+  const painted = JSON.stringify([language, trustedCopies === null, others]);
+  if (painted === paintedTrusted) return;
+  paintedTrusted = painted;
+  element("trust-others").hidden = trustedCopies !== null && others.length === 0;
+  element("trust-others-state").textContent = trustedCopies === null ? t("unavailable") : "";
   element("trust-others-list").replaceChildren(...others.map(copy => {
     const item = document.createElement("li"), text = document.createElement("span"), button = document.createElement("button");
     // The start of the digest that the question about trust showed in full.
@@ -565,7 +577,6 @@ function paintTrust(state = trustState): void {
     item.append(text, button);
     return item;
   }));
-  showParts(element("trust-state"), state ? [{key: state}] : []);
 }
 async function prepareTrust(): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -615,14 +626,17 @@ async function answerTrust(confirmed: boolean): Promise<void> {
 async function readTrusted(): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || !measures()) return;
+  const turn = ++trustedTurn;
+  let copies: TrustedCopy[] | null;
   try {
-    trustedCopies = parseTrusted(await bridge.invoke<unknown>("trusted_runtimes"));
-    paintTrust();
+    copies = parseTrusted(await bridge.invoke<unknown>("trusted_runtimes"));
   } catch (reason) {
-    trustedCopies = [];
     // Any other reason is about the folder, which has its own message.
-    paintTrust(reason === "unavailable" || reason instanceof Error ? "unavailable" : undefined);
+    copies = reason === "unavailable" || reason instanceof Error ? null : [];
   }
+  if (turn !== trustedTurn) return;  // A newer read, perhaps of another folder, is on its way.
+  trustedCopies = copies;
+  paintTrusted();
 }
 async function revokeTrust(identity: string | null): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -642,7 +656,8 @@ async function revokeTrust(identity: string | null): Promise<void> {
   } catch {
     paintTrust("unavailable");
   }
-  element("trust-runtime").focus();
+  // During a measurement the button is disabled and cannot take the focus.
+  element(referenceBusy ? "trust-state" : "trust-runtime").focus();
 }
 
 // One supervised CPU measurement. The model and the trusted copy are held
