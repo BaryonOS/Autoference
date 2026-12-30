@@ -852,6 +852,9 @@
       "text": "Go back to the previous setting",
       "context": "Button"
     },
+    "settings_undo_skipped": {
+      "text": "Nothing was undone. Check the current setting before trying again."
+    },
     "settings_recalled": {
       "text": "A setting from an earlier comparison is saved for this model and this AI software."
     },

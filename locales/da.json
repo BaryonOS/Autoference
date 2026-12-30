@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Intet blev fortrudt. Kontrollér den aktuelle indstilling, før du prøver igen.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Der er gemt en indstilling fra en tidligere sammenligning for denne model og denne AI-software.",
       "source": "8b980fd9",

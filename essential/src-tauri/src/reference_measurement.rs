@@ -543,9 +543,14 @@ impl Compared {
         let Some(Comparison::Shown(displayed, id)) = held.as_mut() else { return Err("settings_not_compared"); };
         if *id != view_id { return Err("reference_changed"); }
         let next = Self::next_id()?;
-        let switched = if undo { displayed.undo()? } else { displayed.save()?; false };
+        let outcome = if undo { Some(displayed.undo_with_outcome()?) } else { displayed.save()?; None };
         *id = next;
-        Ok((switched, Self::response(displayed, next)))
+        let mut response = Self::response(displayed, next);
+        // Report only this request. The refreshed view remains valid for copy and a new action.
+        if outcome.as_ref().is_some_and(|result| !result.removed) {
+            response["undo_skipped"] = json!(true);
+        }
+        Ok((outcome.is_some_and(|result| result.switched), response))
     }
 }
 
@@ -583,7 +588,16 @@ fn late_undo_only_switches_the_original_choice() {
     for id in [0, stale] {
         for undo in [false, true] { assert_eq!(state.change(id, undo), Err("reference_changed")); }
     }
+    writer.undo(&model, &runtime, 8192).unwrap();
+    writer.choose(&model, &runtime, 8192, choice).unwrap();
+    let (moved, refreshed) = state.change(current, true).unwrap();
+    assert!(!moved);
+    assert_eq!(refreshed["undo_skipped"], true);
+    assert_eq!(writer.current(&model, &runtime, 8192), Ok(Some(choice)));
+    assert_eq!(state.change(current, true), Err("reference_changed"));
+    let current = refreshed["view_id"].as_u64().unwrap() as u32;
     let (switched, view) = state.change(current, true).unwrap();
+    assert!(view.get("undo_skipped").is_none());
     assert_ne!(view["view_id"], current);
     assert_eq!(state.change(current, true), Err("reference_changed"));
     assert!(switched);

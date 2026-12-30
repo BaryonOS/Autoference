@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Mitään ei kumottu. Tarkista nykyinen asetus ennen kuin yrität uudelleen.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Tälle mallille ja tälle tekoälyohjelmistolle on tallennettu asetus aiemmasta vertailusta.",
       "source": "8b980fd9",

@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Nem történt visszavonás. Újabb próbálkozás előtt ellenőrizd az aktuális beállítást.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Ehhez a modellhez és ehhez az MI-szoftverhez el van mentve egy beállítás egy korábbi összehasonlításból.",
       "source": "8b980fd9",

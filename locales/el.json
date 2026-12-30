@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Δεν αναιρέθηκε τίποτα. Ελέγξτε την τρέχουσα ρύθμιση πριν δοκιμάσετε ξανά.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Για αυτό το μοντέλο και αυτό το λογισμικό ΤΝ έχει αποθηκευτεί μια ρύθμιση από προηγούμενη σύγκριση.",
       "source": "8b980fd9",

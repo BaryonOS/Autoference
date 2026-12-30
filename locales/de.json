@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Es wurde nichts rückgängig gemacht. Prüfe die aktuelle Einstellung, bevor du es erneut versuchst.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Für dieses Modell und diese KI-Software ist eine Einstellung aus einem früheren Vergleich gespeichert.",
       "source": "8b980fd9",

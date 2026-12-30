@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Nič sa nevrátilo späť. Pred ďalším pokusom skontrolujte aktuálne nastavenie.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Pre tento model a tento softvér AI je uložené nastavenie zo skoršieho porovnania.",
       "source": "8b980fd9",

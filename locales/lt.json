@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Nė vienas pakeitimas nebuvo atšauktas. Prieš bandydami dar kartą patikrinkite dabartinę nuostatą.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Šiam modeliui ir šiai DI programinei įrangai įrašyta nuostata iš ankstesnio palyginimo.",
       "source": "8b980fd9",

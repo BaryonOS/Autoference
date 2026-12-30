@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Níor cealaíodh aon rud. Seiceáil an socrú reatha sula mbainfidh tú triail eile as.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Tá socrú ó chomparáid níos luaithe sábháilte don tsamhail seo agus do na bogearraí IS seo.",
       "source": "8b980fd9",

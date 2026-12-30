@@ -1263,6 +1263,11 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_skipped": {
+      "text": "Ma tneħħiet l-ebda bidla. Iċċekkja l-issettjar attwali qabel terġa’ tipprova.",
+      "source": "d636e126",
+      "status": "machine-translated"
+    },
     "settings_recalled": {
       "text": "Għal dan il-mudell u għal dan is-softwer tal-IA hemm issettjar issejvjat minn tqabbil preċedenti.",
       "source": "8b980fd9",
