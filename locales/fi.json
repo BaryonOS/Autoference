@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Ennen tämän ikkunan uudelleenlatausta aloitettu mittaus on yhä käynnissä.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Aiempi mittaus ei ole enää käynnissä. Tarkista tallennetuista asetuksista, onko tuloksia saatavilla.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Mittauksen tila ei ole saatavilla. Tarkista tila uudelleen päivittämällä näkymä.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Viimeistellään mittausta…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Mitataan. Valmiit vaiheet:",
       "source": "1ca9be17",

@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Još je u tijeku mjerenje pokrenuto prije ponovnog učitavanja ovog prozora.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Prethodno mjerenje više nije u tijeku. Provjeri ima li dostupnih rezultata u spremljenim postavkama.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Status mjerenja nije dostupan. Osvježi prikaz za ponovnu provjeru.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Dovršavanje mjerenja…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Mjerenje u tijeku. Dovršeni koraci:",
       "source": "1ca9be17",

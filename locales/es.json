@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Sigue en curso una medición que comenzó antes de que se recargara esta ventana.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "La medición anterior ya no está en curso. Consulta los ajustes guardados para ver si hay resultados disponibles.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "El estado de la medición no está disponible. Actualiza la vista para volver a comprobarlo.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Finalizando la medición…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Midiendo. Pasos completados:",
       "source": "1ca9be17",

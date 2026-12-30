@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Μια μέτρηση που ξεκίνησε πριν από την επαναφόρτωση αυτού του παραθύρου βρίσκεται ακόμη σε εξέλιξη.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Η προηγούμενη μέτρηση δεν εκτελείται πλέον. Ελέγξτε τις αποθηκευμένες ρυθμίσεις για διαθέσιμα αποτελέσματα.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Η κατάσταση της μέτρησης δεν είναι διαθέσιμη. Κάντε ανανέωση για να ελέγξετε ξανά.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Η μέτρηση ολοκληρώνεται…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Γίνεται μέτρηση. Ολοκληρωμένα βήματα:",
       "source": "1ca9be17",

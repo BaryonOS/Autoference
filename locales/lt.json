@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Vis dar vyksta matavimas, pradėtas prieš iš naujo įkeliant šį langą.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Ankstesnis matavimas nebevyksta. Įrašytose nuostatose patikrinkite, ar yra rezultatų.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Matavimo būsena nepasiekiama. Atnaujinkite rodinį, kad patikrintumėte dar kartą.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Baigiamas matavimas…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Matuojama. Atlikta žingsnių:",
       "source": "1ca9be17",

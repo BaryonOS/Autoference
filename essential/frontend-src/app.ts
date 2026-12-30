@@ -1,4 +1,4 @@
-import { ReferenceCancel } from "./reference-cancel.js";
+import { ReferenceCancel, parseRunId, recoveryState } from "./reference-cancel.js";
 import { acceleratorReport, inventoryCount } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
@@ -718,7 +718,8 @@ function paintReference(parts?: ReferencePart[]): void {
     referenceParts = [{key: referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable"}];
   }
   element("reference-use-estimate").hidden = retryEstimate() === null;
-  element("reference-cancel").hidden = !referenceBusy;
+  element("reference-cancel").hidden = !referenceBusy || !referenceCancel;
+  element("reference-check").hidden = !retryRecovery;
   element("reference-cancel").setAttribute("aria-disabled", String(!referenceCancel || referenceCancel.requested));
   const bar = element("reference-progress") as HTMLProgressElement;
   bar.hidden = !referenceBusy;
@@ -991,6 +992,85 @@ async function recallSettings(): Promise<void> {
   dropRemembered();
   paintReference();
 }
+const runKey = "essential-reference-run-v1";
+let retryRecovery: number[] | null = null;
+
+function runInWindow(): number[] | null {
+  try { return parseRunId(window.sessionStorage.getItem(runKey)); }
+  catch { return null; }
+}
+function rememberRun(id: number[] | null): void {
+  try {
+    if (id) window.sessionStorage.setItem(runKey, JSON.stringify(id));
+    else window.sessionStorage.removeItem(runKey);
+  } catch { /* Without session storage, the current page still controls the run. */ }
+}
+
+function stopControl(bridge: NonNullable<Window["__TAURI__"]>["core"], runId: number[]): ReferenceCancel {
+  const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement", {runId}), result => {
+    if (referenceCancel !== stop) return;
+    paintReference([{key: result === "unconfirmed" ? "reference_stop_unconfirmed" : "reference_stop_refused"}]);
+  });
+  return stop;
+}
+
+// Reloading loses the original invocation promise. Only observe the matching
+// native run and never infer success or cancellation from its disappearance.
+async function recoverReference(bridge: NonNullable<Window["__TAURI__"]>["core"], runId: number[]): Promise<void> {
+  retryRecovery = null;
+  referenceBusy = true;
+  const stop = stopControl(bridge, runId);
+  let first = true;
+  for (;;) {
+    let timer: number | undefined;
+    const reply = await Promise.race([
+      bridge.invoke<unknown>("reference_measurement_progress", {runId}).catch(() => null),
+      new Promise<null>(resolve => { timer = window.setTimeout(() => resolve(null), 3000); }),
+    ]);
+    window.clearTimeout(timer);
+    const state = recoveryState(reply);
+    if (state === "ended" || state === "other" || state === "unknown") {
+      referenceCancel = undefined;
+      await stop.finish();
+      referenceBusy = state === "unknown";
+      if (referenceBusy) retryRecovery = runId;
+      else rememberRun(null);
+      paintReference([{key: retryRecovery ? "reference_progress_unknown" :
+        state === "other" ? "reference_busy" : "reference_ended"}]);
+      if (!retryRecovery) await readRemembered(false);
+      else if (view === "now" && document.activeElement === document.body) {
+        showView("runtimes");
+        element("reference-check").focus();
+      }
+      paint();
+      return;
+    }
+    referenceCancel = state === "measuring" ? stop : undefined;
+    if (referenceCancel) stop.started();
+    if (!referenceCancel || !stop.requested) {
+      const parts: ReferencePart[] = [{key: state === "stopping" ? "reference_cancelling" :
+        state === "finishing" ? "reference_finishing" : "reference_resumed"}];
+      if (referenceCancel && referenceParts.some(p => "key" in p && p.key === "reference_stop_unconfirmed")) {
+        parts.unshift({key: "reference_stop_unconfirmed"});
+      }
+      if (objectRecord(reply)) {
+        const {completed, planned} = reply;
+        if (typeof completed === "number" && Number.isSafeInteger(completed) && completed >= 0 &&
+            typeof planned === "number" && Number.isSafeInteger(planned) && planned > 0 && completed <= planned) {
+          parts.push({done: completed, planned});
+        }
+      }
+      paintReference(parts);
+    }
+    if (first && view === "now" && document.activeElement === document.body) {
+      showView("runtimes");
+      element(referenceCancel ? "reference-cancel" : "reference-state").focus();
+    }
+    first = false;
+    await new Promise(resolve => window.setTimeout(resolve, 1000));
+  }
+}
+
 async function runReference(mode: "reference" | "compare" | "cold"): Promise<void> {
   const compare = mode === "compare", cold = mode === "cold";
   const bridge = window.__TAURI__?.core;
@@ -1004,10 +1084,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   if (cold && (!offersCold() || context !== coldContext)) return;
   // Correlate delayed stop requests with this measurement only, including across reloads.
   const runId = Array.from(crypto.getRandomValues(new Uint32Array(2)));
-  const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement", {runId}), result => {
-    if (referenceCancel !== stop) return;
-    paintReference([{key: result === "unconfirmed" ? "reference_stop_unconfirmed" : "reference_stop_refused"}]);
-  });
+  const stop = stopControl(bridge, runId);
   const turn = rememberedTurn, revision = inventoryRevision;
   const stillSelected = () => turn === rememberedTurn && revision === inventoryRevision &&
     context === Number((element("reference-context") as HTMLSelectElement).value);
@@ -1051,10 +1128,12 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   try {
     let result: unknown;
     try {
+      rememberRun(runId);
       result = await bridge.invoke<unknown>("run_reference_measurement", {
         limit, minutes, context, compare, runId, ...(cold ? {cold: true} : {}),
       });
     } finally {
+      rememberRun(null);
       measuredMs = performance.now() - started;
       window.clearInterval(timer);
       referenceCancel = undefined;
@@ -1888,7 +1967,9 @@ async function refresh(): Promise<void> {
       Array.isArray(value.contexts) && value.contexts.every(Number.isSafeInteger) &&
       Array.isArray(value.manual_minutes) && value.manual_minutes.length === 2 &&
       value.manual_minutes.every(Number.isSafeInteger) && typeof value.inference_enabled === "boolean");
-    await readRemembered(false);
+    const interrupted = measures() ? retryRecovery ?? (!referenceBusy ? runInWindow() : null) : null;
+    if (interrupted) void recoverReference(bridge, interrupted);
+    else await readRemembered(false);
     connection = knowledge && inventory && hardware && caches ? "connected" : "failed";
   } catch {
     connection = "failed";
@@ -2020,6 +2101,7 @@ element("reference-use-estimate").addEventListener("click", () => {
 });
 element("reference-limit").addEventListener("change", () => { clearRetryEstimate(); paintReferenceLimits(); });
 element("reference-minutes").addEventListener("input", clearRetryEstimate);
+element("reference-check").addEventListener("click", () => { void refresh(); });
 element("reference-cancel").addEventListener("click", () => { void cancelReference(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
 element("inspect-service").addEventListener("click", () => { void inspectModels(true); });

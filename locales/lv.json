@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Joprojām notiek mērīšana, kas sākta pirms šī loga atkārtotas ielādes.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Iepriekšējā mērīšana vairs nenotiek. Saglabātajos iestatījumos pārbaudiet, vai ir pieejami rezultāti.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Mērīšanas statuss nav pieejams. Atsvaidziniet skatu, lai pārbaudītu vēlreiz.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Mērīšana tiek pabeigta…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Notiek mērīšana. Pabeigtie soļi:",
       "source": "1ca9be17",

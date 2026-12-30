@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Nadal trwa pomiar rozpoczęty przed ponownym załadowaniem tego okna.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Poprzedni pomiar już nie trwa. Sprawdź w zapisanych ustawieniach, czy są dostępne wyniki.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Stan pomiaru jest niedostępny. Odśwież widok, aby sprawdzić ponownie.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Kończenie pomiaru…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Trwa pomiar. Ukończone kroki:",
       "source": "1ca9be17",

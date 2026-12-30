@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Все още се изпълнява измерване, започнало преди презареждането на този прозорец.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Предишното измерване вече не се изпълнява. Проверете за налични резултати в запазените настройки.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Състоянието на измерването не е достъпно. Обновете, за да проверите отново.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Измерването приключва…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Измерване. Завършени стъпки:",
       "source": "1ca9be17",

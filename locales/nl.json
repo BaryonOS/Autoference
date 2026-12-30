@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Een meting die begon voordat dit venster opnieuw werd geladen, loopt nog.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "De eerdere meting loopt niet meer. Kijk bij de opgeslagen instellingen of er resultaten beschikbaar zijn.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "De status van de meting is niet beschikbaar. Vernieuw de weergave om het opnieuw te controleren.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "De meting wordt afgerond…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Meting bezig. Voltooide stappen:",
       "source": "1ca9be17",

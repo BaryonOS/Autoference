@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Az ablak újratöltése előtt indított mérés még folyamatban van.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "A korábbi mérés már nem fut. A mentett beállításoknál ellenőrizd, hogy vannak-e elérhető eredmények.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "A mérés állapota nem érhető el. Az újbóli ellenőrzéshez frissítsd a nézetet.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "A mérés befejezése…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Mérés folyamatban. Befejezett lépések:",
       "source": "1ca9be17",

@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Tá tomhas a tosaíodh sular athlódáladh an fhuinneog seo fós ar siúl.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Níl an tomhas roimhe seo ar siúl a thuilleadh. Seiceáil na socruithe sábháilte le fáil amach an bhfuil torthaí ar fáil.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Níl stádas an tomhais ar fáil. Athnuaigh an t-amharc chun seiceáil arís.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "An tomhas á thabhairt chun críche…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Tomhas ar siúl. Céimeanna críochnaithe:",
       "source": "1ca9be17",

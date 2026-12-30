@@ -1483,6 +1483,26 @@
       "source": "db55a3c7",
       "status": "ai-verified"
     },
+    "reference_resumed": {
+      "text": "Meranie spustené pred opätovným načítaním tohto okna stále prebieha.",
+      "source": "82064ba2",
+      "status": "machine-translated"
+    },
+    "reference_ended": {
+      "text": "Predchádzajúce meranie už neprebieha. V uložených nastaveniach skontrolujte, či sú k dispozícii výsledky.",
+      "source": "05b7546c",
+      "status": "machine-translated"
+    },
+    "reference_progress_unknown": {
+      "text": "Stav merania nie je k dispozícii. Obnovte zobrazenie a skontrolujte stav znova.",
+      "source": "b4ae023e",
+      "status": "machine-translated"
+    },
+    "reference_finishing": {
+      "text": "Dokončuje sa meranie…",
+      "source": "40dffab1",
+      "status": "machine-translated"
+    },
     "reference_running": {
       "text": "Prebieha meranie. Dokončené kroky:",
       "source": "1ca9be17",
