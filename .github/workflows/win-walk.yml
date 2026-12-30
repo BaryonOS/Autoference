@@ -10,7 +10,7 @@ permissions:
 jobs:
   walk:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -23,9 +23,19 @@ jobs:
           run=$(tr -d "\r\n" < .github/walk/run-id)
           gh run download "$run" -R "$GITHUB_REPOSITORY" -p 'essential-development-Windows-*' -D "$RUNNER_TEMP/package"
           find "$RUNNER_TEMP/package" -type f | sed 's|.*/||'
-      - name: Install by hand, as a person would
+      # Only here, on a hosted computer: the file the application tells a person to download.
+      - name: AI software and a generated model without content
+        shell: bash
+        run: |
+          zip="$RUNNER_TEMP/official.zip"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 25641809 \
+            'https://github.com/ggml-org/llama.cpp/releases/download/b13069/llama-b13069-bin-win-cpu-x64.zip' --output "$zip"
+          printf '%s  %s\n' '19c88376235e807a482052c277ada9cd87c10f060fc60fd9b552f94bd1dd44eb' "$zip" | sha256sum --check --strict
+          7z x "$zip" -o"$RUNNER_TEMP/official" > /dev/null
+          tr -d '\r' < .github/walk/tiny.gguf.gz.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/tiny.gguf"
+      - name: Use it for the first time
         shell: pwsh
-        run: ./.github/walk/install.ps1
+        run: ./.github/walk/use.ps1
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
