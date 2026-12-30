@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "16fb0d50d2e1e832a1a22e95cd1ca40f8bd62432",
+  "status": "in_progress",
+  "summary": "Discard unconfirmed Linux runtime imports. Cancel, confirm, restart and revoke exercised with a local ELF fixture in Linux WebView.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/16fb0d50d2e1e832a1a22e95cd1ca40f8bd62432/essential/src-tauri/src/lib.rs",
+    "https://github.com/BaryonOS/Autoference/blob/16fb0d50d2e1e832a1a22e95cd1ca40f8bd62432/essential/src-tauri/src/selected_gguf.rs",
+    "https://github.com/BaryonOS/Autoference/blob/16fb0d50d2e1e832a1a22e95cd1ca40f8bd62432/native/core/src/runtime/import.rs",
+    "https://github.com/BaryonOS/Autoference/blob/16fb0d50d2e1e832a1a22e95cd1ca40f8bd62432/native/storage/src/runtime_trust.rs"
+  ]
+}

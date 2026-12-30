@@ -1,5 +1,18 @@
 # Essential application — persistent development handover
 
+## O04.3 Linux runtime cancellation · 2026-12-30
+
+In a temporary profile, cancelling the trust dialog previously left a private
+copy. Repeating the selection and confirming left two. Linux now retains a
+staged import only after a successful grant. In the debug WebView the same
+sequence left zero copies after cancellation and one after confirmation.
+Trust could be revoked after restart. The local ELF fixture was never run.
+
+Discard is best effort on normal drop. It checks held directory and member
+identities before unlinking, without recursive removal or a scan of previous
+imports. It cannot guarantee cleanup after a crash or concurrent filesystem
+changes. Revocation keeps the accepted files. Windows is unchanged.
+
 ## U02.2 selected folder count · 2026-12-28
 
 Branch `codex/selected-location-count`, implementation `f605b63b`, part of #392.
