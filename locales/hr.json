@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Zahtjev za zaustavljanje nije potvrđen. Možeš ponovno pokušati zaustaviti mjerenje.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Zahtjev za zaustavljanje nije prihvaćen. Čeka se rezultat.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Zaustavljanje i čišćenje…",
       "source": "042ebb78",

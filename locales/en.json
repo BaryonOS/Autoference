@@ -1009,6 +1009,12 @@
       "text": "Measuring. Completed steps:",
       "context": "Precedes a number"
     },
+    "reference_stop_unconfirmed": {
+      "text": "The stop request was not confirmed. You can try stopping again."
+    },
+    "reference_stop_refused": {
+      "text": "The stop request was not accepted. Waiting for the result."
+    },
     "reference_cancelling": {
       "text": "Stopping and cleaning up…"
     },

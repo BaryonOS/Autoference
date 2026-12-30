@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Заявката за спиране не беше потвърдена. Можете да опитате да спрете измерването отново.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Заявката за спиране не беше приета. Изчаква се резултатът.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Спиране и почистване…",
       "source": "042ebb78",

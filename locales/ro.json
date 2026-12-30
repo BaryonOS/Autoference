@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Solicitarea de oprire nu a fost confirmată. Puteți încerca din nou să opriți măsurătoarea.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Solicitarea de oprire nu a fost acceptată. Se așteaptă rezultatul.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Se oprește și se curăță…",
       "source": "042ebb78",

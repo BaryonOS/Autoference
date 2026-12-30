@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "No se ha confirmado la solicitud de detención. Puedes volver a intentar detener la medición.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "No se ha aceptado la solicitud de detención. Esperando el resultado.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Deteniendo y limpiando…",
       "source": "042ebb78",

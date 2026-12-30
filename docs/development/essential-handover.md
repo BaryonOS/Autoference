@@ -1926,3 +1926,17 @@ Synthetic Chromium checks covered keyboard use and explicit start in
 24 languages, changed limits and context, disabled inference and a
 mismatched reply. These checks do not measure live inference or establish
 whether a particular model will finish within the estimate.
+
+### O04.3 — Unconfirmed stop requests
+
+A missing stop acknowledgement releases the stop control after three
+seconds. A malformed or rejected reply releases it immediately. Only an
+explicit retry can send a new request after this notice. The existing
+single early retry still requires a running measurement. Each attempt
+ignores late replies from previous attempts within the same run. A refused
+stop during publication waits for the final outcome. A stop request never
+establishes that a model has actually stopped.
+
+Fake timers and synthetic Chromium checks covered a lost acknowledgement,
+late replies, keyboard retry and refusal. Physical interruption of a live
+model remains unverified.

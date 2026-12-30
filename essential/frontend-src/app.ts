@@ -719,6 +719,7 @@ function paintReference(parts?: ReferencePart[]): void {
   }
   element("reference-use-estimate").hidden = retryEstimate() === null;
   element("reference-cancel").hidden = !referenceBusy;
+  element("reference-cancel").setAttribute("aria-disabled", String(!referenceCancel || referenceCancel.requested));
   const bar = element("reference-progress") as HTMLProgressElement;
   bar.hidden = !referenceBusy;
   const progress = referenceParts.find(part => "done" in part);
@@ -1003,7 +1004,10 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   if (cold && (!offersCold() || context !== coldContext)) return;
   // Correlate delayed stop requests with this measurement only, including across reloads.
   const runId = Array.from(crypto.getRandomValues(new Uint32Array(2)));
-  const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement", {runId}));
+  const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement", {runId}), result => {
+    if (referenceCancel !== stop) return;
+    paintReference([{key: result === "unconfirmed" ? "reference_stop_unconfirmed" : "reference_stop_refused"}]);
+  });
   const turn = rememberedTurn, revision = inventoryRevision;
   const stillSelected = () => turn === rememberedTurn && revision === inventoryRevision &&
     context === Number((element("reference-context") as HTMLSelectElement).value);
@@ -1035,6 +1039,9 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
         const seconds = estimate - (elapsed - completedAt) / 1000;
         // Coarse updates avoid announcing a countdown every second.
         if (seconds > 0) parts.push({key: "compare_remaining"}, {seconds});
+      }
+      if (referenceParts.some(part => "key" in part && part.key === "reference_stop_unconfirmed")) {
+        parts.unshift({key: "reference_stop_unconfirmed"});
       }
       paintReference(parts);
     } catch { /* the run's own result reports failures */ }
@@ -1109,7 +1116,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
 function cancelReference(): void {
   if (!referenceCancel || referenceCancel.requested) return;
   referenceCancel.request();
-  paintReference([{key: "reference_cancelling"}]);
+  if (referenceCancel.requested) paintReference([{key: "reference_cancelling"}]);
 }
 
 let locationBusy = false;

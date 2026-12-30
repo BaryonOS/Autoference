@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Het stopverzoek is niet bevestigd. Je kunt opnieuw proberen de meting te stoppen.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Het stopverzoek is niet geaccepteerd. Wachten op het resultaat.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Stoppen en opruimen…",
       "source": "042ebb78",

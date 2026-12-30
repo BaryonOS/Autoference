@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Die Stoppanforderung wurde nicht bestätigt. Du kannst erneut versuchen, die Messung zu stoppen.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Die Stoppanforderung wurde nicht angenommen. Warten auf das Ergebnis.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Wird gestoppt und aufgeräumt …",
       "source": "042ebb78",

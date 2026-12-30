@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Níor deimhníodh an t-iarratas ar stopadh. Is féidir leat triail eile a bhaint as an tomhas a stopadh.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Níor glacadh leis an iarratas ar stopadh. Ag fanacht leis an toradh.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Á stopadh agus á ghlanadh…",
       "source": "042ebb78",

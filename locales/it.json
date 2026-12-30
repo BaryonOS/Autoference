@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "La richiesta di interruzione non è stata confermata. Puoi provare di nuovo a interrompere la misurazione.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "La richiesta di interruzione non è stata accettata. In attesa del risultato.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Interruzione e pulizia…",
       "source": "042ebb78",

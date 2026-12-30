@@ -1488,6 +1488,16 @@
       "source": "1ca9be17",
       "status": "ai-verified"
     },
+    "reference_stop_unconfirmed": {
+      "text": "Požadavek na zastavení nebyl potvrzen. Můžete zkusit měření zastavit znovu.",
+      "source": "60780366",
+      "status": "machine-translated"
+    },
+    "reference_stop_refused": {
+      "text": "Požadavek na zastavení nebyl přijat. Čeká se na výsledek.",
+      "source": "df1f3d11",
+      "status": "machine-translated"
+    },
     "reference_cancelling": {
       "text": "Zastavování a úklid…",
       "source": "042ebb78",
