@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Dopo l’annullamento",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "L’annullamento ripristina l’impostazione standard per questo contesto.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Non è stata annullata alcuna modifica. Controlla l’impostazione attuale prima di riprovare.",
       "source": "d636e126",

@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Tras deshacer el cambio",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Al deshacer el cambio se restablece el ajuste estándar para este contexto.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "No se ha deshecho nada. Comprueba el ajuste actual antes de volver a intentarlo.",
       "source": "d636e126",

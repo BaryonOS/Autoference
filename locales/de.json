@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Nach dem Rückgängigmachen",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Wenn du die Änderung rückgängig machst, wird die Standardeinstellung für diesen Kontext wiederhergestellt.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Es wurde nichts rückgängig gemacht. Prüfe die aktuelle Einstellung, bevor du es erneut versuchst.",
       "source": "d636e126",

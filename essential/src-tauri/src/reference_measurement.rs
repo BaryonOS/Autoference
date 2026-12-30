@@ -518,6 +518,7 @@ impl Compared {
 
     fn response(displayed: &Displayed, id: u32) -> Value {
         let mut view = displayed.view().clone();
+        if let Some(preview) = displayed.undo_preview() { view["undo_preview"] = preview; }
         view["view_id"] = json!(id);
         view
     }
@@ -593,6 +594,8 @@ fn late_undo_only_switches_the_original_choice() {
     let (moved, refreshed) = state.change(current, true).unwrap();
     assert!(!moved);
     assert_eq!(refreshed["undo_skipped"], true);
+    let preview = &refreshed["undo_preview"];
+    assert_eq!(*preview, json!({"context":4096,"threads":[4,8],"card":false}));
     assert_eq!(writer.current(&model, &runtime, 8192), Ok(Some(choice)));
     assert_eq!(state.change(current, true), Err("reference_changed"));
     let current = refreshed["view_id"].as_u64().unwrap() as u32;
@@ -602,6 +605,10 @@ fn late_undo_only_switches_the_original_choice() {
     assert_eq!(state.change(current, true), Err("reference_changed"));
     assert!(switched);
     assert_eq!(view["comparison"]["context"], 4096);
+    assert_eq!(preview["context"], view["comparison"]["context"]);
+    assert_eq!(preview["threads"], view["chosen"]);
+    assert_eq!(preview["card"], view["chosen_card"]);
+    assert_eq!(view["undo_preview"], "standard");
     assert_eq!(state.0.lock().unwrap().as_ref().unwrap().result(), &view["comparison"]);
     *state.0.lock().unwrap() = Some(Comparison::Pending(previous));
     assert_eq!(state.change(1, true), Err("settings_not_compared"));

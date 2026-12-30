@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "După anulare",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Anularea restabilește setarea standard pentru acest context.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Nu s-a anulat nimic. Verificați setarea actuală înainte de a încerca din nou.",
       "source": "d636e126",

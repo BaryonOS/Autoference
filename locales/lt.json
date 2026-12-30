@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Atšaukus pakeitimą",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Atšaukus pakeitimą atkuriama standartinė šio konteksto nuostata.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Nė vienas pakeitimas nebuvo atšauktas. Prieš bandydami dar kartą patikrinkite dabartinę nuostatą.",
       "source": "d636e126",

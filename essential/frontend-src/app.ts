@@ -752,6 +752,9 @@ function paintProfiles(rows: Chosen["profiles"]): void {
       t("prefill") + "\u00a0" + count.format(profile.prompt),
       t("generation") + "\u00a0" + count.format(profile.generation));
     term.append(document.createElement("br"), device);
+    if (profile.context !== undefined) {
+      term.append(document.createElement("br"), t("reference_context") + ": " + count.format(profile.context));
+    }
   }
   // The progress timer also repaints this live region.
   if (!profiles.isEqualNode(next)) profiles.replaceChildren(...next.childNodes);

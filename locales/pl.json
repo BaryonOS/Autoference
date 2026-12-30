@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Po cofnięciu zmiany",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Cofnięcie zmiany przywraca standardowe ustawienie dla tego kontekstu.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Nic nie zostało cofnięte. Sprawdź bieżące ustawienie, zanim spróbujesz ponownie.",
       "source": "d636e126",

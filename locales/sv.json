@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Efter att du ångrat ändringen",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Om du ångrar ändringen återställs standardinställningen för den här kontexten.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Ingenting ångrades. Kontrollera den aktuella inställningen innan du försöker igen.",
       "source": "d636e126",

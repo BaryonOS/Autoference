@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Μετά την αναίρεση",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "Η αναίρεση επαναφέρει την τυπική ρύθμιση για αυτό το πλαίσιο.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Δεν αναιρέθηκε τίποτα. Ελέγξτε την τρέχουσα ρύθμιση πριν δοκιμάσετε ξανά.",
       "source": "d636e126",

@@ -1293,6 +1293,16 @@
       "source": "3ce707f0",
       "status": "ai-verified"
     },
+    "settings_undo_profile": {
+      "text": "Visszavonás után",
+      "source": "547eab9e",
+      "status": "machine-translated"
+    },
+    "settings_undo_standard": {
+      "text": "A visszavonás visszaállítja a kontextushoz tartozó normál beállítást.",
+      "source": "27ac45ca",
+      "status": "machine-translated"
+    },
     "settings_undo_skipped": {
       "text": "Nem történt visszavonás. Újabb próbálkozás előtt ellenőrizd az aktuális beállítást.",
       "source": "d636e126",
