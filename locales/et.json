@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Teised programmid kasutavad palju mälu või ketast. Võrdlus ootab ja proovib ise uuesti.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Kasuta järgmisel mõõtmisel seda konteksti suurust",
       "source": "73462e2c",
@@ -1536,6 +1541,11 @@
     "reference_done": {
       "text": "Mõõtmine lõpetatud. Käituskeskkond on peatunud ja selle piirangud eemaldati.",
       "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_last": {
+      "text": "Viimane mõõtmine",
+      "source": "c9db3fb8",
       "status": "ai-verified"
     },
     "reference_weaker": {

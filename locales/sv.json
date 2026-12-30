@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Andra program använder mycket minne eller disk. Jämförelsen väntar och försöker själv igen.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Använd den här kontextstorleken för nästa mätning",
       "source": "73462e2c",
@@ -1536,6 +1541,11 @@
     "reference_done": {
       "text": "Mätningen är klar. Körmiljön har stoppats och dess gränser har tagits bort.",
       "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_last": {
+      "text": "Senaste mätningen",
+      "source": "c9db3fb8",
       "status": "ai-verified"
     },
     "reference_weaker": {

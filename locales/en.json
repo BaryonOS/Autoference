@@ -849,6 +849,9 @@
     "compare_busy": {
       "text": "Other programs were using the processor during this comparison, so the result can differ on a quiet computer. Compare again when nothing else is busy."
     },
+    "compare_waiting": {
+      "text": "Other programs are using a lot of memory or disk. The comparison waits and tries again by itself."
+    },
     "settings_use_context": {
       "text": "Use this context size for the next measurement",
       "context": "Button that selects the context size without starting a measurement"
@@ -1040,6 +1043,9 @@
     },
     "reference_done": {
       "text": "Measurement finished. The runtime has stopped and its limits were removed."
+    },
+    "reference_last": {
+      "text": "Last measurement"
     },
     "reference_weaker": {
       "text": "CPU sets were not available, so the run was limited by CPU quota and affinity. That isolation is weaker."

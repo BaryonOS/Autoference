@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Andre programmer bruger meget hukommelse eller disk. Sammenligningen venter og prøver selv igen.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Brug denne kontekststørrelse til næste måling",
       "source": "73462e2c",
@@ -1536,6 +1541,11 @@
     "reference_done": {
       "text": "Målingen er færdig. Runtimen er stoppet, og dens grænser er fjernet.",
       "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_last": {
+      "text": "Seneste måling",
+      "source": "c9db3fb8",
       "status": "ai-verified"
     },
     "reference_weaker": {

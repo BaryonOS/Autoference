@@ -12,6 +12,26 @@ same. When free memory falls below the reserve during a measurement, it stops
 as before and now says that other programs used too much memory, no longer
 that no measurement starts.
 
+## O04.3 Comparing on a busy computer · 2026-12-30
+
+A comparison ended after three repeats with pauses of five seconds, shared by
+all its runs. The kernel reports memory and disk pressure as a ten second
+average, so after a burst of ten percent it needs about half a minute to fall
+below the memory limit of half a percent. The safety limits are unchanged and
+still stop every run. A stopped run is now repeated for up to ten minutes
+within the chosen maximum time, and the app says that it waits. Time lost to
+other programs is reported as such and not as a limit that was too short.
+Heat keeps its own two pauses per run. Not measured on Windows, where memory
+and disk pressure do not end a run.
+
+## O04.3 Measured speeds after a restart · 2026-12-30
+
+The saved selection now also keeps the speeds of the last single measurement,
+with its context size and whether isolation was weaker. They return only with
+the same model and the same trusted copy, and forgetting the selection removes
+them. A saved comparison is unchanged. Nothing is sent. Next: a comparison
+that ends while other programs use the memory or the disk.
+
 ## O04.3 Windows runtime cancellation · 2026-12-30
 
 Both desktop pickers now defer retention until the trust grant succeeds.

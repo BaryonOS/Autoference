@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Outros programas estão a usar muita memória ou muito o disco. A comparação aguarda e volta a tentar sozinha.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Usar este tamanho de contexto na próxima medição",
       "source": "73462e2c",
@@ -1536,6 +1541,11 @@
     "reference_done": {
       "text": "Medição concluída. O runtime parou e os respetivos limites foram removidos.",
       "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_last": {
+      "text": "Última medição",
+      "source": "c9db3fb8",
       "status": "ai-verified"
     },
     "reference_weaker": {

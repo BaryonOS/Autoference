@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Tá ríomhchláir eile ag úsáid go leor cuimhne nó diosca. Tá an chomparáid ag fanacht agus déanfaidh sí iarracht eile uaithi féin.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Úsáid an méid comhthéacs seo don chéad tomhas eile",
       "source": "73462e2c",
@@ -1536,6 +1541,11 @@
     "reference_done": {
       "text": "Tomhas críochnaithe. Tá an córas am rite stoptha agus baineadh a theorainneacha.",
       "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_last": {
+      "text": "An tomhas is déanaí",
+      "source": "c9db3fb8",
       "status": "ai-verified"
     },
     "reference_weaker": {

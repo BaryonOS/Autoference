@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Drugi programi uporabljajo veliko pomnilnika ali diska. Primerjava čaka in sama poskuša znova.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Uporabi to velikost konteksta za naslednjo meritev",
       "source": "73462e2c",
@@ -1536,6 +1541,11 @@
     "reference_done": {
       "text": "Meritev je končana. Izvajalno okolje se je ustavilo in njegove omejitve so bile odstranjene.",
       "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_last": {
+      "text": "Zadnja meritev",
+      "source": "c9db3fb8",
       "status": "ai-verified"
     },
     "reference_weaker": {

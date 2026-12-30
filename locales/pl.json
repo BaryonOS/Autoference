@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Inne programy używają dużo pamięci lub mocno obciążają dysk. Porównanie czeka i samo ponawia próbę.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Użyj tego rozmiaru kontekstu przy następnym pomiarze",
       "source": "73462e2c",
@@ -1536,6 +1541,11 @@
     "reference_done": {
       "text": "Pomiar zakończony. Środowisko uruchomieniowe zatrzymało się, a jego limity zostały usunięte.",
       "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_last": {
+      "text": "Ostatni pomiar",
+      "source": "c9db3fb8",
       "status": "ai-verified"
     },
     "reference_weaker": {

@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Andere programma's gebruiken veel geheugen of schijf. De vergelijking wacht en probeert het vanzelf opnieuw.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Deze contextgrootte gebruiken voor de volgende meting",
       "source": "73462e2c",
@@ -1536,6 +1541,11 @@
     "reference_done": {
       "text": "Meting voltooid. De runtime is gestopt en de grenzen zijn verwijderd.",
       "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_last": {
+      "text": "Laatste meting",
+      "source": "c9db3fb8",
       "status": "ai-verified"
     },
     "reference_weaker": {

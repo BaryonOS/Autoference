@@ -55,6 +55,8 @@ pub(crate) struct ReferenceRun {
     cancel: AtomicBool,
     /// Completed units in the high half, planned units in the low half.
     progress: AtomicU64,
+    /// Other programs hold up the next run of a comparison.
+    waiting: AtomicBool,
 }
 
 /// The last finished comparison. Only a setting it found better can be chosen,
@@ -77,6 +79,27 @@ impl Comparison {
         }
     }
 }
+/// What the last single measurement showed. `held` leaves it out for another model or copy.
+#[derive(Default)]
+struct Speeds(Mutex<Option<Value>>);
+
+fn speeds(result: &Value) -> Value {
+    let spread = |key: &str| &result["measurement"]["results"]["cold"]["metrics"][key]["spread"];
+    json!({"model_sha256":result["model_sha256"], "runtime_identity":result["runtime_identity"], "context":result["context"],
+        "isolation_weaker":result["isolation_weaker"], "generation":spread("gen"), "prefill":spread("prefill")})
+}
+
+#[test]
+fn kept_speeds_name_the_model_copy_and_context_they_belong_to() {
+    let result = json!({"model_sha256":"m", "runtime_identity":"r", "context":4096, "isolation_weaker":true, "measurement":
+        {"results":{"cold":{"metrics":{"gen":{"spread":[10.0,12.0]}, "prefill":{"spread":[100.0,110.0]}}}}}});
+    let kept = speeds(&result);
+    assert_eq!(kept, json!({"model_sha256":"m", "runtime_identity":"r", "context":4096, "isolation_weaker":true,
+        "generation":[10.0,12.0], "prefill":[100.0,110.0]}));
+    assert!(last_choice::speeds_of(&kept, "m", "r").is_some());
+    assert!(last_choice::speeds_of(&kept, "other", "r").is_none());
+}
+
 /// The identity under which the held copy was trusted, so trust can be revoked after a restart.
 #[derive(Default)]
 struct HeldIdentity(Mutex<Option<(super::FolderId, String)>>);
@@ -177,6 +200,7 @@ pub(crate) fn manage(app: &tauri::AppHandle) {
     app.manage(HeldRuntime::default());
     app.manage(ReferenceRun::default());
     app.manage(Compared::default());
+    app.manage(Speeds::default());
     app.manage(HeldIdentity::default());
 }
 
@@ -212,11 +236,14 @@ fn remember_locked(app: &tauri::AppHandle) {
 fn held(app: &tauri::AppHandle) -> LastChoice {
     let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref().and_then(|(file, digest)| Some((file.try_clone().ok()?, digest.clone()))));
     let (model, digest) = model.map_or((None, None), |(file, digest)| (Some(file), digest));
+    let identity = app.state::<HeldIdentity>().identity();
+    let measured = app.state::<Speeds>().0.lock().ok().and_then(|held| held.clone());
     LastChoice {
+        speeds: measured.and_then(|value| last_choice::speeds_of(&value, digest.as_deref()?, identity.as_deref()?)),
         model,
         digest,
         runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
-        identity: app.state::<HeldIdentity>().identity(),
+        identity,
         comparison: compared(app).ok(),
     }
 }
@@ -300,7 +327,10 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
     };
     let model = fill(&app.state::<HeldModel>().0, found.model.zip(found.digest).map(|(model, digest)| (Arc::new(model), Some(digest))), forget);
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime.map(Arc::new), forget);
-    if runtime { fill(&app.state::<HeldIdentity>().0, trusted, true); }
+    if runtime {
+        fill(&app.state::<HeldIdentity>().0, trusted, true);
+        fill(&app.state::<Speeds>().0, found.speeds, forget);
+    }
     // A result belongs to its own model and copy, never to one held already.
     if model && runtime { fill(&app.state::<Compared>().0, found.comparison.map(Comparison::Pending), forget); }
     // Another folder brought its own copy beside the model held already.
@@ -308,7 +338,7 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
     let now = held(app);
     let names: Vec<_> = now.model.iter().chain(now.runtime.as_ref().map(|copy| &copy.executable))
         .filter_map(last_choice::name).collect();
-    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "incomplete":incomplete, "trusted":now.identity, "settings":settings(app).ok()}))
+    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "incomplete":incomplete, "trusted":now.identity, "speeds":now.speeds, "settings":settings(app).ok()}))
 }
 
 /// Called under RUNTIME_FOLDER_SWITCH by the folder switch or revocation.
@@ -318,6 +348,7 @@ pub(crate) fn forget(app: &tauri::AppHandle) {
     if let Ok(mut held) = app.state::<HeldRuntime>().0.lock() { *held = None; }
     if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
+    if let Ok(mut speeds) = app.state::<Speeds>().0.lock() { *speeds = None; }
 }
 
 fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
@@ -394,6 +425,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let mut phase = run.phase.lock().map_err(|_| "unavailable")?;
         run.cancel.store(false, Ordering::Release);
         run.progress.store(0, Ordering::Release);
+        run.waiting.store(false, Ordering::Release);
         *phase = Phase::Measuring(run_id);
         (model, runtime, folder, selection)
     };
@@ -408,7 +440,11 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
             check_result(&model, &runtime, &result, &worker.state::<HeldModel>(),
                 &worker.state::<HeldRuntime>(), &worker.state::<HeldIdentity>())?;
             run.begin_publication(run_id, end)?;
-            if !compare { return Ok(result); }
+            if !compare {
+                *worker.state::<Speeds>().0.lock().map_err(|_| "unavailable")? = Some(speeds(&result));
+                remember_locked(&worker);
+                return Ok(result);
+            }
             *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(Comparison::Pending(result.clone()));
             remember_locked(&worker);
             // Show the comparison even if the saved setting cannot be read.
@@ -475,8 +511,14 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                     Ok(true)
                 })
             },
-            |done, planned| show(count(done), count(planned)),
-            |pause| run.wait(pause, end))
+            |done, planned| {
+                run.waiting.store(false, Ordering::Release);
+                show(count(done), count(planned));
+            },
+            |pause| {
+                run.waiting.store(true, Ordering::Release);
+                run.wait(pause, end)
+            })
             .and_then(|value| finish(value, end)).map_err(|reason| match reason {
                 "reference_too_slow" | "reference_deadline" if limit < inputs.deadline => "reference_total_used",
                 reason => reason,
@@ -723,7 +765,7 @@ impl ReferenceRun {
         let phase = self.phase.lock().unwrap_or_else(|e| e.into_inner());
         let packed = self.progress.load(Ordering::Acquire);
         let mut reply = json!({"schema":"essential-reference-progress-v1", "running":*phase != Phase::Idle,
-            "completed":packed >> 32, "planned":packed & 0xffff_ffff});
+            "completed":packed >> 32, "planned":packed & 0xffff_ffff, "waiting":self.waiting.load(Ordering::Acquire)});
         if let Some(id) = run_id {
             let measuring = *phase == Phase::Measuring(id);
             let requested = measuring && self.cancel.load(Ordering::Acquire);
@@ -775,7 +817,7 @@ fn progress_only_confirms_the_requested_live_run_without_disclosing_its_id() {
     run.progress.store(2_u64 << 32 | 7, Ordering::Release);
     let check = |id, running: bool, matches: bool, can_stop: bool, requested: bool| {
         let mut expected = json!({"schema":"essential-reference-progress-v1", "running":running,
-            "completed":2, "planned":7});
+            "completed":2, "planned":7, "waiting":false});
         assert_eq!(run.progress(None), expected);
         expected["matches_run"] = json!(matches);
         expected["can_stop"] = json!(can_stop);

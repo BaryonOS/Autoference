@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Muut ohjelmat käyttävät paljon muistia tai levyä. Vertailu odottaa ja yrittää itse uudelleen.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Käytä tätä kontekstin kokoa seuraavassa mittauksessa",
       "source": "73462e2c",
@@ -1536,6 +1541,11 @@
     "reference_done": {
       "text": "Mittaus valmis. Ajoympäristö on pysähtynyt ja sen rajoitukset on poistettu.",
       "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_last": {
+      "text": "Viimeisin mittaus",
+      "source": "c9db3fb8",
       "status": "ai-verified"
     },
     "reference_weaker": {
