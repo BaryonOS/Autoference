@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Mur fl-għażliet tal-ħażna",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Mur fis-settings tal-fiduċja fir-runtimes",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Mur fis-settings tal-kejl",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "L-ispezzjoni tal-mudell għaddejja. Tista' tikkanċella fit-tieqa nattiva.",
       "source": "83cc0b2d",

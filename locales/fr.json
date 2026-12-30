@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Accéder aux options de stockage",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Accéder aux paramètres de confiance des runtimes",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Accéder aux réglages de mesure",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "Inspection du modèle en cours. Vous pouvez annuler dans la fenêtre système.",
       "source": "83cc0b2d",

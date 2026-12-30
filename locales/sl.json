@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Pojdi na možnosti shranjevanja",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Pojdi na nastavitve zaupanja izvajalnim okoljem",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Pojdi na nastavitve merjenja",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "Pregled modela poteka. Prekličete ga lahko v sistemskem oknu.",
       "source": "83cc0b2d",

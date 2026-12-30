@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Siirry tallennusvaihtoehtoihin",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Siirry ajoympäristöjen luottamusasetuksiin",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Siirry mittausasetuksiin",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "Mallin tarkistus on käynnissä. Voit peruuttaa sen natiivisovelluksen ikkunassa.",
       "source": "83cc0b2d",

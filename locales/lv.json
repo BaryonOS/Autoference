@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Pāriet uz glabāšanas opcijām",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Pāriet uz uzticēšanās iestatījumiem izpildvidēm",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Pāriet uz mērīšanas iestatījumiem",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "Notiek modeļa pārbaude. Varat atcelt sistēmas logā.",
       "source": "83cc0b2d",

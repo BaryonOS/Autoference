@@ -109,3 +109,10 @@ export function missingInputControl(reason: unknown): "inspect-gguf" | "trust-ru
   if (reason === "reference_runtime_not_selected") return "trust-runtime";
   return null;
 }
+
+// Navigation only. Native code rechecks the folder, runtime and model at use.
+export function measurementStep(folderRefused: boolean, runtimeSelected: boolean) {
+  if (folderRefused) return {control: "runtime-folder-choose", label: "gguf_go_folder"};
+  if (!runtimeSelected) return {control: "trust-runtime", label: "gguf_go_runtime"};
+  return {control: "reference-limit", label: "gguf_go_measurement"};
+}

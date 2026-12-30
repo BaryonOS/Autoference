@@ -1728,6 +1728,21 @@
       "source": "715b0181",
       "status": "ai-verified"
     },
+    "gguf_go_folder": {
+      "text": "Przejdź do opcji przechowywania",
+      "source": "932f7a3e",
+      "status": "machine-translated"
+    },
+    "gguf_go_runtime": {
+      "text": "Przejdź do ustawień zaufania do środowiska uruchomieniowego",
+      "source": "205f0a40",
+      "status": "machine-translated"
+    },
+    "gguf_go_measurement": {
+      "text": "Przejdź do ustawień pomiaru",
+      "source": "ae6e3392",
+      "status": "machine-translated"
+    },
     "gguf_pending": {
       "text": "Trwa sprawdzanie modelu. Możesz je anulować w oknie systemowym.",
       "source": "83cc0b2d",

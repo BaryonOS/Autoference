@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ReferenceCancel, missingInputControl, parseRunId, recoveryState} from "../essential/frontend/reference-cancel.js";
+import {ReferenceCancel, measurementStep, missingInputControl, parseRunId, recoveryState} from "../essential/frontend/reference-cancel.js";
 
 const early = {running: false, cancel_requested: false};
 
@@ -201,4 +201,12 @@ test("only explicit missing inputs point to a chooser", () => {
     "reference_scope_unavailable", "reference_failed", null, {key: "reference_model_not_selected"}]) {
     assert.equal(missingInputControl(reason), null);
   }
+});
+
+test("a refused storage folder takes priority over runtime setup and measurement settings", () => {
+  for (const trusted of [true, false]) {
+    assert.equal(measurementStep(true, trusted).control, "runtime-folder-choose");
+  }
+  assert.equal(measurementStep(false, false).control, "trust-runtime");
+  assert.equal(measurementStep(false, true).control, "reference-limit");
 });
