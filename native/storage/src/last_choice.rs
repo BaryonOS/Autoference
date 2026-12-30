@@ -54,10 +54,16 @@ pub fn load(folder: &File) -> LastChoice {
     load_with_status(folder).0
 }
 
-/// The flag reports an unreadable opened record or an incomplete selection.
+/// The flag reports an unreadable record or an incomplete selection.
 /// A missing record and a discarded comparison alone do not require reselection.
 pub fn load_with_status(folder: &File) -> (LastChoice, bool) {
-    let Some(file) = open(folder, FILE) else { return (LastChoice::default(), false); };
+    let Some(file) = open(folder, FILE) else {
+        // Only offer Forget for an observed entry. Never reopen it via a
+        // less restrictive path or follow a rejected link to its target.
+        let present = below(folder, FILE).and_then(std::fs::symlink_metadata)
+            .is_ok_and(|entry| !entry.is_dir());
+        return (LastChoice::default(), present);
+    };
     let mut text = String::new();
     // A valid JSON prefix at the limit is not proof of EOF.
     let read = file.take(MAX_BYTES + 1).read_to_string(&mut text).ok()
@@ -235,6 +241,22 @@ mod tests {
             }, |_, _| ()).unwrap();
         LastChoice { model: Some(File::open(root.join("model.gguf")).unwrap()), digest: Some("a".repeat(64)),
             runtime: Some(ImportedRuntime { directory, executable }), identity: Some("b".repeat(64)), comparison: Some(comparison) }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn refused_entry_can_be_forgotten_without_following_it() {
+        let (root, open) = folder("unreadable");
+        let target = root.0.join("other");
+        save(&open, &chosen(&root.0)).unwrap();
+        std::fs::rename(root.0.join(FILE), &target).unwrap();
+        let original = std::fs::read(&target).unwrap();
+        std::os::unix::fs::symlink(&target, root.0.join(FILE)).unwrap();
+        let (choice, incomplete) = load_with_status(&open);
+        assert!(incomplete && choice.model.is_none() && choice.runtime.is_none());
+        clear(&open).unwrap();
+        assert!(!load_with_status(&open).1);
+        assert_eq!(std::fs::read(&target).unwrap(), original);
     }
 
     #[cfg(target_os = "linux")]

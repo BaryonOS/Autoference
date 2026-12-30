@@ -2007,8 +2007,9 @@ pixels. This is host evidence without inference.
 The optional boolean `incomplete` in the v1 remembered-choice response
 keeps Forget available when a saved model or runtime cannot be restored.
 The response lists only current names. No stale path is returned. An
-opened but invalid record also permits forgetting. The existing opener
-does not distinguish failed opens from absence. A discarded comparison
+invalid record or a refused file still visible in the private folder
+also permits forgetting. The presence check does not follow a link at
+the record name. A discarded comparison
 alone does not require file reselection.
 
 A Linux WebKitGTK test selected a synthetic GGUF, replaced the file at
