@@ -1986,3 +1986,18 @@ picker and confirmation dialog in disposable profiles with refused and
 usable storage. Chromium with synthetic IPC also checked a split model,
 selection after forgetting, focus, keyboard navigation and 24 languages.
 These checks do not establish model quality or runtime compatibility.
+
+### O04.3 — Current selection and forgetting
+
+An inspection now clears the old selection display before reading the
+native choice. The returned names remain visible and can be forgotten
+without reloading. The display makes no persistence claim. Each basename
+is isolated in a list. A path or directional override uses the unknown
+label. A refused removal keeps the selection and reports the error beside
+the action.
+
+Linux WebKitGTK with AT-SPI checked inspection and forgetting of a
+synthetic GGUF with usable and refused storage. Both paths preserved the
+original file byte for byte. Chromium with synthetic IPC exercised long
+names, path suppression, refusal, retry and keyboard focus at 480 CSS
+pixels. This is host evidence without inference.
