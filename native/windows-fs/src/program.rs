@@ -66,6 +66,37 @@ pub fn same_file(one: &impl AsRawHandle, other: &impl AsRawHandle) -> io::Result
     Ok(id(one.as_raw_handle())? == id(other.as_raw_handle())?)
 }
 
+/// Keep the original file ID live without blocking a later delete open.
+pub struct RemovalTarget(std::fs::File);
+
+impl RemovalTarget {
+    pub fn capture(created: &std::fs::File, path: &Path) -> io::Result<Self> {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES};
+        let marker = std::fs::OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).open(path)?;
+        if !same_file(created, &marker)? { return Err(io::ErrorKind::InvalidData.into()); }
+        Ok(Self(marker))
+    }
+
+    /// Mark only the verified object for deletion. Never reopen by name after the check.
+    pub fn discard(self, path: &Path) -> io::Result<()> {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{SetFileInformationByHandle, FileDispositionInfo,
+            DELETE, FILE_DISPOSITION_INFO, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES};
+        let file = std::fs::OpenOptions::new().access_mode(DELETE | FILE_READ_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).open(path)?;
+        if !same_file(&self.0, &file)? { return Err(io::ErrorKind::InvalidData.into()); }
+        let info = FILE_DISPOSITION_INFO { DeleteFile: 1 };
+        // SAFETY: the checked handle and initialized disposition live through the synchronous call.
+        if unsafe { SetFileInformationByHandle(file.as_raw_handle(), FileDispositionInfo,
+            (&raw const info).cast(), size_of::<FILE_DISPOSITION_INFO>() as u32) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+}
+
 /// Whether the program still runs. Does not take its exit code.
 pub fn running(child: &Child) -> bool {
     // SAFETY: the child owns a live process handle; no waiting.

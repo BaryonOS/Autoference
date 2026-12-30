@@ -107,10 +107,7 @@ struct RuntimeOffer {
     from: FolderId,
     _pinned: std::fs::File,
     offer: autoference_storage::runtime_trust::TrustOffer,
-    #[cfg(target_os = "linux")]
     copy: autoference_core::runtime::import::StagedRuntime,
-    #[cfg(windows)]
-    copy: autoference_core::runtime::import::ImportedRuntime,
 }
 
 /// Autoference's runtime folder (imported runtimes, trust store, run journal),
@@ -312,9 +309,7 @@ impl RuntimeOffer {
             GrantError::Store(TrustStoreError::Revoked) => "trust_revoked",
             GrantError::Store(_) => "unavailable",
         })?;
-        #[cfg(target_os = "linux")]
-        let copy = copy.keep();
-        Ok(copy)
+        Ok(copy.keep())
     }
 }
 
