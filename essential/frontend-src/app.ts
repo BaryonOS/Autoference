@@ -678,6 +678,8 @@ const referenceLimitNames: Record<string, string> = {
   quick: "reference_limit_quick", standard: "reference_limit_standard", extended: "reference_limit_extended",
 };
 let referenceLimitsShown = "";
+// What the person chose; a model that declares less lowers only what is shown.
+let wantedContext = 8192;
 function paintReferenceLimits(): void {
   const select = element("reference-limit") as HTMLSelectElement;
   const context = element("reference-context") as HTMLSelectElement;
@@ -691,16 +693,14 @@ function paintReferenceLimits(): void {
       `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${formatMinutes(preset.minutes, language)}`)),
       option("manual", t("reference_limit_manual")));
     select.value = chosen;
-    const size = context.value || "8192";
     context.replaceChildren(...(referenceLimits?.contexts ?? []).map(tokens =>
       option(String(tokens), new Intl.NumberFormat(language).format(tokens))));
-    context.value = size;
   }
   // A checked model offers only the sizes it declares.
   const declared = ggufDetails.find(([key]) => key === "gguf_context")?.[1];
   const longest = typeof declared === "number" ? declared : null;
   for (const item of context.options) item.disabled = longest !== null && Number(item.value) > longest;
-  context.value = String(fittingContext(referenceLimits?.contexts ?? [], Number(context.value), longest));
+  context.value = String(fittingContext(referenceLimits?.contexts ?? [], wantedContext, longest));
   context.disabled = referenceBusy;
   const minutes = element("reference-minutes") as HTMLInputElement;
   element("reference-recommended").textContent = referenceLimits
@@ -2191,7 +2191,7 @@ element("trust-revoke").addEventListener("click", () => { void revokeTrust(trust
 element("reference-run").addEventListener("click", () => { void runReference("reference"); });
 element("compare-run").addEventListener("click", () => { void runReference("compare"); });
 element("cold-run").addEventListener("click", () => { void runReference("cold"); });
-element("reference-context").addEventListener("change", () => { clearReferenceResult(); paintReference(); });
+element("reference-context").addEventListener("change", event => { wantedContext = Number((event.target as HTMLSelectElement).value); clearReferenceResult(); paintReference(); });
 element("settings-use").addEventListener("click", () => { void chooseSettings("save"); });
 element("remembered-forget").addEventListener("click", () => { void readRemembered(true); });
 element("settings-copy").addEventListener("click", () => { void chooseSettings("copy"); });
@@ -2212,6 +2212,7 @@ element("settings-use-context").addEventListener("click", () => {
   const size = offeredContext();
   if (size === null || !canReadSettings() || !measures()) return;
   const input = element("reference-context") as HTMLSelectElement;
+  wantedContext = size;
   input.value = String(size);
   clearReferenceResult();
   paintReference();
