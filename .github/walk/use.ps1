@@ -58,8 +58,8 @@ function Choose($path) {
 function Confirm {
   Dialog 'question'; Shot 'question'
   $dialog.FindAll($all, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "  $($_.Current.Name)" }
-  $ok = $dialog.FindFirst($all, (New-Object System.Windows.Automation.PropertyCondition($auto::AutomationIdProperty, '1')))
-  $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 2
+  # Cancel is the default button; OK is beside it.
+  [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep 1; Shot 'question-ok'; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2
 }
 function Has($name) { [bool](Elements | Where-Object { $_.Current.Name -eq $name -and -not $_.Current.IsOffscreen }) }
 function Until-Stopped($seconds) {
