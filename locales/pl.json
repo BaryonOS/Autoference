@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Stan pomiaru jest niedostępny. Odśwież widok, aby sprawdzić ponownie.",
-      "source": "b4ae023e",
+      "text": "Stan pomiaru jest niedostępny. Wybierz “Sprawdź urządzenie”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

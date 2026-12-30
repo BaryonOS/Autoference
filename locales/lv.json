@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Mērīšanas statuss nav pieejams. Atsvaidziniet skatu, lai pārbaudītu vēlreiz.",
-      "source": "b4ae023e",
+      "text": "Mērīšanas statuss nav pieejams. Atlasiet “Pārbaudīt ierīci”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

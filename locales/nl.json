@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "De status van de meting is niet beschikbaar. Vernieuw de weergave om het opnieuw te controleren.",
-      "source": "b4ae023e",
+      "text": "De status van de meting is niet beschikbaar. Kies “Apparaat controleren”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

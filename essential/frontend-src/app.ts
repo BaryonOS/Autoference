@@ -1098,6 +1098,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   const turn = rememberedTurn, revision = inventoryRevision;
   const stillSelected = () => turn === rememberedTurn && revision === inventoryRevision &&
     context === Number((element("reference-context") as HTMLSelectElement).value);
+  const priorRun = retryRecovery;
   retryRecovery = null;
   referenceCancel = stop;
   referenceBusy = true;
@@ -1143,8 +1144,12 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
       result = await bridge.invoke<unknown>("run_reference_measurement", {
         limit, minutes, context, compare, runId, ...(cold ? {cold: true} : {}),
       });
+    } catch (reason) {
+      // A refused replacement cannot rule out a delayed earlier dispatch.
+      retryRecovery = priorRun;
+      throw reason;
     } finally {
-      rememberRun(null);
+      rememberRun(retryRecovery);
       measuredMs = performance.now() - started;
       window.clearInterval(timer);
       referenceCancel = undefined;

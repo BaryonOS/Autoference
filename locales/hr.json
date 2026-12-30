@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Status mjerenja nije dostupan. Osvježi prikaz za ponovnu provjeru.",
-      "source": "b4ae023e",
+      "text": "Status mjerenja nije dostupan. Odaberi “Provjeri uređaj”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

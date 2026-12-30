@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Stanje merjenja ni na voljo. Osveži prikaz, da znova preveriš stanje.",
-      "source": "b4ae023e",
+      "text": "Stanje merjenja ni na voljo. Izberite “Preveri napravo”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

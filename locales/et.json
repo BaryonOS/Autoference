@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Mõõtmise olek pole saadaval. Uuesti kontrollimiseks värskenda vaadet.",
-      "source": "b4ae023e",
+      "text": "Mõõtmise olek pole saadaval. Vali “Kontrolli seadet”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Mittauksen tila ei ole saatavilla. Tarkista tila uudelleen päivittämällä näkymä.",
-      "source": "b4ae023e",
+      "text": "Mittauksen tila ei ole saatavilla. Valitse “Tarkista laite”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

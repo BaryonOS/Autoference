@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Mätningens status är inte tillgänglig. Uppdatera vyn för att kontrollera igen.",
-      "source": "b4ae023e",
+      "text": "Mätningens status är inte tillgänglig. Välj “Kontrollera enheten”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Målingens status er ikke tilgængelig. Opdater for at kontrollere igen.",
-      "source": "b4ae023e",
+      "text": "Målingens status er ikke tilgængelig. Vælg “Kontrollér enhed”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

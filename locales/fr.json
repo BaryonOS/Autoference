@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "L’état de la mesure est indisponible. Actualisez la vue pour vérifier à nouveau.",
-      "source": "b4ae023e",
+      "text": "L’état de la mesure est indisponible. Sélectionnez “Vérifier l'appareil”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

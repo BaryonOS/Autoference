@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Lo stato della misurazione non è disponibile. Aggiorna la vista per controllare di nuovo.",
-      "source": "b4ae023e",
+      "text": "Lo stato della misurazione non è disponibile. Seleziona “Controlla dispositivo”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Stav měření není dostupný. Obnovte zobrazení a zkontrolujte stav znovu.",
-      "source": "b4ae023e",
+      "text": "Stav měření není dostupný. Vyberte “Zkontrolovat zařízení”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

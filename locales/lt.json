@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Matavimo būsena nepasiekiama. Atnaujinkite rodinį, kad patikrintumėte dar kartą.",
-      "source": "b4ae023e",
+      "text": "Matavimo būsena nepasiekiama. Pasirinkite “Patikrinti įrenginį”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

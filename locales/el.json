@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Η κατάσταση της μέτρησης δεν είναι διαθέσιμη. Κάντε ανανέωση για να ελέγξετε ξανά.",
-      "source": "b4ae023e",
+      "text": "Η κατάσταση της μέτρησης δεν είναι διαθέσιμη. Επιλέξτε “Έλεγχος συσκευής”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

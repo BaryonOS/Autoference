@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "A mérés állapota nem érhető el. Az újbóli ellenőrzéshez frissítsd a nézetet.",
-      "source": "b4ae023e",
+      "text": "A mérés állapota nem érhető el. Válaszd ezt “Eszköz ellenőrzése”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

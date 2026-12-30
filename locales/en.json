@@ -1012,7 +1012,7 @@
       "text": "The earlier measurement is no longer running. Check the saved settings for available results."
     },
     "reference_progress_unknown": {
-      "text": "Measurement status is unavailable. Refresh to check again."
+      "text": "Measurement status is unavailable. Select “Check device”."
     },
     "reference_finishing": {
       "text": "Finishing the measurement…"

@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Състоянието на измерването не е достъпно. Обновете, за да проверите отново.",
-      "source": "b4ae023e",
+      "text": "Състоянието на измерването не е достъпно. Изберете “Проверка на устройството”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

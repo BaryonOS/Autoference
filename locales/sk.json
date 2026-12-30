@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Stav merania nie je k dispozícii. Obnovte zobrazenie a skontrolujte stav znova.",
-      "source": "b4ae023e",
+      "text": "Stav merania nie je k dispozícii. Vyberte “Skontrolovať zariadenie”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Der Messstatus ist nicht verfügbar. Aktualisiere die Ansicht, um ihn erneut zu prüfen.",
-      "source": "b4ae023e",
+      "text": "Der Messstatus ist nicht verfügbar. Wähle “Gerät prüfen”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

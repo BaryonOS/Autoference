@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "Starea măsurătorii nu este disponibilă. Reîmprospătați afișarea pentru a verifica din nou.",
-      "source": "b4ae023e",
+      "text": "Starea măsurătorii nu este disponibilă. Selectați “Verificați dispozitivul”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {

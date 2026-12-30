@@ -1494,8 +1494,8 @@
       "status": "machine-translated"
     },
     "reference_progress_unknown": {
-      "text": "O estado da medição não está disponível. Atualize a vista para verificar novamente.",
-      "source": "b4ae023e",
+      "text": "O estado da medição não está disponível. Selecione “Verificar dispositivo”.",
+      "source": "1159aacf",
       "status": "machine-translated"
     },
     "reference_finishing": {
