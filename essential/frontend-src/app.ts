@@ -1913,7 +1913,11 @@ element("settings-reload").addEventListener("click", () => {
   }
 });
 element("settings-context").addEventListener("change", event => {
-  void chooseSettings("show", Number((event.target as HTMLSelectElement).value));
+  const picker = event.target as HTMLSelectElement;
+  const requested = Number(picker.value);
+  // Keep the displayed choice selected until a fresh native view arrives.
+  if (chosen) picker.value = String(chosen.context);
+  void chooseSettings("show", requested);
 });
 element("settings-undo").addEventListener("click", () => { void chooseSettings("undo"); });
 element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });

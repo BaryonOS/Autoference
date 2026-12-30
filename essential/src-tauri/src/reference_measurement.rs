@@ -543,7 +543,13 @@ impl Compared {
             let visible = &previous.view()["comparison"]["context"];
             if visible != &current.result()["context"] {
                 let context = visible.as_u64().and_then(|n| u32::try_from(n).ok()).ok_or("reference_changed")?;
-                if displayed.saved_contexts()?.contains(&context) { displayed.show_context(context)?; }
+                // Optional navigation must not hide a readable measurement.
+                // A concurrent replacement still invalidates the displayed revision.
+                match displayed.saved_contexts() {
+                    Ok(sizes) if sizes.contains(&context) => displayed.show_context(context)?,
+                    Err("reference_changed") => return Err("reference_changed"),
+                    _ => {}
+                }
             }
         }
         let id = Self::next_id()?;
@@ -626,6 +632,10 @@ fn refreshing_a_browsed_setting_keeps_the_unsaved_comparison_for_resume() {
     assert_eq!(back["comparison"], comparison);
     assert!(back["chosen"].is_null());
     assert_eq!(back["can_save"], false);
+    state.show_context(id(&back), 4096).unwrap();
+    let fallback = state.present(|| Ok(ChosenSettings::open(std::path::Path::new("")).unwrap())).unwrap();
+    assert_eq!(fallback["comparison"], comparison);
+    assert_eq!(fallback["available_contexts"], json!([8192]));
 }
 
 #[test]

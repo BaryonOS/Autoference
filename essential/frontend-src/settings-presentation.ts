@@ -108,7 +108,7 @@ export function reloadedChoice(before: Chosen, value: unknown): Chosen | null {
 
 /** A refused save or copy leaves the prior choice available for native undo validation. */
 export function changedChoice(before: Chosen, action: "copy" | "save" | "undo" | "invalid"): Chosen {
-  return {...before, contexts: [], profiles: [], savedSaving: undefined, keepSaved: false, viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
+  return {...before, contexts: [], measuredContext: undefined, profiles: [], savedSaving: undefined, keepSaved: false, viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
 }
 
 /** A new native check must still describe the options the person asked to copy. */

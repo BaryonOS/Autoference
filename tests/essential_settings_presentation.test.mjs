@@ -349,7 +349,11 @@ test("browse only saved or measured contexts offered by a readable native view",
   const shown = view(sizes);
   assert.deepEqual(shown.contexts, sizes);
   assert.equal(shown.measuredContext, 32768);
-  assert.deepEqual(changedChoice(shown, "invalid").contexts, []);
+  for (const action of ["invalid", "save", "copy"]) {
+    const stale = changedChoice(shown, action);
+    assert.deepEqual(stale.contexts, []);
+    assert.equal(stale.measuredContext, undefined);
+  }
   assert.deepEqual(view(sizes, {view_id: null}).contexts, []);
   assert.equal(view([4096]).measuredContext, undefined);
   for (const bad of [null, [8192, 4096], [4096, 4096], [0], [1.5], ["4096"], [2 ** 32]]) {
