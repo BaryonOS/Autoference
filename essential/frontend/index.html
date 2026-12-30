@@ -367,7 +367,7 @@
           <div class="toolbar">
             <button type="button" id="trust-runtime" data-i18n="trust_choose">Copy and review a runtime</button>
           </div>
-          <p id="trust-state" role="status" aria-live="polite"></p>
+          <p id="trust-state" role="status" aria-live="polite" tabindex="-1"></p>
           <dialog id="trust-dialog" aria-labelledby="trust-dialog-title" aria-describedby="trust-dialog-decision">
             <h3 id="trust-dialog-title" data-i18n="trust_dialog_title">Trust this runtime copy?</h3>
             <dl>
@@ -383,6 +383,11 @@
           </dialog>
           <div class="toolbar">
             <button type="button" id="trust-revoke" hidden data-i18n="trust_revoke">Revoke trust in this copy</button>
+          </div>
+          <div id="trust-others" hidden>
+            <p id="trust-others-label" data-i18n="trust_others">You also still trust these copies:</p>
+            <ul id="trust-others-list" aria-labelledby="trust-others-label"></ul>
+            <p id="trust-others-state" role="status" aria-live="polite"></p>
           </div>
           <h3 data-i18n="reference_title">Find a faster setting</h3>
           <div id="chosen-settings" class="notice" hidden>

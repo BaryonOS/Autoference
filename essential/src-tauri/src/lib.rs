@@ -511,6 +511,21 @@ fn cancel_reference_measurement(app: tauri::AppHandle, run_id: [u32; 2]) -> Valu
     }
 }
 
+/// Every copy that is still trusted, also one that was forgotten or replaced.
+#[tauri::command]
+async fn trusted_runtimes(app: tauri::AppHandle) -> Result<Value, &'static str> {
+    use autoference_storage::runtime_trust::RuntimeTrustStore;
+    let (folder, path, _) = trust_path(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder;
+        // Looking creates no store.
+        let copies = if path.try_exists().map_err(|_| "unavailable")? {
+            RuntimeTrustStore::open_at(&path).and_then(|store| store.trusted()).map_err(|_| "unavailable")?
+        } else { Vec::new() };
+        Ok(json!({"schema":"essential-trusted-runtimes-v1", "copies":copies}))
+    }).await.map_err(|_| "unavailable")?
+}
+
 /// Terminal: the identity can no longer launch, whether or not it was trusted.
 #[tauri::command]
 async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result<Value, &'static str> {
@@ -1009,7 +1024,7 @@ pub fn run() {
             reference_measurement::manage(app.handle());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, check_settings, choose_settings, remembered_choice, reference_time_limits, runtime_folder_status, use_temporary_runtime_folder, choose_runtime_folder, reference_measurement_progress, cancel_reference_measurement, research_state, set_research_membership, allow_research_tests, disallow_research_tests, set_research_sharing, start_research_session, stop_research_session, research_records, export_research_records, delete_research_records])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, trusted_runtimes, run_reference_measurement, check_settings, choose_settings, remembered_choice, reference_time_limits, runtime_folder_status, use_temporary_runtime_folder, choose_runtime_folder, reference_measurement_progress, cancel_reference_measurement, research_state, set_research_membership, allow_research_tests, disallow_research_tests, set_research_sharing, start_research_session, stop_research_session, research_records, export_research_records, delete_research_records])
         .build(tauri::generate_context!())
         .expect("Autoference Essential startup failed")
         .run(|app, event| {

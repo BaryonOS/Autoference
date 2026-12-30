@@ -15,7 +15,7 @@ COMMANDS = frozenset({
     "application_status", "local_knowledge_summary", "local_runtime_inventory",
     "hardware_inventory", "model_cache_inventory", "load_requirements",
     "save_requirements", "inspect_local_models", "inspect_selected_gguf", "inspect_selected_location", "inspect_selected_service", "analyze_local_learning",
-    "prepare_runtime_trust", "confirm_runtime_trust", "revoke_runtime_trust",
+    "prepare_runtime_trust", "confirm_runtime_trust", "revoke_runtime_trust", "trusted_runtimes",
     "run_reference_measurement", "check_settings", "choose_settings", "remembered_choice", "reference_measurement_progress", "cancel_reference_measurement",
     "reference_time_limits", "runtime_folder_status", "use_temporary_runtime_folder", "choose_runtime_folder",
     "research_state", "set_research_membership", "allow_research_tests", "disallow_research_tests",
@@ -150,6 +150,7 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
             "prepare_runtime_trust": "window:tauri::WebviewWindow,language:String",
             "confirm_runtime_trust": "app:tauri::AppHandle,identity:String,confirmed:bool",
             "revoke_runtime_trust": "app:tauri::AppHandle,identity:String",
+            "trusted_runtimes": "app:tauri::AppHandle",
         }
         for name, signature in expected.items():
             found = re.findall(rf"async fn {name}\(([^)]*)\)", self.handler)

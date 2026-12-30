@@ -1063,6 +1063,11 @@
       "source": "434f144d",
       "status": "ai-verified"
     },
+    "trust_others": {
+      "text": "También sigues confiando en estas copias:",
+      "source": "8147c829",
+      "status": "ai-verified"
+    },
     "trust_granted": {
       "text": "Confías en esta copia. Puede iniciarse.",
       "source": "f4c5676c",

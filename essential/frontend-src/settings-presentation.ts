@@ -232,6 +232,17 @@ export function selectionName(name: string): string | null {
   return !name.trim() || /[\/\\\p{Cc}\p{Bidi_Control}]/u.test(name) ? null : name;
 }
 
+export type TrustedCopy = {identity: string; backend: string; revision: string; day: string};
+// A copy that cannot be shown must not hide that trust exists, so one bad row refuses the whole answer.
+export function parseTrusted(value: unknown): TrustedCopy[] {
+  if (!record(value) || value.schema !== "essential-trusted-runtimes-v1" || !Array.isArray(value.copies)) throw new Error("trusted copies");
+  return value.copies.map((row: unknown) => {
+    if (!Array.isArray(row) || row.length !== 4 || !row.every((cell): cell is string => typeof cell === "string") ||
+        !/^[0-9a-f]{64}$/.test(row[0]!) || Number.isNaN(Date.parse(row[3]!))) throw new Error("trusted copies");
+    return {identity: row[0]!, backend: row[1]!, revision: row[2]!, day: row[3]!};
+  });
+}
+
 // Earlier v1 replies omit incomplete. A failed restore still has a saved
 // selection to forget, even when it yielded no displayable files.
 export function readSelection(value: unknown, forget: boolean) {

@@ -159,6 +159,15 @@ impl RuntimeTrustStore {
         Ok(())
     }
 
+    /// Every copy that may still start, the newest decision first, as
+    /// identity, backend, declared revision and day.
+    pub fn trusted(&self) -> Result<Vec<[String; 4]>, TrustStoreError> {
+        let mut rows = self.conn.prepare("SELECT identity, backend, claimed_revision, decided_day FROM runtime_trust
+             WHERE state='locally_trusted' ORDER BY decided_day DESC, identity")?;
+        let rows = rows.query_map([], |r| Ok([r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?]))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
     /// Terminal: an unknown identity is recorded as revoked too.
     pub fn revoke(&self, identity: &str) -> Result<(), TrustStoreError> {
         if !identity_ok(identity) {
@@ -355,6 +364,12 @@ mod tests {
         assert_eq!(decision.claimed_revision.as_deref(), Some(REVISION));
         let day: String = store.conn.query_row("SELECT decided_day FROM runtime_trust", [], |r| r.get(0)).unwrap();
         assert_eq!(day.len(), 10);
+        // Found again without knowing the identity, until the trust is revoked.
+        assert_eq!(store.trusted().unwrap(), [[ID.to_owned(), "llama.cpp".into(), REVISION.into(), day]]);
+        store.revoke(&"b".repeat(64)).unwrap();
+        assert_eq!(store.trusted().unwrap().len(), 1);
+        store.revoke(ID).unwrap();
+        assert!(store.trusted().unwrap().is_empty());
         // Path-like input never reaches the store.
         assert_eq!(store.record_local_trust(ID, "/opt/runtime", REVISION), Err(TrustStoreError::InvalidInput));
         assert_eq!(store.record_local_trust("not-an-identity", "llama.cpp", REVISION), Err(TrustStoreError::InvalidInput));

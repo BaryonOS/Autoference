@@ -5,8 +5,8 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, readSelection, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
-import type {Chosen} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, readSelection, minimumSaving, optionParts, parseChosen, parseTrusted, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import type {Chosen, TrustedCopy} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type View = "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
@@ -495,6 +495,10 @@ function validServiceReports(response: ServiceModels, selected: boolean): boolea
 // the offered digest and returns the user's answer. It never sees a path.
 let trustOffer: {identity: string; backend: string; revision: string} | null = null;
 let trustedCopy: string | null = null;
+// Null when the trust decisions could not be read.
+let trustedCopies: TrustedCopy[] | null = [];
+let trustedTurn = 0;
+let paintedTrusted = "";
 // A forgotten copy can still be revoked, but is no longer selected.
 let runtimeSelected = false;
 let trustBusy = false;
@@ -529,6 +533,7 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
   try {
     runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {language} : {}));
     trustedCopy = null;
+    trustedCopies = [];  // They belong to the folder before.
     runtimeSelected = false;
     chosen = null;
     dropRemembered();
@@ -549,7 +554,31 @@ function paintTrust(state = trustState): void {
   paintRuntimeFolder();
   (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || !measures();
   element("trust-revoke").hidden = trustedCopy === null;
+  element("trust-others").inert = trustBusy;  // A folder may be changing.
   showParts(element("trust-state"), state ? [{key: state}] : []);
+  paintTrusted();
+}
+function paintTrusted(): void {
+  const others = trustedCopies?.filter(copy => copy.identity !== trustedCopy) ?? [];
+  // A measurement repaints every second; a button that is replaced loses its focus.
+  const painted = JSON.stringify([language, trustedCopies === null, others]);
+  if (painted === paintedTrusted) return;
+  paintedTrusted = painted;
+  element("trust-others").hidden = trustedCopies !== null && others.length === 0;
+  element("trust-others-state").textContent = trustedCopies === null ? t("unavailable") : "";
+  element("trust-others-list").replaceChildren(...others.map(copy => {
+    const item = document.createElement("li"), text = document.createElement("span"), button = document.createElement("button");
+    // The start of the digest that the question about trust showed in full.
+    text.id = "trusted-" + copy.identity;
+    text.textContent = [copy.backend, copy.revision, copy.identity.slice(0, 12),
+      new Intl.DateTimeFormat(language, {dateStyle: "medium", timeZone: "UTC"}).format(new Date(copy.day))].join(" · ") + " ";
+    button.type = "button";
+    button.textContent = t("trust_revoke");
+    button.setAttribute("aria-describedby", text.id);
+    button.addEventListener("click", () => { void revokeTrust(copy.identity); });
+    item.append(text, button);
+    return item;
+  }));
 }
 async function prepareTrust(): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -595,23 +624,42 @@ async function answerTrust(confirmed: boolean): Promise<void> {
   }
   element("trust-runtime").focus();
 }
-async function revokeTrust(): Promise<void> {
+// Also a copy that was forgotten or replaced earlier can start again until its trust is revoked.
+async function readTrusted(): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  const identity = trustedCopy;
+  if (!bridge || !measures()) return;
+  const turn = ++trustedTurn;
+  let copies: TrustedCopy[] | null;
+  try {
+    copies = parseTrusted(await bridge.invoke<unknown>("trusted_runtimes"));
+  } catch (reason) {
+    // Any other reason is about the folder, which has its own message.
+    copies = reason === "unavailable" || reason instanceof Error ? null : [];
+  }
+  if (turn !== trustedTurn) return;  // A newer read, perhaps of another folder, is on its way.
+  trustedCopies = copies;
+  paintTrusted();
+}
+async function revokeTrust(identity: string | null): Promise<void> {
+  const bridge = window.__TAURI__?.core;
   if (!bridge || identity === null) return;
   try {
     await bridge.invoke<unknown>("revoke_runtime_trust", {identity});
-    trustedCopy = null;
-    runtimeSelected = false;
-    chosen = null;
-    dropRemembered();
-    paintReference();
-    await readRemembered(false);
+    if (identity === trustedCopy) {
+      trustedCopy = null;
+      runtimeSelected = false;
+      chosen = null;
+      dropRemembered();
+      paintReference();
+      await readRemembered(false);
+    }
+    await readTrusted();
     paintTrust("trust_revoked");
   } catch {
     paintTrust("unavailable");
   }
-  element("trust-runtime").focus();
+  // During a measurement the button is disabled and cannot take the focus.
+  element(referenceBusy ? "trust-state" : "trust-runtime").focus();
 }
 
 // One supervised CPU measurement. The model and the trusted copy are held
@@ -975,6 +1023,7 @@ function dropRemembered(): void {
   clearReferenceResult();
 }
 async function readRemembered(forget: boolean, reload?: Chosen): Promise<void> {
+  void readTrusted();  // Every change of choice or folder comes through here.
   const bridge = window.__TAURI__?.core;
   if (!bridge || !measures() || referenceBusy || (forget && !canReadSettings())) return;
   clearRetryEstimate();
@@ -2139,7 +2188,7 @@ element("trust-confirm").addEventListener("click", () => { void answerTrust(true
 element("trust-cancel").addEventListener("click", () => { (element("trust-dialog") as HTMLDialogElement).close(); });
 // Escape, Cancel and closing all answer "no": the pending offer is consumed either way.
 element("trust-dialog").addEventListener("close", () => { if (trustOffer) void answerTrust(false); });
-element("trust-revoke").addEventListener("click", () => { void revokeTrust(); });
+element("trust-revoke").addEventListener("click", () => { void revokeTrust(trustedCopy); });
 element("reference-run").addEventListener("click", () => { void runReference("reference"); });
 element("compare-run").addEventListener("click", () => { void runReference("compare"); });
 element("cold-run").addEventListener("click", () => { void runReference("cold"); });

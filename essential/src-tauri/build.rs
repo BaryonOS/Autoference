@@ -17,6 +17,7 @@ fn main() {
                 "prepare_runtime_trust",
                 "confirm_runtime_trust",
                 "revoke_runtime_trust",
+                "trusted_runtimes",
                 "run_reference_measurement",
                 "check_settings",
                 "choose_settings",
