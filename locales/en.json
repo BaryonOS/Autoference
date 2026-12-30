@@ -849,6 +849,18 @@
       "text": "CPU threads",
       "context": "Number of processor threads used for the setting"
     },
+    "settings_vs_standard": {
+      "text": "Compared with the standard setting",
+      "context": "Shown in parentheses after a percentage of time saved"
+    },
+    "settings_vs_saved": {
+      "text": "Minimum time saved compared with the saved setting",
+      "context": "Label before the minimum percentage of time saved"
+    },
+    "settings_keep_saved": {
+      "text": "This comparison does not justify replacing the saved setting.",
+      "context": "Explanation when a comparison does not support replacing the saved setting"
+    },
     "settings_use": {
       "text": "Save this setting",
       "context": "Button"

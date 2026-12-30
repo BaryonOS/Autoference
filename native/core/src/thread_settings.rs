@@ -69,10 +69,15 @@ pub fn verdict(settings: usize, rounds: &[Vec<Option<Times>>]) -> Verdict {
 
 /// Replay a head-to-head comparison without copying the saved rounds.
 pub fn beats(rounds: &[Vec<Option<Times>>], candidate: usize, current: usize) -> bool {
-    paired::recommend_v1(current, candidate, rounds.len(), |r, s| {
+    least_saving(rounds, candidate, current).is_some()
+}
+
+/// Return the smallest qualifying cold-time saving against the saved setting.
+pub fn least_saving(rounds: &[Vec<Option<Times>>], candidate: usize, current: usize) -> Option<f64> {
+    paired::least_saving_v1(current, candidate, rounds.len(), |r, s| {
         let t = rounds[r].get(s)?.as_ref()?;
         Some((t.cold, t.warm))
-    }).is_some()
+    })
 }
 
 #[cfg(test)]
@@ -114,6 +119,20 @@ mod tests {
     fn a_faster_new_question_does_not_pay_for_a_slower_repeated_one() {
         assert_eq!(verdict(2, &rounds(&[[(10.0, 5.0), (5.0, 5.3)]; 3])), Verdict::KeepStandard);
         assert!(matches!(verdict(2, &rounds(&[[(10.0, 5.0), (5.0, 5.2)]; 3])), Verdict::Better { .. }));
+    }
+
+    #[test]
+    fn saving_uses_the_weakest_round_against_the_saved_setting() {
+        let time = |cold| Some(Times { cold, warm: 1.0 });
+        let mut rows = vec![vec![time(16.0), time(8.0), time(5.0)]; ROUNDS];
+        rows[1][2] = time(7.0);
+        assert_eq!(least_saving(&rows, 2, 1), Some(0.125));
+        assert!(beats(&rows, 2, 1));
+        assert_eq!(least_saving(&rows[..ROUNDS - 1], 2, 1), None);
+        rows[1][1] = None;
+        assert_eq!(least_saving(&rows, 2, 1), None);
+        assert!(!beats(&rows, 2, 1));
+        assert_eq!(least_saving(&rows, 3, 0), None);
     }
 
     #[test]

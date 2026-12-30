@@ -1258,6 +1258,21 @@
       "source": "661dbf68",
       "status": "machine-translated"
     },
+    "settings_vs_standard": {
+      "text": "Im Vergleich zur Standardeinstellung",
+      "source": "e7e78a21",
+      "status": "machine-translated"
+    },
+    "settings_vs_saved": {
+      "text": "Geringste Zeitersparnis gegenüber der gespeicherten Einstellung",
+      "source": "e120d834",
+      "status": "machine-translated"
+    },
+    "settings_keep_saved": {
+      "text": "Dieser Vergleich rechtfertigt es nicht, die gespeicherte Einstellung zu ersetzen.",
+      "source": "424dcca7",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Diese Einstellung speichern",
       "source": "7865e600",

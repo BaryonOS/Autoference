@@ -1258,6 +1258,21 @@
       "source": "661dbf68",
       "status": "machine-translated"
     },
+    "settings_vs_standard": {
+      "text": "V porovnaní so štandardným nastavením",
+      "source": "e7e78a21",
+      "status": "machine-translated"
+    },
+    "settings_vs_saved": {
+      "text": "Najmenšia úspora času v porovnaní s uloženým nastavením",
+      "source": "e120d834",
+      "status": "machine-translated"
+    },
+    "settings_keep_saved": {
+      "text": "Toto porovnanie nie je dôvodom na nahradenie uloženého nastavenia.",
+      "source": "424dcca7",
+      "status": "machine-translated"
+    },
     "settings_use": {
       "text": "Uložiť toto nastavenie",
       "source": "7865e600",

@@ -1864,3 +1864,12 @@ existing native comparison. Device and CPU thread counts distinguish
 prompt processing from generation. The same setting appears once.
 Offline Chromium covered save, undo and stale results at 480 CSS pixels
 in 24 languages. A packaged run with a real comparison remains open.
+
+## O04.3 paired savings · 2026-12-30
+
+Implementation `4e8a05e2` separates the minimum saving over the standard
+setting from the saving over a saved setting. The latter requires a
+qualifying paired replay against the actual choice. The native transaction
+still revalidates the choice before a write. Synthetic Chromium covered
+both percentages, save and a refusal in 24 languages. A packaged trial
+with an authorised local model remains open.

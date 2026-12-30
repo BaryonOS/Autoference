@@ -85,6 +85,24 @@ impl<T: Copy + Eq> RecommendationV1<T> {
     }
 }
 
+/// Smallest paired cold-time saving relative to the incumbent, only if
+/// every round meets the cold margin and respects the warm-time limit.
+pub fn least_saving_v1<T: Copy + Eq>(
+    current: T,
+    candidate: T,
+    rounds: usize,
+    sample: impl Fn(usize, T) -> Option<(f64, f64)>,
+) -> Option<f64> {
+    if current == candidate {
+        return None;
+    }
+    let result = verdict(2, rounds, |r, s| sample(r, [current, candidate][s]));
+    match result {
+        Verdict::Better { least_saving, .. } => Some(least_saving),
+        Verdict::KeepStandard | Verdict::Unfinished => None,
+    }
+}
+
 /// Compare one candidate against the actual incumbent in the same rounds.
 /// Supply a bounded immutable snapshot of comparable cold and warm timings.
 /// No advice means leave the current setting alone.
@@ -94,11 +112,8 @@ pub fn recommend_v1<T: Copy + Eq>(
     rounds: usize,
     sample: impl Fn(usize, T) -> Option<(f64, f64)>,
 ) -> Option<RecommendationV1<T>> {
-    if current == candidate {
-        return None;
-    }
-    let result = verdict(2, rounds, |r, s| sample(r, [current, candidate][s]));
-    matches!(result, Verdict::Better { .. }).then_some(RecommendationV1 {
+    least_saving_v1(current, candidate, rounds, sample)?;
+    Some(RecommendationV1 {
         previous: current,
         proposed: candidate,
     })
@@ -116,6 +131,7 @@ mod tests {
             9 => Some((70.0, 106.0)),
             _ => None,
         };
+        assert!((least_saving_v1(4, 8, ROUNDS, sample).unwrap() - 0.2).abs() < 1e-9);
         let advice = recommend_v1(4, 8, ROUNDS, sample).unwrap();
         assert_eq!(advice.propose(4), Some(8));
         assert_eq!(advice.propose(6), None);
@@ -123,6 +139,7 @@ mod tests {
         assert_eq!(advice.rollback(8, |_| false), None);
         assert_eq!(advice.rollback(6, |_| panic!("stale")), None);
         for (old, new) in [(4, 4), (4, 9), (8, 4), (6, 8), (4, 6)] {
+            assert_eq!(least_saving_v1(old, new, ROUNDS, sample), None);
             assert_eq!(recommend_v1(old, new, ROUNDS, sample), None);
         }
         assert_eq!(recommend_v1(4, 8, ROUNDS - 1, sample), None);

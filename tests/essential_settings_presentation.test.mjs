@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -81,6 +81,29 @@ test("profile data cannot come from command text or malformed native thread coun
   }
   assert.equal(parseChosen(answer(faster, null, {flags: "--threads 8"})), null);
   assert.equal(parseChosen(answer(faster, [4, 2], {chosen_card: "true"})), null);
+});
+
+test("only an eligible replacement has a separate saving against the saved profile", () => {
+  const prior = [7, 28];
+  const offer = {can_save: true, saved_least_saving: 0.075};
+  const shown = parseChosen(answer(faster, prior, offer));
+  assert.equal(shown.saving, 0.12);
+  assert.equal(shown.savedSaving, 0.075);
+  assert.equal(changedChoice(shown, "save").savedSaving, undefined);
+  for (const fields of [{can_save: false}, {hardware_changed: true}, {unreadable: true}, {view_id: null}]) {
+    assert.equal(parseChosen(answer(faster, prior, {...offer, ...fields})).savedSaving, undefined);
+  }
+  for (const chosen of [null, [14, 14]]) {
+    assert.equal(parseChosen(answer(faster, chosen, offer)).savedSaving, undefined);
+  }
+  for (const gain of [-1, 0, "0.5", NaN, Infinity, 1.01]) {
+    assert.equal(parseChosen(answer(faster, prior, {...offer, saved_least_saving: gain})).savedSaving, undefined);
+    assert.equal(parseChosen(answer({...faster, least_saving: gain}, prior)), null);
+  }
+  const refused = parseChosen(answer(faster, prior, {can_save: false}));
+  assert.deepEqual(chosenNotes(refused), ["settings_keep_saved"]);
+  assert.deepEqual(chosenNotes(changedChoice(refused, "undo")), []);
+  assert.deepEqual(chosenNotes(parseChosen(answer(faster, [14, 14], {can_save: false}))), []);
 });
 
 test("a hardware change keeps the saved choice available for undo but blocks promotion and copying", () => {
@@ -275,4 +298,12 @@ test("retry advice localizes the whole duration with the research fallback", () 
   assert.equal(formatMinutes(5, "pl"), "5 minut");
   assert.equal(formatMinutes(2, "zz"), "2 minutes");
   assert.equal(formatRemaining(10, "zz"), "10 seconds");
+});
+
+test("minimum saving keeps whole percentages after paired division and truncates partial ones", () => {
+  for (let percent = 1; percent <= 100; percent++) {
+    assert.equal(minimumSaving(1 - (100 - percent) / 100), percent / 100);
+    assert.equal(minimumSaving(percent / 100), percent / 100);
+    assert.equal(minimumSaving((percent - 0.01) / 100), (percent - 1) / 100);
+  }
 });
