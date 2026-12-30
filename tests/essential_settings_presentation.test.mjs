@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, parseTrusted, readSelection, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, fittingContext, measuredRates, measurementContext, parseTrusted, readSelection, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -415,6 +415,21 @@ test("current selection keeps plain filenames and hides paths and directional ov
   for (const name of ["", "  ", "/private/model.gguf", "C:\\folder\\model.gguf", "a\nb", "abc\u202egguF"]) {
     assert.equal(selectionName(name), null);
   }
+});
+
+test("a model is measured at a context it declares", () => {
+  const offered = [4096, 8192, 32768];
+  assert.equal(fittingContext(offered, 8192, null), 8192);
+  assert.equal(fittingContext(offered, 8192, 131072), 8192);
+  assert.equal(fittingContext(offered, 32768, 10000), 8192);
+  assert.equal(fittingContext(offered, 8192, 4096), 4096);
+  assert.equal(fittingContext(offered, 8192, 2048), 4096);  // None fits; the native check refuses it.
+});
+
+test("one measurement yields the speeds of its rounds, or nothing", () => {
+  const measurement = (gen, prefill) => ({results: {cold: {metrics: {gen: {spread: gen}, prefill: {spread: prefill}}}}});
+  assert.deepEqual(measuredRates(measurement([10, 12], [100, 110])), {generation: [10, 12], prefill: [100, 110]});
+  for (const bad of [null, {}, measurement([12, 10], [1, 2]), measurement([0, 1], [1, 2]), measurement([1, 2])]) assert.equal(measuredRates(bad), null);
 });
 
 test("every trusted copy is listed, and a damaged answer is refused as a whole", () => {

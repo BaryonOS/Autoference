@@ -232,6 +232,26 @@ export function selectionName(name: string): string | null {
   return !name.trim() || /[\/\\\p{Cc}\p{Bidi_Control}]/u.test(name) ? null : name;
 }
 
+// The chosen size, or the largest offered one that the model declares. Unknown stays as chosen: the native check decides.
+export function fittingContext(offered: number[], selected: number, declared: number | null): number {
+  if (declared === null || selected <= declared) return selected;
+  return Math.max(...offered.filter(size => size <= declared), offered[0] ?? selected);
+}
+
+const rateRange = (value: unknown): value is [number, number] => Array.isArray(value) && value.length === 2 &&
+  value.every(rate => typeof rate === "number" && Number.isFinite(rate) && rate > 0) && value[0] <= value[1];
+export type Rates = {generation: [number, number]; prefill: [number, number]};
+export function parseRates(value: unknown): value is Rates {
+  return record(value) && Object.keys(value).length === 2 && rateRange(value.generation) && rateRange(value.prefill);
+}
+// Tokens per second with an empty cache, from the lowest to the highest round of one measurement.
+export function measuredRates(measurement: unknown): Rates | null {
+  const spread = (key: string) => ["results", "cold", "metrics", key, "spread"]
+    .reduce<unknown>((part, name) => record(part) ? part[name] : undefined, measurement);
+  const rates = {generation: spread("gen"), prefill: spread("prefill")};
+  return parseRates(rates) ? rates : null;
+}
+
 export type TrustedCopy = {identity: string; backend: string; revision: string; day: string};
 // A copy that cannot be shown must not hide that trust exists, so one bad row refuses the whole answer.
 export function parseTrusted(value: unknown): TrustedCopy[] {

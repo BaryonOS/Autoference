@@ -5,8 +5,8 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, readSelection, minimumSaving, optionParts, parseChosen, parseTrusted, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
-import type {Chosen, TrustedCopy} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, fittingContext, formatMinutes, formatRemaining, matchingOptions, measuredRates, measurementContext, readSelection, minimumSaving, optionParts, parseChosen, parseRates, parseTrusted, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import type {Chosen, Rates, TrustedCopy} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type View = "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
@@ -696,6 +696,11 @@ function paintReferenceLimits(): void {
       option(String(tokens), new Intl.NumberFormat(language).format(tokens))));
     context.value = size;
   }
+  // A checked model offers only the sizes it declares.
+  const declared = ggufDetails.find(([key]) => key === "gguf_context")?.[1];
+  const longest = typeof declared === "number" ? declared : null;
+  for (const item of context.options) item.disabled = longest !== null && Number(item.value) > longest;
+  context.value = String(fittingContext(referenceLimits?.contexts ?? [], Number(context.value), longest));
   context.disabled = referenceBusy;
   const minutes = element("reference-minutes") as HTMLInputElement;
   element("reference-recommended").textContent = referenceLimits
@@ -709,15 +714,10 @@ const coldContext = 524288;
 function offersCold(): boolean {
   return status?.os === "linux" && referenceLimits?.cold_cpu === true && referenceLimits.contexts.includes(coldContext);
 }
-function coldRange(value: unknown): value is [number, number] {
-  return Array.isArray(value) && value.length === 2 &&
-    value.every(rate => typeof rate === "number" && Number.isFinite(rate) && rate > 0) && value[0] <= value[1];
-}
-type ColdRates = {generation: [number, number]; prefill: [number, number]};
-function coldRates(value: unknown): value is ColdRates {
-  return objectRecord(value) && Object.keys(value).length === 2 &&
-    coldRange(value.generation) && coldRange(value.prefill);
-}
+const measuredSetting = (key: string, rates: Rates): ReferencePart[] => [
+  {key, heading: true}, {key: "prefill"}, {range: rates.prefill},
+  {key: "generation"}, {range: rates.generation},
+];
 // Cold runs retain local history, including incomplete trials.
 const noHistoryMessages = new Set([
   "reference_deadline", "reference_too_slow", "reference_run_too_long", "reference_computer_busy",
@@ -1260,14 +1260,10 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
     }
     if (cold) {
       if (!objectRecord(result) || result.schema !== "essential-cold-comparison-v2" || Object.keys(result).length !== 3 ||
-          !coldRates(result.baseline) || !coldRates(result.candidate)) throw "cold_unavailable";
+          !parseRates(result.baseline) || !parseRates(result.candidate)) throw "cold_unavailable";
       referenceBusy = false;
-      const setting = (key: string, rates: ColdRates): ReferencePart[] => [
-        {key, heading: true}, {key: "prefill"}, {range: rates.prefill},
-        {key: "generation"}, {range: rates.generation},
-      ];
-      paintReference([{key: "reference_done"}, ...setting("cold_baseline", result.baseline),
-        ...setting("cold_candidate", result.candidate)]);
+      paintReference([{key: "reference_done"}, ...measuredSetting("cold_baseline", result.baseline),
+        ...measuredSetting("cold_candidate", result.candidate)]);
       return;
     }
     if (compare) {
@@ -1286,8 +1282,11 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
       return;
     }
     if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v3") throw "reference_failed";
+    const rates = measuredRates(result.measurement);
+    if (!rates) throw "reference_failed";
     referenceBusy = false;
-    paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
+    paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : []),
+      ...measuredSetting("cold_baseline", rates)]);
   } catch (reason) {
     // A cold stop retains local history. Use the neutral local-task message.
     const key = cold && reason === "reference_cancelled" ? "chat_cancelled" : referenceReason(reason);
@@ -1458,7 +1457,7 @@ async function inspectGguf(): Promise<void> {
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
         !positive(file.file_count) || file.file_count > 128 ||
         !positive(file.tensors) || file.tensors > 200000 ||
-        (file.context !== null && !positive(file.context)) || file.reference_minimum !== 8192 ||
+        (file.context !== null && !positive(file.context)) || (file.reference_minimum !== 4096 && file.reference_minimum !== 8192) ||
         file.declares_minimum !== (file.context !== null && file.context >= file.reference_minimum))
       throw new Error("Invalid GGUF report");
     ggufMatched = file.checksums_matched === true;
