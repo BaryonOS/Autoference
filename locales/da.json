@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Brug den anslåede tidsgrænse",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Maksimal tid",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Andre programmer brugte processoren under denne sammenligning, så resultatet kan være anderledes på en computer uden anden belastning. Sammenlign igen, når computeren ikke er optaget af andet.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Brug denne kontekststørrelse til næste måling",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Vis indstilling for kontekststørrelse (tokens)",

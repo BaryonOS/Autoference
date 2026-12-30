@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Usar el límite de tiempo estimado",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Tiempo máximo",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Otros programas usaban el procesador durante esta comparación, por lo que el resultado puede ser distinto en un ordenador sin otra carga. Vuelve a comparar cuando el ordenador no esté ocupado con otra cosa.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Usar este tamaño de contexto para la próxima medición",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Ver el ajuste para el tamaño del contexto (tokens)",

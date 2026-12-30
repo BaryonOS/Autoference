@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "De geschatte tijdslimiet gebruiken",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Maximale tijd",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Andere programma's gebruikten de processor tijdens deze vergelijking, dus op een rustige computer kan het resultaat anders zijn. Vergelijk opnieuw als er niets anders bezig is.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Deze contextgrootte gebruiken voor de volgende meting",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Instelling voor contextgrootte bekijken (tokens)",

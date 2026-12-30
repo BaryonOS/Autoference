@@ -409,6 +409,7 @@
             </details>
             <div class="actions">
               <button type="button" id="settings-use" data-i18n="settings_use">Save this setting</button>
+              <button type="button" id="settings-use-context" hidden data-i18n="settings_use_context" aria-describedby="chosen-state">Use this context size for the next measurement</button>
               <button type="button" id="settings-reload" data-i18n="settings_reload" hidden>Reload saved setting</button>
               <button type="button" id="settings-undo" data-i18n="settings_undo">Go back to the previous setting</button>
             </div>
@@ -434,6 +435,7 @@
           </div>
           <progress id="reference-progress" hidden max="1" value="0" aria-labelledby="reference-state"></progress>
           <p id="reference-state" role="status" aria-live="polite"></p>
+          <button type="button" id="reference-use-estimate" hidden data-i18n="reference_use_estimate" aria-describedby="reference-state">Use the estimated time limit</button>
           <p id="cold-note" hidden>
             <span data-i18n="cold_run">Compare two CPU settings</span> ·
             <span data-i18n="reference_context">Context size in tokens</span> <span id="cold-context"></span>.

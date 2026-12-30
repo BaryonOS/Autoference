@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Úsáid an teorainn ama mheasta",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Am uasta",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Bhí ríomhchláir eile ag úsáid an phróiseálaí le linn na comparáide seo, mar sin d'fhéadfadh an toradh a bheith difriúil ar ríomhaire nach bhfuil gnóthach. Déan comparáid arís nuair nach bhfuil an ríomhaire gnóthach le haon rud eile.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Úsáid an méid comhthéacs seo don chéad tomhas eile",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Féach ar an socrú do mhéid an chomhthéacs (i gcomharthaí)",

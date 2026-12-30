@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -682,14 +682,32 @@ function clearReferenceResult(): void {
     referenceParts = [];
   }
 }
+function clearRetryEstimate(): void {
+  if (referenceParts.some(part => "minutes" in part)) {
+    referenceParts = referenceParts.filter(part => !("minutes" in part) &&
+      !("key" in part && part.key === "reference_time_needed"));
+    paintReference();
+  }
+}
+function retryEstimate(): number | null {
+  const estimate = referenceParts.find(part => "minutes" in part);
+  if (!estimate || !referenceLimits?.inference_enabled) return null;
+  const [min, max] = referenceLimits.manual_minutes;
+  return estimate.minutes >= min && estimate.minutes <= max ? estimate.minutes : null;
+}
+function offeredContext(): number | null {
+  const selected = Number((element("reference-context") as HTMLSelectElement).value);
+  return referenceLimits?.inference_enabled ? measurementContext(chosen, referenceLimits.contexts, selected) : null;
+}
 function paintReference(parts?: ReferencePart[]): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
-  const disabled = referenceBusy || settingsBusy() || !measures() || !enabled;
+  const size = Number((element("reference-context") as HTMLSelectElement).value);
+  const disabled = referenceBusy || settingsBusy() || !measures() || !enabled || !referenceLimits?.contexts.includes(size);
   for (const id of ["reference-run", "compare-run"]) (element(id) as HTMLButtonElement).disabled = disabled;
   const coldButton = element("cold-run") as HTMLButtonElement;
   coldButton.hidden = element("cold-note").hidden = !offersCold();
-  const coldContextChosen = !coldButton.hidden && Number((element("reference-context") as HTMLSelectElement).value) === coldContext;
+  const coldContextChosen = !coldButton.hidden && size === coldContext;
   coldButton.disabled = disabled || !coldContextChosen;
   element("reference-limit-note").hidden = coldContextChosen;
   element("reference-limit").setAttribute("aria-describedby", coldContextChosen
@@ -699,6 +717,7 @@ function paintReference(parts?: ReferencePart[]): void {
   else if (!referenceBusy && !enabled && connection !== "pending") {
     referenceParts = [{key: referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable"}];
   }
+  element("reference-use-estimate").hidden = retryEstimate() === null;
   element("reference-cancel").hidden = !referenceBusy;
   const bar = element("reference-progress") as HTMLProgressElement;
   bar.hidden = !referenceBusy;
@@ -738,6 +757,10 @@ function canCopySettings(): boolean {
   return canReadSettings() && !!chosen?.current && !!chosen.copyIdentity;
 }
 function paintChoiceAvailability(): void {
+  element("settings-use-context").hidden = offeredContext() === null;
+  for (const id of ["settings-use-context", "reference-use-estimate"]) {
+    (element(id) as HTMLButtonElement).disabled = !canReadSettings() || !measures();
+  }
   (element("settings-context") as HTMLSelectElement).disabled = !canReadSettings();
   (element("settings-copy") as HTMLButtonElement).disabled = !canCopySettings();
   (element("settings-reload") as HTMLButtonElement).disabled = !canReadSettings();
@@ -918,6 +941,7 @@ function dropRemembered(): void {
 async function readRemembered(forget: boolean, reload?: Chosen): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || !measures() || referenceBusy || (forget && settingsBusy())) return;
+  clearRetryEstimate();
   const turn = ++rememberedTurn;
   // Each native read replaces the displayed revision. Only the newest waiting read may follow it.
   if (readingChoice) await readingChoice;
@@ -975,7 +999,8 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   if (limit === "manual" && !minutesInput.reportValidity()) return;
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
   const context = Number((element("reference-context") as HTMLSelectElement).value);
-  if (cold && (!offersCold() || !referenceLimits?.inference_enabled || context !== coldContext)) return;
+  if (!referenceLimits?.inference_enabled || !referenceLimits.contexts.includes(context)) return;
+  if (cold && (!offersCold() || context !== coldContext)) return;
   // Correlate delayed stop requests with this measurement only, including across reloads.
   const runId = Array.from(crypto.getRandomValues(new Uint32Array(2)));
   const stop = new ReferenceCancel(() => bridge.invoke<unknown>("cancel_reference_measurement", {runId}));
@@ -1045,8 +1070,13 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
       return;
     }
     if (compare) {
-      const parsed = parseChosen(result);
-      if (!parsed) throw "reference_failed";
+      const parsed = completedComparison(result, context);
+      if (!parsed) {
+        // A completed native run can replace the prior view even if the reply is unusable.
+        if (chosen) chosen = changedChoice(chosen, "invalid");
+        chosenFailure = null;
+        throw "reference_failed";
+      }
       chosen = parsed;
       chosenFailure = null;
       referenceBusy = false;
@@ -1963,7 +1993,26 @@ element("settings-context").addEventListener("change", event => {
   void chooseSettings("show", requested);
 });
 element("settings-undo").addEventListener("click", () => { void chooseSettings("undo"); });
-element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });
+element("settings-use-context").addEventListener("click", () => {
+  const size = offeredContext();
+  if (size === null || !canReadSettings() || !measures()) return;
+  const input = element("reference-context") as HTMLSelectElement;
+  input.value = String(size);
+  clearReferenceResult();
+  paintReference();
+  input.focus();
+});
+element("reference-use-estimate").addEventListener("click", () => {
+  const minutes = retryEstimate();
+  if (minutes === null || !canReadSettings() || !measures()) return;
+  (element("reference-limit") as HTMLSelectElement).value = "manual";
+  const input = element("reference-minutes") as HTMLInputElement;
+  input.value = String(minutes);
+  clearRetryEstimate();
+  input.focus();
+});
+element("reference-limit").addEventListener("change", () => { clearRetryEstimate(); paintReferenceLimits(); });
+element("reference-minutes").addEventListener("input", clearRetryEstimate);
 element("reference-cancel").addEventListener("click", () => { void cancelReference(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
 element("inspect-service").addEventListener("click", () => { void inspectModels(true); });

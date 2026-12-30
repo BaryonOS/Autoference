@@ -1103,6 +1103,11 @@
       "source": "4416777d",
       "status": "ai-verified"
     },
+    "reference_use_estimate": {
+      "text": "Upotrijebi procijenjeno vremensko ograničenje",
+      "source": "3e5f4912",
+      "status": "machine-translated"
+    },
     "reference_limit": {
       "text": "Maksimalno vrijeme",
       "source": "95cd6757",
@@ -1242,6 +1247,11 @@
       "text": "Tijekom ove usporedbe procesor su koristili i drugi programi, pa rezultat na neopterećenom računalu može biti drugačiji. Usporedite ponovno kada računalo ne bude zauzeto ničim drugim.",
       "source": "ad948582",
       "status": "ai-verified"
+    },
+    "settings_use_context": {
+      "text": "Upotrijebi ovu veličinu konteksta za sljedeće mjerenje",
+      "source": "73462e2c",
+      "status": "machine-translated"
     },
     "settings_view_context": {
       "text": "Prikaži postavku za veličinu konteksta (u tokenima)",
