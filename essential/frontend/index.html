@@ -387,7 +387,7 @@
           <h3 data-i18n="reference_title">Find a faster setting</h3>
           <div id="chosen-settings" class="notice" hidden>
             <div role="status" aria-live="polite">
-              <p id="chosen-result" data-sign="better"></p>
+              <p id="chosen-result" tabindex="-1" data-sign="better"></p>
               <p id="chosen-state"></p>
             </div>
             <details id="chosen-options">
@@ -398,6 +398,7 @@
             </details>
             <div class="actions">
               <button type="button" id="settings-use" data-i18n="settings_use">Save this setting</button>
+              <button type="button" id="settings-reload" data-i18n="settings_reload" hidden>Reload saved setting</button>
               <button type="button" id="settings-undo" data-i18n="settings_undo">Go back to the previous setting</button>
             </div>
           </div>

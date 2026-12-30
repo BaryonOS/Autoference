@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "64013035263e0e334321e855622c5c7e878d234e",
+  "status": "in_progress",
+  "summary": "A stale saved setting can be reloaded without another measurement. Offline synthetic IPC and presentation tests only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/64013035263e0e334321e855622c5c7e878d234e/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/64013035263e0e334321e855622c5c7e878d234e/tests/essential_settings_presentation.test.mjs"
+  ]
+}

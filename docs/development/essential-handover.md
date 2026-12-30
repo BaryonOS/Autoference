@@ -1840,3 +1840,11 @@ The storage connection checks for other writers inside the write transaction.
 Copy still checks the current options independently. The revision is local
 to the process and grants no permissions. The Linux host and synthetic browser
 checks do not cover a packaged desktop run with a real model.
+
+## O04.3 reload saved setting · 2026-12-30
+
+Implementation `64013035` uses the existing serialised read to recover from
+a stale or unreadable choice. A failed reload keeps retry available. A new
+revision restores the actions authorised by the native view. Offline Chromium
+covered keyboard recovery at 480 CSS pixels in 24 languages using synthetic
+IPC. A packaged run with a concurrent writer remains to be checked.

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -52,6 +52,32 @@ test("a hardware change keeps the saved choice available for undo but blocks pro
   assert.deepEqual(chosenNotes(chosen), ["reference_changed"]);
   assert.ok(messages.en.reference_changed);
   assert.equal(parseChosen({...view, chosen: null, flags: null}).canSave, false);
+});
+
+test("reload requires a readable fresh revision and replaces the previous choice", () => {
+  const before = changedChoice(parseChosen(answer(faster, [14, 14])), "save");
+  for (const value of [null, answer(faster, null), answer(faster, null, {view_id: 0}),
+    answer(faster, null, {view_id: 2, unreadable: true})]) {
+    assert.equal(reloadedChoice(before, value), null);
+  }
+  const fresh = reloadedChoice(before, answer(faster, null, {view_id: 2, can_save: true}));
+  assert.equal(fresh.saved, null);
+  assert.equal(fresh.canSave, true);
+  assert.equal(fresh.viewId, 2);
+});
+
+test("a stale choice makes no claim about hardware, savings or the saved setting", () => {
+  for (const recalled of [true, false]) {
+    const view = answer(faster, [14, 14], {hardware_changed: false});
+    view.comparison.recalled = recalled;
+    const stale = changedChoice(parseChosen(view), "undo");
+    assert.deepEqual(chosenKeys(stale, null), {found: "settings_stale", saved: null});
+    assert.deepEqual(chosenNotes(stale), []);
+    assert.equal(chosenKeys(stale, "settings_unreadable").saved, "settings_unreadable");
+    assert.equal(stale.canSave, false);
+    assert.equal(stale.current, false);
+    assert.equal(stale.viewId, null);
+  }
 });
 
 test("copy needs the same current options for the same model, runtime and context", () => {

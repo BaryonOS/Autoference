@@ -1248,6 +1248,16 @@
       "source": "7865e600",
       "status": "ai-verified"
     },
+    "settings_reload": {
+      "text": "Повторно зареждане на запазената настройка",
+      "source": "cc42dbce",
+      "status": "machine-translated"
+    },
+    "settings_stale": {
+      "text": "Показаната настройка може да не е актуална.",
+      "source": "626e8c05",
+      "status": "machine-translated"
+    },
     "settings_undo": {
       "text": "Връщане към предишната настройка",
       "source": "3ce707f0",

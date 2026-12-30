@@ -4,6 +4,7 @@ import {researchLocales} from "./research-presentation.js";
 export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
   viewId: number | null;
+  stale?: boolean;
   copyIdentity: string | null;
   /** Whether the saved setting is the one this comparison found, or was recalled. */
   current: boolean; hardwareChanged: boolean; canSave: boolean; unreadable: boolean;
@@ -44,9 +45,15 @@ export function parseChosen(value: unknown): Chosen | null {
     current, hardwareChanged, canSave: viewId !== null && !hardwareChanged && value.can_save === true && !unreadable && !current && !recalled, unreadable};
 }
 
+/** A re-read must establish a new, readable native view before enabling changes. */
+export function reloadedChoice(before: Chosen, value: unknown): Chosen | null {
+  const next = parseChosen(value);
+  return next && !next.unreadable && next.viewId !== null && next.viewId !== before.viewId ? next : null;
+}
+
 /** A refused save or copy leaves the prior choice available for native undo validation. */
 export function changedChoice(before: Chosen, action: "copy" | "save" | "undo" | "invalid"): Chosen {
-  return {...before, viewId: action === "save" || action === "copy" ? before.viewId : null, hardwareChanged: true, canSave: false, current: false};
+  return {...before, viewId: action === "save" || action === "copy" ? before.viewId : null, stale: true, canSave: false, current: false};
 }
 
 /** A new native check must still describe the options the person asked to copy. */
@@ -58,6 +65,7 @@ export function matchingOptions(before: Chosen, value: unknown): boolean {
 
 /** What was found, and what is saved. An earlier saved setting is never called the faster one. */
 export function chosenKeys(chosen: Chosen, failure: string | null): {found: string; saved: string | null} {
+  if (chosen.stale) return {found: "settings_stale", saved: failure};
   if (chosen.recalled) return {found: chosen.saved ? "settings_recalled" : "settings_standard", saved: failure};
   return {found: chosen.better === null ? "compare_same" : "compare_better",
     saved: failure ?? (chosen.unreadable ? "settings_unreadable" : chosen.saved === null ? "settings_standard"
@@ -66,6 +74,7 @@ export function chosenKeys(chosen: Chosen, failure: string | null): {found: stri
 
 /** What to know beside the result. */
 export function chosenNotes(chosen: Chosen | null): string[] {
+  if (chosen?.stale) return [];
   return [...(chosen?.hardwareChanged ? ["reference_changed"] : []), ...(chosen?.card ? ["compare_card"] : []), ...(chosen?.cardRefused ? ["compare_card_refused"] : []), ...(chosen?.busy ? ["compare_busy"] : [])];
 }
 

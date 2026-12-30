@@ -1248,6 +1248,16 @@
       "source": "7865e600",
       "status": "ai-verified"
     },
+    "settings_reload": {
+      "text": "Atkārtoti ielādēt saglabāto iestatījumu",
+      "source": "cc42dbce",
+      "status": "machine-translated"
+    },
+    "settings_stale": {
+      "text": "Parādītais iestatījums, iespējams, ir novecojis.",
+      "source": "626e8c05",
+      "status": "machine-translated"
+    },
     "settings_undo": {
       "text": "Atgriezties pie iepriekšējā iestatījuma",
       "source": "3ce707f0",

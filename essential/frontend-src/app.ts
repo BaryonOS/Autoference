@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -537,7 +537,7 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
 let trustState = "";
 function paintTrust(state = trustState): void {
   trustState = state;
-  paintCopyButton();
+  paintChoiceAvailability();
   paintRuntimeFolder();
   (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || !measures();
   element("trust-revoke").hidden = trustedCopy === null;
@@ -726,22 +726,26 @@ let chosenFailure: string | null = null;
 let changingSetting = false;
 let readingChoice: Promise<void> | null = null;
 function settingsBusy(): boolean { return changingSetting || readingChoice !== null; }
-function canCopySettings(): boolean {
-  return !!window.__TAURI__?.core && !!chosen?.current && !!chosen.copyIdentity &&
-    !referenceBusy && !settingsBusy() && !trustBusy && ggufState !== "gguf_pending";
+function canReadSettings(): boolean {
+  return !!window.__TAURI__?.core && !referenceBusy && !settingsBusy() && !trustBusy && ggufState !== "gguf_pending";
 }
-function paintCopyButton(): void {
+function canCopySettings(): boolean {
+  return canReadSettings() && !!chosen?.current && !!chosen.copyIdentity;
+}
+function paintChoiceAvailability(): void {
   (element("settings-copy") as HTMLButtonElement).disabled = !canCopySettings();
+  (element("settings-reload") as HTMLButtonElement).disabled = !canReadSettings();
 }
 function paintChosen(): void {
-  paintCopyButton();
+  paintChoiceAvailability();
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
   const {found, saved} = chosenKeys(chosen, chosenFailure);
-  if (chosen.better === null) delete element("chosen-result").dataset.sign; else element("chosen-result").dataset.sign = "better";
+  const showSaving = !chosen.stale && chosen.better !== null;
+  if (!showSaving) delete element("chosen-result").dataset.sign; else element("chosen-result").dataset.sign = "better";
   showParts(element("chosen-result"), [{key: found},
-    ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."])]);
+    ...(!showSaving ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."])]);
   showParts(element("chosen-state"), [`${t("reference_context")}: ${new Intl.NumberFormat(language).format(chosen.context)}.`,
     ...chosenNotes(chosen).map(key => ({key})),
     ...(saved === null ? [] : [{key: saved}])]);
@@ -753,6 +757,7 @@ function paintChosen(): void {
   }));
   element("chosen-options").hidden = !chosen.current;
   (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || settingsBusy() || !chosen.canSave;
+  element("settings-reload").hidden = !chosen.stale && !chosen.unreadable;
   element("settings-undo").hidden = chosen.saved === null;
   (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || settingsBusy() || chosen.viewId === null;
 }
@@ -785,10 +790,10 @@ async function chooseSettings(action: "save" | "undo" | "copy"): Promise<void> {
     }
   } catch (reason) {
     if (stillSelected()) {
-      if (reason === "reference_changed") chosen = changedChoice(before, action);
+      if (reason === "settings_not_saved") chosenFailure = reason;
       else {
-        if (action === "copy") chosen = {...before, current: false};
-        chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable";
+        chosen = changedChoice(before, action);
+        if (reason !== "reference_changed" && reason !== "settings_not_compared") chosenFailure = "settings_unreadable";
       }
     }
     return;
@@ -811,35 +816,44 @@ function dropRemembered(): void {
   rememberedNames = [];
   clearReferenceResult();
 }
-async function readRemembered(forget: boolean): Promise<void> {
+async function readRemembered(forget: boolean, reload?: Chosen): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || !measures() || referenceBusy || (forget && settingsBusy())) return;
   const turn = ++rememberedTurn;
   // Each native read replaces the displayed revision. Only the newest waiting read may follow it.
   if (readingChoice) await readingChoice;
   if (turn !== rememberedTurn || referenceBusy) return;
-  readingChoice = loadChoice(bridge, forget, turn);
+  readingChoice = loadChoice(bridge, forget, turn, reload);
   paintReference();
   try {
     await readingChoice;
   } finally {
     readingChoice = null;
     paintReference();
+    if (reload && turn === rememberedTurn && document.activeElement === document.body) {
+      element(chosen?.stale ? "settings-reload" : "chosen-result").focus();
+    }
   }
 }
-async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forget: boolean, turn: number): Promise<void> {
+async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forget: boolean, turn: number, reload?: Chosen): Promise<void> {
   try {
     const value = await bridge.invoke<unknown>("remembered_choice", {forget});
-    if (turn !== rememberedTurn) return;
+    if (turn !== rememberedTurn || (reload && chosen !== reload)) return;
     if (!objectRecord(value) || value.schema !== "essential-remembered-choice-v1" || !Array.isArray(value.names) ||
-        !value.names.every((name): name is string => typeof name === "string")) return;
+        !value.names.every((name): name is string => typeof name === "string")) throw "settings_unreadable";
+    const next = reload ? reloadedChoice(reload, value.settings) : parseChosen(value.settings);
+    if (reload && !next) throw "settings_unreadable";
     if (forget) clearReferenceResult();
     rememberedNames = value.names;
     // Forgetting the choice does not end the trust, so that can still be revoked.
     if (!forget && hex64(value.trusted)) trustedCopy = value.trusted;
-    chosen = parseChosen(value.settings);
+    chosen = next;
     chosenFailure = null;
   } catch (reason) {
+    if (reload && turn === rememberedTurn && chosen === reload) {
+      chosen = changedChoice(reload, "invalid");
+      chosenFailure = "settings_unreadable";
+    }
     // At a start the choices are asked for again; a refused removal is said.
     if (forget) paintTrust(typeof reason === "string" && reason in messages.en ? reason : "unavailable");
   }
@@ -1048,7 +1062,7 @@ type RamResult = "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown" | "gguf
 type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressure_unknown";
 let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
-  paintCopyButton();
+  paintChoiceAvailability();
   element("gguf").hidden = !measures();
   const windows = status?.os === "windows";
   element("gguf-intro").hidden = windows;
@@ -1837,6 +1851,11 @@ element("reference-context").addEventListener("change", () => { clearReferenceRe
 element("settings-use").addEventListener("click", () => { void chooseSettings("save"); });
 element("remembered-forget").addEventListener("click", () => { void readRemembered(true); });
 element("settings-copy").addEventListener("click", () => { void chooseSettings("copy"); });
+element("settings-reload").addEventListener("click", () => {
+  if (chosen && (chosen.stale || chosen.unreadable) && canReadSettings()) {
+    void readRemembered(false, chosen);
+  }
+});
 element("settings-undo").addEventListener("click", () => { void chooseSettings("undo"); });
 element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });
 element("reference-cancel").addEventListener("click", () => { void cancelReference(); });

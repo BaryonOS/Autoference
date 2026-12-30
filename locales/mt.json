@@ -1248,6 +1248,16 @@
       "source": "7865e600",
       "status": "ai-verified"
     },
+    "settings_reload": {
+      "text": "Erġa’ tella’ l-issettjar issejvjat",
+      "source": "cc42dbce",
+      "status": "machine-translated"
+    },
+    "settings_stale": {
+      "text": "L-issettjar muri jista’ ma jkunx għadu aġġornat.",
+      "source": "626e8c05",
+      "status": "machine-translated"
+    },
     "settings_undo": {
       "text": "Mur lura għall-issettjar ta' qabel",
       "source": "3ce707f0",
