@@ -73,7 +73,7 @@ impl Comparison {
     fn result(&self) -> &Value {
         match self {
             Self::Pending(result) => result,
-            Self::Shown(displayed, _) => &displayed.view()["comparison"],
+            Self::Shown(displayed, _) => displayed.resume_comparison(),
         }
     }
 }
@@ -519,6 +519,17 @@ impl Compared {
     fn response(displayed: &Displayed, id: u32) -> Value {
         let mut view = displayed.view().clone();
         if let Some(preview) = displayed.undo_preview() { view["undo_preview"] = preview; }
+        if let Ok(mut contexts) = displayed.saved_contexts() {
+            let comparison = displayed.resume_comparison();
+            if comparison["recalled"] != true {
+                if let Some(context) = comparison["context"].as_u64().and_then(|n| u32::try_from(n).ok()) {
+                    view["measured_context"] = json!(context);
+                    if !contexts.contains(&context) { contexts.push(context); }
+                }
+            }
+            contexts.sort_unstable();
+            view["available_contexts"] = json!(contexts);
+        }
         view["view_id"] = json!(id);
         view
     }
@@ -526,11 +537,29 @@ impl Compared {
     fn present(&self, open: impl FnOnce() -> Result<ChosenSettings, &'static str>) -> Result<Value, &'static str> {
         let mut held = self.0.lock().map_err(|_| "settings_unreadable")?;
         let current = held.as_ref().ok_or("settings_not_compared")?;
-        let displayed = open()?.present(current.result(), false)?;
+        let mut displayed = open()?.present(current.result(), false)?;
+        // Refresh the browsing position without replacing the last measurement.
+        if let Comparison::Shown(previous, _) = current {
+            let visible = &previous.view()["comparison"]["context"];
+            if visible != &current.result()["context"] {
+                let context = visible.as_u64().and_then(|n| u32::try_from(n).ok()).ok_or("reference_changed")?;
+                if displayed.saved_contexts()?.contains(&context) { displayed.show_context(context)?; }
+            }
+        }
         let id = Self::next_id()?;
         let view = Self::response(&displayed, id);
         *held = Some(Comparison::Shown(displayed, id));
         Ok(view)
+    }
+
+    fn show_context(&self, view_id: u32, context: u32) -> Result<Value, &'static str> {
+        let mut held = self.0.lock().map_err(|_| "settings_unreadable")?;
+        let Some(Comparison::Shown(displayed, id)) = held.as_mut() else { return Err("reference_changed"); };
+        if *id != view_id { return Err("reference_changed"); }
+        let next = Self::next_id()?;
+        displayed.show_context(context)?;
+        *id = next;
+        Ok(Self::response(displayed, next))
     }
 
     fn check(&self) -> Result<Value, &'static str> {
@@ -559,9 +588,44 @@ fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     app.state::<Compared>().present(|| store(app))
 }
 
+pub fn show_context(app: &tauri::AppHandle, view_id: u32, context: u32) -> Result<Value, &'static str> {
+    let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "settings_unreadable")?;
+    app.state::<Compared>().show_context(view_id, context)
+}
+
 pub fn check(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "settings_unreadable")?;
     app.state::<Compared>().check()
+}
+
+#[test]
+fn refreshing_a_browsed_setting_keeps_the_unsaved_comparison_for_resume() {
+    use autoference_core::thread_settings::Threads;
+    let state = Compared::default();
+    let (model, runtime) = ("a".repeat(64), "b".repeat(64));
+    let open = || {
+        let mut store = ChosenSettings::open(std::path::Path::new("")).unwrap();
+        store.choose(&model, &runtime, 4096, Threads { generation: 4, prompt: 8, card: false }).unwrap();
+        Ok(store)
+    };
+    // Only the context and identity matter here. No performance claim or save authority.
+    let comparison = json!({"model_sha256":model,"runtime_identity":runtime,
+        "context":8192,"settings":[],"better":null});
+    *state.0.lock().unwrap() = Some(Comparison::Pending(comparison.clone()));
+    let initial = state.present(open).unwrap();
+    assert_eq!(initial["available_contexts"], json!([4096,8192]));
+    assert_eq!(initial["measured_context"], 8192);
+    let id = |view: &Value| view["view_id"].as_u64().unwrap() as u32;
+    let saved = state.show_context(id(&initial), 4096).unwrap();
+    let refreshed = state.present(open).unwrap();
+    assert_ne!(id(&saved), id(&refreshed));
+    assert_eq!(refreshed["comparison"]["context"], 4096);
+    assert_eq!(refreshed["measured_context"], 8192);
+    assert_eq!(state.0.lock().unwrap().as_ref().unwrap().result(), &comparison);
+    let back = state.show_context(id(&refreshed), 8192).unwrap();
+    assert_eq!(back["comparison"], comparison);
+    assert!(back["chosen"].is_null());
+    assert_eq!(back["can_save"], false);
 }
 
 #[test]
@@ -584,6 +648,17 @@ fn late_undo_only_switches_the_original_choice() {
     assert_eq!(state.check(), Err("reference_changed"));
     assert_eq!(state.change(1, false), Err("settings_not_compared"));
     let show = || state.present(|| Ok(open())).unwrap()["view_id"].as_u64().unwrap() as u32;
+    let first = state.present(|| Ok(open())).unwrap();
+    assert_eq!(first["available_contexts"], json!([4096, 8192]));
+    let original = first["view_id"].as_u64().unwrap() as u32;
+    assert_eq!(state.show_context(original, 32768), Err("reference_changed"));
+    let smaller = state.show_context(original, 4096).unwrap();
+    assert_eq!(smaller["comparison"]["context"], 4096);
+    assert_eq!(state.show_context(original, 8192), Err("reference_changed"));
+    assert_eq!(state.change(original, true), Err("reference_changed"));
+    let larger = state.show_context(smaller["view_id"].as_u64().unwrap() as u32, 8192).unwrap();
+    assert_eq!(larger["comparison"]["context"], 8192);
+    assert_eq!(writer.current(&model, &runtime, 8192), Ok(Some(choice)));
     let stale = show();
     let current = show();
     for id in [0, stale] {

@@ -63,6 +63,7 @@ pub struct ChosenSettings {
 /// data_version is comparable only within one connection. No transaction stays open.
 pub struct Displayed {
     store: ChosenSettings,
+    measured: Option<Value>,
     view: Value,
     version: i64,
 }
@@ -83,6 +84,48 @@ struct UndoRead {
 
 impl Displayed {
     pub fn view(&self) -> &Value { &self.view }
+
+    /// Keep a measured comparison available while browsing other saved contexts.
+    pub fn resume_comparison(&self) -> &Value {
+        self.measured.as_ref().unwrap_or(&self.view["comparison"])
+    }
+
+    fn check_revision(&self) -> Result<(), &'static str> {
+        if self.store.version()? != self.version { return Err("reference_changed"); }
+        Ok(())
+    }
+
+    /// Only supported choices for this model and runtime, without undo history.
+    pub fn saved_contexts(&self) -> Result<Vec<u32>, &'static str> {
+        self.check_revision()?;
+        let (model, runtime, _) = identity(self.resume_comparison())?;
+        let mut contexts = Vec::new();
+        for context in autoference_core::runtime::CONTEXTS {
+            if self.store.current(model, runtime, context).map_err(|_| "settings_unreadable")?.is_some() {
+                contexts.push(context);
+            }
+        }
+        self.check_revision()?;
+        Ok(contexts)
+    }
+
+    /// Browse without writing. Only the original measurement can be shown unsaved.
+    pub fn show_context(&mut self, context: u32) -> Result<(), &'static str> {
+        self.check_revision()?;
+        if !autoference_core::runtime::CONTEXTS.contains(&context) { return Err("reference_changed"); }
+        let (model, runtime, original) = identity(self.resume_comparison())?;
+        let view = if self.measured.is_some() && context == original {
+            self.store.view(self.resume_comparison())?
+        } else {
+            let current = self.store.current(model, runtime, context)
+                .map_err(|_| "settings_unreadable")?.ok_or("reference_changed")?;
+            self.store.render(&recalled_context(model, runtime, context), (model, runtime, context), Some(current))
+        };
+        // Reading the model and checking capacity may have allowed another writer to commit.
+        self.check_revision()?;
+        self.view = view;
+        Ok(())
+    }
 
     /// Advisory only. Never expose a previous setting as executable options.
     pub fn undo_preview(&self) -> Option<Value> {
@@ -135,7 +178,7 @@ impl Displayed {
     }
 
     pub fn undo_with_outcome(&mut self) -> Result<UndoOutcome, &'static str> {
-        let read = self.store.undo_checked(&self.view["comparison"], Some(self.version))?;
+        let read = self.store.undo_checked(&self.view["comparison"], Some(self.version), self.measured.as_ref())?;
         self.view = read.view;
         self.version = read.version;
         Ok(UndoOutcome { switched: read.next.is_some(), removed: read.removed })
@@ -193,8 +236,7 @@ impl ChosenSettings {
     /// for this model and AI software can still be seen and undone. Says nothing about what is faster.
     pub fn recalled(&self, model: &str, runtime: &str) -> Result<Option<Value>, StoreError> {
         let context = self.latest_context(model, runtime, None)?;
-        Ok(context.map(|context| json!({"schema": crate::reference_compare::SCHEMA, "model_sha256": model, "runtime_identity": runtime,
-            "context": context, "settings": [], "better": null, "recalled": true})))
+        Ok(context.map(|context| recalled_context(model, runtime, context)))
     }
 
     fn latest_context(&self, model: &str, runtime: &str, exclude: Option<u32>) -> Result<Option<u32>, StoreError> {
@@ -325,15 +367,16 @@ impl ChosenSettings {
     pub fn present(mut self, comparison: &Value, save: bool) -> Result<Displayed, &'static str> {
         let version = self.version()?;
         let view = if save { self.save_and_view(comparison)? } else { self.view(comparison)? };
-        Ok(Displayed { store: self, view, version })
+        let measured = (comparison["recalled"] != true).then(|| view["comparison"].clone());
+        Ok(Displayed { store: self, measured, view, version })
     }
 
     pub fn undo_and_view(&mut self, comparison: &Value) -> Result<(Option<Value>, Value), &'static str> {
-        self.undo_checked(comparison, None).map(|read| (read.next, read.view))
+        self.undo_checked(comparison, None, None).map(|read| (read.next, read.view))
     }
 
     /// Read the whole replacement before committing, including any other context.
-    fn undo_checked(&mut self, comparison: &Value, shown: Option<i64>) -> Result<UndoRead, &'static str> {
+    fn undo_checked(&mut self, comparison: &Value, shown: Option<i64>, measured: Option<&Value>) -> Result<UndoRead, &'static str> {
         let (model, runtime, context) = identity(comparison)?;
         let unreadable = "settings_unreadable";
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)
@@ -353,7 +396,8 @@ impl ChosenSettings {
         let (visible, key, selected) = if let Some(other) = &next {
             let key = identity(other)?;
             let selected = self.current(key.0, key.1, key.2).map_err(|_| unreadable)?;
-            (other, key, selected)
+            let comparison = measured.filter(|value| identity(value) == Ok(key)).unwrap_or(other);
+            (comparison, key, selected)
         } else {
             (comparison, (model, runtime, context), left)
         };
@@ -362,6 +406,11 @@ impl ChosenSettings {
         let view = self.render(visible, key, selected);
         Ok(UndoRead { next, view, version, removed })
     }
+}
+
+fn recalled_context(model: &str, runtime: &str, context: u32) -> Value {
+    json!({"schema": crate::reference_compare::SCHEMA, "model_sha256": model, "runtime_identity": runtime,
+        "context": context, "settings": [], "better": null, "recalled": true})
 }
 
 fn identity(comparison: &Value) -> Result<(&str, &str, u32), &'static str> {
@@ -387,6 +436,91 @@ mod tests {
         store.budget = |_| Some((14, 28));
         store.card_bytes = Box::new(|_, _| Some(1024));
         store
+    }
+
+    #[test]
+    fn browsing_contexts_preserves_the_measurement_and_filters_saved_choices() {
+        let comparison = measured(8192, [100, 65, 90, 85], 1);
+        let (model, runtime, _) = identity(&comparison).unwrap();
+        let cpu = Threads { generation: 7, prompt: 28, card: false };
+        let mut store = fixture(Path::new(""));
+        store.choose(&"b".repeat(64), runtime, 131072, cpu).unwrap();
+        store.choose(model, &"d".repeat(64), 131072, cpu).unwrap();
+        store.choose(model, runtime, 1, cpu).unwrap();
+        store.choose(model, runtime, 32768, cpu).unwrap();
+        store.choose(model, runtime, 4096, cpu).unwrap();
+        store.choose(model, runtime, 4096, Threads { generation: 6, ..cpu }).unwrap();
+        let mut shown = store.present(&comparison, false).unwrap();
+        let initial = shown.view().clone();
+        shown.store.conn.execute_batch("PRAGMA query_only=ON").unwrap();
+        assert_eq!(shown.saved_contexts(), Ok(vec![4096, 32768]));
+        for absent in [1, 131072] {
+            assert_eq!(shown.show_context(absent), Err("reference_changed"));
+            assert_eq!(shown.view(), &initial);
+        }
+        shown.show_context(4096).unwrap();
+        assert_eq!(shown.resume_comparison(), &initial["comparison"]);
+        assert_eq!(shown.view()["comparison"]["recalled"], true);
+        assert_eq!(shown.view()["can_save"], false);
+        assert_eq!(shown.checked_view().unwrap()["chosen"], json!([6, 28]));
+        assert_eq!(shown.undo_preview().unwrap()["threads"], json!([7, 28]));
+        shown.show_context(8192).unwrap();
+        assert_eq!(shown.view(), &initial);
+
+        let recalled = shown.store.recalled(model, runtime).unwrap().unwrap();
+        let mut saved = shown.store.present(&recalled, false).unwrap();
+        saved.show_context(32768).unwrap();
+        assert_eq!(saved.resume_comparison()["context"], 32768);
+        assert_eq!(saved.show_context(8192), Err("reference_changed"));
+    }
+
+    #[test]
+    fn undo_restores_measurement_only_when_it_is_the_saved_fallback() {
+        let comparison = measured(8192, [100, 65, 90, 85], 1);
+        let (model, runtime, _) = identity(&comparison).unwrap();
+        for save in [false, true] {
+            let mut store = fixture(Path::new(""));
+            store.choose(model, runtime, 4096, Threads { generation: 7, prompt: 28, card: false }).unwrap();
+            let mut shown = store.present(&comparison, save).unwrap();
+            let before = shown.view().clone();
+            shown.show_context(4096).unwrap();
+            assert_eq!(shown.undo().unwrap(), save);
+            if !save {
+                assert_eq!(shown.view()["comparison"]["context"], 4096);
+                assert!(shown.view()["chosen"].is_null());
+                assert!(shown.saved_contexts().unwrap().is_empty());
+                shown.show_context(8192).unwrap();
+            }
+            assert_eq!(shown.view(), &before);
+        }
+    }
+
+    #[test]
+    fn browsing_rejects_replacement_during_and_before_the_probe() {
+        let root = std::env::temp_dir().join(format!("context-probe-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let db = root.join("settings.sqlite3");
+        let comparison = measured(8192, [100, 65, 90, 85], 1);
+        let (model, runtime, _) = identity(&comparison).unwrap();
+        let mut store = fixture(&db);
+        let card = Threads { generation: 7, prompt: 14, card: true };
+        store.choose(model, runtime, 4096, card).unwrap();
+        let mut shown = store.present(&comparison, false).unwrap();
+        let initial = shown.view().clone();
+        let runtime = runtime.to_owned();
+        shown.store.card_bytes = Box::new(move |model, context| {
+            let mut writer = fixture(&db);
+            writer.undo(model, &runtime, context).unwrap();
+            writer.choose(model, &runtime, context, card).unwrap();
+            Some(1024)
+        });
+        assert_eq!(shown.show_context(4096), Err("reference_changed"));
+        shown.store.card_bytes = Box::new(|_, _| panic!("stale revision reached the probe"));
+        assert_eq!(shown.saved_contexts(), Err("reference_changed"));
+        assert_eq!(shown.show_context(4096), Err("reference_changed"));
+        assert_eq!(shown.view(), &initial);
+        drop(shown);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
