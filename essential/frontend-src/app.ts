@@ -537,7 +537,7 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
 let trustState = "";
 function paintTrust(state = trustState): void {
   trustState = state;
-  paintCopyButton();
+  paintChoiceAvailability();
   paintRuntimeFolder();
   (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || referenceBusy || !measures();
   element("trust-revoke").hidden = trustedCopy === null;
@@ -726,15 +726,18 @@ let chosenFailure: string | null = null;
 let changingSetting = false;
 let readingChoice: Promise<void> | null = null;
 function settingsBusy(): boolean { return changingSetting || readingChoice !== null; }
-function canCopySettings(): boolean {
-  return !!window.__TAURI__?.core && !!chosen?.current && !!chosen.copyIdentity &&
-    !referenceBusy && !settingsBusy() && !trustBusy && ggufState !== "gguf_pending";
+function canReadSettings(): boolean {
+  return !!window.__TAURI__?.core && !referenceBusy && !settingsBusy() && !trustBusy && ggufState !== "gguf_pending";
 }
-function paintCopyButton(): void {
+function canCopySettings(): boolean {
+  return canReadSettings() && !!chosen?.current && !!chosen.copyIdentity;
+}
+function paintChoiceAvailability(): void {
   (element("settings-copy") as HTMLButtonElement).disabled = !canCopySettings();
+  (element("settings-reload") as HTMLButtonElement).disabled = !canReadSettings();
 }
 function paintChosen(): void {
-  paintCopyButton();
+  paintChoiceAvailability();
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
@@ -754,9 +757,7 @@ function paintChosen(): void {
   }));
   element("chosen-options").hidden = !chosen.current;
   (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || settingsBusy() || !chosen.canSave;
-  const reload = element("settings-reload") as HTMLButtonElement;
-  reload.hidden = !chosen.stale && !chosen.unreadable;
-  reload.disabled = referenceBusy || settingsBusy() || trustBusy || ggufState === "gguf_pending";
+  element("settings-reload").hidden = !chosen.stale && !chosen.unreadable;
   element("settings-undo").hidden = chosen.saved === null;
   (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || settingsBusy() || chosen.viewId === null;
 }
@@ -1061,7 +1062,7 @@ type RamResult = "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown" | "gguf
 type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressure_unknown";
 let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
-  paintCopyButton();
+  paintChoiceAvailability();
   element("gguf").hidden = !measures();
   const windows = status?.os === "windows";
   element("gguf-intro").hidden = windows;
@@ -1851,7 +1852,7 @@ element("settings-use").addEventListener("click", () => { void chooseSettings("s
 element("remembered-forget").addEventListener("click", () => { void readRemembered(true); });
 element("settings-copy").addEventListener("click", () => { void chooseSettings("copy"); });
 element("settings-reload").addEventListener("click", () => {
-  if (chosen && (chosen.stale || chosen.unreadable) && !settingsBusy() && !trustBusy && ggufState !== "gguf_pending") {
+  if (chosen && (chosen.stale || chosen.unreadable) && canReadSettings()) {
     void readRemembered(false, chosen);
   }
 });
