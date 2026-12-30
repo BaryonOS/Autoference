@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Joprojām izvēlēts no iepriekšējās reizes:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Pašreizējā izvēle",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Aizmirst šīs izvēles",

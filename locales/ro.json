@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Selecție păstrată de data trecută:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Selecția curentă",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Uitați aceste opțiuni",

@@ -225,3 +225,9 @@ export function completedComparison(value: unknown, context: number): Chosen | n
   const result = parseChosen(value);
   return result && result.context === context && !result.recalled ? result : null;
 }
+
+// The native selection contains basenames only. An unusable label must
+// not expose a path or prevent the user from forgetting the selection.
+export function selectionName(name: string): string | null {
+  return !name.trim() || /[\/\\\p{Cc}\p{Bidi_Control}]/u.test(name) ? null : name;
+}

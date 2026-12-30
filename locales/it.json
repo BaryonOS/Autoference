@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Selezione mantenuta dall'ultima volta:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Selezione attuale",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Dimentica queste scelte",

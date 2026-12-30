@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Stadig valgt fra sidste gang:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Aktuelt valg",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Glem disse valg",

@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Tebėra pasirinkta nuo praėjusio karto:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Dabartinis pasirinkimas",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Pamiršti šiuos pasirinkimus",

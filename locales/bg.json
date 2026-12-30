@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Все още избрано от последния път:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Текущ избор",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Забравяне на тези избори",

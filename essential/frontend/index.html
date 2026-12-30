@@ -417,8 +417,10 @@
           <p data-i18n="reference_intro">Measures the model you checked with the runtime copy you trusted, inside a limited and temporary system scope. Nothing is shared.</p>
           <p id="reference-no-temperature" class="notice" hidden data-i18n="reference_no_temperature">Windows does not let Autoference read the temperature of the processor. That is why Autoference measures only on mains power, for at most 2 minutes at a time with at least as much rest after it, and for at most 30 minutes in total. Stop the measurement if the computer becomes unusually hot.</p>
           <div id="remembered" hidden>
-            <p><span data-i18n="remembered_label">Still chosen from last time:</span> <span id="remembered-names" dir="auto"></span></p>
-            <button type="button" id="remembered-forget" data-i18n="remembered_forget" aria-describedby="remembered-forget-note">Forget these choices</button>
+            <p id="remembered-label" data-i18n="remembered_label">Current selection</p>
+            <ul id="remembered-names" aria-labelledby="remembered-label"></ul>
+            <button type="button" id="remembered-forget" data-i18n="remembered_forget" aria-describedby="remembered-names remembered-forget-note remembered-error">Forget these choices</button>
+            <p id="remembered-error" role="status"></p>
             <p id="remembered-forget-note" data-i18n="remembered_forget_note">Your files stay where they are.</p>
           </div>
           <label for="reference-limit"><span data-i18n="reference_limit">Maximum time</span><select id="reference-limit" aria-describedby="reference-recommended reference-limit-note"></select></label>

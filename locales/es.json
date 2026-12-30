@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Selección que se mantiene de la última vez:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Selección actual",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Olvidar estas elecciones",

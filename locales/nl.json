@@ -1194,9 +1194,9 @@
       "status": "ai-verified"
     },
     "remembered_label": {
-      "text": "Nog gekozen van de vorige keer:",
-      "source": "96b7666f",
-      "status": "ai-verified"
+      "text": "Huidige selectie",
+      "source": "ba8fc363",
+      "status": "machine-translated"
     },
     "remembered_forget": {
       "text": "Deze keuzes vergeten",

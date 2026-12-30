@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -746,8 +746,13 @@ function paintReference(parts?: ReferencePart[]): void {
     return `${count.format(part.done)} / ${count.format(part.planned)}`;
   }));
   element("remembered").hidden = rememberedNames.length === 0;
-  element("remembered-names").textContent = rememberedNames.join(" · ");
-  (element("remembered-forget") as HTMLButtonElement).disabled = referenceBusy || settingsBusy();
+  element("remembered-names").replaceChildren(...rememberedNames.map(name => {
+    const item = document.createElement("li");
+    item.dir = "auto";
+    item.textContent = name ?? t("unknown");
+    return item;
+  }));
+  element("remembered-error").textContent = forgetError ? t(forgetError) : "";
   // Another model or copy during a run would leave its result with the wrong one.
   paintGguf();
   paintTrust();
@@ -774,6 +779,7 @@ function focusMeasurementControl(id: string): void {
   target.focus({preventScroll: true});
 }
 function paintChoiceAvailability(): void {
+  (element("remembered-forget") as HTMLButtonElement).disabled = !canReadSettings();
   const next = element("gguf-next") as HTMLButtonElement;
   next.hidden = ggufState !== "gguf_done" || !ggufDetails.some(([key, count]) => key === "gguf_files" && count === 1) ||
     !referenceLimits?.inference_enabled;
@@ -952,17 +958,19 @@ async function chooseSettings(action: "save" | "undo" | "copy" | "show", context
   selection.selectAllChildren(flags);
   if (selection.toString() === before.saved && document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}, ...chosenNotes(chosen).map(key => ({key}))]);
 }
-// File names from the last start; they disappear once something new is chosen or forgotten.
-let rememberedNames: string[] = [];
+// A held file can be new or restored. Its name says nothing about persistence.
+let rememberedNames: (string | null)[] = [];
+let forgetError = "";
 let rememberedTurn = 0;  // A reply to an older question is dropped.
 function dropRemembered(): void {
   rememberedTurn += 1;
   rememberedNames = [];
+  forgetError = "";
   clearReferenceResult();
 }
 async function readRemembered(forget: boolean, reload?: Chosen): Promise<void> {
   const bridge = window.__TAURI__?.core;
-  if (!bridge || !measures() || referenceBusy || (forget && settingsBusy())) return;
+  if (!bridge || !measures() || referenceBusy || (forget && !canReadSettings())) return;
   clearRetryEstimate();
   const turn = ++rememberedTurn;
   // Each native read replaces the displayed revision. Only the newest waiting read may follow it.
@@ -975,6 +983,11 @@ async function readRemembered(forget: boolean, reload?: Chosen): Promise<void> {
   } finally {
     readingChoice = null;
     paintReference();
+    const active = document.activeElement;
+    if (forget && turn === rememberedTurn && view === "runtimes" &&
+        (active === document.body || active === element("remembered-forget"))) {
+      focusMeasurementControl(rememberedNames.length ? "remembered-forget" : "reference-limit");
+    }
     if (reload && turn === rememberedTurn && document.activeElement === document.body) {
       element(chosen?.stale ? "settings-reload" : "chosen-result").focus();
     }
@@ -993,7 +1006,8 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
       ggufDetails = [];
       ggufState = "";
     }
-    rememberedNames = value.names;
+    rememberedNames = value.names.map(selectionName);
+    forgetError = "";
     // Forgetting the choice does not end the trust, so that can still be revoked.
     runtimeSelected = !forget && hex64(value.trusted);
     if (runtimeSelected) {
@@ -1008,21 +1022,20 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
       chosen = changedChoice(reload, "invalid");
       chosenFailure = "settings_unreadable";
     }
-    // At a start the choices are asked for again; a refused removal is said.
-    if (forget) paintTrust(typeof reason === "string" && reason in messages.en ? reason : "unavailable");
+    if (forget && turn === rememberedTurn) {
+      forgetError = typeof reason === "string" && reason in messages.en ? reason : "unavailable";
+    }
   }
 }
-// Another model or copy: the names of last time go, and what was saved for this one comes back.
+// Clear the old names before the read so the new selection remains available.
 async function recallSettings(checked: ReturnType<typeof missingInputControl>): Promise<void> {
   if (checked && referenceParts.some(part => "key" in part && missingInputControl(part.key) === checked)) {
     referenceParts = [];
   }
   chosen = null;
-  clearReferenceResult();
+  dropRemembered();
   paintReference();  // The previous options must not stay copyable while reading.
   await readRemembered(false);
-  dropRemembered();
-  paintReference();
 }
 const runKey = "essential-reference-run-v1";
 let retryRecovery: number[] | null = null;

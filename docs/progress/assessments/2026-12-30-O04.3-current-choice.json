@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "920f90a3103decf376fa80a7d63d8076b93bd76b",
+  "status": "in_progress",
+  "summary": "Show and forget the current selection after inspection. Linux WebView with a synthetic file and simulated IPC in Chromium.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/920f90a3103decf376fa80a7d63d8076b93bd76b/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/920f90a3103decf376fa80a7d63d8076b93bd76b/essential/frontend-src/settings-presentation.ts",
+    "https://github.com/BaryonOS/Autoference/blob/920f90a3103decf376fa80a7d63d8076b93bd76b/tests/essential_settings_presentation.test.mjs"
+  ]
+}
