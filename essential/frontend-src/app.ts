@@ -714,11 +714,13 @@ function paintReference(parts?: ReferencePart[]): void {
     ? "reference-recommended" : "reference-recommended reference-limit-note");
   element("cold-context").textContent = new Intl.NumberFormat(language).format(coldContext);
   if (parts) referenceParts = parts;
-  else if (!referenceBusy && !enabled && connection !== "pending") {
+  const recovered = referenceParts.some(part => "key" in part && part.key === "reference_ended");
+  if (!parts && !referenceBusy && !enabled && connection !== "pending" && !recovered && !retryRecovery) {
     referenceParts = [{key: referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable"}];
   }
   element("reference-use-estimate").hidden = retryEstimate() === null;
   element("reference-cancel").hidden = !referenceBusy || !referenceCancel;
+  element("reference-feedback").hidden = !measures() && !referenceBusy && !retryRecovery && !recovered;
   element("reference-check").hidden = !retryRecovery;
   element("reference-cancel").setAttribute("aria-disabled", String(!referenceCancel || referenceCancel.requested));
   const bar = element("reference-progress") as HTMLProgressElement;
@@ -1021,6 +1023,7 @@ async function recoverReference(bridge: NonNullable<Window["__TAURI__"]>["core"]
   referenceBusy = true;
   const stop = stopControl(bridge, runId);
   let first = true;
+  let idleReads = 0;
   for (;;) {
     let timer: number | undefined;
     const reply = await Promise.race([
@@ -1029,16 +1032,23 @@ async function recoverReference(bridge: NonNullable<Window["__TAURI__"]>["core"]
     ]);
     window.clearTimeout(timer);
     const state = recoveryState(reply);
+    // The invocation can still be in transit at reload. Bound automatic
+    // rechecks, then keep the ID for manual checks until a run is observed.
+    const unobserved = first && state === "ended";
+    if (unobserved && ++idleReads < 4) {
+      await new Promise(resolve => window.setTimeout(resolve, 1000));
+      continue;
+    }
     if (state === "ended" || state === "other" || state === "unknown") {
       referenceCancel = undefined;
       await stop.finish();
       referenceBusy = state === "unknown";
-      if (referenceBusy) retryRecovery = runId;
+      if (referenceBusy || unobserved) retryRecovery = runId;
       else rememberRun(null);
       paintReference([{key: retryRecovery ? "reference_progress_unknown" :
         state === "other" ? "reference_busy" : "reference_ended"}]);
-      if (!retryRecovery) await readRemembered(false);
-      else if (view === "now" && document.activeElement === document.body) {
+      if (!referenceBusy) await readRemembered(false);
+      if (retryRecovery && view === "now" && document.activeElement === document.body) {
         showView("runtimes");
         element("reference-check").focus();
       }
@@ -1088,6 +1098,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   const turn = rememberedTurn, revision = inventoryRevision;
   const stillSelected = () => turn === rememberedTurn && revision === inventoryRevision &&
     context === Number((element("reference-context") as HTMLSelectElement).value);
+  retryRecovery = null;
   referenceCancel = stop;
   referenceBusy = true;
   paintReference([{key: "pending"}]);
@@ -1203,6 +1214,7 @@ let locationTimer: number | undefined;
 let locationResult: {state: string; value?: string | number; notes?: string[]} | null = null;
 function paintLocation(): void {
   element("custom-location").hidden = !measures();
+  element("reference-notes").hidden = !measures();
   // Windows has one folder, one file per model, its own package and no temperature.
   for (const id of ["location-choices", "runtime-folder-choices", "runtime-source"]) element(id).hidden = status?.os === "windows";
   for (const id of ["runtime-source-windows", "reference-no-temperature"]) element(id).hidden = status?.os !== "windows";
@@ -1936,6 +1948,8 @@ async function refresh(): Promise<void> {
   try {
     const bridge = window.__TAURI__?.core;
     if (!bridge) throw new Error("Native bridge unavailable");
+    const interrupted = retryRecovery ?? (!referenceBusy ? runInWindow() : null);
+    if (interrupted) void recoverReference(bridge, interrupted);
     const s = await bridge.invoke<Status>("application_status");
     if (s.schema !== "essential-status-v1" || typeof s.inference_enabled !== "boolean" ||
         s.research_transmission_enabled !== false || s.development_mode !== true) throw new Error("Unexpected native status");
@@ -1967,9 +1981,7 @@ async function refresh(): Promise<void> {
       Array.isArray(value.contexts) && value.contexts.every(Number.isSafeInteger) &&
       Array.isArray(value.manual_minutes) && value.manual_minutes.length === 2 &&
       value.manual_minutes.every(Number.isSafeInteger) && typeof value.inference_enabled === "boolean");
-    const interrupted = measures() ? retryRecovery ?? (!referenceBusy ? runInWindow() : null) : null;
-    if (interrupted) void recoverReference(bridge, interrupted);
-    else await readRemembered(false);
+    if (!referenceBusy) await readRemembered(false);
     connection = knowledge && inventory && hardware && caches ? "connected" : "failed";
   } catch {
     connection = "failed";

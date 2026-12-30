@@ -1947,7 +1947,10 @@ A window keeps just the random two-integer run ID in session storage.
 After a reload, the native progress command checks whether that ID still
 matches the active measurement. The reply never provides the ID. Only a
 confirmed, still cancellable measurement regains the stop button. Refresh
-can retry an unavailable status. The disappearance of a run establishes
+can retry an unavailable status. Recovery starts independently of the
+device inventory. An initial idle reply can precede native dispatch, so
+the window checks again for three seconds and keeps the ID for manual
+checks until observation or replacement. The disappearance of a run establishes
 neither successful completion nor cancellation. The window reads the
 available choices again without starting another run.
 
