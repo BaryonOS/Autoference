@@ -150,3 +150,8 @@ export function formatRemaining(seconds: number, language: string): string {
   const rounded = Math.ceil(seconds / 10) * 10;
   return rounded < 60 ? duration(rounded, "second", language) : formatMinutes(Math.ceil(rounded / 60), language);
 }
+
+// Allow for rounding in 1 - measured / baseline before truncating to whole percent.
+export function minimumSaving(fraction: number): number {
+  return Math.floor((fraction + Number.EPSILON) * 100) / 100;
+}

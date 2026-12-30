@@ -5,7 +5,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, joinNotes, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, recordDay, researchLocales, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames, wasFound } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -762,7 +762,7 @@ function paintChosen(): void {
   element("chosen-settings").hidden = chosen === null;
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
-  const minimum = (fraction: number) => percent.format(Math.floor(fraction * 100) / 100);
+  const minimum = (fraction: number) => percent.format(minimumSaving(fraction));
   const {found, saved} = chosenKeys(chosen, chosenFailure);
   const showSaving = !chosen.stale && chosen.better !== null;
   if (!showSaving) delete element("chosen-result").dataset.sign; else element("chosen-result").dataset.sign = "better";

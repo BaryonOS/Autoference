@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, formatMinutes, formatRemaining, matchingOptions, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -298,4 +298,12 @@ test("retry advice localizes the whole duration with the research fallback", () 
   assert.equal(formatMinutes(5, "pl"), "5 minut");
   assert.equal(formatMinutes(2, "zz"), "2 minutes");
   assert.equal(formatRemaining(10, "zz"), "10 seconds");
+});
+
+test("minimum saving keeps whole percentages after paired division and truncates partial ones", () => {
+  for (let percent = 1; percent <= 100; percent++) {
+    assert.equal(minimumSaving(1 - (100 - percent) / 100), percent / 100);
+    assert.equal(minimumSaving(percent / 100), percent / 100);
+    assert.equal(minimumSaving((percent - 0.01) / 100), (percent - 1) / 100);
+  }
 });
