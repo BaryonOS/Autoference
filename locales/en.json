@@ -713,6 +713,9 @@
       "text": "Revoke trust in this copy",
       "critical": true
     },
+    "trust_others": {
+      "text": "You also still trust these copies:"
+    },
     "trust_granted": {
       "text": "You trust this copy. It may start.",
       "critical": true

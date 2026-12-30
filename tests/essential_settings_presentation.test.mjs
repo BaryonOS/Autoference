@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, readSelection, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, measurementContext, parseTrusted, readSelection, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -414,6 +414,16 @@ test("current selection keeps plain filenames and hides paths and directional ov
   }
   for (const name of ["", "  ", "/private/model.gguf", "C:\\folder\\model.gguf", "a\nb", "abc\u202egguF"]) {
     assert.equal(selectionName(name), null);
+  }
+});
+
+test("every trusted copy is listed, and a damaged answer is refused as a whole", () => {
+  const good = ["a".repeat(64), "cpu", "b13069", "2026-12-30"];
+  const answer = (...copies) => ({schema: "essential-trusted-runtimes-v1", copies});
+  assert.deepEqual(parseTrusted(answer()), []);
+  assert.deepEqual(parseTrusted(answer(good)), [{identity: good[0], backend: "cpu", revision: "b13069", day: "2026-12-30"}]);
+  for (const bad of [null, {copies: [good]}, answer(good, ["x", "cpu", "b1", "2026-12-30"]), answer(good.slice(0, 3)), answer([...good.slice(0, 3), "soon"])]) {
+    assert.throws(() => parseTrusted(bad));
   }
 });
 

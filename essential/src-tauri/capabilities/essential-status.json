@@ -20,6 +20,7 @@
     "allow-prepare-runtime-trust",
     "allow-confirm-runtime-trust",
     "allow-revoke-runtime-trust",
+    "allow-trusted-runtimes",
     "allow-run-reference-measurement",
     "allow-check-settings",
     "allow-choose-settings",
