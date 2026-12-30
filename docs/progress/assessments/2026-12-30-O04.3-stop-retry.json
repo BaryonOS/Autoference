@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-30",
+  "task": "O04.3",
+  "source_commit": "9a870372d9f1196a5ef8be82f4485085c6242300",
+  "status": "in_progress",
+  "summary": "Explicit stop retry after an unconfirmed request. Host and synthetic IPC evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/9a870372d9f1196a5ef8be82f4485085c6242300/essential/frontend-src/reference-cancel.ts",
+    "https://github.com/BaryonOS/Autoference/blob/9a870372d9f1196a5ef8be82f4485085c6242300/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/9a870372d9f1196a5ef8be82f4485085c6242300/tests/essential_reference_cancel.test.mjs"
+  ]
+}
