@@ -325,12 +325,12 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
     };
     let model = fill(&app.state::<HeldModel>().0, found.model.zip(found.digest).map(|(model, digest)| (Arc::new(model), Some(digest))), forget);
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime.map(Arc::new), forget);
-    if runtime { fill(&app.state::<HeldIdentity>().0, trusted, true); }
-    // A result belongs to its own model and copy, never to one held already.
-    if model && runtime {
-        fill(&app.state::<Compared>().0, found.comparison.map(Comparison::Pending), forget);
+    if runtime {
+        fill(&app.state::<HeldIdentity>().0, trusted, true);
         fill(&app.state::<Speeds>().0, found.speeds, forget);
     }
+    // A result belongs to its own model and copy, never to one held already.
+    if model && runtime { fill(&app.state::<Compared>().0, found.comparison.map(Comparison::Pending), forget); }
     // Another folder brought its own copy beside the model held already.
     else if runtime { recall(app); }
     let now = held(app);
