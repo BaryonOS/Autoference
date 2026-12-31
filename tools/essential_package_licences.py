@@ -42,7 +42,10 @@ COMPILED = {
     # WebView2Loader 1.0.3800.47: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47/License
     "webview2-com-sys 0.39.1": ("webview2-loader.txt",),
 }
-BINARY = frozenset({".a", ".dll", ".dylib", ".exe", ".lib", ".o", ".obj", ".so"})
+# These exact packages ask for more than one licence at once, and a person or reviewer saw that
+# the package has the text of each.
+SEVERAL = frozenset({"brotli 9.1.5", "dpi 0.1.2", "unicode-ident 1.0.27"})
+BINARY = re.compile(r"(?i)\.(?:a|dll|dylib|exe|lib|o|obj|so(?:\.\d+)*)$")
 # A licence outside this list needs a look before it goes into a package.
 KNOWN = frozenset({"0BSD", "Apache-2.0", "BSD-3-Clause", "CC0-1.0", "ISC", "LLVM-exception",
                    "MIT", "MIT-0", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib"})
@@ -91,17 +94,20 @@ def texts(package: dict, kept: Path = KEPT) -> list[str]:
     unknown = set(re.split(r"[\s/()]+", licence)) - KNOWN - {"AND", "OR", "WITH", ""}
     if unknown or not licence:
         raise Refused(f"{name}: licence {licence!r} is not on the list")
+    if "AND" in licence.split() and name not in SEVERAL:
+        raise Refused(f"{name}: {licence} asks for several texts; look whether the package has each")
     folder = Path(package["manifest_path"]).parent
     # Also below the top: a library can carry other people's work in a folder.
     files = sorted(path for path in folder.rglob("*") if path.is_file() and path.suffix.lower() not in CODE
-                   and (TEXT.match(path.name) or path.parent.name.lower() in ("licenses", "licences")))
+                   and (TEXT.search(path.name) or path.parent.name.lower() in ("licenses", "licences")))
     found = [path.read_text("utf-8", "replace") for path in files]
-    if not any(path.parent == folder and TERMS.search(text) for path, text in zip(files, found)):
+    # Only a name that begins with the word counts as the package's own text: no template, no checker.
+    if not any(path.parent == folder and TEXT.match(path.name) and TERMS.search(text) for path, text in zip(files, found)):
         if name not in MISSING:
             raise Refused(f"{name}: no licence text in the package")
         found.append((kept / MISSING[name]).read_text("utf-8"))
     found += comments(folder)
-    if any(path.suffix.lower() in BINARY for path in folder.rglob("*")):
+    if any(BINARY.search(path.name) for path in folder.rglob("*")):
         if name not in COMPILED:
             raise Refused(f"{name}: compiled files in the package; look whose they are")
         found += [(kept / file).read_text("utf-8") for file in COMPILED[name]]
