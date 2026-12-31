@@ -246,7 +246,8 @@ impl SavedCopy {
             .collect::<Result<Vec<_>, _>>()?;
         self.check_selection(files, deadline, cancel)?;
         store.is_child(ROOT, &self.root).map_err(|_| StageError::Changed)?;
-        let storage = storage_budget(&root, &plan, budget, deadline, cancel)?;
+        // Reading takes no space, so only this copy counts; an odd folder beside it does not matter.
+        let storage = StorageBudget { free_bytes: Some(root.free_bytes()?), reserve_bytes: RESERVE, authorized_additional_bytes: budget };
         let owner = JournaledQuarantine { path: place(&self.app, &root), root };
         owner.inspect_installed(plan, storage, deadline, cancel)?;
         self.check_selection(files, deadline, cancel)?;

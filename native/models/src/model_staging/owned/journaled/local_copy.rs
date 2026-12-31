@@ -249,9 +249,14 @@ impl JournaledQuarantine {
             // A damaged part can also be too long.
             let mut target = dir.open_locked(&name, false, u64::MAX)?;
             dir.validate(&name, &target, u64::MAX)?;
-            let found = stamp(&target)?.bytes;
-            if found == bytes && digest(&mut target, bytes, deadline, cancel)? == ticket.spec().expected_sha256 {
-                continue;
+            let before = stamp(&target)?;
+            if before.bytes == bytes {
+                match digest(&mut target, bytes, deadline, cancel) {
+                    Ok(hash) if hash == ticket.spec().expected_sha256 => continue,
+                    // A place on the disk that cannot be read is damage too.
+                    Ok(_) | Err(StageError::Io) => {}
+                    Err(error) => return Err(error.into()),
+                }
             }
             // Windows holds the part alone, so no source can be the same file.
             #[cfg(unix)]
@@ -262,14 +267,22 @@ impl JournaledQuarantine {
                 }
             }
             // Never give up the old bytes for a source that changed since its check.
+            let source = stamp(&sources[i])?;
             if digest(&mut sources[i], bytes, deadline, cancel)? != ticket.spec().expected_sha256 {
                 return Err(StageError::Changed.into());
             }
-            if !approve(i + 1, 0, bytes) {
+            let approved = approve(i + 1, 0, bytes);
+            check(deadline, cancel)?;
+            if !approved {
                 return Err(StageError::NotAuthorized.into());
             }
-            check(deadline, cancel)?;
-            dir.check_capacity(&target, bytes.saturating_sub(found), ticket.reserve_bytes())?;
+            // The question can stay open for long, so look again at what it was about.
+            self.root.is_child(folder, &dir)?;
+            dir.validate(&name, &target, u64::MAX)?;
+            if stamp(&target)? != before || stamp(&sources[i])? != source {
+                return Err(StageError::Changed.into());
+            }
+            dir.check_capacity(&target, bytes.saturating_sub(before.bytes), ticket.reserve_bytes())?;
             sources[i].rewind().map_err(|_| StageError::Io)?;
             target.set_len(0).and_then(|()| target.rewind()).map_err(|_| StageError::Io)?;
             crate::model_staging::stage_artifact(ticket, target, &mut sources[i], StagingMode::Fresh, deadline, cancel, |_, _| {})?;
@@ -279,7 +292,7 @@ impl JournaledQuarantine {
     }
 }
 
-fn digest(file: &mut File, bytes: u64, deadline: Instant, cancel: &AtomicBool) -> Result<String, BindingError> {
+fn digest(file: &mut File, bytes: u64, deadline: Instant, cancel: &AtomicBool) -> Result<String, StageError> {
     let mut hash = Sha256::new();
     crate::model_staging::readback_range(file, 0, bytes, &mut vec![0; 1 << 20], &mut hash, deadline, cancel)?;
     Ok(crate::model_staging::digest_hex(hash))
@@ -342,10 +355,18 @@ pub fn copy_local_with_repair(
     let (_lock, owner) = lock_store(parent)?;
     let plan = manifest.plan_sha256();
     let storage = storage_budget(&owner.root, &manifest, budget, deadline, cancel)?;
-    let approved = || manifest.clone().authorize(true, storage);
-    let transfer = approved()?;
     let (pending, installed) = names(&plan);
-    let publishing = owner.root.present(&pending)? || owner.root.present(&installed)?;
+    let saved = owner.root.present(&installed)?;
+    let publishing = saved || owner.root.present(&pending)?;
+    let approved = || {
+        if !saved {
+            return manifest.clone().authorize(true, storage);
+        }
+        // An installed copy already has its space; a repair asks for what it adds.
+        publication::check_inspection_budget(manifest.total_bytes(), storage)?;
+        Ok(AuthorizedModelTransfer { manifest: manifest.clone(), reserve_bytes: storage.reserve_bytes })
+    };
+    let transfer = approved()?;
     if !publishing {
         #[cfg(unix)]
         let originals = files.iter().map(|file| fstat(file).map_err(|_| OwnershipError::Io))
@@ -371,7 +392,7 @@ pub fn copy_local_with_repair(
     let state = match step(Inspect) {
         Err(VerifiedSetError::Binding(BindingError::RecoveryRequired)) if !publishing => step(Prepare)?,
         // The installed copy may be damaged; the approved files hold the right bytes.
-        Err(error) if owner.root.present(&installed)? => {
+        Err(error) if saved => {
             repaired = owner.repair_installed(&installed, approved()?, &mut files, deadline, cancel, &mut approve)?;
             if !repaired {
                 return Err(error);

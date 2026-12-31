@@ -2186,7 +2186,8 @@ saving share `saved_models.rs` with Linux; only the windows differ.
   in the list.
 - Saving the good original again repairs a damaged saved copy. Each damaged part
   needs its own yes in the existing repair question. The original is hashed
-  before the old bytes go, the part is written in its place, and the whole set
+  before the old bytes go, and both files are looked at again after the answer.
+  The part is written in its place, and the whole set
   is checked again. A missing part or an unknown file is still refused, and an
   unknown file also blocks saving, because the storage budget cannot count it.
 

@@ -34,7 +34,7 @@ pub(super) fn part_name(index: usize, count: usize) -> String {
     }
 }
 
-fn check_inspection_budget(bytes: u64, storage: StorageBudget) -> Result<(), StageError> {
+pub(super) fn check_inspection_budget(bytes: u64, storage: StorageBudget) -> Result<(), StageError> {
     let free = storage.free_bytes.ok_or(StageError::StorageUnknown)?;
     // The existing set still counts against its storage allowance. Only
     // the independent free-space floor is needed for a read-only inspection.

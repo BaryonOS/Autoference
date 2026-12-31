@@ -635,6 +635,52 @@ fn a_damaged_saved_copy_is_written_again_only_after_a_yes() {
     assert_eq!(asked.get(), 3);
     let page = saved::saved_copies(&app, true, deadline(), &c, None).unwrap();
     assert_eq!((page.unreadable, page.copies.len(), page.copies[0].bytes()), (true, 1, other.len() as u64));
+    // The other copy can still be used.
+    let files = page.copies[0].paths().iter().map(|path| File::open(path).unwrap()).collect::<Vec<_>>();
+    page.copies[0].verify(&files, &[sha(&other)], 1 << 20, true, deadline(), &c).unwrap();
+}
+
+#[test]
+fn a_repair_asks_for_each_part_and_looks_again_after_the_answer() {
+    use super::super::local_copy::{copy_local_with_repair, prepare_local_store, saved};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    #[cfg(unix)]
+    let app = f.parent.canonicalize().unwrap().join("parts-app");
+    #[cfg(windows)]
+    let app = f.parent.join("parts-app");
+    let store = prepare_local_store(&app, true).unwrap();
+    let (parts, _) = split_fixture();
+    let digests = parts.iter().map(|bytes| sha(bytes)).collect::<Vec<_>>();
+    let originals = [f.parent.join("part-one"), f.parent.join("part-two")];
+    for (path, bytes) in originals.iter().zip(&parts) { fs::write(path, bytes).unwrap(); }
+    let c = AtomicBool::new(false);
+    let save = |answer: &mut dyn FnMut(usize) -> bool| copy_local_with_repair(&store,
+        originals.iter().map(|path| File::open(path).unwrap()).collect(), &digests, 1 << 20, true, deadline(), &c,
+        |part, _, _| answer(part));
+    assert_eq!(save(&mut |_| false), Ok(Saved));
+    let copies = saved::saved_copies(&app, true, deadline(), &c, None).unwrap().copies[0].paths().to_vec();
+    for path in &copies { fs::write(path, b"damaged").unwrap(); }
+    // Yes to the first part and no to the second: only the first is written.
+    assert_eq!(save(&mut |part| part == 1), Err(StageError::NotAuthorized.into()));
+    assert_eq!((fs::read(&copies[0]).unwrap() == parts[0], fs::read(&copies[1]).unwrap()), (true, b"damaged".to_vec()));
+    // A stop during the question is a stop, not a no.
+    assert_eq!(save(&mut |_| { c.store(true, std::sync::atomic::Ordering::Release); false }), Err(StageError::Cancelled.into()));
+    c.store(false, std::sync::atomic::Ordering::Release);
+    // The original changes during the question: the old bytes stay.
+    assert_eq!(save(&mut |_| { fs::write(&originals[1], b"other").unwrap(); true }), Err(StageError::Changed.into()));
+    fs::write(&originals[1], &parts[1]).unwrap();
+    // So does a part that was moved away during it. Windows does not let it move.
+    #[cfg(unix)]
+    {
+        let moved = f.parent.join("moved-part");
+        assert!(save(&mut |_| { fs::rename(&copies[1], &moved).unwrap(); true }).is_err());
+        assert_eq!(fs::read(&moved).unwrap(), b"damaged");
+        fs::rename(&moved, &copies[1]).unwrap();
+    }
+    let mut asked = Vec::new();
+    assert_eq!(save(&mut |part| { asked.push(part); true }), Ok(Saved));
+    assert_eq!((asked, fs::read(&copies[1]).unwrap() == parts[1]), (vec![2], true));
 }
 
 #[test]

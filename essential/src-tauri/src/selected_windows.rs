@@ -140,8 +140,8 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
             let result = saved_models::save(app.clone(), files, digests, deadline, &never, |part, keep, tail| {
                 let question = text.repair_message.replace("{number}", &part.to_string())
                     .replace("{keep}", &keep.to_string()).replace("{tail}", &tail.to_string());
-                dialog::ask(owner, &Question { title: text.repair_title, message: &question, rows: &[],
-                    accept: Some(text.repair), other: None, cancel: text.cancel }) == Answer::Accepted(0)
+                dialog::ask_until(owner, &Question { title: text.repair_title, message: &question, rows: &[],
+                    accept: Some(text.repair), other: None, cancel: text.cancel }, Some(deadline)) == Answer::Accepted(0)
             });
             tell(result)?;
         }
