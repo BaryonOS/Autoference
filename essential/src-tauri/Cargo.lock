@@ -116,7 +116,7 @@ version = "0.1.0"
 
 [[package]]
 name = "autoference-essential"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "autoference-core",
  "autoference-models",
