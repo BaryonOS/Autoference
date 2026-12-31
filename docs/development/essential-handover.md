@@ -2204,8 +2204,23 @@ its pinned SHA-256, was published and was recorded, in 236 seconds. Nothing was
 kept. It called the transfer code directly; the app has no download screen on
 Windows, and the model was not started.
 
-Known limits: a running check or copy has no Cancel button on Windows; closing
-the app stops it, and saving the same model again continues it. The question
+Checking, saving and copying a runtime now run behind a window with a Cancel
+button. The window closes when the work ends. Cancel stops the work at its next
+step; saving the same model again continues it. A question about a repair belongs
+to that window, so only one of the two can be answered at a time.
+
+On 31 December 2026 the installed package measured on a hosted Windows computer
+with only a saved copy (run 52998034531): a made-up model of 639,446,688 bytes was
+saved, the chosen file was removed, and the copy was chosen and measured. No other
+program could open the copy for writing while the runtime ran, the copy did not
+change, and the last result was there after a restart. That computer has two
+cores, so a trial package counted every thread as a core; its speeds mean nothing.
+A real model was not started this way yet.
+
+Known limits: a repair of a part that has its full length but holes in it, as after
+a power loss, needs more space than the check counts. At worst the disk goes below
+the reserve or the repair stops with a refused copy; the original stays. The search
+for saved copies has no Cancel button and stops after 10 seconds a page. The question
 about a repair counts in the 30 minutes. The list tells
 copies apart only by number and size, as on Linux. The file window still takes
 one file, so a model in several files cannot be chosen.
