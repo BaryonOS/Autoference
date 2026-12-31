@@ -1,4 +1,4 @@
-//! Pinned HTTP artifact response policy. Only the Unix journaled adapter
+//! Pinned HTTP artifact response policy. Only the journaled adapter
 //! can initiate an authorized staged transfer. Signed redirect URLs are
 //! transient transport inputs, never journal fields, diagnostics or evidence.
 use crate::model_staging::ArtifactTicket;
@@ -283,10 +283,10 @@ mod tests {
 
 pub mod body;
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub mod journaled;
 
-#[cfg(any(test, target_os = "linux", target_os = "macos"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn client_builder(timeout: std::time::Duration) -> reqwest::blocking::ClientBuilder {
     reqwest::blocking::Client::builder()
         .tls_backend_native().tls_version_min(reqwest::tls::Version::TLS_1_2)
@@ -296,11 +296,11 @@ fn client_builder(timeout: std::time::Duration) -> reqwest::blocking::ClientBuil
         .connect_timeout(timeout.min(std::time::Duration::from_secs(3))).timeout(timeout)
 }
 
-#[cfg(any(test, target_os = "linux", target_os = "macos"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos", target_os = "windows"))]
 #[derive(Debug)]
 struct RequestFailure;
 
-#[cfg(any(test, target_os = "linux", target_os = "macos"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn send(client: &reqwest::blocking::Client, policy: &RequestPolicy)
     -> Result<reqwest::blocking::Response, RequestFailure>
 {

@@ -165,13 +165,13 @@ impl WindowsQuarantineProbe {
 
     pub(super) fn validate_private_stage(&self,root:&File,file:&File,leaf:&str,maximum:u64)
         ->Result<autoference_windows_fs::PrivateIdentity,ProbeError> {
-        use autoference_windows_fs::inspect_private_stage_child;
+        use autoference_windows_fs::inspect_private_child;
         let chain=self.private_chain(root)?;
-        let before=inspect_private_stage_child(&chain,root,file,leaf).map_err(|_|ProbeError::UnsafeStage)?;
+        let before=inspect_private_child(&chain,root,file,leaf).map_err(|_|ProbeError::UnsafeStage)?;
         if before.bytes()>maximum {return Err(ProbeError::UnsafeStage);}
-        let current=self.observe_entry(root,leaf)?;
+        let current=self.observe_entry(root,leaf).map_err(|_|ProbeError::UnsafeStage)?;
         let after_chain=self.private_chain(root)?;
-        let after=inspect_private_stage_child(&after_chain,root,file,leaf).map_err(|_|ProbeError::UnsafeStage)?;
+        let after=inspect_private_child(&after_chain,root,file,leaf).map_err(|_|ProbeError::UnsafeStage)?;
         if !before.same_object(&current)||!before.same_object(&after)||
             before.bytes()!=current.bytes()||before.bytes()!=after.bytes() {
             return Err(ProbeError::UnsafeStage);
@@ -188,8 +188,8 @@ impl WindowsQuarantineProbe {
         let entry=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|READ_CONTROL)
             .share_mode(FILE_SHARE_READ|FILE_SHARE_WRITE)
             .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
-            .open(self.path.join(leaf)).map_err(|_|ProbeError::UnsafeStage)?;
-        autoference_windows_fs::inspect_private_stage_child(&chain,root,&entry,leaf).map_err(|_|ProbeError::UnsafeStage)
+            .open(self.path.join(leaf)).map_err(|e|if e.kind()==ErrorKind::NotFound {ProbeError::Missing} else {ProbeError::UnsafeStage})?;
+        autoference_windows_fs::inspect_private_child(&chain,root,&entry,leaf).map_err(|_|ProbeError::UnsafeStage)
     }
 
     /// Bind exclusive observation to the exact retained chain, private
@@ -239,8 +239,13 @@ impl WindowsQuarantineProbe {
 }
 
 /// Open for reading and writing while nobody else has the content open.
-pub(super) fn open_existing(path:&Path)->Result<File,ProbeError> {
-    OpenOptions::new().read(true).write(true).share_mode(0)
+pub(super) fn open_existing(path:&Path)->Result<File,ProbeError> {open_with(path,0)}
+
+/// Open for reading and writing beside others that do the same.
+pub(super) fn open_shared(path:&Path)->Result<File,ProbeError> {open_with(path,FILE_SHARE_READ|FILE_SHARE_WRITE)}
+
+fn open_with(path:&Path,share:u32)->Result<File,ProbeError> {
+    OpenOptions::new().read(true).write(true).share_mode(share)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
         .open(path).map_err(|e|match e.raw_os_error() {
             _ if e.kind()==ErrorKind::NotFound => ProbeError::Missing,

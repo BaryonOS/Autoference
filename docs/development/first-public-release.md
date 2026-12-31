@@ -20,12 +20,33 @@ terms and privacy notice (S03.2), or a new decision by the maintainer.
 |---|---|---|
 | First use on Windows | Walked with a trial build and a 68 KB model on a hosted computer ([run](https://github.com/BaryonOS/Autoference/actions/runs/52941504109)) | A normal build measures and compares a real model on a person's own computer with at least three cores |
 | Signature of a release | Rule set: [ML-DSA-65](../architecture/essential-release-trust.md#production-signatures-need-ml-dsa). Only Ed25519 test vectors exist | Test vectors and refusals pass on all three systems; the verifier library is chosen and reviewed |
-| Update and return | No updater, and no network path for one. A person installs a newer package | Installing the next version over this one, and this one over the next, keeps choices, trust and measurements, or refuses with a clear reason |
-| Removal | Debian package only: installed and removed on a clean Ubuntu system; keeping other files is tested in isolation with made-up files | Removing the package on Windows and Linux leaves the person's own files and says what stays |
+| Update and return | No updater, and no network path for one. A person installs a newer package. Tried on hosted Windows with two trial packages, also over an open app: the choice, the trust and the copied files stayed, and a measurement worked after the update | Installing the next version over this one, and this one over the next, keeps choices, trust and measurements, or refuses with a clear reason |
+| Removal | Debian package only: installed and removed on a clean Ubuntu system; keeping other files is tested in isolation with made-up files. Windows: the package was removed on a hosted computer and the app's own files stayed | Removing the package on Windows and Linux leaves the person's own files and says what stays |
 | Accessibility and languages | 24 languages, checked by a model | A person has used the app with a screen reader (U04.2) |
 
 An automatic updater is a new network path and a new trust boundary. It is not
 part of this plan unless the maintainer asks for it.
+
+### Trial with a real model on Windows
+
+One short trial on a person's own computer closes the first row. Nothing is
+installed or downloaded there before the maintainer agrees.
+
+- Computer: 64-bit Windows 11, at least three processor cores, 8 GB of memory,
+  3 GB free on the disk, connected to mains power. No graphics card is needed.
+- Files: the Windows package of a normal build from main, `llama.cpp` release
+  b13069 for Windows (`llama-b13069-bin-win-cpu-x64.zip`), and one small public
+  model: `Qwen3-0.6B-Q8_0.gguf` from `Qwen/Qwen3-0.6B-GGUF`, 639 MB, Apache-2.0.
+  The person downloads the last two; the app does not do that.
+- Steps: install, copy and trust the runtime, choose the model, measure once,
+  close and open the app, compare settings, remove the app.
+- Time: about half an hour. The app itself never measures longer than two
+  minutes at a time and rests at least as long.
+- Written down: whether each step worked, the speeds, the size of the memory and
+  the number of cores. No names, serial numbers or file paths.
+- Passed when the measurement and the comparison finish or refuse with a clear
+  reason, the result is still there after opening again, and removal leaves the
+  model and the runtime of the person untouched.
 
 ## Only the maintainer
 

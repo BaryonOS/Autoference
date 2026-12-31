@@ -12,6 +12,8 @@ mod quota;
 mod windows;
 #[cfg(windows)]
 pub use windows::PrivateQuarantine;
+#[cfg(windows)]
+use windows::{same_inode, size, Identity};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OwnershipError {
@@ -58,8 +60,23 @@ fn private_artifact(stat: &Stat, directory: &Stat, maximum: u64) -> bool {
 }
 
 #[cfg(unix)]
+type Identity = Stat;
+#[cfg(unix)]
+fn size(identity: &Identity) -> u64 { u64::try_from(identity.st_size).unwrap_or(u64::MAX) }
+#[cfg(unix)]
 fn same_inode(a: &Stat, b: &Stat) -> bool {
     a.st_dev == b.st_dev && a.st_ino == b.st_ino
+}
+
+#[cfg(unix)]
+fn open_child(root: &File, name: &str) -> Result<PrivateQuarantine, OwnershipError> {
+    let fd = openat(root, name, OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NOFOLLOW,
+        Mode::empty()).map_err(|_| OwnershipError::UnsafeDirectory)?;
+    let dir = PrivateQuarantine::from_directory(File::from(fd))?;
+    if private_directory(&dir.directory)?.st_dev != private_directory(root)?.st_dev {
+        return Err(OwnershipError::UnsafeDirectory);
+    }
+    Ok(dir)
 }
 
 /// Only the complete manifest digest and expected artifact digest determine
@@ -120,6 +137,99 @@ impl PrivateQuarantine {
 
     fn check_capacity(&self, file: &File, remaining: u64, reserve: u64) -> Result<(), OwnershipError> {
         Ok(quota::check_capacity(file, remaining, reserve)?)
+    }
+
+    fn check_space(&self, remaining: u64, reserve: u64) -> Result<(), OwnershipError> {
+        self.check_capacity(&self.directory, remaining, reserve)
+    }
+
+    /// The private file that a name leads to, if there is one.
+    fn entry(&self, name: &str) -> Result<Option<Identity>, OwnershipError> {
+        match statat(&self.directory, name, AtFlags::SYMLINK_NOFOLLOW) {
+            Ok(stat) if private_artifact(&stat, &private_directory(&self.directory)?, u64::MAX) => Ok(Some(stat)),
+            Err(rustix::io::Errno::NOENT) => Ok(None),
+            _ => Err(OwnershipError::UnsafeArtifact),
+        }
+    }
+
+    /// Anything with this name, also a folder.
+    fn present(&self, name: &str) -> Result<bool, OwnershipError> {
+        match statat(&self.directory, name, AtFlags::SYMLINK_NOFOLLOW) {
+            Ok(_) => Ok(true),
+            Err(rustix::io::Errno::NOENT) => Ok(false),
+            Err(_) => Err(OwnershipError::Io),
+        }
+    }
+
+    /// Create an empty private file unless the name exists already.
+    fn create(&self, name: &str) -> Result<(), OwnershipError> {
+        match openat(&self.directory, name, OFlags::RDWR | OFlags::CREATE | OFlags::EXCL
+            | OFlags::NOFOLLOW | OFlags::CLOEXEC, Mode::from_raw_mode(0o600)) {
+            Ok(fd) => {
+                let file = File::from(fd);
+                self.validate(name, &file, u64::MAX)?;
+                file.sync_all().map_err(|_| OwnershipError::Io)?;
+                self.sync_names()
+            }
+            Err(rustix::io::Errno::EXIST) => Ok(()),
+            Err(_) => Err(OwnershipError::Io),
+        }
+    }
+
+    /// Open a private folder below this one, on the same volume.
+    fn child(&self, name: &str) -> Result<Self, OwnershipError> { open_child(&self.directory, name) }
+
+    fn create_child(&self, name: &str) -> Result<Self, OwnershipError> {
+        rustix::fs::mkdirat(&self.directory, name, Mode::from_raw_mode(0o700)).map_err(|_| OwnershipError::Io)?;
+        self.sync_names()?;
+        self.child(name)
+    }
+
+    /// The name still leads to this folder.
+    fn is_child(&self, name: &str, dir: &Self) -> Result<(), OwnershipError> {
+        let current = self.child(name)?;
+        if !same_inode(&private_directory(&current.directory)?, &private_directory(&dir.directory)?) {
+            return Err(OwnershipError::UnsafeDirectory);
+        }
+        Ok(())
+    }
+
+    /// Also counts names that are not text.
+    fn count(&self) -> Result<usize, OwnershipError> {
+        let mut entries = rustix::fs::Dir::read_from(&self.directory).map_err(|_| OwnershipError::Io)?;
+        let mut count = 0;
+        while let Some(entry) = entries.read() {
+            let entry = entry.map_err(|_| OwnershipError::Io)?;
+            count += usize::from(!matches!(entry.file_name().to_bytes(), b"." | b".."));
+        }
+        Ok(count)
+    }
+
+    /// Move a file or folder and never replace anything.
+    fn move_new(&self, old: &str, to: &Self, new: &str) -> Result<(), OwnershipError> {
+        rustix::fs::renameat_with(&self.directory, old, &to.directory, new, rustix::fs::RenameFlags::NOREPLACE)
+            .map_err(|_| OwnershipError::Io)?;
+        to.sync_names()?;
+        self.sync_names()
+    }
+
+    /// The path still leads to the held folder.
+    fn is_at(&self, path: &std::path::Path) -> bool {
+        let Ok(current) = rustix::fs::open(path, OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW
+            | OFlags::CLOEXEC, Mode::empty()) else { return false; };
+        matches!((private_directory(&self.directory), private_directory(&File::from(current))),
+            (Ok(held), Ok(current)) if same_inode(&held, &current))
+    }
+
+    /// Hold every name in the folder, shared or alone. A separate open file
+    /// keeps a shared owner from converting or dropping another thread's lock.
+    fn lock_names(&self, alone: bool) -> Result<File, OwnershipError> {
+        let fd = openat(&self.directory, ".", OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC
+            | OFlags::NOFOLLOW, Mode::empty()).map_err(|_| OwnershipError::UnsafeDirectory)?;
+        let directory = Self::from_directory(File::from(fd))?.directory;
+        flock(&directory, if alone { FlockOperation::NonBlockingLockExclusive } else { FlockOperation::NonBlockingLockShared })
+            .map_err(|_| OwnershipError::LockUnavailable)?;
+        Ok(directory)
     }
 
     fn observe(&self, _name: &str, file: &File) -> Result<Stat, OwnershipError> {
@@ -285,10 +395,12 @@ impl LockedStage<'_> {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, io::Cursor, os::unix::fs::{symlink, DirBuilderExt, PermissionsExt}, path::PathBuf};
+    use std::{fs, io::Cursor, path::PathBuf};
+    #[cfg(unix)]
+    use std::os::unix::fs::{symlink, DirBuilderExt, PermissionsExt};
     use std::sync::atomic::AtomicU64;
     use std::time::Duration;
 
@@ -309,18 +421,49 @@ mod tests {
             let parent = std::env::temp_dir().join(format!("autoference-owned-stage-{}-{}-{}",
                 std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos(),
                 SEQ.fetch_add(1, Ordering::Relaxed)));
+            #[cfg(windows)]
+            let (parent, root) = {
+                autoference_windows_fs::create_private_folder(&parent).unwrap();
+                let parent = fs::canonicalize(parent).unwrap();
+                let root = parent.join(autoference_windows_fs::QUARANTINE_DIRECTORY);
+                drop(PrivateQuarantine::provision(&parent).unwrap());
+                (parent, root)
+            };
+            #[cfg(unix)]
             fs::DirBuilder::new().mode(0o700).create(&parent).unwrap();
+            #[cfg(unix)]
             let root = parent.join("quarantine");
+            #[cfg(unix)]
             fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
             Self { parent, root }
         }
         fn quarantine(&self) -> PrivateQuarantine {
+            #[cfg(windows)]
+            return PrivateQuarantine::provision(&self.parent).unwrap();
+            #[cfg(unix)]
             PrivateQuarantine::from_directory(File::open(&self.root).unwrap()).unwrap()
         }
     }
     impl Drop for Fixture {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.parent); }
     }
+
+    #[cfg(unix)]
+    pub(super) fn link(target: &std::path::Path, path: &std::path::Path) { symlink(target, path).unwrap(); }
+    #[cfg(unix)]
+    pub(super) fn unlink(path: &std::path::Path) { fs::remove_file(path).unwrap(); }
+    #[cfg(unix)]
+    pub(super) fn folder(path: &std::path::Path) { fs::DirBuilder::new().mode(0o700).create(path).unwrap(); }
+
+    #[cfg(windows)]
+    pub(super) fn link(target: &std::path::Path, path: &std::path::Path) {
+        use std::os::windows::fs::{symlink_dir, symlink_file};
+        if target.is_dir() { symlink_dir(target, path) } else { symlink_file(target, path) }.unwrap();
+    }
+    #[cfg(windows)]
+    pub(super) fn unlink(path: &std::path::Path) { fs::remove_file(path).or_else(|_| fs::remove_dir(path)).unwrap(); }
+    #[cfg(windows)]
+    pub(super) fn folder(path: &std::path::Path) { autoference_windows_fs::create_private_folder(path).unwrap(); }
 
     pub(super) fn sha(bytes: &[u8]) -> String {
         let mut hash = Sha256::new();
@@ -377,9 +520,43 @@ mod tests {
         assert_eq!(staged.spec().expected_sha256, sha(b"abcdef"));
         assert!(matches!(root.acquire(ticket(), StagingMode::Resume(cp)),
             Err(OwnershipError::LockUnavailable)));
+        drop(staged);
         assert_eq!(fs::read(fixture.root.join(leaf(&ticket()))).unwrap(), b"abcdef");
     }
 
+    #[test]
+    fn a_swapped_or_linked_folder_is_noticed() {
+        let _serial = serial_fixture();
+        let fixture = Fixture::new();
+        let root = fixture.quarantine();
+        assert!(root.is_at(&fixture.root) && !root.is_at(&fixture.parent));
+        let held = root.create_child("held").unwrap();
+        folder(&fixture.root.join("other"));
+        root.is_child("held", &held).unwrap();
+        assert!(root.is_child("other", &held).is_err());
+        link(&fixture.root.join("other"), &fixture.root.join("linked"));
+        assert!(root.child("linked").is_err());
+        let away = fixture.root.join("away");
+        #[cfg(unix)]
+        {
+            let part = fixture.root.join("part");
+            fs::write(&part, b"abc").unwrap();
+            fs::set_permissions(&part, fs::Permissions::from_mode(0o600)).unwrap();
+            let seen = fstat(&File::open(&part).unwrap()).unwrap();
+            assert!(root.entry_is("part", &seen, 3));
+            fs::rename(&part, fixture.root.join("old")).unwrap();
+            fs::copy(fixture.root.join("old"), &part).unwrap();
+            assert!(!root.entry_is("part", &seen, 3));
+            fs::rename(fixture.root.join("held"), &away).unwrap();
+            folder(&fixture.root.join("held"));
+            assert!(root.is_child("held", &held).is_err());
+        }
+        // Windows does not move a folder that is held.
+        #[cfg(windows)]
+        assert!(fs::rename(fixture.root.join("held"), &away).is_err());
+    }
+
+    #[cfg(unix)]
     #[test]
     fn fresh_does_not_replace_and_resume_does_not_follow_links() {
         let _serial = serial_fixture();
@@ -416,6 +593,7 @@ mod tests {
         assert_eq!(fs::read(fixture.root.join(leaf(&ticket()))).unwrap(), b"abcx");
     }
 
+    #[cfg(unix)]
     #[test]
     fn refuses_nonprivate_directory_and_nonprivate_file() {
         let _serial = serial_fixture();
@@ -432,5 +610,4 @@ mod tests {
     }
 }
 
-#[cfg(unix)]
 pub mod journaled;

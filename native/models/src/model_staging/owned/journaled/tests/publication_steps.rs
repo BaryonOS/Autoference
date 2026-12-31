@@ -1,7 +1,6 @@
 use super::publication::{self, PublicationStep::*};
 use super::*;
 use journal::publication::Recovery::*;
-use std::os::unix::fs::DirBuilderExt;
 
 fn staged(f: &Fixture) -> PinnedModelManifest {
     let (bytes, manifest) = split_fixture();
@@ -73,7 +72,7 @@ fn restart_between_every_step_and_after_partial_gather() {
     assert!(execute(Prepare).is_err());
     assert_eq!(execute(Inspect), Ok(ReadyToReauthorizeRename));
     assert!(!target.exists());
-    fs::DirBuilder::new().mode(0o700).create(&source).unwrap();
+    folder(&source);
     fs::rename(&old, source.join(name)).unwrap();
     assert_eq!(execute(Inspect), Ok(ReadyToReauthorizeRename));
     assert!(owner.begin(first(), deadline(), &c).is_err());
@@ -82,10 +81,10 @@ fn restart_between_every_step_and_after_partial_gather() {
     assert!(!source.exists());
     assert!(execute(Rename).is_err());
     let helper = f.root.join("model-publication.sqlite3-wal");
-    symlink(f.parent.join("absent"), &helper).unwrap();
+    link(&f.parent.join("absent"), &helper);
     assert!(execute(Record).is_err());
     assert!(!f.parent.join("absent").exists());
-    fs::remove_file(helper).unwrap();
+    unlink(&helper);
     assert_eq!(execute(Inspect), Ok(ReadyToReauthorizeRecord));
     assert_eq!(fs::read(target.join(name)).unwrap(), split_fixture().0[0]);
     assert_eq!(
@@ -114,8 +113,8 @@ fn publish_the_whole_directory_without_partial_gather_or_provider_names() {
     let old = f.root.join(leaf(&ticket));
     let target = f.root.join(format!("installed-{}", m.plan_sha256()));
     assert_eq!(execute(Prepare), Ok(ReadyToReauthorizeRename));
-    let locked = File::open(&f.root).unwrap();
-    flock(&locked, FlockOperation::NonBlockingLockShared).unwrap();
+    let other = JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+    let locked = other.root.lock_names(false).unwrap();
     assert!(execute(Rename).is_err());
     assert!(old.exists());
     assert!(!target.exists());
@@ -141,19 +140,19 @@ fn no_replacement_no_alias_and_no_visibility_for_ambiguous_sets() {
     let db = f.root.join("model-publication.sqlite3");
     let external = f.parent.join("external");
     fs::write(&external, b"unchanged").unwrap();
-    symlink(&external, &db).unwrap();
+    link(&external, &db);
     assert!(execute(Prepare).is_err());
-    fs::remove_file(&db).unwrap();
+    unlink(&db);
     assert_eq!(execute(Prepare), Ok(ReadyToReauthorizeRename));
-    fs::DirBuilder::new().mode(0o700).create(&target).unwrap();
+    folder(&target);
     assert!(execute(Rename).is_err());
     assert!(execute(Record).is_err());
     assert_eq!(fs::read_dir(&target).unwrap().count(), 0);
     fs::remove_dir(&target).unwrap();
-    symlink(&f.parent, &source).unwrap();
+    link(&f.parent, &source);
     assert!(execute(Rename).is_err());
-    fs::remove_file(&source).unwrap();
-    fs::DirBuilder::new().mode(0o700).create(&source).unwrap();
+    unlink(&source);
+    folder(&source);
     fs::write(source.join("unexpected"), b"extra").unwrap();
     assert!(execute(Rename).is_err());
     assert_eq!(fs::read(source.join("unexpected")).unwrap(), b"extra");
@@ -164,7 +163,7 @@ fn no_replacement_no_alias_and_no_visibility_for_ambiguous_sets() {
     fs::hard_link(&part, &alias).unwrap();
     assert!(execute(Record).is_err());
     fs::remove_file(&alias).unwrap();
-    fs::DirBuilder::new().mode(0o700).create(&source).unwrap();
+    folder(&source);
     assert!(execute(Record).is_err());
     fs::remove_dir(&source).unwrap();
     fs::rename(&part, &alias).unwrap();

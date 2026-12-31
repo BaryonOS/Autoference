@@ -2,7 +2,7 @@
 //! handles. Never write the source, persist its path or construct a Hub URL.
 use super::*;
 use journal::publication::Recovery;
-use publication::{names, open_child, part_name, present, PublicationStep};
+use publication::{part_name, PublicationStep};
 use rustix::fs::{fstatvfs, Dir};
 pub mod saved;
 
@@ -177,21 +177,6 @@ fn storage_budget(
 }
 
 impl JournaledQuarantine {
-    // Interruption can leave a synced private file before SQLite commits
-    // its first schema. Never infer that a nonempty file is disposable.
-    pub(super) fn uninitialized(&self, db: &Stat, sidecars: [&str; 3]) -> Result<bool, BindingError> {
-        if db.st_size != 0 {
-            return Ok(false);
-        }
-        let directory = private_directory(&self.root.directory)?;
-        for sidecar in sidecars {
-            if self.checked_leaf(sidecar, &directory)? {
-                return Err(BindingError::UnsafeJournal);
-            }
-        }
-        Ok(true)
-    }
-
     fn copy_part(
         &self,
         ticket: ArtifactTicket,
@@ -209,7 +194,7 @@ impl JournaledQuarantine {
         };
         let name = leaf(&ticket);
         let stage = match entry.map(|e| (e.state, e.checkpoint.offset)) {
-            None if present(&self.root.directory, &name)? => {
+            None if self.root.present(&name)? => {
                 self.recover_empty_orphan(ticket, deadline, cancel)?
             }
             None => self.begin(ticket, deadline, cancel)?,
@@ -301,7 +286,7 @@ pub fn copy_local_with_repair(
     let approved = || manifest.clone().authorize(true, storage);
     let transfer = approved()?;
     let (pending, installed) = names(&plan);
-    let publishing = present(root, &pending)? || present(root, &installed)?;
+    let publishing = owner.root.present(&pending)? || owner.root.present(&installed)?;
     if !publishing {
         let originals = files.iter().map(|file| fstat(file).map_err(|_| OwnershipError::Io))
             .collect::<Result<Vec<_>, _>>()?;

@@ -2115,3 +2115,31 @@ The choice, the trust and the copied files stayed each time, and a measurement
 worked after the update. Removing the app keeps these files. Until a model has
 been measured, a restart forgets its own context limit; the app then asks for a
 smaller size.
+
+## M04 journal, publication and transfer on Windows · 2026-12-31
+
+The journal, the steps that put a finished model in place, and the authorised
+transfer now build on Windows from the shared code. `PrivateQuarantine` has the
+same methods on each system; only their bodies differ.
+
+- Windows cannot lock a folder. An empty private file, `model-names.lock`, holds
+  that lock beside the journal.
+- Windows moves no open file and no folder with an open file in it. The step
+  therefore notes the identity of every part, releases them, moves them, opens
+  the folder again and compares. Another program of the same user could change a
+  part in between. Recording is a later step and hashes every part again, so a
+  changed part is refused and never recorded.
+- The tests of the journal and of publication are the same as on Linux,
+  including a restart between all steps and after half of the parts moved. Three tests that break into a held file assert
+  on Windows that the system refuses this.
+
+If another program changes a part between the release and the move, the model is
+never recorded, but its folder stays until a person removes it.
+
+The transfer is only compiled on Windows. Its checks before the first request
+run there; the tests of the connection, the certificate and a stalled download
+run only on Linux. They must run on Windows before the app calls the transfer.
+
+Not done: the local copy on Windows, a test that kills the process inside a
+move, power loss, and a transfer of a real model. The app does not call the
+Windows code yet.
