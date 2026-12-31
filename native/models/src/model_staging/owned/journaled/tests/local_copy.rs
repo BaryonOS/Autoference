@@ -579,6 +579,23 @@ fn pending(f: &Fixture, files: &[File], digests: &[String]) -> (JournaledQuarant
     (q, stage, id)
 }
 
+#[test]
+fn a_first_save_without_enough_budget_leaves_an_empty_list() {
+    use super::super::local_copy::{prepare_local_store, saved::saved_copies};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.parent.join("refused-app");
+    let store = prepare_local_store(&app, true).unwrap();
+    let bytes = complete_set::synthetic_gguf(None);
+    let path = f.parent.join("selected");
+    fs::write(&path, &bytes).unwrap();
+    let c = AtomicBool::new(false);
+    assert_eq!(copy_local(&store, vec![File::open(&path).unwrap()], &[sha(&bytes)], 1, true, deadline(), &c),
+        Err(StageError::InsufficientStorage.into()));
+    let page = saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert!(page.copies.is_empty() && page.next_after.is_none());
+}
+
 #[cfg(windows)]
 #[test]
 fn the_private_library_is_made_once_and_used_again() {
