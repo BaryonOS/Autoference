@@ -16,7 +16,7 @@ STATES = {
     "recorded_and_observed": ("execution readiness are not established", "gereedheid voor uitvoering zijn niet vastgesteld"),
     "blocked": ("No safe recovery action", "geen veilige herstelactie"),
     "missing": ("Installation and recovery status are unknown", "installatie- en herstelstatus zijn onbekend"),
-    "authorization_required": ("Fresh native authorization", "Nieuwe native toestemming"),
+    "authorization_required": ("Fresh native authorisation", "Nieuwe native toestemming"),
     "changed": ("A fresh native observation", "Een nieuwe native waarneming"),
     "unavailable": ("unavailable or invalid", "niet beschikbaar of ongeldig"),
 }

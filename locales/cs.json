@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Společné učení. Individuální optimalizace.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analyzujte poslední dokončenou lokální relaci Autoference. Nenačte se žádný model, nespustí se žádný experiment a neodešlou se žádná data.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Nalezený spustitelný soubor neprokazuje funkčnost instalace, kompatibilitu, spravovatelnost ani podporu optimalizace. Nic se nespouští ani nemění.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Prvním zamýšleným přínosem je pomoci vám vybrat a bezpečně optimalizovat lokální AI. Širší výzkum zkoumá hardware a software pomocí řízených generovaných testů, nikoli vaši osobní aktivitu.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Validovaný výzkum může časem posloužit jako podklad pro nativní celosystémovou adaptaci v BaryonOS. V jiných operačních systémech se Autoference omezuje na optimalizaci lokální AI a na schválené, omezené a vratné experimenty, nikoli na průběžné celosystémové ladění. Tyto budoucí přínosy nebyly prokázány.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Oficiální aplikace Autoference je určena účastníkům výzkumného programu, ale nic v ní vaše zapojení nevyžaduje. Zapojení, povolení testů a sdílení výsledků jsou tři samostatné volby. V rámci programu je přispívání vzájemné: účastníci přispívají výsledky výzkumu a mohou využívat poznatky, které z nich vznikají. Sami rozhodujete, zda se výsledky odesílají automaticky, po jednotlivých příspěvcích, nebo se neodesílají vůbec; na tom, co aplikace umí, se tím nic nemění. Program můžete opustit, aniž byste přišli o funkce, výsledky nebo lokální optimalizace, které už máte. Toto sestavení uchovává záznamy testů v tomto zařízení a neodesílá výzkumná data. Úplné podmínky programu ještě nejsou konečné. Stávající práva z licence MIT a lokální prostředky zůstávají beze změny.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Index profilů není inicializován",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Uložením předvoleb se nenainstaluje model, neschválí výzkum ani nespustí inference.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1570,7 +1570,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Běhové prostředí nevrátilo použitelnou tokenizaci testovacího promptu. Nic nebylo změřeno.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1720,7 +1720,7 @@
     },
     "location_runtime_error": {
       "text": "Vyberte běžný lokální soubor běhového prostředí bez odkazů a s rozpoznaným názvem, například llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2135,7 +2135,7 @@
     },
     "invalid_response": {
       "text": "Nerozpoznaná odpověď s metadaty",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {
