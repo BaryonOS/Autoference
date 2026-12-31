@@ -172,3 +172,64 @@ fn no_replacement_no_alias_and_no_visibility_for_ambiguous_sets() {
     assert_eq!(execute(Inspect), Ok(ReadyToReauthorizeRecord));
     assert_eq!(fs::read(external).unwrap(), b"unchanged");
 }
+
+/// Trial branch only: one real public model, on a temporary hosted computer.
+#[test]
+#[ignore = "downloads 639 MB from the public internet"]
+fn walk_one_public_model() {
+    use crate::hub_artifacts::transfer::journaled::{download_set, PartAction, SetTransferError, TransferError};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = 639_446_688;
+    let m = PinnedModelManifest::new(
+        "Qwen/Qwen3-0.6B-GGUF".into(),
+        "23749fefcc72300e3a2ad315e1317431b06b590a".into(),
+        vec![ArtifactSpec {
+            filename: "Qwen3-0.6B-Q8_0.gguf".into(),
+            bytes,
+            expected_sha256: "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031".into(),
+        }],
+    )
+    .unwrap();
+    let plan = || {
+        m.clone()
+            .authorize(true, StorageBudget {
+                free_bytes: Some(4 << 30),
+                reserve_bytes: 1 << 30,
+                authorized_additional_bytes: bytes,
+            })
+            .unwrap()
+    };
+    let until = || Instant::now() + Duration::from_secs(600);
+    let began = Instant::now();
+    let c = AtomicBool::new(false);
+    {
+        let q = JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let stopped = download_set(&q, plan(), &[PartAction::Fresh], true, until(), &c, |done, _| {
+            if done > 200_000_000 { c.store(true, Ordering::Relaxed); }
+        });
+        assert_eq!(stopped.err(), Some(SetTransferError::Transfer(TransferError::Cancelled)));
+    }
+    let q = JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+    let kept = entry(&q).checkpoint.offset;
+    println!("stopped after {kept} bytes, {:?}", began.elapsed());
+    assert!(kept > 0 && kept < bytes);
+    let c = AtomicBool::new(false);
+    let mut first = None;
+    drop(download_set(&q, plan(), &[PartAction::Resume], true, until(), &c, |done, _| {
+        first.get_or_insert(done);
+    }).unwrap());
+    println!("resumed from {first:?}, whole after {:?}", began.elapsed());
+    assert!(first.unwrap() >= kept);
+    drop(q);
+    let run = |action| {
+        let q = JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let result = q.publication_step(plan(), action, true, until(), &AtomicBool::new(false));
+        println!("{result:?} after {:?}", began.elapsed());
+        result
+    };
+    assert_eq!(run(Prepare), Ok(ReadyToReauthorizeRename));
+    assert_eq!(run(Rename), Ok(ReadyToReauthorizeRecord));
+    assert_eq!(run(Record), Ok(RecordedAndObserved));
+    assert_eq!(run(Inspect), Ok(RecordedAndObserved));
+}
