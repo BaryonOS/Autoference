@@ -6,54 +6,61 @@ algorithm and the verifier are in [release trust](essential-release-trust.md#pro
 
 ## What the check is for
 
-A person downloads a newer version from our page and gives the file to the app that is already installed. The app
-says whether we made that file. It does not download, install or start anything.
+A person downloads a newer version from our page and gives it to the app that is already installed. The app says
+whether we made it. It does not download, install or start anything.
 
 | Danger | Does this help? |
 |---|---|
 | Our page or a mirror offers a changed file | Yes, for a person who already has the app and uses the check |
-| A real but old version with a known fault is offered as new | Yes: the app says that it is older, and refuses it below the lowest safe number that it knows |
+| A real but old version is offered as new | Yes: the app says that it is older than the installed one |
+| A real version with a known fault is offered | Only when the installed version knows about the fault. It never knows whether a still newer version repairs something |
 | A changed first download | No. The person has no app yet. The signature that Windows and macOS check, and the checksum on our page, are for that |
-| Somebody hides that a newer version exists | No. The app does not look for one, so it cannot know |
+| Somebody hides that a newer version exists | No. The app does not look for one |
+| The package was changed before we signed it, for example on the computer that built it | No. Building it again elsewhere and comparing is for that, so far only for Linux |
 | Malware that already runs as this person | No. It can change the app itself |
-| Installing any file without the check | No. The operating system decides that, not the app |
+| Installing a file without the check, or against its advice | No. The operating system decides that, not the app |
 
 ## What is signed
 
-One small file per package, of at most 4,096 bytes, in canonical JSON. ML-DSA-65 signs its exact bytes under the
-domain `autoference:essential:release:v1`. The app refuses a file whose bytes differ from what `canonical_json` in
-`native/contracts` writes for it, or with another set of fields.
+One release file beside each package. It holds a description in canonical JSON of at most 4,096 bytes and the
+signature over exactly those bytes, under the domain `autoference:essential:release:v1`. The app refuses a
+description whose bytes differ from what `canonical_json` in `native/contracts` writes for it, or that has another
+set of fields. It checks the size and the ranges itself, because `canonical_json` does not.
 
 | Field | Rule |
 |---|---|
-| `format` | `1` |
-| `product`, `target`, `package` | exactly the app, processor, system and kind of package that is checking |
-| `version` | three numbers, only to show |
-| `number` | rises by at least one with every release, also for a repair; the only thing that decides newer or older |
-| `lowest_safe` | the lowest `number` that we still consider safe; never above `number` |
-| `source_commit` | the full commit, to show |
-| `size`, `sha256` | of the package; the app reads at most `size` bytes and one more |
-| `released` | the date, only to show |
+| `product`, `target`, `package` | the app, the processor and system, and the kind of package |
+| `version` | three numbers, to show; rises together with `number` |
+| `number` | from 1 upwards, the same as in the app inside the package. The only thing that decides newer or older |
+| `source_commit`, `released` | the full commit and the date, only to show |
+| `size`, `sha256` | of the package file. The app reads at most `size` bytes and one more |
 
-The app checks the signature before it reads any field, and the package after the fields. It checks an open file and
-says which file it checked. That a person later opens the same, unchanged file is not something it can promise.
+There is one line of releases. Each `number` is used once, also after a failed release, and a repair gets the next
+one. We sign last, after any signature that Windows or macOS needs, because that one changes the file. On macOS the
+package must be one file; today we build only a folder there. Another form of this file gets another domain, and a
+release file in this first form stays beside every later release, so that old versions can still check.
+
+The app checks the signature before it uses any field, and the package after that. It says which file it checked.
+It cannot promise that a person later opens that same, unchanged file.
 
 ## Keys
 
 - The app contains two public keys: the **working key** and the **spare key**. A valid signature by one of them is
   enough. The two private keys are never in the same place, and neither is ever on a hosted build computer.
-- The keys sign only this file, always with the domain in front. They sign no result bundles, catalogues, messages
-  or trial releases. Trial releases get their own keys and domain, which a public version does not contain.
-- **Replacing a key:** a new version contains the new pair and is signed by a key that the previous version knows.
-  Somebody who skipped versions may have to install by hand once.
-- **A stolen key:** the next version, signed by the other key, no longer contains it. A version that is already
-  installed keeps accepting the stolen key until the person updates. Our page must say so at once.
-- **A lost key:** the other one signs a version with a new pair.
+- The keys sign only this file, always with the domain in front: no result bundles, catalogues, messages or trial
+  releases. Trial releases get their own keys and domain, which a public version does not contain.
+- **We replace one key at a time.** The key that stays signs every release until the next replacement. So a version
+  that knows only the old pair can still check all of them. Whoever skips two replacements may have to install by
+  hand once.
+- **A stolen key:** the next version no longer contains it and is signed by the other key. An installed version
+  keeps accepting the stolen key until the person updates, so our page must say so at once. A forged version that
+  was installed can only be removed by hand.
+- **A lost key:** the same, without the hurry.
 - **Both lost or stolen:** the check is worth nothing any more. People install by hand once, and our page says why.
 
 A separate main key with a signed list of keys, as BaryonOS uses, would withdraw a key without a new version. But an
-app without a connection receives that list only together with a new version, so it adds a third key and a second
-format for nothing. This changes when the app looks for updates itself; that needs a new design.
+app that never looks for updates receives that list only together with a new version, so it adds a third key and a
+second format for nothing. This changes when the app looks for updates itself; that needs a new design.
 
 ## Time
 
@@ -63,18 +70,27 @@ attacker who can set that clock.
 
 ## Going back to an older version
 
-- Each build contains its own `number` and `lowest_safe`. The app compares with those. It stores no highest number
-  that was ever seen, so there is no such record to damage, reset or protect.
-- An older release from `lowest_safe` upwards: the app says that it is genuine and older, and that newer data stays
-  unchanged but may not be readable by it ([rules for saved data](essential-saved-data-formats.md)).
-- Below `lowest_safe`: the app refuses it and says that it has a known fault.
-- After somebody went back, the older app knows only its own, lower `lowest_safe`. That is a real limit.
+- Each build contains its own `number` and the lowest number that we considered safe when we made it. The app
+  compares with those two. It stores no highest number that was ever seen, so there is no such record to damage,
+  reset or protect.
+- After somebody went back, the older app knows only its own two numbers. That is a real limit.
+- After a theft, the lowest safe number becomes that of the first version without the stolen key. Older releases
+  that only the removed key signed are then no longer proven to be ours, also when they are real.
 
 ## What a person sees
 
-One of five answers, in words and without technical detail first: made by us and newer; made by us and the same;
-made by us and older; made by us but no longer safe; not proven to be ours. A missing or unreadable signature
-always gives the last answer, never a question whether to go on.
+First, in words, one of these answers. "Not proven" never comes with a question whether to go on.
+
+| Answer | When |
+|---|---|
+| Made by us, and newer than your version | Always with: the app cannot know whether a still newer version repairs a fault |
+| Made by us, the same version | |
+| Made by us, but older | With: your data stays unchanged, but the older version may not be able to read it ([rules](essential-saved-data-formats.md)) |
+| Made by us, but we advise against it | Below the lowest safe number: it has a known fault |
+| Made by us, but for another system or kind of package | The description is genuine and names another one |
+| The download is incomplete or changed | The description is genuine, the package does not match it |
+| The release file is missing | Nothing was checked. The app says where to get it |
+| Not proven to be ours | Every other case |
 
 ## Before this is used
 
@@ -83,7 +99,8 @@ always gives the last answer, never a question whether to go on.
    does ML-DSA-65 is not established yet.
 2. The [list before using the verifier](essential-release-trust.md#verifier), and an independent reading of these
    rules and of the code.
-3. Tests that refuse: every changed field and byte, both keys mixed up, a trial signature, another product, system
-   or kind of package, a longer or shorter package, a `number` below `lowest_safe`, and unknown or double fields.
+3. Tests for each answer above, and refusals: every changed field and byte, a removed key, a trial signature,
+   a longer or shorter package, a negative number, a description over 4,096 bytes, unknown and double fields. Also
+   a key replacement after skipped versions.
 4. A trial of the whole way with throw-away keys on Windows, Linux and macOS, with the texts in every language of
    the app.
