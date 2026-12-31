@@ -1,5 +1,35 @@
 # Autoference track M — specialist handover
 
+## M04 evidence per condition · 2026-12-31
+
+Each name is a test. The log of the Windows job in run 52986907427 shows which
+ones ran there; the exceptions are named.
+
+- M04.1: stale writers `duplicate_begin_and_stale_generation_cannot_mutate`,
+  `stale_generation_never_records_verified_bytes`; links
+  `fresh_does_not_replace_and_resume_does_not_follow_links` (Unix only) and, on Windows,
+  `refuses_directory_and_stage_reparse_points_without_following_targets`; locks
+  `actual_process_contention_preserves_journal_and_releases_lock` (Unix only, two
+  processes) and, on Windows within one process,
+  `a_second_name_or_an_open_file_from_outside_is_refused`; full disk
+  `injected_storage_full_preserves_checkpoint_and_requires_explicit_tail_recovery`
+  (an injected error, not a full disk); prefixes
+  `mismatched_or_unjournaled_prefix_is_never_truncated`.
+- M04.2: `verifies_artifact_loopback_tls_range_redirect_and_readback`,
+  `redirect_exact_hosts_no_credentials_fragments_or_arbitrary_paths`,
+  `backpressure_bounds_each_read_without_prefetch`. With the owner's approval one
+  public model of 639,446,688 bytes was transferred on a hosted Windows computer
+  (run 52989761455, on a trial branch): cancelled after about 200 MB, continued
+  from the saved 201,333,641 bytes, equal to its pinned SHA-256, published and
+  recorded. Nothing was kept.
+- M04.3: `restart_between_every_step_and_after_partial_gather`,
+  `publish_the_whole_directory_without_partial_gather_or_provider_names`,
+  `verified_set_reopens_all_shards_or_releases_every_lock`.
+
+Not shown: power loss, a really full disk, a person's own computer. The app
+offers no download on Windows. Accepting M04 as a whole is left to an
+independent reader.
+
 ## Latest Windows provisioning checkpoint on 2026-12-10
 
 M04.1 [#272](https://github.com/BaryonOS/Autoference/pull/272) merged through the protected queue as `888d24aff34d7655c769f118efa3bc342cad5079`, verified on main. The native probe provisions the fixed quarantine child beneath trusted app data with a protected private DACL. The Windows fixtures cover concurrent creation, reopening, unsafe existing entries and retryable sharing contention. See the [locked acquisition handover](track-m-windows-locked-acquisition-handover.md) for exact evidence.
