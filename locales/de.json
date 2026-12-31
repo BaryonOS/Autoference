@@ -1769,9 +1769,9 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Modellprüfung läuft. Sie dauert höchstens 5 Minuten.",
-      "source": "69a2ddc3",
-      "status": "ai-verified"
+      "text": "Modellprüfung läuft. Sie dauert höchstens 30 Minuten.",
+      "source": "27be12cc",
+      "status": "machine-translated"
     },
     "gguf_checked": {
       "text": "Dateistruktur geprüft und SHA-256 berechnet.",

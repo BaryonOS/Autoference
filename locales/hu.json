@@ -1769,9 +1769,9 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "A modell ellenőrzése folyamatban. Legfeljebb 5 percig tart.",
-      "source": "69a2ddc3",
-      "status": "ai-verified"
+      "text": "A modell ellenőrzése folyamatban. Legfeljebb 30 percig tart.",
+      "source": "27be12cc",
+      "status": "machine-translated"
     },
     "gguf_checked": {
       "text": "A fájlszerkezet ellenőrizve, az SHA-256 kiszámítva.",

@@ -1769,9 +1769,9 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Inspection du modèle en cours. Elle prend 5 minutes au maximum.",
-      "source": "69a2ddc3",
-      "status": "ai-verified"
+      "text": "Inspection du modèle en cours. Elle prend 30 minutes au maximum.",
+      "source": "27be12cc",
+      "status": "machine-translated"
     },
     "gguf_checked": {
       "text": "Structure du fichier vérifiée et SHA-256 calculé.",

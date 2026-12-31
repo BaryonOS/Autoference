@@ -1769,9 +1769,9 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Mallin tarkistus on käynnissä. Se kestää enintään 5 minuuttia.",
-      "source": "69a2ddc3",
-      "status": "ai-verified"
+      "text": "Mallin tarkistus on käynnissä. Se kestää enintään 30 minuuttia.",
+      "source": "27be12cc",
+      "status": "machine-translated"
     },
     "gguf_checked": {
       "text": "Tiedostorakenne tarkistettu ja SHA-256 laskettu.",

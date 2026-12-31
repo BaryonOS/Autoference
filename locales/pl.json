@@ -1769,9 +1769,9 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Trwa sprawdzanie modelu. Potrwa najwyżej 5 minut.",
-      "source": "69a2ddc3",
-      "status": "ai-verified"
+      "text": "Trwa sprawdzanie modelu. Potrwa najwyżej 30 minut.",
+      "source": "27be12cc",
+      "status": "machine-translated"
     },
     "gguf_checked": {
       "text": "Sprawdzono strukturę pliku i obliczono SHA-256.",

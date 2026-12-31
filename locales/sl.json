@@ -1769,9 +1769,9 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Pregled modela poteka. Traja največ 5 minut.",
-      "source": "69a2ddc3",
-      "status": "ai-verified"
+      "text": "Pregled modela poteka. Traja največ 30 minut.",
+      "source": "27be12cc",
+      "status": "machine-translated"
     },
     "gguf_checked": {
       "text": "Struktura datoteke je preverjena in vrednost SHA-256 izračunana.",

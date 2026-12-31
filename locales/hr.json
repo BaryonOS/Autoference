@@ -1769,9 +1769,9 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Provjera modela u tijeku. Traje najviše 5 minuta.",
-      "source": "69a2ddc3",
-      "status": "ai-verified"
+      "text": "Provjera modela u tijeku. Traje najviše 30 minuta.",
+      "source": "27be12cc",
+      "status": "machine-translated"
     },
     "gguf_checked": {
       "text": "Struktura datoteke provjerena i SHA-256 izračunan.",

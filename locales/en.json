@@ -1195,7 +1195,7 @@
       "text": "Model inspection in progress. You can cancel in the native window."
     },
     "gguf_pending_windows": {
-      "text": "Model inspection in progress. This takes at most 5 minutes."
+      "text": "Model inspection in progress. This takes at most 30 minutes."
     },
     "gguf_checked": {
       "text": "File structure checked and SHA-256 computed."

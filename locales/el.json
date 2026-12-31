@@ -1769,9 +1769,9 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Ο έλεγχος του μοντέλου βρίσκεται σε εξέλιξη. Διαρκεί το πολύ 5 λεπτά.",
-      "source": "69a2ddc3",
-      "status": "ai-verified"
+      "text": "Ο έλεγχος του μοντέλου βρίσκεται σε εξέλιξη. Διαρκεί το πολύ 30 λεπτά.",
+      "source": "27be12cc",
+      "status": "machine-translated"
     },
     "gguf_checked": {
       "text": "Η δομή του αρχείου ελέγχθηκε και το SHA-256 υπολογίστηκε.",
