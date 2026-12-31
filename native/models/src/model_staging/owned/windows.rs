@@ -127,6 +127,20 @@ impl PrivateQuarantine {
         Ok(count)
     }
 
+    /// Visit every name here. A name that is not text is refused.
+    pub(super) fn each_name<E: From<OwnershipError>>(&self, mut visit: impl FnMut(&str) -> Result<(), E>) -> Result<(), E> {
+        for entry in std::fs::read_dir(self.path()).map_err(|_| OwnershipError::Io)? {
+            let name = entry.map_err(|_| OwnershipError::Io)?.file_name();
+            visit(name.to_str().ok_or(OwnershipError::UnsafeArtifact)?)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn free_bytes(&self) -> Result<u64, OwnershipError> {
+        let chain = self.probe.private_chain(&self.root)?;
+        Ok(private_volume_capacity(&chain, &self.root).map_err(|_| StageError::StorageUnknown)?.available_bytes())
+    }
+
     /// Move a closed file or folder and never replace anything.
     pub(super) fn move_new(&self, old: &str, to: &Self, new: &str) -> Result<(), OwnershipError> {
         autoference_windows_fs::moves::move_new(&self.path().join(old), &to.path().join(new)).map_err(|_| OwnershipError::Io)
@@ -139,10 +153,15 @@ impl PrivateQuarantine {
 
     /// Hold every name in the folder, shared or alone. Windows cannot lock a
     /// folder, so an empty private file beside the journal carries the lock.
-    pub(super) fn lock_names(&self, alone: bool) -> Result<File, OwnershipError> {
-        self.create(NAMES)?;
-        let file = open_shared(&self.path().join(NAMES))?;
-        self.validate(NAMES, &file, 0)?;
+    pub(super) fn lock_names(&self, alone: bool) -> Result<File, OwnershipError> { self.lock(NAMES, alone) }
+
+    /// Let one program at a time save or check a whole model.
+    pub(super) fn lock_store(&self) -> Result<File, OwnershipError> { self.lock("model-copy.lock", true) }
+
+    fn lock(&self, name: &str, alone: bool) -> Result<File, OwnershipError> {
+        self.create(name)?;
+        let file = open_shared(&self.path().join(name))?;
+        self.validate(name, &file, 0)?;
         if alone { file.try_lock() } else { file.try_lock_shared() }.map_err(|_| OwnershipError::LockUnavailable)?;
         Ok(file)
     }

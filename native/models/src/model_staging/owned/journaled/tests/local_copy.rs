@@ -1,6 +1,7 @@
 use super::super::local_copy::{copy_local, CopyOutcome::*};
 use super::*;
 
+#[cfg(unix)]
 #[test]
 fn private_library_never_follows_or_repairs_shared_locations() {
     use super::super::local_copy::prepare_local_store;
@@ -84,6 +85,7 @@ fn interrupted_schema(name: &str, orphan: bool) {
     let q = JournaledQuarantine::provision(&f.root).unwrap();
     let empty = |path: &Path| {
         fs::write(path, []).unwrap();
+        #[cfg(unix)]
         fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
     };
     if orphan {
@@ -111,6 +113,7 @@ fn interrupted_schema(name: &str, orphan: bool) {
     assert_eq!(fs::read(input).unwrap(), bytes);
 }
 
+#[cfg(unix)]
 #[test]
 fn saved_picker_rechecks_exact_files_and_record_without_external_sources() {
     use super::super::local_copy::{prepare_local_store, saved::saved_copies};
@@ -330,6 +333,7 @@ fn changed_local_source_cannot_be_recorded_or_requested_from_a_hub() {
 }
 
 
+#[cfg(unix)]
 #[test]
 fn saved_picker_pages_large_libraries_without_retaining_all_handles() {
     use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
@@ -359,6 +363,7 @@ fn saved_picker_pages_large_libraries_without_retaining_all_handles() {
     assert!(saved_copies(&app, true, deadline(), &c, Some("invalid")).is_err());
 }
 
+#[cfg(unix)]
 #[test]
 fn saved_picker_skips_empty_installed_folder() {
     use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
@@ -565,4 +570,28 @@ fn pending(f: &Fixture, files: &[File], digests: &[String]) -> (JournaledQuarant
     let q = JournaledQuarantine::provision(&f.root).unwrap();
     let (stage, id) = (q.path.join(leaf(&ticket)), key(&ticket).unwrap());
     (q, stage, id)
+}
+
+#[cfg(windows)]
+#[test]
+fn the_private_library_is_made_once_and_used_again() {
+    use super::super::local_copy::prepare_local_store;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.parent.join("test-app");
+    assert!(prepare_local_store(&app, false).is_err());
+    assert!(!app.exists());
+    let store = prepare_local_store(&app, true).unwrap();
+    assert_eq!(prepare_local_store(&app, true).unwrap(), store);
+    let bytes = complete_set::synthetic_gguf(None);
+    let path = f.parent.join("selected");
+    fs::write(&path, &bytes).unwrap();
+    let save = || copy_local(&store, vec![File::open(&path).unwrap()], &[sha(&bytes)], 1024, true,
+        deadline(), &AtomicBool::new(false));
+    assert_eq!(save(), Ok(Saved));
+    assert_eq!(save(), Ok(Reused));
+    // An open folder is never taken for the library.
+    let open = f.parent.join("open");
+    fs::create_dir(&open).unwrap();
+    assert!(prepare_local_store(&open, true).is_err());
 }

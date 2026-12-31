@@ -1,5 +1,6 @@
 //! Bounded metadata preview. No folder name or stored record alone establishes validity.
 use super::*;
+use rustix::fs::Dir;
 use std::sync::Arc;
 
 pub struct SavedCopy {
@@ -204,9 +205,10 @@ impl SavedCopy {
         if !same_inode(&private_directory(&root)?, &private_directory(&self.root)?) {
             return Err(StageError::Changed.into());
         }
+        let root = PrivateQuarantine::from_directory(root)?;
         let storage = storage_budget(&root, &plan, budget, deadline, cancel)?;
         let owner = JournaledQuarantine {
-            root: PrivateQuarantine::from_directory(root)?,
+            root,
             path: self.app.join("local-models-v1").join(ROOT),
         };
         owner.inspect_installed(plan, storage, deadline, cancel)?;

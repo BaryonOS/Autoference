@@ -205,6 +205,22 @@ impl PrivateQuarantine {
         Ok(count)
     }
 
+    /// Visit every name here. A name that is not text is refused.
+    fn each_name<E: From<OwnershipError>>(&self, mut visit: impl FnMut(&str) -> Result<(), E>) -> Result<(), E> {
+        let mut entries = rustix::fs::Dir::read_from(&self.directory).map_err(|_| OwnershipError::Io)?;
+        while let Some(entry) = entries.read() {
+            let entry = entry.map_err(|_| OwnershipError::Io)?;
+            let name = entry.file_name().to_str().map_err(|_| OwnershipError::UnsafeArtifact)?;
+            if !matches!(name, "." | "..") { visit(name)?; }
+        }
+        Ok(())
+    }
+
+    fn free_bytes(&self) -> Result<u64, OwnershipError> {
+        let space = rustix::fs::fstatvfs(&self.directory).map_err(|_| StageError::StorageUnknown)?;
+        Ok(space.f_bavail.checked_mul(space.f_frsize).ok_or(StageError::StorageUnknown)?)
+    }
+
     /// Move a file or folder and never replace anything.
     fn move_new(&self, old: &str, to: &Self, new: &str) -> Result<(), OwnershipError> {
         rustix::fs::renameat_with(&self.directory, old, &to.directory, new, rustix::fs::RenameFlags::NOREPLACE)
