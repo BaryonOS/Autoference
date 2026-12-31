@@ -107,7 +107,8 @@ def texts(package: dict, kept: Path = KEPT) -> list[str]:
     files = sorted(path for path in folder.rglob("*") if path.is_file() and path.suffix.lower() not in CODE
                    and (TEXT.search(path.name) or path.parent.name.lower() in ("licenses", "licences")))
     found = [path.read_text("utf-8", "replace") for path in files]
-    if not any(path.parent == folder and TERMS.search(text) for path, text in zip(files, found)):
+    # Only a name that begins with the word counts as the package's own text: no template, no checker.
+    if not any(path.parent == folder and TEXT.match(path.name) and TERMS.search(text) for path, text in zip(files, found)):
         if name not in MISSING:
             raise Refused(f"{name}: no licence text in the package")
         found.append((kept / MISSING[name]).read_text("utf-8"))

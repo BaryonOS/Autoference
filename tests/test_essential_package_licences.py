@@ -39,6 +39,8 @@ class LicenceTexts(unittest.TestCase):
                                      ("owner", "MIT", {"COPYRIGHT": "Copyright 2026 A"}), ("dlopen2", "MIT", {}),
                                      ("strange", "GPL-3.0-only", {"LICENSE": "licence"}),
                                      ("compiled", "MIT", {"LICENSE": "licence", "part.lib": ""}),
+                                     ("template", "MIT", {".license_template": "// SPDX-License-Identifier: MIT"}),
+                                     ("checker", "MIT", {"check-license.txt": "runs the license check"}),
                                      ("shared", "MIT", {"LICENSE": "licence", "libpart.so.1.2": ""}),
                                      ("several", "MIT AND ISC", {"LICENSE": "licence"}),
                                      ("mixed", "MIT AND SSPL-1.0", {"LICENSE": "licence"}), ("silent", None, {"LICENSE": "licence"})):
