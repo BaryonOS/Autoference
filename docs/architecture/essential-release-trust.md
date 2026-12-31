@@ -22,7 +22,20 @@ On 30 December 2026 [NIST and NSA](https://www.nist.gov/news-events/news/2026/12
 - The Ed25519 fixtures here and in the [collective closed loop](collective-closed-loop.md) stay test-only and never become a trust root.
 - The signatures that Windows and macOS require on installers follow those platforms, and build attestations follow their service. They come on top of this rule and do not replace it.
 
-No production format or key existed on 31 December 2026, so nothing needs migration. ML-DSA is not implemented here yet.
+No production format or key existed on 31 December 2026, so nothing needs migration. The app cannot verify ML-DSA yet.
+
+A test vector exists: `release-test-mldsa65-v1.json` signs the manifest of the Ed25519 vector with ML-DSA-65 under its own domain, `autoference:essential:release-test:mldsa65:v1` and one NUL byte. The private key was made in memory and thrown away. The Python test accepts it and refuses a changed or shortened signature, a changed manifest, the Ed25519 domain, another key, and an Ed25519 signature or key in its place. It needs OpenSSL 3.5 or newer and is skipped without it. The hosted Ubuntu 24.04 check skips it and proves only the sizes; the refusals ran locally with OpenSSL 4.1.1.
+
+#### Choice of verifier, still open
+
+| Library | For | Against |
+|---|---|---|
+| `aws-lc-rs` 1.20.0 | ML-DSA-65 verification in the stable interface; one library for Ed25519 as well | needs a C compiler; assembler or its prebuilt objects on Windows; a large dependency |
+| `ml-dsa` 0.1.3 | pure Rust, small | its authors say it was never audited |
+| `libcrux-ml-dsa` 0.0.13 | parts are formally verified | early version, interface may change |
+| system OpenSSL | nothing to add on Linux | not present on Windows and macOS; Ubuntu 24.04 has 3.0, without ML-DSA |
+
+Recommendation: `aws-lc-rs`, only to verify, in the one place that checks a release. The bundled SQLite already needs a C compiler. Adding it is a separate reviewed change; this vector is its first test.
 
 ## Evidence
 
