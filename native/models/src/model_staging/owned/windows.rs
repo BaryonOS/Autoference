@@ -74,7 +74,7 @@ mod tests {
     use crate::model_staging::windows_probe::tests::{private_fixture_acl, Fixture};
     use crate::model_staging::{digest_hex, ArtifactSpec, ArtifactTicket, PinnedModelManifest, ResumeCheckpoint, StagingMode, StorageBudget};
     use sha2::{Digest, Sha256};
-    use std::{fs, io::{Cursor, Write}, sync::atomic::AtomicBool, time::{Duration, Instant}};
+    use std::{fs, io::{Cursor, Read, Write}, sync::atomic::AtomicBool, time::{Duration, Instant}};
 
     fn sha(bytes: &[u8]) -> String {
         let mut hash = Sha256::new();
@@ -119,7 +119,7 @@ mod tests {
 
         let mut kept = 0;
         let staged = root.acquire(ticket(), resume(b"abc")).unwrap()
-            .stage_with_interval(&mut Cursor::new(b"def"), deadline, &cancel, |_, _| {}, |_| { kept += 1; true }, 2).unwrap();
+            .stage_with_interval(&mut Cursor::new(b"de").chain(Cursor::new(b"f")), deadline, &cancel, |_, _| {}, |_| { kept += 1; true }, 2).unwrap();
         assert!(kept > 0, "no checkpoint compared the name with the held file");
         assert!(fs::read(&path).is_err());
         drop(staged);
