@@ -2,7 +2,7 @@
 //! advisory Unix lock: while a stage is held, nobody else can open its content.
 use super::{File, OwnershipError};
 use crate::model_staging::windows_probe::{open_existing, open_shared, open_directory, ProbeError, WindowsQuarantineProbe, READ_CONTROL};
-use autoference_windows_fs::{create_private_file, private_volume_capacity};
+use autoference_windows_fs::{create_private_file, create_private_folder, private_volume_capacity};
 pub(super) use autoference_windows_fs::PrivateIdentity as Identity;
 use crate::model_staging::StageError;
 use std::path::Path;
@@ -19,6 +19,8 @@ impl From<ProbeError> for OwnershipError {
 }
 
 const NAMES: &str = "model-names.lock";
+
+pub(super) fn size(identity: &Identity) -> u64 { identity.bytes() }
 
 pub(super) fn same_inode(a: &Identity, b: &Identity) -> bool { a.same_object(b) }
 
@@ -95,6 +97,39 @@ impl PrivateQuarantine {
             Err(_) if self.present(name)? => Ok(()),
             Err(error) => Err(error),
         }
+    }
+
+    /// Open a private folder below this one. While it is open nobody can move it.
+    pub(super) fn child(&self, name: &str) -> Result<Self, OwnershipError> {
+        let probe = WindowsQuarantineProbe::from_trusted_directory(&self.path().join(name))?;
+        let root = open_directory(probe.path(), READ_CONTROL)?;
+        probe.private_chain(&root)?;
+        Ok(Self { probe, root })
+    }
+
+    pub(super) fn create_child(&self, name: &str) -> Result<Self, OwnershipError> {
+        create_private_folder(&self.path().join(name)).map_err(|_| OwnershipError::Io)?;
+        self.child(name)
+    }
+
+    /// The name still leads to this folder.
+    pub(super) fn is_child(&self, name: &str, dir: &Self) -> Result<(), OwnershipError> {
+        if dir.is_at(&self.path().join(name)) { Ok(()) } else { Err(OwnershipError::UnsafeDirectory) }
+    }
+
+    /// Also counts names that are not text.
+    pub(super) fn count(&self) -> Result<usize, OwnershipError> {
+        let mut count = 0;
+        for entry in std::fs::read_dir(self.path()).map_err(|_| OwnershipError::Io)? {
+            entry.map_err(|_| OwnershipError::Io)?;
+            count += 1;
+        }
+        Ok(count)
+    }
+
+    /// Move a closed file or folder and never replace anything.
+    pub(super) fn move_new(&self, old: &str, to: &Self, new: &str) -> Result<(), OwnershipError> {
+        autoference_windows_fs::moves::move_new(&self.path().join(old), &to.path().join(new)).map_err(|_| OwnershipError::Io)
     }
 
     /// The held handles keep the path leading to this folder.

@@ -5,7 +5,6 @@ use autoference_storage::model_journal::{self as journal, Checkpoint, JournalErr
 #[cfg(unix)]
 use rustix::{fs::{open,mkdirat}, io::Errno};
 use std::path::{Path, PathBuf};
-#[cfg(unix)]
 pub mod publication;
 #[cfg(unix)]
 pub mod local_copy;
@@ -129,6 +128,18 @@ impl JournaledQuarantine {
 
     fn entry(&self, name: &str) -> Result<Option<Identity>, BindingError> {
         self.root.entry(name).map_err(|_| BindingError::UnsafeJournal)
+    }
+
+    fn uninitialized(&self, db: &Identity, sidecars: [&str; 3]) -> Result<bool, BindingError> {
+        if size(db) != 0 {
+            return Ok(false);
+        }
+        for sidecar in sidecars {
+            if self.entry(sidecar)?.is_some() {
+                return Err(BindingError::UnsafeJournal);
+            }
+        }
+        Ok(true)
     }
 
     /// Keep others from putting a finished model in place meanwhile, and
@@ -584,13 +595,12 @@ impl JournaledStage<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::super::tests::{Fixture,ticket,deadline,sha,serial_fixture};
+    use super::super::tests::{Fixture,folder,link,unlink,ticket,deadline,sha,serial_fixture};
     use std::{fs,io::Cursor};
     #[cfg(unix)]
     use std::os::unix::fs::{symlink,PermissionsExt};
     #[cfg(unix)]
     mod process_contention;
-    #[cfg(unix)]
     mod publication_steps;
     #[cfg(unix)]
     mod local_copy;

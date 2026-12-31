@@ -3,7 +3,6 @@
 //! can establish current installation, never permission to load the model.
 use super::*;
 use journal::publication::{self as intent, Location, Recovery};
-use rustix::fs::{renameat_with, Dir, RenameFlags};
 
 const PUBLICATION: &str = "model-publication.sqlite3";
 const HELPERS: [&str; 3] = [
@@ -35,14 +34,6 @@ pub(super) fn part_name(index: usize, count: usize) -> String {
     }
 }
 
-pub(super) fn present(root: &File, name: &str) -> Result<bool, BindingError> {
-    match statat(root, name, AtFlags::SYMLINK_NOFOLLOW) {
-        Ok(_) => Ok(true),
-        Err(Errno::NOENT) => Ok(false),
-        Err(_) => Err(OwnershipError::Io.into()),
-    }
-}
-
 fn check_inspection_budget(bytes: u64, storage: StorageBudget) -> Result<(), StageError> {
     let free = storage.free_bytes.ok_or(StageError::StorageUnknown)?;
     // The existing set still counts against its storage allowance. Only
@@ -68,61 +59,15 @@ mod inspection_budget_tests {
     }
 }
 
-fn sync(dir: &File) -> Result<(), OwnershipError> {
-    fsync(dir).map_err(|_| OwnershipError::Io)
-}
-
-pub(super) fn open_child(root: &File, name: &str) -> Result<PrivateQuarantine, OwnershipError> {
-    let fd = openat(
-        root,
-        name,
-        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NOFOLLOW,
-        Mode::empty(),
-    )
-    .map_err(|_| OwnershipError::UnsafeDirectory)?;
-    let dir = PrivateQuarantine::from_directory(File::from(fd))?;
-    if private_directory(&dir.directory)?.st_dev != private_directory(root)?.st_dev {
-        return Err(OwnershipError::UnsafeDirectory);
-    }
-    Ok(dir)
-}
-
-fn verify_child(root: &File, name: &str, dir: &PrivateQuarantine) -> Result<(), OwnershipError> {
-    let current = open_child(root, name)?;
-    if !same_inode(
-        &private_directory(&current.directory)?,
-        &private_directory(&dir.directory)?,
-    ) {
-        return Err(OwnershipError::UnsafeDirectory);
-    }
-    Ok(())
-}
-
-// The caller checks all expected names against retained descriptors.
-// Count the other direction too, without accepting extra or non-UTF8 names.
-fn exact_count(directory: &File, expected: usize) -> Result<(), OwnershipError> {
-    let mut entries = Dir::read_from(directory).map_err(|_| OwnershipError::Io)?;
-    let mut left = expected;
-    while let Some(entry) = entries.read() {
-        let entry = entry.map_err(|_| OwnershipError::Io)?;
-        if !matches!(entry.file_name().to_bytes(), b"." | b"..") {
-            left = left.checked_sub(1).ok_or(OwnershipError::UnsafeArtifact)?;
-        }
-    }
-    if left != 0 {
+fn exact_count(directory: &PrivateQuarantine, expected: usize) -> Result<(), OwnershipError> {
+    if directory.count()? != expected {
         return Err(OwnershipError::UnsafeArtifact);
     }
     Ok(())
 }
 
-fn move_unique(from: &File, old: &str, to: &File, new: &str) -> Result<(), OwnershipError> {
-    renameat_with(from, old, to, new, RenameFlags::NOREPLACE).map_err(|_| OwnershipError::Io)?;
-    sync(to)?;
-    sync(from)
-}
-
 impl JournaledQuarantine {
-    fn publication_db(&self, create: bool) -> Result<(PathBuf, Stat), BindingError> {
+    fn publication_db(&self, create: bool) -> Result<(PathBuf, Identity), BindingError> {
         let (path, exists) = self.checked_database(PUBLICATION, HELPERS, create)?;
         if !exists {
             return Err(BindingError::RecoveryRequired);
@@ -165,11 +110,12 @@ impl JournaledQuarantine {
             return Err(StageError::NotAuthorized.into());
         }
         check(deadline, cancel)?;
-        let root = self.root.lock_names(true)?;
+        let _names = self.root.lock_names(true)?;
+        let root = &self.root;
         let plan = transfer.manifest.plan_sha256();
         let (pending, target) = names(&plan);
-        let gathering = present(&root, &pending)?;
-        let installed = present(&root, &target)?;
+        let gathering = root.present(&pending)?;
+        let installed = root.present(&target)?;
         if (gathering && installed)
             || (step == Prepare && (gathering || installed))
             || (step == Rename && installed)
@@ -179,7 +125,7 @@ impl JournaledQuarantine {
         }
         let folder = if installed { &target } else { &pending };
         let child = if installed || gathering {
-            Some(open_child(&root, folder)?)
+            Some(root.child(folder)?)
         } else {
             None
         };
@@ -189,9 +135,9 @@ impl JournaledQuarantine {
         let observed = self.collect_at(transfer, true, None, deadline, cancel, |ticket, _| {
             let old = leaf(&ticket);
             let name = part_name(parts.len(), count);
-            let staged = present(&root, &old)?;
+            let staged = root.present(&old)?;
             let found = match &child {
-                Some(dir) => present(&dir.directory, &name)?,
+                Some(dir) => dir.present(&name)?,
                 None => false,
             };
             if staged == found || (installed && staged) {
@@ -216,16 +162,16 @@ impl JournaledQuarantine {
         })?;
         let validate = || -> Result<(), VerifiedSetError> {
             check(deadline, cancel)?;
-            if gathering != present(&root, &pending)? || installed != present(&root, &target)? {
+            if gathering != root.present(&pending)? || installed != root.present(&target)? {
                 return Err(StageError::Changed.into());
             }
             if let Some(dir) = &child {
-                verify_child(&root, folder, dir)?;
-                exact_count(&dir.directory, parts.iter().filter(|p| !p.staged).count())?;
+                root.is_child(folder, dir)?;
+                exact_count(dir, parts.iter().filter(|p| !p.staged).count())?;
             }
             for (part, file) in parts.iter().zip(observed.files()) {
                 check(deadline, cancel)?;
-                if stamp(file)? != part.before || present(&root, &part.old)? != part.staged {
+                if stamp(file)? != part.before || root.present(&part.old)? != part.staged {
                     return Err(StageError::Changed.into());
                 }
                 if part.staged {
@@ -249,7 +195,7 @@ impl JournaledQuarantine {
             if !same_inode(&db, &self.publication_db(false)?.1) {
                 return Err(BindingError::UnsafeJournal.into());
             }
-            quota::check_capacity(&root, 0, reserve)?;
+            root.check_space(0, reserve)?;
             check(deadline, cancel)?;
             Ok(())
         };
@@ -257,7 +203,7 @@ impl JournaledQuarantine {
         current()?;
         let entry = if step == Prepare {
             let entry = intent::prepare(&path, key, true)?;
-            sync(&root)?;
+            root.sync_names()?;
             entry
         } else {
             intent::load_for_recovery(&path, key, true)?.ok_or(BindingError::RecoveryRequired)?
@@ -275,42 +221,78 @@ impl JournaledQuarantine {
             (Rename, Recovery::ReadyToReauthorizeRename) => {
                 let dir = match child {
                     Some(dir) => dir,
-                    None => {
-                        mkdirat(&root, pending.as_str(), Mode::from_raw_mode(0o700))
-                            .map_err(|_| OwnershipError::Io)?;
-                        sync(&root)?;
-                        open_child(&root, &pending)?
-                    }
+                    None => root.create_child(&pending)?,
                 };
-                for (part, file) in parts.iter().zip(observed.files()) {
+                #[cfg(unix)]
+                {
+                    for (part, file) in parts.iter().zip(observed.files()) {
+                        current()?;
+                        root.is_child(&pending, &dir)?;
+                        if stamp(file)? != part.before {
+                            return Err(StageError::Changed.into());
+                        }
+                        if part.staged {
+                            self.root.validate(&part.old, file, part.before.bytes)?;
+                            root.move_new(&part.old, &dir, &part.name)?;
+                        }
+                        dir.validate(&part.name, file, part.before.bytes)?;
+                    }
+                    exact_count(&dir, count)?;
+                    dir.sync_names()?;
                     current()?;
-                    verify_child(&root, &pending, &dir)?;
-                    if stamp(file)? != part.before {
-                        return Err(StageError::Changed.into());
-                    }
-                    if part.staged {
-                        self.root.validate(&part.old, file, part.before.bytes)?;
-                        move_unique(&root, &part.old, &dir.directory, &part.name)?;
-                    }
-                    dir.validate(&part.name, file, part.before.bytes)?;
+                    root.is_child(&pending, &dir)?;
+                    root.move_new(&pending, root, &target)?;
+                    root.is_child(&target, &dir)?;
+                    current()?;
                 }
-                exact_count(&dir.directory, count)?;
-                sync(&dir.directory)?;
-                current()?;
-                verify_child(&root, &pending, &dir)?;
-                move_unique(&root, &pending, &root, &target)?;
-                verify_child(&root, &target, &dir)?;
-                current()?;
+                // Windows moves no open file, and no folder with an open file in it.
+                // Release every part, move it and compare what arrived. Recording
+                // is a later step and hashes every part again.
+                #[cfg(windows)]
+                {
+                    let mut seen = Vec::with_capacity(count);
+                    for (part, file) in parts.iter().zip(observed.files()) {
+                        let (place, name) = if part.staged { (root, &part.old) } else { (&dir, &part.name) };
+                        seen.push(place.observe(name, file)?);
+                    }
+                    drop(observed);
+                    let arrived = |dir: &PrivateQuarantine, name: &str, before: &Identity| -> Result<(), VerifiedSetError> {
+                        match dir.entry(name)? {
+                            Some(now) if same_inode(&now, before) && size(&now) == size(before) => Ok(()),
+                            _ => Err(StageError::Changed.into()),
+                        }
+                    };
+                    for (part, before) in parts.iter().zip(&seen) {
+                        current()?;
+                        root.is_child(&pending, &dir)?;
+                        if part.staged {
+                            arrived(root, &part.old, before)?;
+                            root.move_new(&part.old, &dir, &part.name)?;
+                        }
+                        arrived(&dir, &part.name, before)?;
+                    }
+                    exact_count(&dir, count)?;
+                    current()?;
+                    root.is_child(&pending, &dir)?;
+                    drop(dir);
+                    root.move_new(&pending, root, &target)?;
+                    let dir = root.child(&target)?;
+                    for (part, before) in parts.iter().zip(&seen) {
+                        arrived(&dir, &part.name, before)?;
+                    }
+                    exact_count(&dir, count)?;
+                    current()?;
+                }
                 Ok(Recovery::ReadyToReauthorizeRecord)
             }
             (Record, Recovery::ReadyToReauthorizeRecord) => {
                 let dir = child.as_ref().ok_or(BindingError::RecoveryRequired)?;
-                sync(&dir.directory)?;
-                sync(&root)?;
+                dir.sync_names()?;
+                root.sync_names()?;
                 validate()?;
                 current()?;
                 let row = intent::record(&path, &entry, Location::Absent, Location::Exact(key), true)?;
-                sync(&root)?;
+                root.sync_names()?;
                 current()?;
                 validate()?;
                 Ok(intent::reconcile(&row, Location::Absent, Location::Exact(key)))

@@ -70,6 +70,17 @@ fn same_inode(a: &Stat, b: &Stat) -> bool {
 
 /// Only the complete manifest digest and expected artifact digest determine
 /// the local leaf name. Provider filenames never become filesystem paths.
+#[cfg(unix)]
+fn open_child(root: &File, name: &str) -> Result<PrivateQuarantine, OwnershipError> {
+    let fd = openat(root, name, OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NOFOLLOW,
+        Mode::empty()).map_err(|_| OwnershipError::UnsafeDirectory)?;
+    let dir = PrivateQuarantine::from_directory(File::from(fd))?;
+    if private_directory(&dir.directory)?.st_dev != private_directory(root)?.st_dev {
+        return Err(OwnershipError::UnsafeDirectory);
+    }
+    Ok(dir)
+}
+
 fn leaf(ticket: &ArtifactTicket) -> String {
     format!("{}.{}.stage", ticket.plan_sha256(), ticket.spec().expected_sha256)
 }
@@ -163,6 +174,43 @@ impl PrivateQuarantine {
             Err(rustix::io::Errno::EXIST) => Ok(()),
             Err(_) => Err(OwnershipError::Io),
         }
+    }
+
+    /// Open a private folder below this one, on the same volume.
+    fn child(&self, name: &str) -> Result<Self, OwnershipError> { open_child(&self.directory, name) }
+
+    fn create_child(&self, name: &str) -> Result<Self, OwnershipError> {
+        rustix::fs::mkdirat(&self.directory, name, Mode::from_raw_mode(0o700)).map_err(|_| OwnershipError::Io)?;
+        self.sync_names()?;
+        self.child(name)
+    }
+
+    /// The name still leads to this folder.
+    fn is_child(&self, name: &str, dir: &Self) -> Result<(), OwnershipError> {
+        let current = self.child(name)?;
+        if !same_inode(&private_directory(&current.directory)?, &private_directory(&dir.directory)?) {
+            return Err(OwnershipError::UnsafeDirectory);
+        }
+        Ok(())
+    }
+
+    /// Also counts names that are not text.
+    fn count(&self) -> Result<usize, OwnershipError> {
+        let mut entries = rustix::fs::Dir::read_from(&self.directory).map_err(|_| OwnershipError::Io)?;
+        let mut count = 0;
+        while let Some(entry) = entries.read() {
+            let entry = entry.map_err(|_| OwnershipError::Io)?;
+            count += usize::from(!matches!(entry.file_name().to_bytes(), b"." | b".."));
+        }
+        Ok(count)
+    }
+
+    /// Move a file or folder and never replace anything.
+    fn move_new(&self, old: &str, to: &Self, new: &str) -> Result<(), OwnershipError> {
+        rustix::fs::renameat_with(&self.directory, old, &to.directory, new, rustix::fs::RenameFlags::NOREPLACE)
+            .map_err(|_| OwnershipError::Io)?;
+        to.sync_names()?;
+        self.sync_names()
     }
 
     /// The path still leads to the held folder.
@@ -399,6 +447,23 @@ mod tests {
     impl Drop for Fixture {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.parent); }
     }
+
+    #[cfg(unix)]
+    pub(super) fn link(target: &std::path::Path, path: &std::path::Path) { symlink(target, path).unwrap(); }
+    #[cfg(unix)]
+    pub(super) fn unlink(path: &std::path::Path) { fs::remove_file(path).unwrap(); }
+    #[cfg(unix)]
+    pub(super) fn folder(path: &std::path::Path) { fs::DirBuilder::new().mode(0o700).create(path).unwrap(); }
+
+    #[cfg(windows)]
+    pub(super) fn link(target: &std::path::Path, path: &std::path::Path) {
+        use std::os::windows::fs::{symlink_dir, symlink_file};
+        if target.is_dir() { symlink_dir(target, path) } else { symlink_file(target, path) }.unwrap();
+    }
+    #[cfg(windows)]
+    pub(super) fn unlink(path: &std::path::Path) { fs::remove_file(path).or_else(|_| fs::remove_dir(path)).unwrap(); }
+    #[cfg(windows)]
+    pub(super) fn folder(path: &std::path::Path) { autoference_windows_fs::create_private_folder(path).unwrap(); }
 
     pub(super) fn sha(bytes: &[u8]) -> String {
         let mut hash = Sha256::new();
