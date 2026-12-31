@@ -1042,6 +1042,7 @@ fn research_deletion(what: &str, session: Option<u32>, number: Option<u32>) -> O
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    std::hint::black_box(autoference_release_trust::verify as fn(&[u8], &str, &[u8], &[u8]) -> _); // Size trial only.
     tauri::Builder::default()
         .manage(TaskController::default())
         .setup(|app| {
