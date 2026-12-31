@@ -157,10 +157,23 @@ fn open_existing_private(path: &Path) -> Result<Connection, StoreError> {
     Ok(conn)
 }
 
+/// Whether a newer build of this application wrote the database. Only the header is read,
+/// because SQLite can call a table that it does not know damage. So every new format of a
+/// file must raise its `user_version`; all are at 1 now.
+pub fn newer_format(path: &Path) -> bool {
+    let mut header = [0; 72];
+    let number = |bytes: &[u8]| u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+    // `AU` and `AF` start every application id here.
+    File::open(path).and_then(|mut file| std::io::Read::read_exact(&mut file, &mut header)).is_ok()
+        && header.starts_with(b"SQLite format 3\0")
+        && matches!(number(&header[68..]) >> 16, 0x4155 | 0x4146) && number(&header[60..]) > 1
+}
+
 /// Remove a database together with its helpers; the helpers first, because
-/// `checked_database` refuses them without it.
+/// `checked_database` refuses them without it. One of a newer build stays.
 fn remove_private(path: &Path) -> Result<(), ()> {
     if !checked_database(path)? { return Ok(()); }
+    if newer_format(path) { return Err(()); }
     for suffix in ["-wal", "-shm", "-journal", ""] {
         let mut file = path.as_os_str().to_os_string();
         file.push(suffix);

@@ -48,6 +48,11 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Az Autoference egy újabb verziója adatokat mentett ide. Ez a verzió nem tudja használni ezeket az adatokat, és változatlanul hagyja őket. A használatukhoz telepítse újra az újabb verziót.",
+      "source": "0aadfb92",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "Csak akkor futtat modellt ezen a számítógépen, amikor Ön mérést indít.",
       "source": "a035ac99",

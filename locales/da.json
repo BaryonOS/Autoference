@@ -48,6 +48,11 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "En nyere version af Autoference har gemt data her. Denne version kan ikke bruge disse data og lader dem være uændrede. Installer den nyere version igen for at bruge dem.",
+      "source": "0aadfb92",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "Den kører kun en model på denne computer, når du starter en måling.",
       "source": "a035ac99",

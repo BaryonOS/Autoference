@@ -561,8 +561,11 @@ fn discovery(value: DiscoveryState) -> &'static str {
 }
 
 #[tauri::command]
-fn application_status() -> Value {
+fn application_status(app: tauri::AppHandle) -> Value {
     let status = NativeStatus::current();
+    let models = saved_models::model_directory(&app).and_then(|path| std::fs::read_dir(path.join("local-models-v1")).ok());
+    let folders = [app.path().app_config_dir().ok(), app.path().app_local_data_dir().ok(), chosen_runtime_root(&app).1.ok()];
+    let newer_data = has_newer_data(folders.into_iter().flatten().chain(models.into_iter().flatten().flatten().map(|entry| entry.path())));
     json!({
         "schema": "essential-status-v1",
         "os": status.os,
@@ -583,7 +586,17 @@ fn application_status() -> Value {
         "development_mode": status.development_mode,
         "research_transmission_enabled": status.research_transmission_enabled,
         "inference_enabled": status.inference_enabled,
+        "newer_data": newer_data,
     })
+}
+
+/// Whether a newer version of the app left a database in one of these folders.
+fn has_newer_data(mut folders: impl Iterator<Item = std::path::PathBuf>) -> bool {
+    folders.any(|folder| std::fs::read_dir(folder).into_iter().flatten().flatten().any(|entry| {
+        let path = entry.path();
+        path.extension().is_some_and(|end| end == "sqlite3") && entry.file_type().is_ok_and(|kind| kind.is_file())
+            && autoference_storage::newer_format(&path)
+    }))
 }
 
 pub mod publication_presentation;
@@ -1077,6 +1090,25 @@ mod local_shortlist_tests {
         for (declared, minimum) in [(None, 4096), (Some(4095), 4096), (Some(4096), 4096), (Some(8191), 4096), (Some(8192), 8192), (Some(131_072), 8192)] {
             assert_eq!(super::minimum_context(declared), minimum, "{declared:?}");
         }
+    }
+
+    #[test]
+    fn data_of_a_newer_version_is_noticed() {
+        let folder = std::env::temp_dir().join(format!("autoference-newer-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let noticed = |name: &str, application: &[u8], version: u8| {
+            let mut header = b"SQLite format 3\0".to_vec();
+            header.resize(100, 0);
+            header[63] = version;
+            header[68..72].copy_from_slice(application);
+            std::fs::write(folder.join(name), header).unwrap();
+            super::has_newer_data([folder.join("absent"), folder.clone()].into_iter())
+        };
+        assert!(!noticed("a.sqlite3", b"AURC", 1));
+        assert!(!noticed("a.sqlite3", b"XURC", 2));
+        assert!(!noticed("a.other", b"AURC", 2));
+        assert!(noticed("a.sqlite3", b"AURC", 2));
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

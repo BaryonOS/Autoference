@@ -1919,7 +1919,9 @@ mod tests {
 
     #[test]
     fn a_newer_or_unknown_file_is_never_replaced() {
-        for change in ["PRAGMA user_version=2", "CREATE TABLE unrelated(value)"] {
+        // The last one stands for words in a table that this SQLite does not know: it says "corrupt".
+        for change in ["PRAGMA user_version=2", "CREATE TABLE unrelated(value)",
+            "PRAGMA user_version=2; PRAGMA writable_schema=ON; UPDATE sqlite_schema SET sql='CREATE TABLE later('"] {
             let dir = Dir::new();
             let service = service(&dir);
             service.allow_tests(tests(&[CPU], 7)).unwrap();
@@ -1933,6 +1935,8 @@ mod tests {
             assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
             assert_eq!(service.start_with(finished), Err("choices_unavailable"));
             assert!(files() == before, "{change}");
+            let newer = [&service.choices, &service.records].map(|path| crate::newer_format(path));
+            assert_eq!(newer, [change.contains("user_version"); 2], "{change}");
         }
     }
 

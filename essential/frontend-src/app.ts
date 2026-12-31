@@ -18,6 +18,7 @@ interface Status {
   development_mode: true;
   research_transmission_enabled: false;
   inference_enabled: boolean;
+  newer_data: boolean;
 }
 type KnowledgeState = "missing" | "not_initialized" | "unsupported_schema" | "unavailable" | "empty" | "stored_unverified";
 interface Knowledge {
@@ -1827,7 +1828,7 @@ function duration(ms: number | undefined): Part {
 const amount = (value: number | undefined): Part => value === undefined ? {key: "research_unknown_yet"} :
   new Intl.NumberFormat(researchLocales(language)).format(value);
 function paintNow(): void {
-  const work = workView(research, researchFailed), session = research?.session;
+  const work = workView(research, researchFailed, status?.newer_data), session = research?.session;
   const running = session?.state === "running";
   put("now-work-title", work.heading);
   put("now-lead", work.lead);
@@ -1865,9 +1866,14 @@ function paintNow(): void {
   showParts(element("today-allowed"), [duration(research ? allowedADay(research) : undefined)]);
   showParts(element("today-tests"), [amount(research?.records.complete)]);
 }
+function paintNewerData(): void {
+  element("newer-data").hidden = !status?.newer_data;
+  if (status?.newer_data) put("newer-data", "newer_data");
+}
 function paintParticipation(): void {
   const readable = research?.choices.readable === true, joined = readable && research?.choices.joined === true;
-  setHidden("choices-reset", research?.choices.readable !== false, "participation-title");
+  // Starting again is refused for the data of a newer version.
+  setHidden("choices-reset", research?.choices.readable !== false || status?.newer_data === true, "participation-title");
   element("choices-unread").hidden = research?.choices.readable !== false;
   put("membership-title", joined ? "research_member" : "research_together");
   put("membership-lead", joined ? "research_member_lead" : "research_together_lead");
@@ -2085,9 +2091,10 @@ async function refresh(): Promise<void> {
     const interrupted = retryRecovery ?? (!referenceBusy ? runInWindow() : null);
     if (interrupted) void recoverReference(bridge, interrupted);
     const s = await bridge.invoke<Status>("application_status");
-    if (s.schema !== "essential-status-v1" || typeof s.inference_enabled !== "boolean" ||
+    if (s.schema !== "essential-status-v1" || typeof s.inference_enabled !== "boolean" || typeof s.newer_data !== "boolean" ||
         s.research_transmission_enabled !== false || s.development_mode !== true) throw new Error("Unexpected native status");
     status = s;
+    paintNewerData();
     const readInventory = async <T>(command: string, valid: (value: T) => boolean): Promise<T | null> => {
       try {
         const observed = await bridge.invoke<T>(command);

@@ -48,6 +48,11 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Novejša različica aplikacije Autoference je tukaj shranila podatke. Ta različica teh podatkov ne more uporabiti in jih pusti nespremenjene. Če jih želite uporabiti, znova namestite novejšo različico.",
+      "source": "0aadfb92",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "Model v tem računalniku zažene samo, ko začnete meritev.",
       "source": "a035ac99",

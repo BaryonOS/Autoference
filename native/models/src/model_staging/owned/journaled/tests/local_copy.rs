@@ -632,7 +632,7 @@ fn a_damaged_saved_copy_is_written_again_only_after_a_yes() {
     // left out of the list, and the other copy stays in it.
     fs::write(part.with_file_name("extra"), b"x").unwrap();
     fs::write(&part, &bytes[..9]).unwrap();
-    assert!(save(true).is_err());
+    assert_eq!(save(true), Err(OwnershipError::UnsafeArtifact.into()));
     assert_eq!((asked.get(), fs::read(&part).unwrap() == bytes[..9]), (3, true));
     let page = saved::saved_copies(&app, true, deadline(), &c, None).unwrap();
     assert_eq!((page.unreadable, page.copies.len(), page.copies[0].bytes()), (true, 1, other.len() as u64));

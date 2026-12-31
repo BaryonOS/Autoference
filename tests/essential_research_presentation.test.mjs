@@ -128,6 +128,10 @@ test("each state offers what is possible, and a start only when nothing refuses 
   assert.deepEqual(damaged({tests: allowed}), ["start", true]);
   assert.deepEqual(damaged({}), ["delete-everything", undefined]);
   assert.deepEqual(damaged({tests: allowed, today: {allowed_ms: 5, used_ms: 5}}), ["delete-everything", undefined]);
+  // Of a newer version nothing is offered for deletion; readable data stays as usable as before.
+  for (const parts of [{records: {state: "unavailable"}}, {choices: {readable: false}}])
+    assert.deepEqual(workView(state({tests: allowed, ...parts}), false, true), {heading: "research_state_off", lead: english("newer_data")});
+  assert.deepEqual(workView(state({tests: allowed}), false, true), workView(state({tests: allowed}), false));
   assert.equal(action({records: {state: "attempt-unreadable", attempt: {session: 1, number: 2}}}), "delete-attempt");
   assert.equal(action({today: {allowed_ms: 5, used_ms: 5}}), "limits");
   assert.equal(action(null, true), "retry");

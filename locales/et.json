@@ -48,6 +48,11 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Autoference'i uuem versioon on siia andmeid salvestanud. See versioon ei saa neid andmeid kasutada ja jätab need muutmata. Nende kasutamiseks installi uuem versioon uuesti.",
+      "source": "0aadfb92",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "See käitab selles arvutis mudelit ainult siis, kui alustad mõõtmist.",
       "source": "a035ac99",

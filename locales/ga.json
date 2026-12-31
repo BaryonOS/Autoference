@@ -48,6 +48,11 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Shábháil leagan níos nuaí de Autoference sonraí anseo. Ní féidir leis an leagan seo na sonraí sin a úsáid agus fágann sé gan athrú iad. Chun iad a úsáid, suiteáil an leagan níos nuaí arís.",
+      "source": "0aadfb92",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "Ní ritheann sé samhail ar an ríomhaire seo ach amháin nuair a thosaíonn tú tomhas.",
       "source": "a035ac99",

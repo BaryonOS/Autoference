@@ -48,6 +48,11 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "O versiune mai nouă a Autoference a salvat date aici. Această versiune nu poate folosi acele date și le lasă neschimbate. Pentru a le folosi, instalați din nou versiunea mai nouă.",
+      "source": "0aadfb92",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "Rulează un model pe acest computer numai când porniți o măsurătoare.",
       "source": "a035ac99",

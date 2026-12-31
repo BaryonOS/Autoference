@@ -151,8 +151,8 @@ export function topLine(state: ResearchState | null, failed: boolean): {key: str
 
 export type Action = "start" | "choose" | "reset" | "limits" | "retry" | "delete-attempt" | "delete-everything";
 export interface Work { heading: string; lead: string; note?: string; action?: Action; orDelete?: true }
-/** The first block of Now: the test that runs, or what a person can do instead. */
-export function workView(state: ResearchState | null, failed: boolean): Work {
+/** The first block of Now: the test that runs, or what a person can do instead. Data of a newer version is not offered for deletion. */
+export function workView(state: ResearchState | null, failed: boolean, newerData = false): Work {
   const key = (name: string) => "research_" + name;
   if (!state) return failed ? {heading: key("state_unread"), lead: key("unread_lead"), action: "retry"}
     : {heading: key("next"), lead: key("state_loading")};
@@ -160,6 +160,8 @@ export function workView(state: ResearchState | null, failed: boolean): Work {
     lead: state.session.test === undefined ? key("state_loading") : questionKey(state.session.kind)};
   if (!state.available) return {heading: key(unavailableHeading(state)),
     lead: linuxOnly(state) ? key("linux_only_lead") : unavailableKey(state)};
+  if (newerData && (!state.choices.readable || state.records.state === "unavailable"))
+    return {heading: key("state_off"), lead: "newer_data"};
   if (!state.choices.readable) return {heading: key("state_off"), lead: key("choices_unread"), action: "reset"};
   const tests = state.choices.tests;
   const selected = state.kinds.filter(kind => tests.kinds.includes(kind.kind) && !kind.processor_limited);

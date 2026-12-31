@@ -48,6 +48,11 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Eine neuere Version von Autoference hat hier Daten gespeichert. Diese Version kann die Daten nicht verwenden und lässt sie unverändert. Installiere die neuere Version erneut, um sie zu verwenden.",
+      "source": "0aadfb92",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "Sie führt nur dann ein Modell auf diesem Computer aus, wenn du eine Messung startest.",
       "source": "a035ac99",

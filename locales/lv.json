@@ -48,6 +48,11 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Jaunāka Autoference versija šeit ir saglabājusi datus. Šī versija nevar tos izmantot un atstāj tos nemainītus. Lai tos izmantotu, vēlreiz instalējiet jaunāko versiju.",
+      "source": "0aadfb92",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "Tā šajā datorā palaiž modeli tikai tad, kad jūs sākat mērījumu.",
       "source": "a035ac99",

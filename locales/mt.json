@@ -48,6 +48,11 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Verżjoni aktar ġdida ta' Autoference ħażnet data hawn. Din il-verżjoni ma tistax tuża dik id-data u tħalliha kif inhi. Biex tużaha, erġa' installa l-verżjoni l-aktar ġdida.",
+      "source": "0aadfb92",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "Tħaddem mudell fuq dan il-kompjuter biss meta tibda kejl.",
       "source": "a035ac99",
