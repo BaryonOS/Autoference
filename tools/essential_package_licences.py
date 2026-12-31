@@ -45,7 +45,7 @@ COMPILED = {
 # These exact packages ask for more than one licence at once, and a person or reviewer saw that
 # the package has the text of each.
 SEVERAL = frozenset({"brotli 9.1.5", "dpi 0.1.2", "unicode-ident 1.0.27"})
-BINARY = frozenset({".a", ".dll", ".dylib", ".exe", ".lib", ".o", ".obj", ".so"})
+BINARY = re.compile(r"(?i)\.(?:a|dll|dylib|exe|lib|o|obj|so(?:\.\d+)*)$")
 # A licence outside this list needs a look before it goes into a package.
 KNOWN = frozenset({"0BSD", "Apache-2.0", "BSD-3-Clause", "CC0-1.0", "ISC", "LLVM-exception",
                    "MIT", "MIT-0", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib"})
@@ -106,7 +106,7 @@ def texts(package: dict, kept: Path = KEPT) -> list[str]:
             raise Refused(f"{name}: no licence text in the package")
         found.append((kept / MISSING[name]).read_text("utf-8"))
     found += comments(folder)
-    if any(path.suffix.lower() in BINARY for path in folder.rglob("*")):
+    if any(BINARY.search(path.name) for path in folder.rglob("*")):
         if name not in COMPILED:
             raise Refused(f"{name}: compiled files in the package; look whose they are")
         found += [(kept / file).read_text("utf-8") for file in COMPILED[name]]

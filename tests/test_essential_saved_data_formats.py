@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEST_MODULE = re.compile(r"^#\[cfg\((?:all\()?test\b[^\n]*\n(?:pub(?:\(\w+\))? )?mod \w+ \{(?:[^\n]*\}$|.*?^\})", re.M | re.S)
+TEST_MODULE = re.compile(r"^#\[cfg\((?:all\()?test\b[^\n]*\n(?:pub(?:\(\w+\))? )?mod \w+ \{(?:[ \t]*\}|[ \t]*\n.*?^\})", re.M | re.S)
 FOLDERS = ("native/storage/src", "native/models/src", "essential/src-tauri/src")
 
 
@@ -21,6 +21,10 @@ class SavedDataFormats(unittest.TestCase):
         for module in ("mod tests {}", "mod tests {\n    fn a() {\n    }\n}"):
             code = f"#[cfg(test)]\n{module}\nfn kept() {{\n}}\n"
             self.assertEqual(TEST_MODULE.sub("", code).strip(), "fn kept() {\n}", module)
+        self.assertIn("kept", TEST_MODULE.sub("", "#[cfg(test)]\nmod tests {} fn kept() {}\n"))
+        # Code on the opening line: nothing is left out, so too much is checked and not too little.
+        code = "#[cfg(test)]\nmod tests { fn a() {}\n    fn b() {\n    }\n}\n"
+        self.assertEqual(TEST_MODULE.sub("", code), code)
 
     def test_every_database_can_be_recognised(self) -> None:
         owners: dict[int, str] = {}
