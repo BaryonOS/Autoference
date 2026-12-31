@@ -18,7 +18,7 @@ jobs:
       - name: Read the place of the licence texts in the installed app
         run: |
           $ErrorActionPreference = 'Stop'
-          gh run download 53051234439 -R $env:GITHUB_REPOSITORY -p 'essential-development-Windows-*' -D "$env:RUNNER_TEMP\package"
+          gh run download 53053754794 -R $env:GITHUB_REPOSITORY -p 'essential-development-Windows-*' -D "$env:RUNNER_TEMP\package"
           if ($LASTEXITCODE -ne 0) { throw 'download' }
           $msi = (Get-ChildItem "$env:RUNNER_TEMP\package" -Recurse -Filter *.msi | Select-Object -First 1).FullName
           $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i', "`"$msi`"", '/qn'
