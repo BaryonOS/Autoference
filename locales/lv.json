@@ -3804,9 +3804,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Pārbauda noklusējuma iestatījumu un vienu alternatīvu ar jauniem vaicājumiem un kvalitātes pārbaudēm. Saglabā testu vēsturi lokāli, ieskaitot datus par aparatūru. Nekas netiek lietots vai nosūtīts.",
+      "text": "Pārbauda noklusējuma iestatījumu un vienu alternatīvu ar jaunām testa uzvednēm un kvalitātes pārbaudēm. Saglabā testu vēsturi lokāli, ieskaitot datus par aparatūru. Iestatījumi netiek mainīti, un nekas netiek nosūtīts.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Noklusējuma iestatījums (marķieri/s)",

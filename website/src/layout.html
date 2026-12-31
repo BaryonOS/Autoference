@@ -15,9 +15,9 @@ $alternates  <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src $script_source; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src $script_source; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>$title</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="$stylesheet">
 </head>
 <body>
   <a class="skip-link" href="#main">${nav_skip}</a>
@@ -26,18 +26,23 @@ $alternates  <meta property="og:type" content="website">
       <a class="brand brand-name" href="$home">Autoference <small>${brand_by}</small></a>
       <nav aria-label="${nav_label}">
         <ul class="nav-list">
-$primary$language_menu
+$primary
+        </ul>
+        <ul class="nav-list languages">$language_menu
         </ul>
       </nav>
     </div>
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">$heading</h1>
-        <p class="lead">$description</p>
+      <div class="wrap guide-intro$composition">
+        <div>
+          <p class="eyebrow">$heading</p>
+          <h1 id="guide-title">$question</h1>
+          <p class="lead">$intro</p>$action
+        </div>$illustration
       </div>
-    </section>
+    </section>$sections
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
 $body
@@ -57,7 +62,7 @@ $pages
         <a href="https://github.com/BaryonOS/Autoference">${footer_source}</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">${footer_vulnerability}</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">${footer_licensing}</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="$os_home">Baryon OS</a>
       </div>$language_list
     </div>
   </footer>$script

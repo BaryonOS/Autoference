@@ -1,6 +1,19 @@
-<!-- source: 0de6854e status: ai-verified -->
-<h2>¿Qué funciona hoy?</h2>
+<!-- source: cd040022 status: ai-verified -->
+<h2 id="linux">¿Qué funciona hoy?</h2>
 <p><strong>Estado: experimental.</strong> El software de investigación funciona en Linux, como usuario corriente sin derechos de administrador. Necesita Python 3.10 o posterior, la versión 2 de los grupos de control, un gestor de usuario de systemd que funcione, telemetría del sistema legible, archivos de modelo en formato GGUF y un ejecutable de llama-server compatible. Existen configuraciones de referencia para la ejecución solo en el procesador y para la ejecución híbrida en el procesador y la tarjeta gráfica.</p>
+
+<h2 id="windows">Autoference Essential · Windows en x86-64</h2>
+<p>Mantén el ordenador conectado a la red eléctrica. La versión de desarrollo usa solo el procesador para estas mediciones. Si Windows indica que el ordenador usa la batería o no puede confirmar la alimentación de la red eléctrica, Autoference no inicia la medición o la interrumpe.</p>
+<p>En Windows, la aplicación no puede leer la temperatura del procesador. Cada medición tiene un límite de 2 minutos. Antes de repetirla, espera al menos lo que duró la medición y como mínimo 30 segundos. Estos límites no garantizan una temperatura segura.</p>
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/native/storage/src/run_limits.rs">Límites de las mediciones en Windows <span aria-hidden="true">↗</span></a>
+</div>
+
+<h2 id="macos">Autoference Essential · macOS</h2>
+<p>La versión de desarrollo incluye código para leer información sobre el procesador y la memoria en macOS. En macOS aún no se ha demostrado una comparación de velocidad.</p>
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/native/core/src/hardware.rs">Código fuente · hardware.rs <span aria-hidden="true">↗</span></a>
+</div>
 
 <h2>¿Para qué plataformas está pensada Autoference Essential?</h2>
 <p><strong>Estado: previsto.</strong> La aplicación de escritorio indica como plataformas de destino Linux, Windows y macOS, tanto en procesadores x86-64 como ARM, con las plataformas móviles como vías posteriores. Ninguna plataforma está verificada para su uso. La versión de desarrollo puede ejecutar un modelo en Linux y en Windows con un procesador x86-64. En Windows usa solo el procesador. En Linux usa el procesador o una tarjeta gráfica AMD con suficiente memoria libre para todo el modelo. Solo se ha probado una tarjeta de este tipo.</p>

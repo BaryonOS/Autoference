@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>The research engine · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,6 +36,8 @@
           <li><a href="/how-it-works/">How it works</a></li>
           <li><a href="/use/">Use</a></li>
           <li><a href="/faq/">Questions</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Language: </span>English</summary>
@@ -54,9 +56,14 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">The research engine</h1>
-        <p class="lead">What the engine is meant to discover, what works today and what is still a goal.</p>
+      <div class="wrap guide-intro paired">
+        <div>
+          <p class="eyebrow">The research engine</p>
+          <h1 id="guide-title">Can we save time without losing quality?</h1>
+          <p class="lead">Compare the waiting time and the usefulness of the answer for the same prompt. Interrupted attempts count too. Any gain still needs to be demonstrated.</p><ul class="guide-links follow-up">          <li><a href="/evidence/">Benchmarks and evidence</a></li>
+          <li><a href="/how-it-works/">How it works</a></li></ul>
+        </div>
+        <figure><figcaption>Horizon 1.6 · design study in English with fictional data. The figures illustrate the design. They show no measured speed gain.</figcaption><picture data-scene="resultaat"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/resultaat-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/resultaat-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/resultaat-1366-donker.png"><img fetchpriority="high" src="/assets/resultaat-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/resultaat-1366-licht.png">Enlarge design</a><dialog class="design-viewer" aria-labelledby="resultaat-label"><button type="button">Close</button><p id="resultaat-label">Horizon 1.6 · design study in English with fictional data. The figures illustrate the design. They show no measured speed gain.</p><p id="resultaat-help">Scroll to explore the enlarged design</p><div class="design-scroll" role="region" aria-labelledby="resultaat-help" tabindex="0"></div></dialog></figure>
       </div>
     </section>
     <div class="wrap guide-layout">
@@ -141,6 +148,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

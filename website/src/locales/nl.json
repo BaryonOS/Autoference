@@ -166,6 +166,181 @@
       "text": "Vertalingen worden gemaakt en gecontroleerd door afzonderlijke AI-modellen. Tenzij anders vermeld heeft geen mens ze beoordeeld.",
       "source": "292d9670",
       "status": "ai-verified"
+    },
+    "index.question": {
+      "text": "Welke instelling past bij mijn computer?",
+      "source": "ed2d1fec",
+      "status": "ai-verified"
+    },
+    "index.intro": {
+      "text": "Met de ontwikkelversie van Autoference kun je op sommige computers instellingen voor een lokaal AI-model vergelijken. Zo kun je nagaan of een wijziging echt tijd scheelt.",
+      "source": "990a2813",
+      "status": "ai-verified"
+    },
+    "design.label": {
+      "text": "Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens",
+      "source": "c175f6a2",
+      "status": "ai-verified"
+    },
+    "device.caption": {
+      "text": "Dit zijn voorbeeldgegevens van een apparaat. De website leest je computer niet uit.",
+      "source": "93470854",
+      "status": "ai-verified"
+    },
+    "test.caption": {
+      "text": "Het scherm toont de voortgang van een meting.",
+      "source": "78d3c5e5",
+      "status": "ai-verified"
+    },
+    "result.caption": {
+      "text": "De cijfers illustreren het ontwerp. Ze onderbouwen geen snelheidswinst.",
+      "source": "175edd91",
+      "status": "ai-verified"
+    },
+    "hardware.question": {
+      "text": "Wat kan ik op mijn computer proberen?",
+      "source": "1f856f30",
+      "status": "ai-verified"
+    },
+    "use.question": {
+      "text": "Wat heb ik nodig voor een lokale proef?",
+      "source": "71f6c88f",
+      "status": "ai-verified"
+    },
+    "how-it-works.question": {
+      "text": "Wat vergelijk ik eigenlijk?",
+      "source": "f233f1ca",
+      "status": "ai-verified"
+    },
+    "evidence.question": {
+      "text": "Welke uitkomst telt?",
+      "source": "4f4ba106",
+      "status": "ai-verified"
+    },
+    "privacy.question": {
+      "text": "Wat blijft op mijn computer?",
+      "source": "52981be9",
+      "status": "ai-verified"
+    },
+    "research.question": {
+      "text": "Kan het sneller zonder kwaliteitsverlies?",
+      "source": "c5e160df",
+      "status": "ai-verified"
+    },
+    "baryonos.question": {
+      "text": "Heb ik Baryon OS nodig?",
+      "source": "19130b18",
+      "status": "ai-verified"
+    },
+    "faq.question": {
+      "text": "Waarom zie ik geen resultaat?",
+      "source": "feee332b",
+      "status": "ai-verified"
+    },
+    "design.enlarge": {
+      "text": "Ontwerp vergroten",
+      "source": "bd203769",
+      "status": "ai-verified"
+    },
+    "design.scroll": {
+      "text": "Scrol om het vergrote ontwerp te bekijken",
+      "source": "d303ee0a",
+      "status": "ai-verified"
+    },
+    "index.platform": {
+      "text": "Bekijk de beperkingen per platform",
+      "source": "0032f58d",
+      "status": "ai-verified"
+    },
+    "sharing.question": {
+      "text": "Wie ziet het resultaat?",
+      "source": "c99af5ca",
+      "status": "ai-verified"
+    },
+    "sharing.intro": {
+      "text": "De meting draait op je computer. Of het resultaat je computer verlaat, hangt ook af van het programma dat je gebruikt. Controleer de netwerkinstellingen van dat programma voordat je vertrouwelijke gegevens gebruikt.",
+      "source": "2d3fc634",
+      "status": "ai-verified"
+    },
+    "platform.summary": {
+      "text": "Op Linux kun je de processor of één geteste AMD-kaart gebruiken. Op Windows zijn de proeven beperkt tot de processor op x86-64. Op macOS is nog geen snelheidsvergelijking aangetoond.",
+      "source": "2788a906",
+      "status": "ai-verified"
+    },
+    "index.next": {
+      "text": "Hoe ga je verder?",
+      "source": "5c8fb474",
+      "status": "ai-verified"
+    },
+    "sharing.caption": {
+      "text": "In het voorbeeld kun je een resultaat delen of voor jezelf houden.",
+      "source": "0244e9b0",
+      "status": "ai-verified"
+    },
+    "faq.intro": {
+      "text": "Als Autoference een model vindt, betekent dat nog niet dat je computer de proef kan uitvoeren. Stopt een meting, controleer dan eerst waarom. Uit een afgebroken proef kun je niet afleiden welke instelling sneller is.",
+      "source": "ec710615",
+      "status": "ai-verified"
+    },
+    "use.intro": {
+      "text": "Je zorgt zelf voor een lokaal AI-model en het programma dat het uitvoert. Controleer de herkomst van het model en van llama-server. Noteer de oorspronkelijke instelling en controleer voor je begint hoe je die kunt herstellen.",
+      "source": "371c2cc4",
+      "status": "ai-verified"
+    },
+    "research.intro": {
+      "text": "Vergelijk bij dezelfde opdracht de wachttijd en de bruikbaarheid van het antwoord. Ook afgebroken pogingen tellen mee. Eventuele winst moet nog worden aangetoond.",
+      "source": "f20cddce",
+      "status": "ai-verified"
+    },
+    "how-it-works.intro": {
+      "text": "Gebruik dezelfde computer, hetzelfde model en dezelfde opdracht. Verander één instelling, wissel de volgorde af en vergelijk de lengte en kwaliteit van de antwoorden. Herhaal de proef en noteer ook de afgebroken pogingen.",
+      "source": "a7c8751e",
+      "status": "ai-verified"
+    },
+    "privacy.intro": {
+      "text": "De uitvoer van een run blijft op de computer. Die bevat privépaden, procesargumenten, tijdelijke aanmeldgegevens voor de lokale server, hardware-identificatoren en logboeken; controleer de uitvoer dus voordat je die deelt.",
+      "source": "47f187e9",
+      "status": "ai-verified"
+    },
+    "privacy.network": {
+      "text": "In de ontwikkelversie van de desktopapplicatie is externe verzending uitgeschakeld. Ze start AI-software die de gebruiker heeft gekozen en vertrouwd. Die software neemt alleen verbindingen aan vanaf deze computer, maar Autoference sluit haar niet af van het netwerk.",
+      "source": "70186fbe",
+      "status": "ai-verified"
+    },
+    "method.question": {
+      "text": "Wat zegt een kortere wachttijd?",
+      "source": "897ede9f",
+      "status": "ai-verified"
+    },
+    "method.intro": {
+      "text": "De tijd tot het eerste woord is de wachttijd voordat het antwoord begint. Het volledige antwoord kan langer duren. Gebruik voor elke proef dezelfde computer, hetzelfde model en dezelfde opdracht. Vermeld ook de pogingen die voortijdig stopten.",
+      "source": "76ad8691",
+      "status": "ai-verified"
+    },
+    "environment.linux": {
+      "text": "De desktopapplicatie, Autoference Essential, is in ontwikkeling en is nog niet uitgebracht. Op Linux kan de ontwikkelversie enkele instellingen voor een lokaal model vergelijken, de snellere bewaren en die keuze ongedaan maken. Ze geeft nog geen geverifieerd advies over welk model te kiezen, en ze downloadt geen modellen.",
+      "source": "f19125e6",
+      "status": "ai-verified"
+    },
+    "environment.intro": {
+      "text": "De beperkte Windows-proef gebruikt de processor van een x86-64-computer op netstroom. Een tijdslimiet per poging zegt nog niets over de duur van de volledige vergelijking.",
+      "source": "92ebef4c",
+      "status": "ai-verified"
+    },
+    "evidence.intro": {
+      "text": "Eén snelle poging is onvoldoende om een instelling aan te bevelen. Bepaal eerst of je de wachttijd tot het eerste woord of de tijd voor het volledige antwoord wilt vergelijken.",
+      "source": "d56339c2",
+      "status": "ai-verified"
+    },
+    "evidence.details": {
+      "text": "Noteer het model, de opdracht, de hardware, de softwareversie en de instellingen. Vermeld het aantal herhalingen, de meeteenheid en de tijdslimiet per poging. Tel de voltooide pogingen. Zijn dat er minstens twee? Noteer dan de kortste en langste tijd om de spreiding te laten zien. Vermeld waarom een poging stopte in plaats van een antwoordtijd van nul seconden te noteren.",
+      "source": "c006fe90",
+      "status": "ai-verified"
+    },
+    "index.availability": {
+      "text": "Autoference hoort bij Baryon OS. Je hebt Baryon OS niet nodig voor een proef. Er is nog geen algemene uitgave.",
+      "source": "4a1bce61",
+      "status": "ai-verified"
     }
   }
 }

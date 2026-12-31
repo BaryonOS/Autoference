@@ -3804,9 +3804,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Tikrina numatytąją ir vieną alternatyvią nuostatą naudodama naujas užklausas ir atlikdama kokybės patikras. Bandymų istoriją su aparatinės įrangos duomenimis įrašo šiame įrenginyje. Niekas netaikoma ir nesiunčiama.",
+      "text": "Tikrina numatytąją ir vieną alternatyvią nuostatą naudodama naujus bandomuosius raginimus ir atlikdama kokybės patikras. Bandymų istoriją su aparatinės įrangos duomenimis įrašo šiame įrenginyje. Nieko netaiko ir nesiunčia.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Numatytoji nuostata (žetonai/s)",

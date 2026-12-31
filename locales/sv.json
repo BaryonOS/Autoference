@@ -3804,9 +3804,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Testar standardinställningen och ett alternativ med nya instruktioner och kvalitetskontroller. Sparar testhistoriken lokalt, inklusive uppgifter om maskinvaran. Ingenting tillämpas eller skickas.",
+      "text": "Testar standardinställningen och ett alternativ med nya testprompter och kvalitetskontroller. Sparar testhistoriken lokalt, inklusive uppgifter om maskinvaran. Ingenting tillämpas eller skickas.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Standardinställning (token/s)",

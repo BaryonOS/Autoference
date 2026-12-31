@@ -8,6 +8,7 @@ import shutil
 import tempfile
 import unittest
 import unittest.mock
+from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -25,12 +26,15 @@ def load_builder():
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
+        self.enlargements = []
         self.links, self.tags, self.meta, self.title, self.in_title = [], [], {}, "", False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         self.tags.append(tag)
-        if tag == "a":
+        if tag == "a" and attrs.get("class") == "enlarge":
+            self.enlargements.append(attrs["href"])
+        elif tag == "a":
             self.links.append(attrs.get("href", ""))
         if tag == "link" and attrs.get("rel") == "canonical":
             self.meta["canonical"] = attrs["href"]
@@ -58,7 +62,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual({path for path in public.rglob("*") if path.is_file()}, set(self.outputs))
         for path, content in self.outputs.items():
             with self.subTest(path=path.relative_to(public)):
-                self.assertEqual(path.read_text(encoding="utf-8"), content)
+                self.assertEqual(path.read_bytes(), self.builder.encoded(content))
 
     def test_build_removes_files_it_no_longer_writes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -87,7 +91,12 @@ class WebsiteTests(unittest.TestCase):
                 self.assertNotIn("$", content.replace("$HOME", ""))
                 self.assertFalse({"form", "iframe", "style"} & set(page.tags))
                 self.assertEqual(page.tags.count("script"), scripts)
-                self.assertEqual(content.count('<script src="https://baryonos.org/assets/language.js?v=1" defer>'), scripts)
+                self.assertEqual(content.count('<script src="/assets/language.js?v='), scripts)
+                self.assertIn('href="/assets/site.css?v=', content)
+                self.assertNotIn("https://baryonos.org/assets/", content)
+                self.assertIn("style-src 'self'", content)
+                if scripts:
+                    self.assertIn("script-src 'self'", content)
                 self.assertEqual("script-src 'none'" in content, not scripts)
                 self.assertNotRegex(content, r"\son[a-z]+=")
                 self.assertIn('<main id="main"', content)
@@ -97,6 +106,16 @@ class WebsiteTests(unittest.TestCase):
                 self.assertEqual(page.meta["og:title"], page.title)
                 self.assertEqual(page.meta["og:description"], page.meta["description"])
                 self.assertTrue(page.meta["canonical"].startswith(self.builder.SITE_URL + "/"))
+                slug = path.parent.name if path.parent.name in self.builder.PAGES else "index"
+                scenes = ["index", "evidence", "hardware", "privacy"] if slug == "index" else [slug]
+                expected = [
+                    f"/assets/{self.builder.DESIGNS[scene][0]}-1366-licht.png"
+                    for scene in scenes if scene in self.builder.DESIGNS
+                ]
+                self.assertEqual(page.enlargements, expected)
+                for image in expected:
+                    self.assertIn(f'src="{image}"', content)
+                    self.assertTrue((self.builder.SOURCE / "horizon" / Path(image).name).is_file())
                 for href in page.links:
                     if href.startswith("/"):
                         self.assertIn(href, routes)
@@ -104,6 +123,111 @@ class WebsiteTests(unittest.TestCase):
                         self.assertTrue(href.startswith(("https://", "#")), href)
                     if href.startswith(blob):
                         self.assertTrue((ROOT / href[len(blob):]).is_file(), href)
+
+    def test_navigation_targets(self):
+        for path, content in self.pages.items():
+            locale = path.relative_to(self.builder.PUBLIC).parts[0]
+            prefix = f"{locale}/" if locale in self.builder.LANGUAGES else ""
+            self.assertIn(f'href="https://baryonos.org/{prefix}"', content)
+            if path.parent.name == "baryonos":
+                self.assertIn(f'href="https://baryonos.org/{prefix}autoference/"', content)
+            if path.parent.name == "hardware":
+                lead = content.split('<p class="lead">', 1)[1].split('</p>', 1)[0]
+                for platform in ("Linux", "Windows", "macOS"):
+                    anchor = platform.lower()
+                    self.assertIn(f'<a href="#{anchor}">{platform}</a>', lead)
+                    self.assertEqual(content.count(f'id="{anchor}"'), 1)
+                    self.assertIn(f'<h2 id="{anchor}">', content)
+            for slug, anchor in (("use", "stop"), ("privacy", "participation")):
+                if path.parent.name == slug:
+                    self.assertEqual(content.count(f'id="{anchor}"'), 1)
+
+    def test_privacy_limits_precede_the_sharing_design(self):
+        for lang in self.builder.LANGUAGES:
+            messages = self.builder.load_messages(lang, self.builder.load_catalogue(), [])
+            path = self.builder.PUBLIC / self.builder.route("privacy", lang).strip("/") / "index.html"
+            page = self.pages[path]
+            lead = escape(messages["privacy.intro"])
+            network = escape(messages["privacy.network"])
+            with self.subTest(lang=lang):
+                self.assertEqual(page.count(network), 1)
+                self.assertLess(page.index(lead), page.index(network))
+                self.assertLess(page.index(network), page.index('<ul class="guide-links follow-up">'))
+                self.assertLess(page.index(network), page.index("<figure"))
+
+    def test_studio_examples(self):
+        for path, content in self.pages.items():
+            slug = path.parent.name
+            if slug in self.builder.DESIGNS:
+                name, _ = self.builder.DESIGNS[slug]
+                self.assertIn("<figcaption>Horizon 1.6", content)
+                for width in (390, 1366):
+                    for tone in ("licht", "donker"):
+                        image = f"assets/{name}-{width}-{tone}.png"
+                        self.assertIn(f'"/{image}"', content)
+                        self.assertTrue(self.outputs[self.builder.PUBLIC / image].startswith(b"\x89PNG"))
+            for control in ("<select", "aria-pressed=", "data-theme=", 'class="time-limits"'):
+                self.assertNotIn(control, content)
+            if path.parent == self.builder.PUBLIC or slug in self.builder.LANGUAGES:
+                scenes = ("nu-test", "resultaat", "apparaat", "delen")
+                positions = [content.index(f'data-scene="{name}"') for name in scenes]
+                self.assertEqual(positions, sorted(positions))
+                self.assertEqual(content.count('fetchpriority="high"'), 1)
+                self.assertEqual(content.count('loading="lazy"'), 3)
+                for name in scenes:
+                    self.assertEqual(content.count(f'id="{name}-label"'), 1)
+                    self.assertIn(f'srcset="/assets/{name}-390-donker.png"', content)
+                    self.assertIn(f'srcset="/assets/{name}-1366-donker.png"', content)
+                self.assertEqual(content.count('media="(prefers-color-scheme: dark)"'), 4)
+                self.assertNotIn('<table>', content)
+
+    def test_home_answers_platform_and_evidence_before_the_final_routes(self):
+        for lang in self.builder.LANGUAGES:
+            path = self.builder.PUBLIC / self.builder.route("index", lang).strip("/") / "index.html"
+            with self.subTest(lang=lang):
+                main = self.pages[path].split("<main", 1)[1].split("</main>", 1)[0]
+                intro = main.split("</section>", 1)[0]
+                platforms = main.split('id="budgettime"', 1)[1].split("</section>", 1)[0]
+                linux, windows = platforms.split("</div>", 1)[0].split("<p>")[1:]
+                self.assertIn("Linux", linux)
+                self.assertIn("Windows", windows)
+                self.assertLess(main.index('id="budgettime"'), main.index('id="sharing"'))
+                # The answer to "Do I need Baryon OS?" is also visible before the platform link.
+                relation = self.pages[path.parent / "baryonos/index.html"]
+                answer = relation.split('<p class="lead">', 1)[1].split("</p>", 1)[0]
+                self.assertIn(f"<p>{answer}</p>", intro.split('class="lead"', 1)[1].split("<a ", 1)[0])
+                for slug in ("hardware", "evidence"):
+                    self.assertIn(f'href="{self.builder.route(slug, lang)}"', intro)
+                article = main.split("<article", 1)[1].split("</article>", 1)[0]
+                self.assertEqual(main.count('class="guide-links"'), 1)
+                detail, onward = article.split('class="guide-links"')
+                self.assertIn("<h2>", detail)
+                self.assertNotIn("<h2>", onward)
+                for slug in ("hardware", "use", "how-it-works", "research", "faq", "baryonos"):
+                    self.assertIn(f'href="{self.builder.route(slug, lang)}"', onward)
+
+    def test_follow_up_links_stay_on_topic_in_the_current_language(self):
+        for path, content in self.pages.items():
+            slug = path.parent.name
+            if slug not in self.builder.FOLLOW_UP:
+                continue
+            with self.subTest(page=path):
+                actions = content.split('<ul class="guide-links follow-up">', 1)[1].split('</ul>', 1)[0]
+                parsed = Page()
+                parsed.feed(actions)
+                prefix = path.relative_to(self.builder.PUBLIC).parts[0]
+                lang = prefix if prefix in self.builder.LANGUAGES else "en"
+                _, destinations = self.builder.FOLLOW_UP[slug]
+                expected = []
+                if slug == "baryonos":
+                    expected.append("https://baryonos.org" + self.builder.route("index", lang))
+                for target in destinations:
+                    route = self.builder.route(target, lang)
+                    if self.builder.PUBLIC / route.strip("/") / "index.html" not in self.pages:
+                        route = self.builder.route(target)
+                    expected.append(route)
+                self.assertEqual(parsed.links, expected)
+                self.assertNotIn(self.builder.route(slug, lang), parsed.links)
 
     def test_sitemap_lists_every_page(self):
         sitemap = self.outputs[self.builder.PUBLIC / "sitemap.xml"]
