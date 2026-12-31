@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Cómo funciona · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -36,6 +36,8 @@
           <li><a href="/es/how-it-works/" aria-current="page">Cómo funciona</a></li>
           <li><a href="/es/use/">Uso</a></li>
           <li><a href="/es/faq/">Preguntas</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Idioma: </span>Español</summary>
@@ -54,14 +56,21 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">Cómo funciona</h1>
-        <p class="lead">Qué inspecciona, planifica, mide y registra una ejecución, y qué la mantiene dentro de los límites.</p>
+      <div class="wrap guide-intro paired">
+        <div>
+          <p class="eyebrow">Cómo funciona</p>
+          <h1 id="guide-title">¿Qué estoy comparando?</h1>
+          <p class="lead">Utiliza el mismo ordenador, el mismo modelo y la misma instrucción. Cambia un ajuste, alterna el orden y compara la longitud y la calidad de las respuestas. Repite la prueba y anota también los intentos interrumpidos.</p><ul class="guide-links follow-up">          <li><a href="/es/evidence/">Pruebas de rendimiento y evidencia</a></li>
+          <li><a href="/es/privacy/">Privacidad y conocimiento compartido</a></li>
+          <li><a href="/es/research/">El motor de investigación</a></li></ul>
+        </div>
+        <figure><figcaption>Horizon 1.6 · estudio de diseño en inglés con datos ficticios. La pantalla muestra el progreso de una medición.</figcaption><picture data-scene="nu-test"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/nu-test-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/nu-test-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/nu-test-1366-donker.png"><img fetchpriority="high" src="/assets/nu-test-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/nu-test-1366-licht.png">Ampliar el diseño</a><dialog class="design-viewer" aria-labelledby="nu-test-label"><button type="button">Cerrar</button><p id="nu-test-label">Horizon 1.6 · estudio de diseño en inglés con datos ficticios. La pantalla muestra el progreso de una medición.</p><p id="nu-test-help">Desplázate para explorar el diseño ampliado</p><div class="design-scroll" role="region" aria-labelledby="nu-test-help" tabindex="0"></div></dialog></figure>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>¿Qué hace una ejecución?</h2>
+        <p><strong>Estado: experimental.</strong> Estos pasos describen el software de investigación en Linux.</p>
         <ol>
           <li><strong>Inspeccionar.</strong> El software enumera los modelos que hay en el ordenador y comprueba las condiciones previas: telemetría utilizable, memoria y espacio en disco suficientes, temperaturas y carga seguras, ningún otro proceso de inferencia o de prueba de rendimiento, y una comprobación del aislamiento que funcione.</li>
           <li><strong>Planificar.</strong> Un plan estático estima la memoria que necesita cada parte del modelo. Se rechaza una disposición de memoria desconocida o una estimación que no sea segura.</li>
@@ -70,7 +79,6 @@
           <li><strong>Validar.</strong> La validación final reserva tiempo para las fases obligatorias completas y registra, para cada criterio, si una candidata cumplió los requisitos.</li>
           <li><strong>Registrar.</strong> Los resultados, el plan y las condiciones de la ejecución se escriben en un directorio de salida privado.</li>
         </ol>
-        <p><strong>Estado: experimental.</strong> Estos pasos describen el software de investigación en Linux.</p>
 
         <h2>¿Cómo se elige un modelo?</h2>
         <p>El software de investigación trabaja con modelos que ya están en el ordenador; el usuario elige uno de una lista numerada. Aconsejar qué modelo conviene a una máquina determinada corresponde a Autoference Essential. La versión de desarrollo muestra consejos, pero esos consejos no están verificados.</p>
@@ -78,7 +86,12 @@
         <h2>¿Qué compara la aplicación de escritorio?</h2>
         <p><strong>Estado: experimental.</strong> La versión de desarrollo para Linux todavía no se ha publicado. Ejecuta varias veces la misma tarea generada con distintos números de hilos del procesador, en tres rondas. Si es posible, también prueba una tarjeta gráfica AMD. Otro ajuste solo se considera mejor si ahorra al menos un 5 % del tiempo en cada ronda y con texto repetido nunca es más de un 5 % más lento. De lo contrario, se mantiene el ajuste estándar.</p>
         <p>El tiempo máximo abarca toda la comparación y se puede fijar hasta en 24 horas; una sola ejecución dispone de una hora como máximo. Si la comparación no puede terminar en el tiempo que queda, se detiene antes. Entonces da una estimación aproximada del tiempo que habría que elegir, si es posible fijarlo. Todavía no se ha probado ninguna comparación real de más de una hora. Si el procesador está demasiado caliente para una ejecución, la comparación espera 30 segundos y vuelve a intentarla, dos veces como máximo. Estas pausas cuentan dentro del tiempo máximo.</p>
-        <p>Un ajuste más rápido se puede guardar para ese modelo, ese software de IA y ese tamaño de contexto. También se puede deshacer más adelante; a veces hay que volver a comprobar antes el modelo. Autoference no cambia ningún otro programa: el usuario copia las opciones. Si otros programas usaban el procesador justo antes de una ejecución, el resultado lo indica, porque puede ser distinto en un ordenador en reposo.</p>
+        <p>Si otros programas usaban el procesador justo antes de una ejecución, el resultado lo indica, porque puede ser distinto en un ordenador en reposo.</p>
+
+        <h2>¿Con qué ajuste me quedo?</h2>
+        <p>El ajuste más rápido en esta comparación puede ser distinto del que guardaste. Autoference Essential indica si cada ajuste utiliza el procesador o la tarjeta gráfica. También muestra cuántos hilos del procesador leen la instrucción y cuántos generan la respuesta. Si los ajustes coinciden, solo se muestra uno.</p>
+        <p>Puedes guardar el ajuste más rápido para este modelo, este programa de IA y este tamaño de contexto. Para usarlo en otro programa, copia allí las opciones.</p>
+        <p>Puedes deshacer tu elección más adelante. En algunos casos, para deshacer el cambio tendrás que volver a comprobar el modelo. Si el ajuste guardado ha cambiado mientras tanto, se conserva la opción más reciente. Comprueba qué ajuste está guardado antes de volver a intentarlo.</p>
 
         <h2>¿Qué mantiene una ejecución dentro de los límites?</h2>
         <p>Un proceso de vigilancia independiente funciona junto a la prueba de rendimiento. Hace cumplir los límites de tiempo, comprueba que el proceso padre sigue activo y confirma la limpieza. La prueba de rendimiento se ejecuta en su propio grupo de control, con un límite de memoria, sin espacio de intercambio, con una cuota de procesador y con un límite de tareas. Los límites de memoria, de intercambio y de procesador, la pertenencia al grupo y la afinidad de procesador se vuelven a leer antes de la ejecución. Cuando el aislamiento falla, no se recurre a un inicio sin límites.</p>
@@ -90,6 +103,7 @@
         <div class="guide-links">
           <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/safety-and-quality.md">Invariantes de seguridad y calidad <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/BaryonOS/Autoference/blob/main/research/methodology/search.md">Metodología de búsqueda <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/BaryonOS/Autoference/blob/619aff781d08f90f6212a7a301ecde46ee276af8/essential/frontend-src/settings-presentation.ts#L42-L71">Cómo compara los ajustes la aplicación de escritorio <span aria-hidden="true">↗</span></a>
           <a href="/es/evidence/">Pruebas de rendimiento y evidencia <span aria-hidden="true">→</span></a>
         </div>
       </article>
@@ -116,7 +130,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Código fuente</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Notificar una vulnerabilidad</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Licencias</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/es/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Idioma</h2>
@@ -129,6 +143,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

@@ -3804,9 +3804,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Test de standaardinstelling en één alternatief met nieuwe opdrachten en kwaliteitscontroles. Slaat de testgeschiedenis lokaal op, inclusief hardwaregegevens. Er wordt niets toegepast of verzonden.",
+      "text": "Test de standaardinstelling en één alternatief met nieuwe testprompts en kwaliteitscontroles. Slaat de testgeschiedenis lokaal op, inclusief hardwaregegevens. Er wordt niets toegepast of verzonden.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Standaardinstelling (tokens/s)",

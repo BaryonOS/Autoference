@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Funktionsweise · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -36,6 +36,8 @@
           <li><a href="/de/how-it-works/" aria-current="page">Funktionsweise</a></li>
           <li><a href="/de/use/">Nutzung</a></li>
           <li><a href="/de/faq/">Fragen</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Sprache: </span>Deutsch</summary>
@@ -54,14 +56,21 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">Funktionsweise</h1>
-        <p class="lead">Was ein Lauf prüft, plant, misst und aufzeichnet und was ihn in seinen Grenzen hält.</p>
+      <div class="wrap guide-intro paired">
+        <div>
+          <p class="eyebrow">Funktionsweise</p>
+          <h1 id="guide-title">Was vergleiche ich eigentlich?</h1>
+          <p class="lead">Verwenden Sie denselben Computer, dasselbe Modell und dieselbe Eingabe. Ändern Sie eine Einstellung, wechseln Sie die Reihenfolge ab und vergleichen Sie Länge und Qualität der Antworten. Wiederholen Sie den Test und dokumentieren Sie auch abgebrochene Versuche.</p><ul class="guide-links follow-up">          <li><a href="/de/evidence/">Benchmarks und Belege</a></li>
+          <li><a href="/de/privacy/">Datenschutz und geteiltes Wissen</a></li>
+          <li><a href="/de/research/">Die Forschungs-Engine</a></li></ul>
+        </div>
+        <figure><figcaption>Horizon 1.6 · englischsprachige Designstudie mit fiktiven Daten. Der Bildschirm zeigt den Fortschritt einer Messung.</figcaption><picture data-scene="nu-test"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/nu-test-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/nu-test-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/nu-test-1366-donker.png"><img fetchpriority="high" src="/assets/nu-test-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/nu-test-1366-licht.png">Entwurf vergrößern</a><dialog class="design-viewer" aria-labelledby="nu-test-label"><button type="button">Schließen</button><p id="nu-test-label">Horizon 1.6 · englischsprachige Designstudie mit fiktiven Daten. Der Bildschirm zeigt den Fortschritt einer Messung.</p><p id="nu-test-help">Scrollen Sie, um den vergrößerten Entwurf zu betrachten</p><div class="design-scroll" role="region" aria-labelledby="nu-test-help" tabindex="0"></div></dialog></figure>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>Was geschieht bei einem Lauf?</h2>
+        <p><strong>Status: experimentell.</strong> Diese Schritte beschreiben die Forschungssoftware unter Linux.</p>
         <ol>
           <li><strong>Prüfen.</strong> Die Software listet die Modelle auf dem Computer auf und prüft die Voraussetzungen: nutzbare Telemetrie, genug Arbeitsspeicher und Speicherplatz, sichere Temperaturen und sichere Last, kein anderer Inferenz- oder Benchmark-Prozess und ein funktionierender Isolierungstest.</li>
           <li><strong>Planen.</strong> Ein statischer Plan schätzt, wie viel Speicher jeder Teil des Modells braucht. Eine unbekannte Speicheraufteilung oder eine Schätzung, nach der der Lauf nicht sicher wäre, wird abgelehnt.</li>
@@ -70,7 +79,6 @@
           <li><strong>Validieren.</strong> Die abschließende Validierung reserviert Zeit für die vollständigen Pflichtstufen und hält für jedes Kriterium fest, ob sich ein Kandidat qualifiziert hat.</li>
           <li><strong>Aufzeichnen.</strong> Ergebnisse, Plan und Bedingungen des Laufs werden in ein privates Ausgabeverzeichnis geschrieben.</li>
         </ol>
-        <p><strong>Status: experimentell.</strong> Diese Schritte beschreiben die Forschungssoftware unter Linux.</p>
 
         <h2>Wie wird ein Modell ausgewählt?</h2>
         <p>Die Forschungssoftware arbeitet mit Modellen, die bereits auf dem Computer vorhanden sind; der Nutzer wählt eines aus einer nummerierten Liste. Empfehlungen dazu, welches Modell zu einem bestimmten Computer passt, sind Aufgabe von Autoference Essential. Die Entwicklungsversion zeigt Empfehlungen an, diese sind jedoch nicht bestätigt.</p>
@@ -78,7 +86,12 @@
         <h2>Was vergleicht die Desktop-Anwendung?</h2>
         <p><strong>Status: experimentell.</strong> Die Entwicklungsversion für Linux ist noch nicht veröffentlicht. Sie führt dieselbe generierte Aufgabe mehrmals mit unterschiedlich vielen Prozessor-Threads aus, in drei Runden. Wenn möglich, probiert sie auch eine AMD-Grafikkarte. Eine andere Einstellung gilt nur dann als besser, wenn sie in jeder Runde mindestens 5 % der Zeit spart und bei wiederholtem Text nie mehr als 5 % langsamer ist. Sonst bleibt die Standardeinstellung.</p>
         <p>Die Höchstzeit gilt für den gesamten Vergleich und lässt sich auf bis zu 24 Stunden einstellen; ein einzelner Lauf bekommt höchstens eine Stunde. Kann der Vergleich in der verbleibenden Zeit nicht fertig werden, endet er vorzeitig. Er nennt dann eine grobe Schätzung der Zeit, die zu wählen wäre, sofern sie sich einstellen lässt. Ein echter Vergleich von mehr als einer Stunde wurde noch nicht erprobt. Ist der Prozessor für einen Lauf zu warm, wartet der Vergleich 30 Sekunden und versucht diesen Lauf erneut, höchstens zweimal. Diese Pausen zählen zur Höchstzeit.</p>
-        <p>Eine schnellere Einstellung lässt sich für dieses Modell, diese KI-Software und diese Kontextgröße speichern. Sie kann auch später rückgängig gemacht werden; eventuell muss das Modell dann zuerst erneut geprüft werden. Autoference ändert kein anderes Programm: Der Nutzer kopiert die Optionen selbst. Haben andere Programme kurz vor einem Lauf den Prozessor genutzt, steht das beim Ergebnis, denn auf einem ruhigen Computer kann es anders ausfallen.</p>
+        <p>Haben andere Programme kurz vor einem Lauf den Prozessor genutzt, steht das beim Ergebnis, denn auf einem ruhigen Computer kann es anders ausfallen.</p>
+
+        <h2>Welche Einstellung behalte ich?</h2>
+        <p>Die Einstellung, die bei diesem Vergleich schneller war, kann von der gespeicherten abweichen. Autoference Essential zeigt für jede Einstellung, ob der Prozessor oder die Grafikkarte zum Einsatz kommt. Sie sehen auch, wie viele CPU-Threads die Eingabe lesen und wie viele die Antwort erzeugen. Stimmen die Einstellungen überein, erscheint nur eine.</p>
+        <p>Sie können die schnellere Einstellung für dieses Modell, diese KI-Software und diese Kontextgröße speichern. Um sie in einem anderen Programm zu verwenden, kopieren Sie die Optionen selbst dorthin.</p>
+        <p>Sie können Ihre Wahl später rückgängig machen. Eventuell müssen Sie das Modell zuerst erneut prüfen. Hat sich die gespeicherte Einstellung inzwischen geändert, bleibt die neuere Auswahl erhalten. Prüfen Sie sie, bevor Sie es erneut versuchen.</p>
 
         <h2>Was hält einen Lauf in seinen Grenzen?</h2>
         <p>Neben dem Benchmark läuft eine unabhängige Überwachung. Sie setzt Zeitgrenzen durch, prüft, ob der übergeordnete Prozess noch läuft, und bestätigt das Aufräumen. Der Benchmark läuft in einer eigenen Control Group mit einer Grenze für den Arbeitsspeicher, ohne Auslagerung, mit einem Prozessorkontingent und einer Obergrenze für Tasks. Die Grenzen für Arbeitsspeicher, Auslagerung und Prozessor, die Gruppenzugehörigkeit und die Prozessoraffinität werden vor der Ausführung zurückgelesen. Schlägt die Isolierung fehl, wird nicht auf einen unbegrenzten Start ausgewichen.</p>
@@ -90,6 +103,7 @@
         <div class="guide-links">
           <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/safety-and-quality.md">Invarianten für Sicherheit und Qualität <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/BaryonOS/Autoference/blob/main/research/methodology/search.md">Methodik der Suche <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/BaryonOS/Autoference/blob/619aff781d08f90f6212a7a301ecde46ee276af8/essential/frontend-src/settings-presentation.ts#L42-L71">So vergleicht die Desktop-App die Einstellungen <span aria-hidden="true">↗</span></a>
           <a href="/de/evidence/">Benchmarks und Belege <span aria-hidden="true">→</span></a>
         </div>
       </article>
@@ -116,7 +130,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Quellcode</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Sicherheitslücke melden</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Lizenzierung</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/de/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Sprache</h2>
@@ -129,6 +143,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

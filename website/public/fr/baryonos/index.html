@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Autoference et Baryon OS · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -36,6 +36,8 @@
           <li><a href="/fr/how-it-works/">Fonctionnement</a></li>
           <li><a href="/fr/use/">Usage</a></li>
           <li><a href="/fr/faq/">Questions</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Langue: </span>Français</summary>
@@ -55,24 +57,27 @@
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
       <div class="wrap guide-intro">
-        <h1 id="guide-title">Autoference et Baryon OS</h1>
-        <p class="lead">Le lien entre la plateforme de recherche et le système d’exploitation, et où se situe la limite.</p>
+        <div>
+          <p class="eyebrow">Autoference et Baryon OS</p>
+          <h1 id="guide-title">Ai-je besoin de Baryon OS ?</h1>
+          <p class="lead">Autoference est un projet de Baryon OS. Vous pouvez faire un essai sans Baryon OS. Il n’existe pas encore de version grand public.</p><ul class="guide-links follow-up"><li><a href="https://baryonos.org/fr/">Baryon OS</a></li>          <li><a href="/fr/hardware/">Matériel et backends</a></li></ul>
+        </div>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
-        <h2>Quel est le lien entre les deux ?</h2>
-        <p><strong>État : orientation à long terme.</strong> La fonction native de Baryon OS n’est pas mise en œuvre, et l’interface entre les deux n’existe pas encore.</p>
-        <p>Autoference est développé parallèlement au système d’exploitation Baryon OS. Sur les systèmes d’exploitation existants, son logiciel de recherche cherche de meilleurs paramètres pour l’IA locale, ce qui est expérimental ; des expériences de recherche plus larges, bornées et réversibles, sont prévues. Dans Baryon OS, il est prévu que la même recherche alimente une fonction native qui choisit les paramètres système et les adapte au matériel et à la charge de travail.</p>
+        <h2>Que puis-je essayer sur mon ordinateur ?</h2>
+        <p>Imaginons que vous demandiez à un modèle d’IA local de résumer un rapport. Sous Linux, la version de développement d’Autoference Essential vous permet de comparer deux réglages du processeur. Vous voyez à quelle vitesse le modèle lit le texte et à quelle vitesse il rédige le résumé.</p>
 
-        <h2>Où se situe la limite ?</h2>
-        <p>La configuration adaptative persistante à l’échelle du système appartient à Baryon OS seul. Sur un autre système d’exploitation, Autoference ne remplace pas l’ordonnanceur, ne gère pas les services et ne maintient pas de paramètres système modifiés après une expérience. Cette limite évite des privilèges et des charges de maintenance qui diffèrent pour chaque système hôte. Elle ne revient pas à affirmer que d’autres systèmes ne peuvent pas s’adapter.</p>
+        <h2>Qu’est-ce que cela change sur mon ordinateur ?</h2>
+        <p>La comparaison vaut pour ce modèle et cette tâche. Autoference ne change pas la façon dont votre système d’exploitation répartit le temps de calcul entre vos autres programmes.</p>
 
-        <h2>Qu’est-ce qui passe de l’un à l’autre ?</h2>
-        <p>Il est prévu que les preuves et les paramètres candidats passent par une interface portable et versionnée. Baryon OS devra décider nativement de ce qu’il faut appliquer et faire respecter ses propres limites. Un résultat mesuré sur un autre système d’exploitation peut suggérer une hypothèse ; il ne peut pas certifier le comportement natif.</p>
+        <h2>Que prévoyons-nous pour Baryon OS ?</h2>
+        <p>À terme, nous souhaitons que Baryon OS adapte les réglages du système à votre activité. Imaginez que vous lanciez un appel vidéo pendant que le modèle rédige encore le résumé. La rédaction peut-elle attendre un peu pour que l’appel reste fluide ?</p>
+        <p>Ce serait à Baryon OS d’en décider. L’interface prévue lui transmettrait les mesures et les réglages proposés. Un numéro de version lui permettrait de vérifier leur compatibilité. Nous devons vérifier à nouveau sous Baryon OS ce que nous mesurons sous Linux. Ni cette interface ni l’ajustement automatique de l’ensemble du système ne sont encore disponibles.</p>
 
         <div class="guide-links">
-          <a href="https://baryonos.org/">Site web de Baryon OS <span aria-hidden="true">↗</span></a>
+          <a href="https://baryonos.org/fr/autoference/">Site web de Baryon OS <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/architecture/adr-006-baryonos-exclusive-adaptive-engine.md">Compte rendu de la décision sur le périmètre <span aria-hidden="true">↗</span></a>
         </div>
       </article>
@@ -99,7 +104,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Code source</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Signaler une vulnérabilité</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Conditions de licence</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/fr/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Langue</h2>
@@ -112,6 +117,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

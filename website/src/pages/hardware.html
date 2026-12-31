@@ -1,5 +1,18 @@
-<h2>What runs today?</h2>
+<h2 id="linux">What runs today?</h2>
 <p><strong>Status: experimental.</strong> The research software runs on Linux, as an ordinary user without administrator rights. It needs Python 3.10 or later, control groups version 2, a working systemd user manager, readable system telemetry, model files in the GGUF format and a compatible llama-server executable. Reference configurations exist for processor-only and for hybrid processor and graphics-card execution.</p>
+
+<h2 id="windows">Autoference Essential · Windows on x86-64</h2>
+<p>Keep the computer plugged in. The development version uses only the CPU for these measurements. If Windows reports battery power or cannot confirm mains power, Autoference refuses to start the measurement or stops it.</p>
+<p>The app cannot read the CPU temperature on Windows. Each measurement has a 2-minute limit. Before trying again, wait at least as long as the measurement lasted and at least 30 seconds. These limits do not guarantee a safe temperature.</p>
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/native/storage/src/run_limits.rs">Windows measurement limits <span aria-hidden="true">↗</span></a>
+</div>
+
+<h2 id="macos">Autoference Essential · macOS</h2>
+<p>The development version includes code to read processor and memory information on macOS. No speed comparison has been demonstrated on macOS.</p>
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/native/core/src/hardware.rs">Source code · hardware.rs <span aria-hidden="true">↗</span></a>
+</div>
 
 <h2>Which platforms is Autoference Essential meant for?</h2>
 <p><strong>Status: planned.</strong> The desktop application lists Linux, Windows and macOS as targets, on both x86-64 and ARM processors, with mobile platforms as later routes. No platform is verified for use. The development version can run a model on Linux and on Windows with an x86-64 processor. On Windows it uses only the processor. On Linux it uses the processor, or one AMD graphics card with enough free memory for the whole model. Only one such card has been tried.</p>
