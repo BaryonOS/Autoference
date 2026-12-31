@@ -2,13 +2,17 @@
 
 ## M04 evidence per condition · 2026-12-31
 
-Each name is a test. The log of the Windows job in run 52986907427 shows which
+Each name is a test. The log of the Windows job in run 52991403437 shows which
 ones ran there; the exceptions are named.
 
 - M04.1: stale writers `duplicate_begin_and_stale_generation_cannot_mutate`,
-  `stale_generation_never_records_verified_bytes`; links
+  `stale_generation_never_records_verified_bytes`; crash
+  `abrupt_exit_releases_lock_and_preserves_durable_prefix`, which ends a real
+  second process; links
   `fresh_does_not_replace_and_resume_does_not_follow_links` (Unix only) and, on Windows,
-  `refuses_directory_and_stage_reparse_points_without_following_targets`; locks
+  `refuses_directory_and_stage_reparse_points_without_following_targets`, which
+  tries the read-only check and not the writer, although both open a file with
+  the same flags; locks
   `actual_process_contention_preserves_journal_and_releases_lock` (Unix only, two
   processes) and, on Windows within one process,
   `a_second_name_or_an_open_file_from_outside_is_refused`; full disk
@@ -17,17 +21,23 @@ ones ran there; the exceptions are named.
   `mismatched_or_unjournaled_prefix_is_never_truncated`.
 - M04.2: `verifies_artifact_loopback_tls_range_redirect_and_readback`,
   `redirect_exact_hosts_no_credentials_fragments_or_arbitrary_paths`,
-  `backpressure_bounds_each_read_without_prefetch`. With the owner's approval one
-  public model of 639,446,688 bytes was transferred on a hosted Windows computer
-  (run 52989761455, on a trial branch): cancelled after about 200 MB, continued
+  `backpressure_bounds_each_read_without_prefetch`. Errors of the transfer hide
+  the address, and a search of the trial log found no credential. With the owner's
+  approval one public model of 639,446,688 bytes was transferred on a hosted
+  Windows computer (run 52989761455): cancelled after about 200 MB, continued
   from the saved 201,333,641 bytes, equal to its pinned SHA-256, published and
-  recorded. Nothing was kept.
+  recorded. Nothing was kept. That trial ran at 1c9d9b07 on a trial branch. Its
+  transfer code was that of `main`; it also held the open change of pull request
+  583, which opens the parts only for reading while recording them.
 - M04.3: `restart_between_every_step_and_after_partial_gather`,
   `publish_the_whole_directory_without_partial_gather_or_provider_names`,
-  `verified_set_reopens_all_shards_or_releases_every_lock`.
+  `verified_set_reopens_all_shards_or_releases_every_lock`; faults around the
+  database commit `simulated_rename_and_commit_boundaries_fail_closed` and
+  `dropped_transaction_does_not_publish_and_foreign_database_is_untouched`.
 
-Not shown: power loss, a really full disk, a person's own computer. The app
-offers no download on Windows. Accepting M04 as a whole is left to an
+Not shown: a process that is killed during the rename or the commit, power loss,
+a really full disk, a person's own computer, a real transfer on Linux or macOS.
+The app offers no download yet. Accepting M04 as a whole is left to an
 independent reader.
 
 ## Latest Windows provisioning checkpoint on 2026-12-10
