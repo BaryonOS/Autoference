@@ -36,7 +36,7 @@ impl CompleteStagedSet {
     pub fn into_parts(self)->Vec<StagedArtifact> {self.parts}
 }
 
-/// Unix-only integration with the existing storage/core observer dependency.
+/// Integration with the existing storage/core observer dependency.
 /// An observation is not a publication permit: the publisher still owns
 /// root/entry identity, journal-state, storage and atomic rename checks.
 #[cfg(any(target_os="linux",target_os="macos",target_os="windows"))]

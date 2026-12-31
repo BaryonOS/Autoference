@@ -2129,9 +2129,16 @@ same methods on each system; only their bodies differ.
   the folder again and compares. Another program of the same user could change a
   part in between. Recording is a later step and hashes every part again, so a
   changed part is refused and never recorded.
-- The tests are the same as on Linux, including a restart between all steps and
-  after half of the parts moved. Three tests that break into a held file assert
+- The tests of the journal and of publication are the same as on Linux,
+  including a restart between all steps and after half of the parts moved. Three tests that break into a held file assert
   on Windows that the system refuses this.
+
+If another program changes a part between the release and the move, the model is
+never recorded, but its folder stays until a person removes it.
+
+The transfer is only compiled on Windows. Its checks before the first request
+run there; the tests of the connection, the certificate and a stalled download
+run only on Linux. They must run on Windows before the app calls the transfer.
 
 Not done: the local copy on Windows, a test that kills the process inside a
 move, power loss, and a transfer of a real model. The app does not call the

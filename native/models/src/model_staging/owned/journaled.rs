@@ -1,4 +1,4 @@
-//! Native Unix journal adapter. The artifact lock covers prefix readback,
+//! Native journal adapter. The artifact lock covers prefix readback,
 //! generation acquisition, every durable checkpoint and the final commit.
 use super::*;
 use autoference_storage::model_journal::{self as journal, Checkpoint, JournalError, JournalKey, Session, State};
@@ -131,6 +131,8 @@ impl JournaledQuarantine {
         self.root.entry(name).map_err(|_| BindingError::UnsafeJournal)
     }
 
+    // Interruption can leave a synced private file before SQLite commits
+    // its first schema. Never infer that a nonempty file is disposable.
     fn uninitialized(&self, db: &Identity, sidecars: [&str; 3]) -> Result<bool, BindingError> {
         if size(db) != 0 {
             return Ok(false);
@@ -733,7 +735,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     #[test]
     fn download_set_checks_every_decision_and_stops_before_the_next_request() {
         use crate::hub_artifacts::transfer::journaled::{download_set_with,PartAction::*,SetTransferError,TransferError};

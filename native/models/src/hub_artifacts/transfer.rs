@@ -1,4 +1,4 @@
-//! Pinned HTTP artifact response policy. Only the Unix journaled adapter
+//! Pinned HTTP artifact response policy. Only the journaled adapter
 //! can initiate an authorized staged transfer. Signed redirect URLs are
 //! transient transport inputs, never journal fields, diagnostics or evidence.
 use crate::model_staging::ArtifactTicket;

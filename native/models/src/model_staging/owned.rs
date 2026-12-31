@@ -68,8 +68,6 @@ fn same_inode(a: &Stat, b: &Stat) -> bool {
     a.st_dev == b.st_dev && a.st_ino == b.st_ino
 }
 
-/// Only the complete manifest digest and expected artifact digest determine
-/// the local leaf name. Provider filenames never become filesystem paths.
 #[cfg(unix)]
 fn open_child(root: &File, name: &str) -> Result<PrivateQuarantine, OwnershipError> {
     let fd = openat(root, name, OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NOFOLLOW,
@@ -81,6 +79,8 @@ fn open_child(root: &File, name: &str) -> Result<PrivateQuarantine, OwnershipErr
     Ok(dir)
 }
 
+/// Only the complete manifest digest and expected artifact digest determine
+/// the local leaf name. Provider filenames never become filesystem paths.
 fn leaf(ticket: &ArtifactTicket) -> String {
     format!("{}.{}.stage", ticket.plan_sha256(), ticket.spec().expected_sha256)
 }

@@ -177,8 +177,6 @@ fn storage_budget(
 }
 
 impl JournaledQuarantine {
-    // Interruption can leave a synced private file before SQLite commits
-    // its first schema. Never infer that a nonempty file is disposable.
     fn copy_part(
         &self,
         ticket: ArtifactTicket,
