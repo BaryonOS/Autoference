@@ -590,15 +590,14 @@ async fn application_status(app: tauri::AppHandle) -> Value {
 
 /// The folders where the app keeps data, when a newer version left a database there; else none.
 fn newer_data(app: &tauri::AppHandle) -> Vec<std::path::PathBuf> {
-    // A folder of another name can hold files of the person.
-    let runtime = chosen_runtime_root(app).1.ok();
-    let own = runtime.clone().filter(|root| root.parent().is_some_and(|parent| *root == autoference_storage::runtime_trust::runtime_root(parent)));
+    // Not a chosen folder for the runtime: it can hold files of the person.
+    let own = app.path().local_data_dir().ok().map(|data| autoference_storage::runtime_trust::runtime_root(&data));
     let data = app.path().app_local_data_dir().ok();
     let models = data.as_ref().map(|data| data.with_file_name(format!("{}.models", app.config().identifier)));
     let copies = models.as_ref().and_then(|models| std::fs::read_dir(models.join("local-models-v1")).ok());
     let kept: Vec<_> = [app.path().app_config_dir().ok(), data, models, own].into_iter().flatten().filter(|folder| folder.is_dir()).collect();
     let inside = copies.into_iter().flatten().flatten().map(|entry| entry.path());
-    if has_newer_data(kept.iter().cloned().chain(inside).chain(runtime)) { kept } else { vec![] }
+    if has_newer_data(kept.iter().cloned().chain(inside).chain(chosen_runtime_root(app).1.ok())) { kept } else { vec![] }
 }
 
 /// Whether a newer version of the app left a database in one of these folders.

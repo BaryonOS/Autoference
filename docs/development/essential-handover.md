@@ -2125,7 +2125,7 @@ the number, which works without knowing the tables, and `remove_private` now kee
 a file. The app says so on every page, names its folders for a person who wants to
 delete everything by hand, and offers no deletion of such records or choices. A
 damaged file that is not newer can now always be replaced, whatever SQLite says about
-it, unless another program holds it. The first release needs this, because an old
+it, unless it cannot be written at that moment. The first release needs this, because an old
 version cannot learn it later. Therefore every new format of a file must raise its
 `user_version`, also when only a table is added.
 

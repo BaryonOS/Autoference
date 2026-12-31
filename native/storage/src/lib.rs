@@ -152,6 +152,9 @@ fn open_private(path: &Path) -> Result<Connection, StoreError> {
 fn open_existing_private(path: &Path) -> Result<Connection, StoreError> {
     let conn = Connection::open_with_flags(path,
         OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
+    // SQLite opens a file without write access for reading only, also while another program
+    // holds it on Windows. That passes, and says nothing about damage.
+    if conn.is_readonly("main")? { return Err(StoreError::Unavailable); }
     conn.busy_timeout(Duration::from_millis(250))?;
     conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;")?;
     Ok(conn)

@@ -2036,6 +2036,8 @@ function paint(): void {
         item.textContent = folder;
         return item;
       }));
+    put("newer-data-line", "newer_data");
+    put("newer-data-delete", "newer_data_folders");
     element("newer-data").hidden = !status.newer_data.length;
   }
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");

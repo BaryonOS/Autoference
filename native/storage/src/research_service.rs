@@ -1943,6 +1943,32 @@ mod tests {
     }
 
     #[test]
+    fn a_whole_file_without_write_access_stays() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        record(&service, &[Some(1)]);
+        let files = [&service.choices, &service.records];
+        let whole = files.map(|path| std::fs::read(path).unwrap());
+        #[cfg(windows)]
+        let held = files.map(|path| {
+            use std::os::windows::fs::OpenOptionsExt;
+            // As a program that lets others only read.
+            std::fs::OpenOptions::new().read(true).share_mode(1).open(path).unwrap()
+        });
+        #[cfg(unix)]
+        for path in files {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o400)).unwrap();
+        }
+        assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
+        assert_eq!(service.delete(Deletion::Everything), Err("records_unavailable"));
+        #[cfg(windows)]
+        drop(held);
+        assert!(files.map(|path| std::fs::read(path).unwrap()) == whole);
+    }
+
+    #[test]
     fn a_damaged_file_can_always_be_replaced() {
         let dir = Dir::new();
         let service = service(&dir);
