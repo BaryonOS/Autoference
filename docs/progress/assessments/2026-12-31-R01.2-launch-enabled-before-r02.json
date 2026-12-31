@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-31",
+  "task": "R01.2",
+  "source_commit": "de46e23bcf649ced829d4f4f4722295ceae60508",
+  "status": "done",
+  "summary": "The lifecycle tests still pass, but the clause that production launch remains disabled until R02 no longer holds: launch is enabled on Linux (#423) and Windows x86-64 (#456) while R02 is open. Gate R01 is reopened and its point withdrawn. The task record stays done as an explicit exception, because reopening it would invalidate the finished R03.1 and the tasks that build on it; the maintainer decides.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/423",
+    "https://github.com/BaryonOS/Autoference/pull/456",
+    "docs/progress/assessments/2026-12-17-R01.2-gate-independent-verification.json",
+    "native/core/src/lib.rs"
+  ]
+}

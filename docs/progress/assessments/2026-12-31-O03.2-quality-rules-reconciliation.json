@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-31",
+  "task": "O03.2",
+  "source_commit": "de46e23bcf649ced829d4f4f4722295ceae60508",
+  "status": "done",
+  "summary": "Register reconciliation. Nineteen verdict vectors and three plan-digest vectors pass in Rust and Python on main, and the evaluation rules are frozen in the plan digest. The evidence is synthetic; no study plan is registered. O03.1 and the physical O03.3 stay open, so O03 earns no points.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/60",
+    "https://github.com/BaryonOS/Autoference/pull/380",
+    "https://github.com/BaryonOS/Autoference/actions/runs/52938378344",
+    "https://github.com/BaryonOS/Autoference/actions/runs/52938378406",
+    "native/contracts/src/reference_quality.rs",
+    "reference_quality.py",
+    "tests/test_reference_quality_plan.py",
+    "research/protocols/reference-quality-v1.md",
+    "docs/progress/assessments/2026-12-17-O03.2-margin-edge-vectors.json"
+  ]
+}

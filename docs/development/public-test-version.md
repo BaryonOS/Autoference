@@ -7,8 +7,9 @@ explicit approval of the maintainer.
 ## Scope
 
 One Debian package for Ubuntu 24.04 on x86-64, called a test version everywhere.
-The Windows and macOS packages stay out: their installation and start have never
-been tested.
+The Windows package stays out until a normal build was used on a person's own
+computer; so far only a trial build was used on a hosted one. The macOS package
+stays out: its installation and start have never been tested.
 
 ## Before it is published
 

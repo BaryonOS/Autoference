@@ -51,6 +51,7 @@ jobs:
           .venv/bin/python -m compileall -q *.py tests tools
           .venv/bin/python tools/run_tests.py
           .venv/bin/python tools/verify_repository.py
+          .venv/bin/python tools/progress.py --check
       - name: Refuse new Python in the product runtime
         env:
           BASE_SHA: ${{ github.event_name == 'workflow_dispatch' && 'all' || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}

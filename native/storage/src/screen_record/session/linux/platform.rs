@@ -236,6 +236,18 @@ mod tests {
             vec![json!({"pci":"0000:01:00.0","vendor":"0x1002",
             "device":"0x1234","driver":"amdgpu","vram_total":8192})]
         );
+        // The list goes into the measurement identity: use and link speed never change it,
+        // a lost reading refuses, and an absent card is another computer.
+        let whole = graphics(&root).unwrap();
+        fs::write(device.join("mem_info_vram_used"), "8192").unwrap();
+        fs::write(device.join("current_link_width"), "1").unwrap();
+        assert_eq!(graphics(&root).unwrap(), whole);
+        fs::remove_file(device.join("device")).unwrap();
+        assert!(graphics(&root).is_none());
+        fs::write(device.join("device"), "0x1234\n").unwrap();
+        assert_eq!(graphics(&root).unwrap(), whole);
+        fs::remove_dir_all(&card).unwrap();
+        assert_eq!(graphics(&root).unwrap(), Vec::<Value>::new());
         fs::remove_dir_all(root).unwrap();
     }
 }

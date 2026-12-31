@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-31",
+  "task": "L01.1",
+  "source_commit": "de46e23bcf649ced829d4f4f4722295ceae60508",
+  "status": "done",
+  "summary": "Register reconciliation. The hosted staging check exports the wire of a local Workerd and the Rust consumer accepts it and refuses altered, expired, wrongly signed and executable content. Verification exists for Linux only. The staging check runs on relevant path changes, not in the merge queue. No production authority follows.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/106",
+    "https://github.com/BaryonOS/Autoference/pull/126",
+    "https://github.com/BaryonOS/Autoference/pull/142",
+    "https://github.com/BaryonOS/Autoference/pull/184",
+    "https://github.com/BaryonOS/Autoference/actions/runs/52884410101",
+    "https://github.com/BaryonOS/Autoference/actions/runs/52938378344"
+  ]
+}
