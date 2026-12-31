@@ -1,7 +1,7 @@
 //! The same quarantine on Windows. Exclusive sharing takes the place of the
 //! advisory Unix lock: while a stage is held, nobody else can open its content.
 use super::{File, OwnershipError};
-use crate::model_staging::windows_probe::{open_existing, open_shared, open_directory, ProbeError, WindowsQuarantineProbe, READ_CONTROL};
+use crate::model_staging::windows_probe::{open_existing, open_shared, open_to_read, open_directory, ProbeError, WindowsQuarantineProbe, READ_CONTROL};
 use autoference_windows_fs::{create_private_file, create_private_folder, private_volume_capacity};
 pub(super) use autoference_windows_fs::PrivateIdentity as Identity;
 use crate::model_staging::StageError;
@@ -54,6 +54,14 @@ impl PrivateQuarantine {
         }
     }
 
+    /// Open one checked file only to read it. Others may read it too, such as the
+    /// file the person chose, but nobody can open it to write, or move or
+    /// remove it. A file that was mapped for writing earlier is not noticed.
+    pub(super) fn open_read(&self, name: &str, _maximum: u64) -> Result<File, OwnershipError> {
+        self.probe.private_chain(&self.root)?;
+        Ok(open_to_read(&self.probe.path().join(name))?)
+    }
+
     /// NTFS logs a new name itself. If it is lost all the same, resuming finds
     /// no file and refuses, so nothing is taken for complete.
     pub(super) fn sync_names(&self) -> Result<(), OwnershipError> { Ok(()) }
@@ -101,7 +109,12 @@ impl PrivateQuarantine {
 
     /// Open a private folder below this one. While it is open nobody can move it.
     pub(super) fn child(&self, name: &str) -> Result<Self, OwnershipError> {
-        let probe = WindowsQuarantineProbe::from_trusted_directory(&self.path().join(name))?;
+        Self::open(&self.path().join(name))
+    }
+
+    /// Open a private folder that exists already and make nothing.
+    pub(super) fn open(path: &Path) -> Result<Self, OwnershipError> {
+        let probe = WindowsQuarantineProbe::from_trusted_directory(path)?;
         let root = open_directory(probe.path(), READ_CONTROL)?;
         probe.private_chain(&root)?;
         Ok(Self { probe, root })
@@ -127,6 +140,20 @@ impl PrivateQuarantine {
         Ok(count)
     }
 
+    /// Visit every name here. A name that is not text is refused.
+    pub(super) fn each_name<E: From<OwnershipError>>(&self, mut visit: impl FnMut(&str) -> Result<(), E>) -> Result<(), E> {
+        for entry in std::fs::read_dir(self.path()).map_err(|_| OwnershipError::Io)? {
+            let name = entry.map_err(|_| OwnershipError::Io)?.file_name();
+            visit(name.to_str().ok_or(OwnershipError::UnsafeArtifact)?)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn free_bytes(&self) -> Result<u64, OwnershipError> {
+        let chain = self.probe.private_chain(&self.root)?;
+        Ok(private_volume_capacity(&chain, &self.root).map_err(|_| StageError::StorageUnknown)?.available_bytes())
+    }
+
     /// Move a closed file or folder and never replace anything.
     pub(super) fn move_new(&self, old: &str, to: &Self, new: &str) -> Result<(), OwnershipError> {
         autoference_windows_fs::moves::move_new(&self.path().join(old), &to.path().join(new)).map_err(|_| OwnershipError::Io)
@@ -139,10 +166,15 @@ impl PrivateQuarantine {
 
     /// Hold every name in the folder, shared or alone. Windows cannot lock a
     /// folder, so an empty private file beside the journal carries the lock.
-    pub(super) fn lock_names(&self, alone: bool) -> Result<File, OwnershipError> {
-        self.create(NAMES)?;
-        let file = open_shared(&self.path().join(NAMES))?;
-        self.validate(NAMES, &file, 0)?;
+    pub(super) fn lock_names(&self, alone: bool) -> Result<File, OwnershipError> { self.lock(NAMES, alone) }
+
+    /// Let one program at a time save or check a whole model.
+    pub(super) fn lock_store(&self) -> Result<File, OwnershipError> { self.lock("model-copy.lock", true) }
+
+    fn lock(&self, name: &str, alone: bool) -> Result<File, OwnershipError> {
+        self.create(name)?;
+        let file = open_shared(&self.path().join(name))?;
+        self.validate(name, &file, 0)?;
         if alone { file.try_lock() } else { file.try_lock_shared() }.map_err(|_| OwnershipError::LockUnavailable)?;
         Ok(file)
     }

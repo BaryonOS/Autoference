@@ -3,13 +3,30 @@
 use super::*;
 use journal::publication::Recovery;
 use publication::{part_name, PublicationStep};
-use rustix::fs::{fstatvfs, Dir};
 pub mod saved;
 
 const RESERVE: u64 = 2 * 1024 * 1024 * 1024;
 
 /// Create only the app directory and its dedicated private store below a
-/// native local data directory. Refuse aliases and writable shared parents.
+/// native local data directory. Refuse links above it. The caller must give a
+/// parent that other users cannot change; that is not checked here.
+#[cfg(windows)]
+pub fn prepare_local_store(app: &Path, affirmative: bool) -> Result<PathBuf, BindingError> {
+    if !affirmative {
+        return Err(StageError::NotAuthorized.into());
+    }
+    let make = |path: &Path| autoference_windows_fs::private_folder(path).map_err(|_| OwnershipError::UnsafeDirectory);
+    // Holds every folder above the library and refuses links among them.
+    let _above = crate::model_staging::windows_probe::WindowsQuarantineProbe::from_trusted_directory(
+        app.parent().ok_or(OwnershipError::UnsafeDirectory)?).map_err(OwnershipError::from)?;
+    let (_held, volume) = make(app)?;
+    make(&volume.join("local-models-v1"))?;
+    // The quarantine takes the path with a drive letter and checks it again.
+    Ok(app.join("local-models-v1"))
+}
+
+/// The same on Unix, where a parent that others can write is refused too.
+#[cfg(unix)]
 pub fn prepare_local_store(app: &Path, affirmative: bool) -> Result<PathBuf, BindingError> {
     if !affirmative {
         return Err(StageError::NotAuthorized.into());
@@ -93,26 +110,16 @@ pub(super) fn manifest(files: &[File], digests: &[String]) -> Result<PinnedModel
 // Reserve this whole plan once, including partial files. Charge every other
 // model in the dedicated store and fail closed on unknown directory layouts.
 fn charge(
-    dir: &File,
+    dir: &PrivateQuarantine,
     active: Option<(&str, &PinnedModelManifest)>,
     left: &mut u64,
     entries: &mut usize,
     deadline: Instant,
     cancel: &AtomicBool,
 ) -> Result<(), BindingError> {
-    let mut scan = Dir::read_from(dir).map_err(|_| OwnershipError::Io)?;
-    while let Some(entry) = scan.read() {
+    dir.each_name(|name| {
         check(deadline, cancel)?;
-        let entry = entry.map_err(|_| OwnershipError::Io)?;
-        let name = entry
-            .file_name()
-            .to_str()
-            .map_err(|_| OwnershipError::UnsafeArtifact)?;
-        if matches!(name, "." | "..") {
-            continue;
-        }
         *entries = entries.checked_sub(1).ok_or(StageError::StorageUnknown)?;
-        let stat = statat(dir, name, AtFlags::SYMLINK_NOFOLLOW).map_err(|_| OwnershipError::Io)?;
         if let Some((plan, manifest)) = active {
             let (pending, installed) = names(plan);
             if name == pending
@@ -125,34 +132,22 @@ fn charge(
                         manifest.parts().iter().any(|part| part.expected_sha256 == digest)
                     })
             {
-                continue;
+                return Ok(());
             }
             if name.starts_with("installed-") || name.starts_with(".pending-") {
-                charge(
-                    &open_child(dir, name)?.directory,
-                    None,
-                    left,
-                    entries,
-                    deadline,
-                    cancel,
-                )?;
-                continue;
+                return charge(&dir.child(name)?, None, left, entries, deadline, cancel);
             }
         }
-        if !private_artifact(&stat, &private_directory(dir)?, u64::MAX) {
-            return Err(OwnershipError::UnsafeArtifact.into());
-        }
+        let file = dir.entry(name)?.ok_or(OwnershipError::UnsafeArtifact)?;
         if active.is_none() || name.ends_with(".stage") {
-            *left = left
-                .checked_sub(stat.st_size as u64)
-                .ok_or(StageError::InsufficientStorage)?;
+            *left = left.checked_sub(size(&file)).ok_or(StageError::InsufficientStorage)?;
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 fn storage_budget(
-    root: &File,
+    root: &PrivateQuarantine,
     manifest: &PinnedModelManifest,
     budget: u64,
     deadline: Instant,
@@ -168,9 +163,8 @@ fn storage_budget(
         deadline,
         cancel,
     )?;
-    let space = fstatvfs(root).map_err(|_| StageError::StorageUnknown)?;
     Ok(StorageBudget {
-        free_bytes: space.f_bavail.checked_mul(space.f_frsize),
+        free_bytes: Some(root.free_bytes()?),
         reserve_bytes: RESERVE,
         authorized_additional_bytes: left,
     })
@@ -201,9 +195,7 @@ impl JournaledQuarantine {
             Some((State::Discarded, _)) => return Err(BindingError::RecoveryRequired),
             Some((State::VerifiedBytes, _)) => return self.reopen_verified(ticket, deadline, cancel).map(drop),
             Some((State::Pending, offset)) => {
-                let stat = statat(&self.root.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW)
-                    .map_err(|_| OwnershipError::UnsafeArtifact)?;
-                let bytes = u64::try_from(stat.st_size).map_err(|_| OwnershipError::UnsafeArtifact)?;
+                let bytes = size(&self.root.entry(&name)?.ok_or(OwnershipError::UnsafeArtifact)?);
                 if bytes != ticket.spec().bytes && bytes <= offset {
                     self.resume(ticket, deadline, cancel)?
                 } else {
@@ -224,7 +216,7 @@ impl JournaledQuarantine {
                     if !approved {
                         return Err(StageError::NotAuthorized.into());
                     }
-                    quota::check_capacity(&preview.stage.file, preview.stage.ticket.spec().bytes - keep,
+                    self.root.check_capacity(&preview.stage.file, preview.stage.ticket.spec().bytes - keep,
                         preview.stage.ticket.reserve_bytes())?;
                     preview.confirm(true, deadline, cancel)?
                 }
@@ -236,6 +228,25 @@ impl JournaledQuarantine {
         }
         stage.stage(&mut source, deadline, cancel, |_, _| {}).map(drop)
     }
+}
+
+/// One program at a time saves or checks a model below this folder.
+#[cfg(windows)]
+fn lock_store(parent: &Path) -> Result<(File, JournaledQuarantine), BindingError> {
+    let owner = JournaledQuarantine::provision(parent)?;
+    Ok((owner.root.lock_store()?, owner))
+}
+
+#[cfg(unix)]
+fn lock_store(parent: &Path) -> Result<(File, JournaledQuarantine), BindingError> {
+    let lock = open_directory(parent)?;
+    let directory = private_directory(&lock)?;
+    flock(&lock, FlockOperation::NonBlockingLockExclusive).map_err(|_| OwnershipError::LockUnavailable)?;
+    let owner = JournaledQuarantine::provision(parent)?;
+    if !same_inode(&directory, &private_directory(&open_directory(parent)?)?) {
+        return Err(OwnershipError::UnsafeDirectory.into());
+    }
+    Ok((lock, owner))
 }
 
 /// A trusted native caller supplies a dedicated private directory, the
@@ -273,28 +284,27 @@ pub fn copy_local_with_repair(
     if manifest.total_bytes() > budget {
         return Err(StageError::InsufficientStorage.into());
     }
-    let lock = open_directory(parent)?;
-    let directory = private_directory(&lock)?;
-    flock(&lock, FlockOperation::NonBlockingLockExclusive).map_err(|_| OwnershipError::LockUnavailable)?;
-    let owner = JournaledQuarantine::provision(parent)?;
-    if !same_inode(&directory, &private_directory(&open_directory(parent)?)?) {
-        return Err(OwnershipError::UnsafeDirectory.into());
-    }
-    let root = &owner.root.directory;
+    let (_lock, owner) = lock_store(parent)?;
     let plan = manifest.plan_sha256();
-    let storage = storage_budget(root, &manifest, budget, deadline, cancel)?;
+    let storage = storage_budget(&owner.root, &manifest, budget, deadline, cancel)?;
     let approved = || manifest.clone().authorize(true, storage);
     let transfer = approved()?;
     let (pending, installed) = names(&plan);
     let publishing = owner.root.present(&pending)? || owner.root.present(&installed)?;
     if !publishing {
+        #[cfg(unix)]
         let originals = files.iter().map(|file| fstat(file).map_err(|_| OwnershipError::Io))
             .collect::<Result<Vec<_>, _>>()?;
         for (i, (ticket, file)) in transfer.into_tickets().into_iter().zip(files).enumerate() {
-            owner.copy_part(ticket, file, deadline, cancel, |stage, keep, tail| {
-                let target = fstat(stage).map_err(|_| OwnershipError::Io)?;
+            owner.copy_part(ticket, file, deadline, cancel, |_stage, keep, tail| {
+                // Windows holds the stage alone, so the source of this part is another
+                // file. The source of an earlier part is closed and copied already.
+                #[cfg(unix)]
+                {
+                let target = fstat(_stage).map_err(|_| OwnershipError::Io)?;
                 if originals.iter().any(|source| same_inode(source, &target)) {
                     return Err(OwnershipError::UnsafeArtifact.into());
+                }
                 }
                 Ok(approve(i + 1, keep, tail))
             })?;

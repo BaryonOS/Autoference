@@ -6,9 +6,10 @@ use autoference_storage::model_journal::{self as journal, Checkpoint, JournalErr
 use rustix::{fs::{open,mkdirat}, io::Errno};
 use std::path::{Path, PathBuf};
 pub mod publication;
-#[cfg(unix)]
 pub mod local_copy;
 
+#[cfg(windows)]
+const ROOT: &str = autoference_windows_fs::QUARANTINE_DIRECTORY;
 #[cfg(unix)]
 const ROOT: &str = "model-quarantine-v1";
 const DB: &str = "model-stage.sqlite3";
@@ -605,7 +606,6 @@ mod tests {
     #[cfg(unix)]
     mod process_contention;
     mod publication_steps;
-    #[cfg(unix)]
     mod local_copy;
     fn entry(owner:&JournaledQuarantine) -> journal::Entry {
         journal::load(&owner.path.join(DB),&key(&ticket()).unwrap()).unwrap().unwrap()
