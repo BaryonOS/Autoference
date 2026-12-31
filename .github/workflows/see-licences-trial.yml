@@ -42,20 +42,34 @@ jobs:
           cat > see.applescript <<'S'
           tell application "System Events" to tell (first process whose name contains "utoference")
             set frontmost to true
-            set all to entire contents of window 1
+            set found to ""
+            repeat 4 times
+              set all to entire contents of window 1
+              if (count of all) > 60 then exit repeat
+              delay 3
+            end repeat
+            set found to "TRIAL elements " & (count of all) & linefeed
             repeat with e in all
+              set d to ""
               try
-                if role of e is "AXButton" and (name of e is "Settings" or description of e is "Settings" or title of e is "Settings") then
+                set d to description of e
+              end try
+              set n to ""
+              try
+                set n to name of e
+              end try
+              if (n is "Settings" or d is "Settings") then
+                set found to found & "TRIAL press " & (role of e) & linefeed
+                if role of e is "AXButton" then
                   perform action "AXPress" of e
                   exit repeat
                 end if
-              end try
+              end if
             end repeat
             delay 3
-            set found to ""
             repeat with e in (entire contents of window 1)
               try
-                set v to value of e as text
+                set v to (value of e) as text
                 if v contains "icence" then set found to found & "TRIAL shown " & (role of e) & " " & v & linefeed
               end try
             end repeat
