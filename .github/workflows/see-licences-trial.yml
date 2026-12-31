@@ -1,0 +1,73 @@
+name: see licences trial
+on:
+  push:
+    branches: [claude/see-licences]
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          gh run download 53053754794 -R "$GITHUB_REPOSITORY" -p 'essential-development-Linux-*' -D "$RUNNER_TEMP/package"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth at-spi2-core libatk-bridge2.0-0 python3-pyatspi xdotool x11-utils openbox dbus-x11 gsettings-desktop-schemas > /dev/null
+          sudo apt-get install -y -qq "$(find "$RUNNER_TEMP/package" -name '*.deb')" > /dev/null
+          dpkg -L autoference-essential | grep -i licence | while read -r f; do echo "TRIAL installed $(stat -c %s "$f") $f"; done
+          export HOME; HOME="$(mktemp -d "$RUNNER_TEMP/h.XXXXXX")"
+          xvfb-run -a -s '-screen 0 1280x900x24' dbus-run-session -- bash -euc '
+            openbox >/dev/null 2>&1 &
+            gsettings set org.gnome.desktop.interface toolkit-accessibility true
+            /usr/bin/python3 .github/see-linux.py "$(command -v autoference-essential)"
+          '
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          set -euo pipefail
+          gh run download 53053754794 -R "$GITHUB_REPOSITORY" -p 'essential-development-macOS-*' -D "$RUNNER_TEMP/package"
+          tar -xzf "$(find "$RUNNER_TEMP/package" -name '*.app.tar.gz')" -C /Applications
+          app="$(ls -d /Applications/Autoference*.app)"
+          find "$app" -iname '*licence*' | while read -r f; do echo "TRIAL in the app $(stat -f %z "$f") $f"; done
+          open "$app"; sleep 15
+          cat > see.applescript <<'S'
+          tell application "System Events" to tell (first process whose name contains "utoference")
+            set frontmost to true
+            set all to entire contents of window 1
+            repeat with e in all
+              try
+                if role of e is "AXButton" and (name of e is "Settings" or description of e is "Settings" or title of e is "Settings") then
+                  perform action "AXPress" of e
+                  exit repeat
+                end if
+              end try
+            end repeat
+            delay 3
+            set found to ""
+            repeat with e in (entire contents of window 1)
+              try
+                set v to value of e as text
+                if v contains "icence" then set found to found & "TRIAL shown " & (role of e) & " " & v & linefeed
+              end try
+            end repeat
+            return found
+          end tell
+          S
+          sed -i '' 's/^          //' see.applescript
+          osascript see.applescript || true
+          screencapture -x "$RUNNER_TEMP/mac.png"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mac-picture
+          path: ${{ runner.temp }}/mac.png
+          retention-days: 3
