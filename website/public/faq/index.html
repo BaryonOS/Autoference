@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Questions and troubleshooting · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,6 +36,8 @@
           <li><a href="/how-it-works/">How it works</a></li>
           <li><a href="/use/">Use</a></li>
           <li><a href="/faq/" aria-current="page">Questions</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Language: </span>English</summary>
@@ -55,22 +57,18 @@
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
       <div class="wrap guide-intro">
-        <h1 id="guide-title">Questions and troubleshooting</h1>
-        <p class="lead">Short answers about downloads, system changes, refusals to start and platforms.</p>
+        <div>
+          <p class="eyebrow">Questions and troubleshooting</p>
+          <h1 id="guide-title">Why is there no result?</h1>
+          <p class="lead">Finding a model does not mean your computer can run the test. If a measurement stops, check the reason before trying again. A stopped trial cannot tell you which setting is faster.</p><ul class="guide-links follow-up">          <li><a href="/hardware/">Hardware and backends</a></li>
+          <li><a href="/use/">Install and use</a></li>
+          <li><a href="/evidence/">Benchmarks and evidence</a></li></ul>
+        </div>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
-        <h2>Does Autoference download models or software?</h2>
-        <p>No. The research software uses the models and the inference server that are already on the computer. The desktop application names the official llama.cpp download it was made for, but the user fetches it.</p>
-
-        <h2>Does it change drivers, firmware or system settings?</h2>
-        <p>No. The research software changes none of them.</p>
-
-        <h2>Will it make a model faster?</h2>
-        <p>Not necessarily. A run searches for a better configuration within its time budget and reports what it measured. It may find no improvement over the reference, and that outcome is recorded too. The desktop application can also find that the standard setting should stay.</p>
-
-        <h2>Why does a run refuse to start?</h2>
+        <h2>Why won’t the Linux research tool start a trial?</h2>
         <p>Each refusal protects the system or the measurement. Check these points:</p>
         <ul>
           <li>another inference, benchmark or download process is running;</li>
@@ -83,18 +81,28 @@
         <p>The software does not lower context or precision to get past a refusal. Some refusal messages are currently written in Dutch.</p>
 
         <h2>Why does the desktop application stop a measurement?</h2>
-        <p>The development version names the cause it found and what can help. For example:</p>
+        <p>On Windows, check that the computer is plugged in and that the required rest period has passed.</p>
+        <p><strong>Linux</strong> · The development version names the cause it found and what can help. For example:</p>
         <ul>
           <li>the processor is too warm (a comparison may first pause to let it cool down), or its temperature cannot be read, as often happens in a virtual machine;</li>
           <li>other programs use too much memory or disk;</li>
           <li>the chosen time is too short, or a single run takes longer than an hour;</li>
           <li>the AI software did not start.</li>
         </ul>
-        <p>A measurement that stopped leaves no result. If only the graphics card cannot be used, the comparison continues on the processor and says so.</p>
+        <p>If the cause is unclear, stop here. Do not disable safety checks. If only the graphics card cannot be used, the comparison continues on the processor and says so.</p>
         <p>The application also refuses a folder for its copy of the AI software when someone else could change that folder or a folder above it, or when it is on a network drive or on a file system that is not supported. It then explains the cause. It makes its own folder in the chosen one and does not change the permissions of existing folders.</p>
 
+        <h2>Does Autoference download models or software?</h2>
+        <p>No. The research software uses the models and the inference server that are already on the computer. The desktop application names the official llama.cpp download it was made for, but the user fetches it.</p>
+
+        <h2>Does it change drivers, firmware or system settings?</h2>
+        <p>No. The research software changes none of them.</p>
+
+        <h2>Will it make a model faster?</h2>
+        <p>Not necessarily. A run searches for a better configuration within its time budget and reports what it measured. It may find no improvement over the reference, and that outcome is recorded too. The desktop application can also find that the standard setting should stay.</p>
+
         <h2>Does it run on Windows or macOS?</h2>
-        <p>The research software runs on Linux only. Windows and macOS are targets of the desktop application in development; neither is verified. In that application, a model can be measured on Linux and on Windows with an x86-64 processor. Windows does not let it read the processor temperature, so there it measures only on mains power, for at most two minutes at a time.</p>
+        <p>The research software runs only on Linux. Windows and macOS support in the desktop app is still unverified. The development version can compare settings on Linux and Windows x86-64. On macOS it can find models but cannot compare settings. On Windows the app cannot read the processor temperature. Use mains power, limit each run to two minutes and then wait at least as long as the run lasted, with a minimum of 30 seconds.</p>
 
         <h2>How is a security problem reported?</h2>
         <p>Privately, through the route in the security policy. Do not put exploitable details in a public issue.</p>
@@ -141,6 +149,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

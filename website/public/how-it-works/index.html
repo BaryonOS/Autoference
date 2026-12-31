@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>How it works · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,6 +36,8 @@
           <li><a href="/how-it-works/" aria-current="page">How it works</a></li>
           <li><a href="/use/">Use</a></li>
           <li><a href="/faq/">Questions</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Language: </span>English</summary>
@@ -54,14 +56,21 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">How it works</h1>
-        <p class="lead">What a run inspects, plans, measures and records, and what keeps it within bounds.</p>
+      <div class="wrap guide-intro paired">
+        <div>
+          <p class="eyebrow">How it works</p>
+          <h1 id="guide-title">What am I comparing?</h1>
+          <p class="lead">Use the same computer, model and prompt. Change one setting, alternate the order and compare the length and quality of the answers. Repeat the test and record interrupted attempts too.</p><ul class="guide-links follow-up">          <li><a href="/evidence/">Benchmarks and evidence</a></li>
+          <li><a href="/privacy/">Privacy and shared knowledge</a></li>
+          <li><a href="/research/">The research engine</a></li></ul>
+        </div>
+        <figure><figcaption>Horizon 1.6 · design study in English with fictional data. The screen shows the progress of a measurement.</figcaption><picture data-scene="nu-test"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/nu-test-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/nu-test-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/nu-test-1366-donker.png"><img fetchpriority="high" src="/assets/nu-test-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/nu-test-1366-licht.png">Enlarge design</a><dialog class="design-viewer" aria-labelledby="nu-test-label"><button type="button">Close</button><p id="nu-test-label">Horizon 1.6 · design study in English with fictional data. The screen shows the progress of a measurement.</p><p id="nu-test-help">Scroll to explore the enlarged design</p><div class="design-scroll" role="region" aria-labelledby="nu-test-help" tabindex="0"></div></dialog></figure>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>What does a run do?</h2>
+        <p><strong>Status: experimental.</strong> These steps describe the research software on Linux.</p>
         <ol>
           <li><strong>Inspect.</strong> The software lists the models on the computer and checks the preconditions: usable telemetry, enough memory and disk space, safe temperatures and load, no other inference or benchmark process, and a working isolation probe.</li>
           <li><strong>Plan.</strong> A static plan estimates the memory each part of the model needs. An unknown memory layout or an unsafe estimate is refused.</li>
@@ -70,7 +79,6 @@
           <li><strong>Validate.</strong> The final validation reserves time for the complete mandatory stages and records, for each criterion, whether a candidate qualified.</li>
           <li><strong>Record.</strong> Results, the plan and the conditions of the run are written to a private output directory.</li>
         </ol>
-        <p><strong>Status: experimental.</strong> These steps describe the research software on Linux.</p>
 
         <h2>How is a model chosen?</h2>
         <p>The research software works with models that are already on the computer; the user picks one from a numbered list. Advice on which model suits a given machine belongs to Autoference Essential. The development build shows advice, but that advice is not verified.</p>
@@ -78,7 +86,12 @@
         <h2>What does the desktop application compare?</h2>
         <p><strong>Status: experimental.</strong> The development version for Linux has not been released. It runs the same generated task several times with different numbers of processor threads, in three rounds. If possible, it also tries one AMD graphics card. Another setting counts as better only when it saves at least 5% of the time in every round and is never more than 5% slower with repeated text. Otherwise the standard setting stays.</p>
         <p>The maximum time covers the whole comparison and can be set up to 24 hours; a single run gets at most one hour. When the comparison cannot finish in the time that is left, it stops early. It then gives a rough estimate of the time to choose, if that much can be set. No real comparison of more than an hour has been tried yet. If the processor is too warm for a run, the comparison waits 30 seconds and tries that run again, at most twice. These pauses count towards the maximum time.</p>
-        <p>A faster setting can be saved for that model, that AI software and that context size. It can also be undone later; the model may first have to be checked again. Autoference changes no other program: the user copies the options. If other programs were using the processor just before a run, the result says so, because it can differ on a quiet computer.</p>
+        <p>If other programs were using the processor just before a run, the result says so, because it can differ on a quiet computer.</p>
+
+        <h2>Which setting will I keep?</h2>
+        <p>A setting that was faster in this comparison may differ from the one you saved. Autoference Essential shows whether each setting uses the CPU or the graphics card. It also shows how many CPU threads read the prompt and how many generate the answer. If the settings match, you see them only once.</p>
+        <p>You can save the faster setting for this model, AI software and context size. To use it in another program, copy the options there yourself.</p>
+        <p>You can undo the choice later. You may need to verify the model again. If the saved setting has changed in the meantime, the newer choice stays in place. Check it before trying again.</p>
 
         <h2>What keeps a run within bounds?</h2>
         <p>An independent guard runs beside the benchmark. It enforces time limits, checks that the parent process is alive and confirms the clean-up. The benchmark runs in its own control group with a memory limit, no swap, a processor quota and a task limit. The memory, swap and processor limits, the group membership and the processor affinity are read back before execution. When isolation fails, there is no fallback to an unbounded launch.</p>
@@ -90,6 +103,7 @@
         <div class="guide-links">
           <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/safety-and-quality.md">Safety and quality invariants <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/BaryonOS/Autoference/blob/main/research/methodology/search.md">Search methodology <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/BaryonOS/Autoference/blob/619aff781d08f90f6212a7a301ecde46ee276af8/essential/frontend-src/settings-presentation.ts#L42-L71">How the desktop app compares settings <span aria-hidden="true">↗</span></a>
           <a href="/evidence/">Benchmarks and evidence <span aria-hidden="true">→</span></a>
         </div>
       </article>
@@ -129,6 +143,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

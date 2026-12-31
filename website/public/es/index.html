@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -36,6 +36,8 @@
           <li><a href="/es/how-it-works/">Cómo funciona</a></li>
           <li><a href="/es/use/">Uso</a></li>
           <li><a href="/es/faq/">Preguntas</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Idioma: </span>Español</summary>
@@ -54,17 +56,21 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">Autoference</h1>
-        <p class="lead">Una plataforma de investigación que estudia cómo funcionan en conjunto el hardware, el software y los ajustes. La IA local es su primer campo de aplicación.</p>
+      <div class="wrap guide-intro paired">
+        <div>
+          <p class="eyebrow">Autoference</p>
+          <h1 id="guide-title">¿Qué ajuste le conviene a mi ordenador?</h1>
+          <p class="lead">En algunos ordenadores, la versión de desarrollo de Autoference te permite comparar ajustes de un modelo de IA local. Así puedes comprobar si un cambio realmente te ahorra tiempo.</p><p>Autoference es un proyecto de Baryon OS. Puedes hacer una prueba sin Baryon OS. Todavía no hay una versión para el público general.</p><a href="/es/hardware/">Ver límites por plataforma</a><div class="guide-links follow-up"><a href="/es/evidence/">Pruebas de rendimiento y evidencia</a></div>
+        </div>
+        <figure><figcaption>Horizon 1.6 · estudio de diseño en inglés con datos ficticios. La pantalla muestra el progreso de una medición.</figcaption><picture data-scene="nu-test"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/nu-test-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/nu-test-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/nu-test-1366-donker.png"><img fetchpriority="high" src="/assets/nu-test-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/nu-test-1366-licht.png">Ampliar el diseño</a><dialog class="design-viewer" aria-labelledby="nu-test-label"><button type="button">Cerrar</button><p id="nu-test-label">Horizon 1.6 · estudio de diseño en inglés con datos ficticios. La pantalla muestra el progreso de una medición.</p><p id="nu-test-help">Desplázate para explorar el diseño ampliado</p><div class="design-scroll" role="region" aria-labelledby="nu-test-help" tabindex="0"></div></dialog></figure>
       </div>
-    </section>
+    </section><section class="wrap chapter paired" id="results"><div><h2>¿Qué significa esperar menos?</h2><p>El tiempo hasta la primera palabra indica cuánto esperas antes de que empiece la respuesta. Recibir la respuesta completa puede llevar más tiempo. Utiliza el mismo ordenador, el mismo modelo y la misma instrucción en cada prueba. Incluye también los intentos interrumpidos.</p><a href="/es/evidence/">Pruebas de rendimiento y evidencia</a></div><figure><figcaption>Horizon 1.6 · estudio de diseño en inglés con datos ficticios. Las cifras ilustran el diseño. No demuestran ninguna mejora de velocidad.</figcaption><picture data-scene="resultaat"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/resultaat-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/resultaat-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/resultaat-1366-donker.png"><img loading="lazy" src="/assets/resultaat-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/resultaat-1366-licht.png">Ampliar el diseño</a><dialog class="design-viewer" aria-labelledby="resultaat-label"><button type="button">Cerrar</button><p id="resultaat-label">Horizon 1.6 · estudio de diseño en inglés con datos ficticios. Las cifras ilustran el diseño. No demuestran ninguna mejora de velocidad.</p><p id="resultaat-help">Desplázate para explorar el diseño ampliado</p><div class="design-scroll" role="region" aria-labelledby="resultaat-help" tabindex="0"></div></dialog></figure></section><div class="sky"><section class="wrap chapter paired" id="budgettime"><div><h2>¿Qué puedo probar en mi ordenador?</h2><p>La aplicación de escritorio, Autoference Essential, está en desarrollo y todavía no se ha publicado. En Linux, su versión de desarrollo puede comparar algunos ajustes para un modelo local, guardar el más rápido y deshacer esa elección. Todavía no ofrece consejos verificados sobre qué modelo elegir y no descarga modelos.</p><p>En Windows, la prueba limitada utiliza el procesador de un ordenador x86-64 conectado a la red eléctrica. El límite de tiempo de cada intento no indica cuánto durará la comparación completa.</p><a href="/es/use/">Instalación y uso</a></div><figure><figcaption>Horizon 1.6 · estudio de diseño en inglés con datos ficticios. Este ejemplo muestra datos de un dispositivo. El sitio no inspecciona tu ordenador.</figcaption><picture data-scene="apparaat"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/apparaat-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/apparaat-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/apparaat-1366-donker.png"><img loading="lazy" src="/assets/apparaat-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/apparaat-1366-licht.png">Ampliar el diseño</a><dialog class="design-viewer" aria-labelledby="apparaat-label"><button type="button">Cerrar</button><p id="apparaat-label">Horizon 1.6 · estudio de diseño en inglés con datos ficticios. Este ejemplo muestra datos de un dispositivo. El sitio no inspecciona tu ordenador.</p><p id="apparaat-help">Desplázate para explorar el diseño ampliado</p><div class="design-scroll" role="region" aria-labelledby="apparaat-help" tabindex="0"></div></dialog></figure></section></div><section class="wrap chapter paired" id="sharing"><div><h2>¿Quién ve el resultado?</h2><p>La medición se realiza en tu ordenador. Que el resultado salga del equipo también depende del programa que utilices. Comprueba su configuración de red antes de usar datos confidenciales.</p><a href="/es/privacy/">Privacidad y conocimiento compartido</a></div><figure><figcaption>Horizon 1.6 · estudio de diseño en inglés con datos ficticios. El ejemplo muestra la opción de compartir un resultado o mantenerlo en privado.</figcaption><picture data-scene="delen"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/delen-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/delen-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/delen-1366-donker.png"><img loading="lazy" src="/assets/delen-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/delen-1366-licht.png">Ampliar el diseño</a><dialog class="design-viewer" aria-labelledby="delen-label"><button type="button">Cerrar</button><p id="delen-label">Horizon 1.6 · estudio de diseño en inglés con datos ficticios. El ejemplo muestra la opción de compartir un resultado o mantenerlo en privado.</p><p id="delen-help">Desplázate para explorar el diseño ampliado</p><div class="design-scroll" role="region" aria-labelledby="delen-help" tabindex="0"></div></dialog></figure></section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>¿Qué es Autoference?</h2>
         <p>Autoference es un programa de investigación distribuida, en desarrollo, sobre la forma en que el hardware, el software y los ajustes funcionan en conjunto. Su objetivo es un motor que diseñe sus propios experimentos, los realice dentro de los límites fijados por el usuario y aprenda qué configuración conviene en qué condiciones, y por qué. La intención es que ese conocimiento lo construyan de forma colectiva quienes decidan participar.</p>
         <p>La IA local es el primer campo de aplicación. La velocidad a la que se ejecuta un modelo en un ordenador determinado, y la memoria que necesita, dependen del modelo, su representación numérica, la memoria, el backend de ejecución y los ajustes. El software actual explora esas interacciones dentro de un presupuesto de tiempo fijo, mide cada configuración candidata y conserva el registro de cómo se hizo la medición.</p>
-        <p><strong>Estado: experimental.</strong> El software de investigación abarca solo la IA local. Se ejecuta en Linux con un modelo y un servidor de inferencia que ya están en el ordenador. La aplicación de escritorio, Autoference Essential, está en desarrollo y todavía no se ha publicado. En Linux, su versión de desarrollo puede comparar algunos ajustes para un modelo local, guardar el más rápido y deshacer esa elección. Todavía no ofrece consejos verificados sobre qué modelo elegir y no descarga modelos. El motor de investigación más amplio es un objetivo; la página <a href="/es/research/">El motor de investigación</a> distingue lo que funciona, lo que se ha sometido a pruebas y lo que está previsto.</p>
+        <p><strong>Estado: experimental.</strong> El software de investigación abarca solo la IA local. Se ejecuta en Linux con un modelo y un servidor de inferencia que ya están en el ordenador. El motor de investigación más amplio es un objetivo; la página <a href="/es/research/">El motor de investigación</a> distingue lo que funciona, lo que se ha sometido a pruebas y lo que está previsto.</p>
 
         <h2>¿Qué problema aborda?</h2>
         <p>Los perfiles manuales, las recomendaciones de los fabricantes y las pruebas de rendimiento que cambian un solo ajuste cada vez son puntos de partida útiles. No revelan necesariamente cómo interactúan los ajustes: uno que parece poco eficaz por sí solo puede ayudar en una configuración distinta. Autoference trata esto como una premisa que hay que poner a prueba, no como un resultado establecido.</p>
@@ -80,13 +86,7 @@
         <h2>¿Qué no afirma?</h2>
         <p>Este sitio no publica ninguna comparación de rendimiento, ningún ahorro de energía medido ni ninguna lista de hardware compatible. Los beneficios que se esperan de la búsqueda adaptativa y de los resultados de investigación compartidos son hipótesis mientras la evidencia registrada no indique otra cosa.</p>
 
-        <div class="guide-links">
-          <a href="/es/research/">El motor de investigación <span aria-hidden="true">→</span></a>
-          <a href="/es/how-it-works/">Cómo funciona <span aria-hidden="true">→</span></a>
-          <a href="/es/use/">Instalación y uso <span aria-hidden="true">→</span></a>
-          <a href="/es/baryonos/">Autoference y Baryon OS <span aria-hidden="true">→</span></a>
-          <a href="https://github.com/BaryonOS/Autoference">Repositorio del código fuente <span aria-hidden="true">↗</span></a>
-        </div>
+        <h2>¿Cómo seguir?</h2><div class="guide-links"><a href="/es/hardware/">Hardware y backends</a><a href="/es/use/">Instalación y uso</a><a href="/es/how-it-works/">Cómo funciona</a><a href="/es/research/">El motor de investigación</a><a href="/es/faq/">Preguntas y resolución de problemas</a><a href="/es/baryonos/">Autoference y Baryon OS</a><a href="https://github.com/BaryonOS/Autoference">Código fuente</a></div>
       </article>
       <nav class="guide-topics" aria-label="Todas las páginas">
         <p class="guide-topics-title">Todas las páginas</p>
@@ -111,7 +111,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Código fuente</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Notificar una vulnerabilidad</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Licencias</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/es/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Idioma</h2>
@@ -124,6 +124,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

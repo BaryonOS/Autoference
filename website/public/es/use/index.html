@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Instalación y uso · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -36,6 +36,8 @@
           <li><a href="/es/how-it-works/">Cómo funciona</a></li>
           <li><a href="/es/use/" aria-current="page">Uso</a></li>
           <li><a href="/es/faq/">Preguntas</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Idioma: </span>Español</summary>
@@ -55,8 +57,13 @@
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
       <div class="wrap guide-intro">
-        <h1 id="guide-title">Instalación y uso</h1>
-        <p class="lead">Qué necesita el software de investigación, cómo se inicia y dónde se guardan los resultados.</p>
+        <div>
+          <p class="eyebrow">Instalación y uso</p>
+          <h1 id="guide-title">¿Qué necesito para una prueba local?</h1>
+          <p class="lead">Tú aportas el modelo de IA local y el programa que lo ejecuta. Comprueba la procedencia del modelo y de llama-server. Anota el ajuste original y comprueba cómo restaurarlo antes de empezar.</p><ul class="guide-links follow-up">          <li><a href="/es/hardware/">Hardware y backends</a></li>
+          <li><a href="/es/privacy/">Privacidad y conocimiento compartido</a></li>
+          <li><a href="/es/evidence/">Pruebas de rendimiento y evidencia</a></li></ul>
+        </div>
       </div>
     </section>
     <div class="wrap guide-layout">
@@ -79,7 +86,7 @@
           <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
           <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
         </ol>
-        <p>Elige un ejecutable y un modelo por su número. El modo guiado elabora primero un plan sin cargar el modelo. Después ofrece terminar sin cargar ningún modelo o autorizar una prueba de rendimiento de la duración que se elija, por ejemplo una validación rápida de hasta 10 minutos o una ejecución exploratoria de hasta 45 minutos. Se niega a iniciar una prueba de rendimiento cuando el plan ha fallado, hay otro proceso de inferencia activo o la telemetría muestra un estado no seguro.</p>
+        <p id="stop">Elige un ejecutable y un modelo por su número. El modo guiado elabora primero un plan sin cargar el modelo. Después ofrece terminar sin cargar ningún modelo o autorizar una prueba de rendimiento de la duración que se elija, por ejemplo una validación rápida de hasta 10 minutos o una ejecución exploratoria de hasta 45 minutos. Se niega a iniciar una prueba de rendimiento cuando el plan ha fallado, hay otro proceso de inferencia activo o la telemetría muestra un estado no seguro.</p>
 
         <h2>¿Qué necesitaría una primera versión de prueba?</h2>
         <p><strong>Estado: previsto.</strong> Sería un paquete de la aplicación de escritorio para Ubuntu 24.04 en x86-64. No hay fecha. Haría falta:</p>
@@ -125,7 +132,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Código fuente</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Notificar una vulnerabilidad</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Licencias</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/es/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Idioma</h2>
@@ -138,6 +145,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

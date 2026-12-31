@@ -1,4 +1,4 @@
-<!-- source: 8eaaf3d4 status: ai-verified -->
+<!-- source: df25e52b status: ai-verified -->
 <h2>Was lässt sich nutzen?</h2>
 <p><strong>Status: experimentell.</strong> Die Forschungssoftware lässt sich unter Linux aus einer Kopie des Repositorys ausführen. Es gibt kein Installationsprogramm und kein signiertes Release für die allgemeine Nutzung. Autoference Essential liegt als unsigniertes Entwicklungspaket vor. Eine Testversion wurde noch nicht veröffentlicht.</p>
 
@@ -17,7 +17,7 @@
   <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
   <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
 </ol>
-<p>Die ausführbare Datei und das Modell werden über ihre Nummer ausgewählt. Der geführte Modus erstellt zuerst einen Plan, ohne das Modell zu laden. Danach bietet er an, ohne Laden eines Modells zu beenden oder einen Benchmark von gewählter Dauer zu genehmigen, zum Beispiel eine schnelle Validierung von bis zu 10 Minuten oder einen explorativen Lauf von bis zu 45 Minuten. Er verweigert den Start eines Benchmarks, wenn der Plan fehlgeschlagen ist, ein anderer Inferenzprozess aktiv ist oder die Telemetrie einen unsicheren Zustand zeigt.</p>
+<p id="stop">Die ausführbare Datei und das Modell werden über ihre Nummer ausgewählt. Der geführte Modus erstellt zuerst einen Plan, ohne das Modell zu laden. Danach bietet er an, ohne Laden eines Modells zu beenden oder einen Benchmark von gewählter Dauer zu genehmigen, zum Beispiel eine schnelle Validierung von bis zu 10 Minuten oder einen explorativen Lauf von bis zu 45 Minuten. Er verweigert den Start eines Benchmarks, wenn der Plan fehlgeschlagen ist, ein anderer Inferenzprozess aktiv ist oder die Telemetrie einen unsicheren Zustand zeigt.</p>
 
 <h2>Was würde eine erste Testversion voraussetzen?</h2>
 <p><strong>Status: geplant.</strong> Es wäre ein Paket der Desktop-Anwendung für Ubuntu 24.04 auf x86-64. Es gibt keinen Termin. Nötig wären:</p>

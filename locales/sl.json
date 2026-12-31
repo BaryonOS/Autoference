@@ -3804,9 +3804,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Preizkusi privzeto in eno drugo nastavitev z novimi pozivi in preverjanjem kakovosti. Lokalno shrani zgodovino preizkusov, vključno s podatki o strojni opremi. Ničesar ne uveljavi ali pošlje.",
+      "text": "Preizkusi privzeto in eno drugo nastavitev z novimi preskusnimi pozivi in preverjanjem kakovosti. Lokalno shrani zgodovino preizkusov, vključno s podatki o strojni opremi. Ničesar ne uveljavi in ničesar ne pošlje.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Privzeta nastavitev (žetoni/s)",

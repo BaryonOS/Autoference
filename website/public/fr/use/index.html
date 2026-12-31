@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Installation et utilisation · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -36,6 +36,8 @@
           <li><a href="/fr/how-it-works/">Fonctionnement</a></li>
           <li><a href="/fr/use/" aria-current="page">Usage</a></li>
           <li><a href="/fr/faq/">Questions</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Langue: </span>Français</summary>
@@ -55,8 +57,13 @@
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
       <div class="wrap guide-intro">
-        <h1 id="guide-title">Installation et utilisation</h1>
-        <p class="lead">Ce dont le logiciel de recherche a besoin, comment le démarrer et où vont les résultats.</p>
+        <div>
+          <p class="eyebrow">Installation et utilisation</p>
+          <h1 id="guide-title">Que me faut-il pour un essai local ?</h1>
+          <p class="lead">Vous fournissez le modèle d’IA local et le programme qui l’exécute. Vérifiez la provenance du modèle et de llama-server. Notez le réglage initial et vérifiez comment le rétablir avant de commencer.</p><ul class="guide-links follow-up">          <li><a href="/fr/hardware/">Matériel et backends</a></li>
+          <li><a href="/fr/privacy/">Confidentialité et connaissances partagées</a></li>
+          <li><a href="/fr/evidence/">Bancs d’essai et preuves</a></li></ul>
+        </div>
       </div>
     </section>
     <div class="wrap guide-layout">
@@ -79,7 +86,7 @@
           <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
           <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
         </ol>
-        <p>Choisissez un exécutable et un modèle par leur numéro. Le guide établit d’abord un plan sans charger le modèle. Il propose ensuite de terminer sans charger de modèle, ou d’autoriser un banc d’essai d’une durée choisie, par exemple une validation rapide de 10 minutes au maximum ou une exécution exploratoire de 45 minutes au maximum. Il refuse de démarrer un banc d’essai lorsque le plan a échoué, qu’un autre processus d’inférence est actif ou que la télémétrie signale un état non sûr.</p>
+        <p id="stop">Choisissez un exécutable et un modèle par leur numéro. Le guide établit d’abord un plan sans charger le modèle. Il propose ensuite de terminer sans charger de modèle, ou d’autoriser un banc d’essai d’une durée choisie, par exemple une validation rapide de 10 minutes au maximum ou une exécution exploratoire de 45 minutes au maximum. Il refuse de démarrer un banc d’essai lorsque le plan a échoué, qu’un autre processus d’inférence est actif ou que la télémétrie signale un état non sûr.</p>
 
         <h2>De quoi une première version de test aurait-elle besoin ?</h2>
         <p><strong>État : prévu.</strong> Il s’agirait d’un paquet de l’application de bureau pour Ubuntu 24.04 sur x86-64. Aucune date n’est fixée. Il faudrait :</p>
@@ -125,7 +132,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Code source</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Signaler une vulnérabilité</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Conditions de licence</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/fr/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Langue</h2>
@@ -138,6 +145,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

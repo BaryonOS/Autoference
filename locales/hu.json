@@ -3804,9 +3804,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Új utasításokkal és minőségellenőrzéssel teszteli az alapértelmezett beállítást és egy másik lehetőséget. Helyben menti a tesztelőzményeket a hardveradatokkal együtt. Semmit sem alkalmaz és nem küld el.",
+      "text": "Új tesztpromptokkal és minőségellenőrzéssel teszteli az alapértelmezett beállítást és egy másik lehetőséget. Helyben menti a tesztelőzményeket a hardveradatokkal együtt. Semmit sem alkalmaz és nem küld el.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Alapértelmezett beállítás (token/s)",
