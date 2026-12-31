@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Vyksta modelio patikra. Ji trunka ne ilgiau kaip 5 minutes.",
-      "source": "69a2ddc3",
+      "text": "Vyksta modelio patikra. Ji trunka ne ilgiau kaip 30 minučių.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

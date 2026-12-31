@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Mallin tarkistus on käynnissä. Se kestää enintään 5 minuuttia.",
-      "source": "69a2ddc3",
+      "text": "Mallin tarkistus on käynnissä. Se kestää enintään 30 minuuttia.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

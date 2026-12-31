@@ -30,6 +30,8 @@ mod selected_windows;
 mod native_text;
 #[cfg(any(target_os = "linux", windows))]
 mod reference_measurement;
+#[cfg(any(target_os = "linux", windows))]
+mod saved_models;
 #[cfg(target_os = "linux")]
 mod selected_service;
 

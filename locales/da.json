@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Modelkontrol i gang. Den tager højst 5 minutter.",
-      "source": "69a2ddc3",
+      "text": "Modelkontrol i gang. Den tager højst 30 minutter.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

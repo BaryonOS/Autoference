@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Mudeli kontroll on pooleli. See kestab kõige rohkem 5 minutit.",
-      "source": "69a2ddc3",
+      "text": "Mudeli kontroll on pooleli. See kestab kõige rohkem 30 minutit.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

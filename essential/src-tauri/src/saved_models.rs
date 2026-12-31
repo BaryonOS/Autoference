@@ -1,0 +1,226 @@
+//! Private copies of a chosen model, the same on Linux and Windows. Nothing here
+//! opens a window or gives a path to the WebView.
+use crate::native_text::Texts;
+use autoference_core::local_model::ObservationError;
+use autoference_models::model_staging::{
+    complete_set::ObserveSetError,
+    owned::{
+        journaled::{
+            local_copy::{copy_local_with_repair, prepare_local_store, saved::{saved_copies, SavedCopy, SavedCopyPage}, CopyOutcome},
+            BindingError, VerifiedSetError,
+        },
+        OwnershipError,
+    },
+    StageError,
+};
+use autoference_storage::preferences::{self, Load};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+use tauri::Manager;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum ResultView {
+    Saved,
+    Reused,
+    Budget,
+    /// The storage budget did not allow checking a saved copy; nothing is known about the copy.
+    Unchecked,
+    Declined,
+    Cancelled,
+    TimedOut,
+    Unavailable,
+}
+
+fn stage_observation_error(error: StageError) -> ObservationError {
+    match error {
+        StageError::Cancelled => ObservationError::Cancelled,
+        StageError::Deadline => ObservationError::Deadline,
+        _ => ObservationError::InvalidSelection,
+    }
+}
+
+pub(crate) fn binding_observation_error(error: BindingError) -> ObservationError {
+    match error {
+        BindingError::Ownership(OwnershipError::Staging(error)) => stage_observation_error(error),
+        _ => ObservationError::InvalidSelection,
+    }
+}
+
+pub(crate) fn verified_observation_error(error: VerifiedSetError) -> ObservationError {
+    use autoference_storage::model_journal::publication::PublicationObservationError;
+    match error {
+        VerifiedSetError::Binding(error) => binding_observation_error(error),
+        VerifiedSetError::Observation(ObserveSetError::Staging(error)) => stage_observation_error(error),
+        VerifiedSetError::Observation(ObserveSetError::Observe(PublicationObservationError::Observe(error))) => error,
+        _ => ObservationError::InvalidSelection,
+    }
+}
+
+fn search_error(error: BindingError) -> &'static str {
+    match binding_observation_error(error) {
+        ObservationError::Cancelled => "cancelled",
+        ObservationError::Deadline => "timeout",
+        _ => "unavailable",
+    }
+}
+
+fn model_directory(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    // Keep model storage separate from the WebView's inherited group access.
+    let data = app.path().app_local_data_dir().ok()?;
+    Some(data.with_file_name(format!("{}.models", app.config().identifier)))
+}
+
+/// One page of saved copies; empty when nothing was ever saved.
+pub(crate) fn saved_page(app: &tauri::AppHandle, deadline: Instant, cancel: &AtomicBool, after: Option<&str>)
+    -> Result<SavedCopyPage, &'static str> {
+    let path = model_directory(app).ok_or("unavailable")?;
+    if !path.try_exists().map_err(|_| "unavailable")? {
+        return Ok(SavedCopyPage::default());
+    }
+    saved_copies(&path, true, deadline, cancel, after).map_err(search_error)
+}
+
+pub(crate) fn storage_budget(app: &tauri::AppHandle) -> Option<u64> {
+    let path = super::preferences_path(app)?;
+    let Load::Loaded(needs) = preferences::load(&path) else { return None };
+    needs.storage.parse::<u64>().ok()?.checked_mul(1 << 30)
+}
+
+pub(crate) fn save(
+    app: tauri::AppHandle,
+    sources: Vec<std::fs::File>,
+    digests: &[String],
+    deadline: Instant,
+    cancel: &AtomicBool,
+    approve: impl FnMut(usize, u64, u64) -> bool,
+) -> ResultView {
+    if cancel.load(Ordering::Acquire) {
+        return ResultView::Cancelled;
+    }
+    if Instant::now() >= deadline {
+        return ResultView::TimedOut;
+    }
+    let Some(budget) = storage_budget(&app) else {
+        return ResultView::Budget;
+    };
+    let Some(models) = model_directory(&app) else {
+        return ResultView::Unavailable;
+    };
+    if cancel.load(Ordering::Acquire) {
+        return ResultView::Cancelled;
+    }
+    if Instant::now() >= deadline {
+        return ResultView::TimedOut;
+    }
+    let Ok(parent) = prepare_local_store(&models, true) else {
+        return ResultView::Unavailable;
+    };
+    match copy_local_with_repair(&parent, sources, digests, budget, true, deadline, cancel, approve) {
+        Ok(CopyOutcome::Saved) => ResultView::Saved,
+        Ok(CopyOutcome::Reused) => ResultView::Reused,
+        Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
+            StageError::NotAuthorized,
+        )))) => ResultView::Declined,
+        Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
+            StageError::InsufficientStorage | StageError::StorageUnknown,
+        )))) => ResultView::Budget,
+        Err(error) => match verified_observation_error(error) {
+            ObservationError::Cancelled => ResultView::Cancelled,
+            ObservationError::Deadline => ResultView::TimedOut,
+            _ => ResultView::Unavailable,
+        },
+    }
+}
+
+/// Compare a saved copy with its record. A missing or too small budget is not a damaged copy.
+pub(crate) fn check_saved(app: &tauri::AppHandle, saved: &SavedCopy, files: &[std::fs::File], digests: &[String],
+    deadline: Instant, cancel: &AtomicBool) -> Result<Option<ResultView>, ObservationError> {
+    let Some(budget) = storage_budget(app) else { return Ok(Some(ResultView::Unchecked)) };
+    saved.verify(files, digests, budget, true, deadline, cancel).map_or_else(check_failure, |()| Ok(None))
+}
+
+fn check_failure(error: VerifiedSetError) -> Result<Option<ResultView>, ObservationError> {
+    match error {
+        VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
+            StageError::InsufficientStorage | StageError::StorageUnknown,
+        ))) | VerifiedSetError::Observation(ObserveSetError::Staging(
+            StageError::InsufficientStorage | StageError::StorageUnknown,
+        )) => Ok(Some(ResultView::Unchecked)),
+        // Another program, such as a virus scanner, has a part open. The text for a
+        // deadline says to try again later.
+        VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::LockUnavailable)) => Err(ObservationError::Deadline),
+        error => Err(verified_observation_error(error)),
+    }
+}
+
+pub(crate) fn inspection_status(saved: Option<ResultView>, expired: bool) -> Result<(), &'static str> {
+    match saved {
+        Some(ResultView::Cancelled | ResultView::Unchecked) => Err("cancelled"),
+        Some(ResultView::TimedOut) => Err("timeout"),
+        _ if expired => Err("timeout"),
+        _ => Ok(()),
+    }
+}
+
+/// The title and the message that tell how saving ended.
+pub(crate) fn outcome(text: &'static Texts, result: ResultView, details_withheld: bool) -> (&'static str, String) {
+    use ResultView::*;
+    let (title, message) = match result {
+        Declined => (text.declined_title, text.declined_message),
+        Saved => (text.saved_title, text.saved_message),
+        Reused => (text.reused_title, text.reused_message),
+        Budget | Unchecked => (text.budget_title, text.budget_message),
+        Cancelled => (text.cancelled_title, text.cancelled_message),
+        TimedOut => (text.timed_out_title, text.timed_out_message),
+        Unavailable => (text.unavailable_title, text.unavailable_message),
+    };
+    let message = if details_withheld && matches!(result, Saved | Reused) {
+        format!("{message}\n{}", text.details_withheld)
+    } else {
+        message.to_owned()
+    };
+    (title, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inspection_deadline_does_not_change_a_completed_copy_outcome() {
+        for outcome in [ResultView::Saved, ResultView::Reused] {
+            assert_eq!(inspection_status(Some(outcome), false), Ok(()));
+            assert_eq!(inspection_status(Some(outcome), true), Err("timeout"));
+        }
+        assert_eq!(inspection_status(None, true), Err("timeout"));
+        assert_eq!(inspection_status(None, false), Ok(()));
+        assert_eq!(inspection_status(Some(ResultView::Cancelled), true), Err("cancelled"));
+    }
+
+    #[test]
+    fn a_saved_copy_is_not_called_damaged_for_a_budget_or_another_program() {
+        for stage in [StageError::InsufficientStorage, StageError::StorageUnknown] {
+            for error in [VerifiedSetError::from(stage), VerifiedSetError::Observation(ObserveSetError::Staging(stage))] {
+                assert_eq!(check_failure(error), Ok(Some(ResultView::Unchecked)));
+            }
+        }
+        assert_eq!(check_failure(OwnershipError::LockUnavailable.into()), Err(ObservationError::Deadline));
+        assert_eq!(check_failure(StageError::Changed.into()), Err(ObservationError::InvalidSelection));
+        assert_eq!(inspection_status(Some(ResultView::Unchecked), false), Err("cancelled"));
+    }
+
+    #[test]
+    fn deadline_and_cancellation_remain_distinct_from_invalid_storage() {
+        for (stage, observation, label) in [
+            (StageError::Deadline, ObservationError::Deadline, "timeout"),
+            (StageError::Cancelled, ObservationError::Cancelled, "cancelled"),
+            (StageError::Changed, ObservationError::InvalidSelection, "unavailable"),
+        ] {
+            let binding = BindingError::from(stage);
+            assert_eq!(binding_observation_error(binding), observation);
+            assert_eq!(search_error(binding), label);
+            assert_eq!(verified_observation_error(VerifiedSetError::Binding(binding)), observation);
+            assert_eq!(verified_observation_error(VerifiedSetError::Observation(ObserveSetError::Staging(stage))), observation);
+        }
+    }
+}

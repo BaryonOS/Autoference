@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Modellinspektion pågår. Den tar högst 5 minuter.",
-      "source": "69a2ddc3",
+      "text": "Modellinspektion pågår. Den tar högst 30 minuter.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

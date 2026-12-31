@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Modelcontrole bezig. Dit duurt hoogstens 5 minuten.",
-      "source": "69a2ddc3",
+      "text": "Modelcontrole bezig. Dit duurt hoogstens 30 minuten.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

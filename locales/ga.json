@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Iniúchadh na samhla ar siúl. Tógann sé 5 nóiméad ar a mhéad.",
-      "source": "69a2ddc3",
+      "text": "Iniúchadh na samhla ar siúl. Tógann sé 30 nóiméad ar a mhéad.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

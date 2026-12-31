@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "L-ispezzjoni tal-mudell għaddejja. Din tieħu mhux aktar minn 5 minuti.",
-      "source": "69a2ddc3",
+      "text": "L-ispezzjoni tal-mudell għaddejja. Din tieħu mhux aktar minn 30 minuta.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

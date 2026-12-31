@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Prebieha kontrola modelu. Trvá najviac 5 minút.",
-      "source": "69a2ddc3",
+      "text": "Prebieha kontrola modelu. Trvá najviac 30 minút.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

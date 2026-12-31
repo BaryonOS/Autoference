@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Notiek modeļa pārbaude. Tā ilgst ne vairāk kā 5 minūtes.",
-      "source": "69a2ddc3",
+      "text": "Notiek modeļa pārbaude. Tā ilgst ne vairāk kā 30 minūtes.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

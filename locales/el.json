@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Ο έλεγχος του μοντέλου βρίσκεται σε εξέλιξη. Διαρκεί το πολύ 5 λεπτά.",
-      "source": "69a2ddc3",
+      "text": "Ο έλεγχος του μοντέλου βρίσκεται σε εξέλιξη. Διαρκεί το πολύ 30 λεπτά.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

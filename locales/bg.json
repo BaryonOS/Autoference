@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Извършва се проверка на модела. Тя отнема най-много 5 минути.",
-      "source": "69a2ddc3",
+      "text": "Извършва се проверка на модела. Тя отнема най-много 30 минути.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {
