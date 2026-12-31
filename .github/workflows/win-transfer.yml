@@ -1,7 +1,7 @@
-name: Try one model transfer on Windows
+name: Rehearse a model transfer on Windows without a network
 on:
   push:
-    branches: [claude/win-transfer-walk]
+    branches: [claude/win-transfer-rehearsal]
 permissions:
   contents: read
 jobs:
@@ -12,4 +12,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: cargo test --release --locked --manifest-path native/Cargo.toml -p autoference-models --lib walk_one_public_model -- --ignored --nocapture
+      - run: cargo test --release --locked --manifest-path native/Cargo.toml -p autoference-models --lib walk_one_model_without_a_network -- --nocapture
