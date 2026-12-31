@@ -520,6 +520,7 @@ mod tests {
         assert_eq!(staged.spec().expected_sha256, sha(b"abcdef"));
         assert!(matches!(root.acquire(ticket(), StagingMode::Resume(cp)),
             Err(OwnershipError::LockUnavailable)));
+        drop(staged);
         assert_eq!(fs::read(fixture.root.join(leaf(&ticket()))).unwrap(), b"abcdef");
     }
 

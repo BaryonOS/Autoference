@@ -1014,10 +1014,20 @@ mod tests {
         let preview=q.prepare_pending_tail(ticket(),deadline(),&c).unwrap();
         assert_eq!(preview.discarded_bytes(),1);
         assert!(matches!(q.resume(ticket(),deadline(),&c),Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+        // Windows keeps everyone else out while the preview is held.
+        #[cfg(windows)]
+        {
+            assert!(fs::write(&path,b"abcxy").is_err());
+            drop(preview);
+            assert_eq!(fs::read(&path).unwrap(),b"abcx");
+        }
         // Same-UID test mutator deliberately ignores cooperative locking.
+        #[cfg(unix)]
+        {
         fs::write(&path,b"abcxy").unwrap();
         assert!(preview.confirm(true,deadline(),&c).is_err());
         assert_eq!(fs::read(&path).unwrap(),b"abcxy");
+        }
         assert_eq!(entry(&q).checkpoint.offset,3);
     }
 
@@ -1028,10 +1038,19 @@ mod tests {
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
         let s=q.begin(ticket(),deadline(),&c).unwrap();
+        // Windows does not move the journal while the session has it open.
+        #[cfg(windows)]
+        {
+            assert!(fs::rename(q.path.join(DB),q.path.join("old.sqlite3")).is_err());
+            drop(s);
+        }
+        #[cfg(unix)]
+        {
         fs::rename(q.path.join(DB),q.path.join("old.sqlite3")).unwrap();
         fs::copy(q.path.join("old.sqlite3"),q.path.join(DB)).unwrap();
         assert!(matches!(s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{}),
             Err(BindingError::UnsafeJournal)));
+        }
         assert_eq!(fs::metadata(f.root.join(leaf(&ticket()))).unwrap().len(),0);
         assert_eq!(entry(&q).state,State::Pending);
     }
