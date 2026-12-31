@@ -22,6 +22,7 @@ jobs:
         run: |
           run=$(tr -d "\r\n" < .github/walk/run-id)
           gh run download "$run" -R "$GITHUB_REPOSITORY" -p 'essential-development-Windows-*' -D "$RUNNER_TEMP/package"
+          gh run download 52851821016 -R "$GITHUB_REPOSITORY" -p 'essential-development-Windows-*' -D "$RUNNER_TEMP/package-old"
           find "$RUNNER_TEMP/package" -type f | sed 's|.*/||'
       # Only here, on a hosted computer: the file the application tells a person to download.
       - name: AI software and a generated model without content
@@ -35,7 +36,7 @@ jobs:
           tr -d '\r' < .github/walk/tiny.gguf.gz.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/tiny.gguf"
       - name: Use it for the first time
         shell: pwsh
-        run: ./.github/walk/use.ps1
+        run: ./.github/walk/update.ps1
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
