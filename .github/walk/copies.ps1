@@ -130,6 +130,31 @@ try {
   Answer 'Confirm model inspection' 'Inspect' '46-check-repaired'
   Start-Sleep 4; Look '47-repaired-chosen'; Library 'repaired'
   Press 'Choose GGUF file'; Answer 'Saved copies' 'Cancel' '20-cancel'; Look '21-cancelled'
+  # An older version over a newer one: databases with a higher number and tables that SQLite cannot read.
+  Stop-Process -Id $app.Id; Start-Sleep 3
+  $config = "$env:APPDATA/org.baryonos.autoference"; $data = "$env:LOCALAPPDATA/org.baryonos.autoference"
+  $make = @'
+import sqlite3, sys
+for path in sys.argv[1:]:
+    db = sqlite3.connect(path, isolation_level=None)
+    db.executescript("DROP TABLE IF EXISTS later; CREATE TABLE later(a); PRAGMA application_id=0x41555243; PRAGMA user_version=2; PRAGMA writable_schema=ON; UPDATE sqlite_schema SET sql='CREATE TABLE later(';")
+    db.close()
+'@
+  Set-Content make.py $make
+  $newer = "$config/research-choices-v1.sqlite3", "$data/research-records-v1.sqlite3"
+  Remove-Item $newer -ErrorAction SilentlyContinue
+  python make.py @newer
+  $before = $newer | ForEach-Object { (Get-FileHash $_).Hash }
+  Open-App; Look '60-newer-now'; Press 'Participation'; Look '61-newer-participation'
+  $offered = @(Elements | Where-Object { $_.Current.Name -in 'Store everything as off', 'Delete all records' -and -not $_.Current.IsOffscreen }).Count
+  $line = @(Elements | Where-Object { $_.Current.Name -like 'A newer version of Autoference saved data here*' }).Count
+  Press 'Settings'; Look '62-newer-settings'
+  $after = $newer | ForEach-Object { (Get-FileHash $_).Hash }
+  "NEWER line=$line deletion-offered=$offered unchanged=$("$before" -eq "$after")"
+  # Without them the line goes and the app works as before.
+  Stop-Process -Id $app.Id; Start-Sleep 3; Remove-Item $newer
+  Open-App; Look '63-without-newer'
+  "WITHOUT line=$(@(Elements | Where-Object { $_.Current.Name -like 'A newer version of Autoference saved data here*' }).Count)"
 } catch { "STOPPED: $_"; Look 'stopped' }
 Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
 $seen = @{}; foreach ($line in Get-Content (Join-Path $shots 'notes.md')) { if ($line.StartsWith('# ') -or -not $seen[$line]) { $line; $seen[$line] = 1 } }
