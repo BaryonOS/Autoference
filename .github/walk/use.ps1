@@ -88,6 +88,12 @@ try {
   Press 'Compare settings'; Start-Sleep 20; Look '7-comparing'; Until-Stopped 700; Look '8-compared'
   Stop-Process -Id $app.Id; Start-Sleep 3
   Open-App; Press 'Local AI'; Look '9-restarted'
+  # Another program takes the memory while a measurement runs.
+  $hog = Join-Path $env:RUNNER_TEMP 'hog.ps1'
+  '$keep = @(); while ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -gt 3.5MB) { $b = [byte[]]::new(512MB); [Array]::Fill($b, [byte]1); $keep += ,$b }; Start-Sleep 90' | Set-Content $hog
+  Start-Sleep 150; Press 'Run reference measurement'; Start-Sleep 2
+  $other = Start-Process pwsh -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-File', $hog
+  Until-Stopped 200; Memory 'taken'; Look '10-memory-taken'; Stop-Process -Id $other.Id -ErrorAction SilentlyContinue
 } catch { "STOPPED: $_"; Shot 'stopped' }
 Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
 # Only what changed since the screen before.
