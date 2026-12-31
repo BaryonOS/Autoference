@@ -185,27 +185,30 @@ Ownership: native/models plus model metadata/identity and app-owned storage inte
 
 #### M04.1 — Private file ownership and journal binding
 
-- State: in progress; mode: code; wave: 1; prerequisites: M03.1.
+- State: done; mode: code; wave: 1; prerequisites: M03.1.
 - Deliver: Acquire exclusive app-owned quarantine paths using OS-safe file semantics; bind verified prefix checkpoints to the journal and reconcile crashes without touching external assets.
 - Accept when: Concurrent/resume/crash tests cover stale physical writers, symlink/reparse attacks, file locks, full disk, and fail-closed mismatched prefixes.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/272 https://github.com/BaryonOS/Autoference/pull/578
 
 #### M04.2 — Pinned artifact transfer
 
-- State: waiting; mode: code; wave: 2; prerequisites: M02.1, M04.1.
+- State: done; mode: code; wave: 2; prerequisites: M02.1, M04.1.
 - Deliver: Implement approved provider download with bounded redirects to verified hosts, exact revision/digest/range, cancellation, backpressure and quota checks; separate public metadata from transfer.
 - Accept when: Local TLS/range/redirect tests and approved real public small-model transfer verify integrity and resumability; no arbitrary execution or private credentials in logs.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/224 https://github.com/BaryonOS/Autoference/pull/581 https://github.com/BaryonOS/Autoference/actions/runs/52989761455
 
 #### M04.3 — Atomic publication and install recovery
 
-- State: waiting; mode: code; wave: 3; prerequisites: M04.2, M01.1.
+- State: done; mode: code; wave: 3; prerequisites: M04.2, M01.1.
 - Deliver: Verify complete ordered shards, model content identity and storage; atomically publish app-owned model and recover interrupted publication.
 - Accept when: Fault injection before/after rename and DB commit, corrupted parts and missing shards; an incomplete artifact is never visible as installed.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/580 https://github.com/BaryonOS/Autoference/pull/582
 
 ### M05 — Owned model lifecycle and reuse (1 points; open)
 
 #### M05.1 — Reuse, import, placement and removal
 
-- State: waiting; mode: code; wave: 4; prerequisites: M04.3, H05.1.
+- State: ready; mode: code; wave: 4; prerequisites: M04.3, H05.1.
 - Deliver: Provide content-based deduplication, user-selected storage, import/reuse of existing models, ownership classification, license/provenance display and safe removal.
 - Accept when: Test same content at multiple paths, external/borrowed assets, in-use models, storage migration and non-destructive rollback; never delete externally owned assets.
 
@@ -709,7 +712,7 @@ Ownership: essential/frontend and presentation-only Tauri interfaces in coordina
 
 #### U02.2 — Model choice, transfer and recovery UI
 
-- State: waiting; mode: code; wave: 4; prerequisites: U02.1, M04.3, M06.1.
+- State: ready; mode: code; wave: 4; prerequisites: U02.1, M04.3, M06.1.
 - Deliver: Connect verified model inventory, shortlist, explicit transfer preview, progress/cancel/resume, storage/location and error recovery; distinguish external from owned models.
 - Accept when: End-to-end fixture UI tests for unavailable evidence, insufficient space, failed/resumed transfer, safe deletion and no misleading recommendation.
 

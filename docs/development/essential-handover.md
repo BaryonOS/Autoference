@@ -2206,7 +2206,7 @@ Windows, and the model was not started.
 
 Checking, saving and copying a runtime now run behind a window with a Cancel
 button. The window closes when the work ends. Cancel stops the work at its next
-step; saving the same model again continues it. A question about a repair belongs
+step, and after the last step the choice is dropped; saving the same model again continues it. A question about a repair belongs
 to that window, so only one of the two can be answered at a time.
 
 On 31 December 2026 the installed package measured on a hosted Windows computer
