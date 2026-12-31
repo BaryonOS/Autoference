@@ -55,6 +55,10 @@ class LicenceTexts(unittest.TestCase):
         self.assertEqual(texts(package), ["Own licence", "Copyright A\n\nRedistribution and\nuse in source and binary forms",
                                           "Permission is hereby\ngranted, free */"])
 
+    def test_a_file_name_may_end_in_the_word(self) -> None:
+        package = self.package("named", LICENSE="Own licence", **{"MIT-LICENSE": "Second licence"})
+        self.assertEqual(texts(package), ["Own licence", "Second licence"])
+
     def test_every_text_is_written_once_with_its_owners(self) -> None:
         packages = [self.package("one", LICENSE="Shared  licence\r\n"), self.package("two", LICENSE="Shared licence", NOTICE="Own notice")]
         text = document(packages, "Rust text", "rustc 1")

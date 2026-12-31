@@ -99,7 +99,7 @@ def texts(package: dict, kept: Path = KEPT) -> list[str]:
     folder = Path(package["manifest_path"]).parent
     # Also below the top: a library can carry other people's work in a folder.
     files = sorted(path for path in folder.rglob("*") if path.is_file() and path.suffix.lower() not in CODE
-                   and (TEXT.match(path.name) or path.parent.name.lower() in ("licenses", "licences")))
+                   and (TEXT.search(path.name) or path.parent.name.lower() in ("licenses", "licences")))
     found = [path.read_text("utf-8", "replace") for path in files]
     if not any(path.parent == folder and TERMS.search(text) for path, text in zip(files, found)):
         if name not in MISSING:
