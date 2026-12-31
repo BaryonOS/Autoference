@@ -1,5 +1,31 @@
 # Essential application — persistent development handover
 
+## O04.3 Memory kept free on smaller computers · 2026-12-30
+
+Decided by the owner on 2026-12-30. On a hosted
+Windows computer with 16 GiB every measurement was refused, also with a model
+of 68 KB: about 12.9 GiB was free, while a reserve of 8 GiB and the smallest
+estimate need about 13.5 GiB. Below 32 GiB the native part now keeps a quarter
+of the memory instead of 8 GiB; from 32 GiB on nothing changes. The estimate,
+the stop limits for memory pressure and a stricter configured minimum are the
+same. When free memory falls below the reserve during a measurement, it stops
+as before and now says that other programs used too much memory, no longer
+that no measurement starts. A comparison then waits and tries that run again. If
+there is still too little memory at that start, the comparison ends. A graphics
+card run is left out at once instead.
+
+## O04.3 Comparing on a busy computer · 2026-12-30
+
+A comparison ended after three repeats with pauses of five seconds, shared by
+all its runs. The kernel reports memory and disk pressure as a ten second
+average, so after a burst of ten percent it needs about half a minute to fall
+below the memory limit of half a percent. The safety limits are unchanged and
+still stop every run. A stopped run is now repeated for up to ten minutes
+within the chosen maximum time, and the app says that it waits. Time lost to
+other programs is reported as such and not as a limit that was too short.
+Heat keeps its own two pauses per run. Not measured on Windows, where memory
+and disk pressure do not end a run.
+
 ## O04.3 Measured speeds after a restart · 2026-12-30
 
 The saved selection now also keeps the speeds of the last single measurement,

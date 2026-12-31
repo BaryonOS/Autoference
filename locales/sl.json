@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Drugi programi uporabljajo veliko pomnilnika ali diska. Primerjava čaka in sama poskuša znova.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Uporabi to velikost konteksta za naslednjo meritev",
       "source": "73462e2c",

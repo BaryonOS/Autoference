@@ -30,7 +30,12 @@ fn main() {
                 "crash" => std::process::abort(),
                 _ => None,
             },
-            memory: || Some(Memory { total: 64 << 30, available: if beside("memory") == "low" { 1 << 30 } else { 40 << 30 } }),
+            memory: || Some(match beside("memory").as_str() {
+                "low" => Memory { total: 64 << 30, available: 1 << 30 },
+                "16" => Memory { total: 16 << 30, available: 12 << 30 },
+                "16-low" => Memory { total: 16 << 30, available: (4 << 30) - 1 },
+                _ => Memory { total: 64 << 30, available: 40 << 30 },
+            }),
             processors: || Some(Processors { allowed: 0xff, cores: vec![0b11, 0b1100, 0b11_0000, 0b1100_0000], caches: vec![0xff] }),
         }));
     }

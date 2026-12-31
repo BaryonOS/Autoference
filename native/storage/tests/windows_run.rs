@@ -169,11 +169,15 @@ fn losing_mains_power_or_no_longer_knowing_it_ends_the_run() {
 
 #[test]
 fn memory_below_the_reserve_ends_the_run() {
-    let trial = Trial::new("memory", true);
-    let (result, took) = trial.run_until(|trial| trial.app("memory", "low"));
-    assert_eq!(result, Err("reference_memory_insufficient"));
-    assert!(took < Duration::from_secs(5), "{took:?}");
-    trial.assert_ended();
+    // Also on a computer with 16 GiB, which keeps 4 GiB.
+    for (before, after) in [("", "low"), ("16", "16-low")] {
+        let trial = Trial::new(&format!("memory-{after}"), true);
+        trial.app("memory", before);
+        let (result, took) = trial.run_until(|trial| trial.app("memory", after));
+        assert_eq!(result, Err("reference_computer_busy"), "{after}");
+        assert!(took < Duration::from_secs(5), "{after}: {took:?}");
+        trial.assert_ended();
+    }
 }
 
 #[test]
