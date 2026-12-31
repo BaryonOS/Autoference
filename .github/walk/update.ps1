@@ -87,6 +87,9 @@ try {
   Look '0-review'; Press 'Trust this copy'; Start-Sleep 6; Look '0-trusted'
   Press 'Choose GGUF file'; Choose $model; Confirm; Start-Sleep 5; Look '1-old-chosen'; Close-App; Kept 'old'
   Run-Msi $new '/i'; Open-App; Press 'Local AI'; Look '2-new'
+  # The trial model takes no more than the smallest size.
+  $size = Elements | Where-Object { $_.Current.Name -eq 'Context size in tokens' -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.ComboBox' } | Select-Object -First 1
+  $size.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait('{HOME}'); Start-Sleep 2
   Press 'Run reference measurement'; Until-Stopped 200; Look '3-new-measured'; Close-App; Kept 'new'
   Run-Msi $old '/i'; "PROGRAM present=$(Test-Path $program.FullName)"; Open-App; Press 'Local AI'; Look '4-back-to-old'; Close-App; Kept 'back'
   Run-Msi $new '/i'; Open-App; Press 'Local AI'; Look '5-new-again'
