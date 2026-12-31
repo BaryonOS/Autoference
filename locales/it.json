@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "Ispezione del modello in corso. Richiede al massimo 30 minuti.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Struttura del file controllata e SHA-256 calcolato.",

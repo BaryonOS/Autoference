@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "Vyksta modelio patikra. Ji trunka ne ilgiau kaip 30 minučių.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Failo struktūra patikrinta ir SHA-256 apskaičiuota.",

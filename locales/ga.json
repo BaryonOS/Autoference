@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "Iniúchadh na samhla ar siúl. Tógann sé 30 nóiméad ar a mhéad.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Seiceáladh struchtúr an chomhaid agus ríomhadh SHA-256.",

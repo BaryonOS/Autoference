@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "Inspecția modelului este în curs. Durează cel mult 30 de minute.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Structura fișierului a fost verificată și SHA-256 a fost calculat.",

@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "Mallin tarkistus on käynnissä. Se kestää enintään 30 minuuttia.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Tiedostorakenne tarkistettu ja SHA-256 laskettu.",

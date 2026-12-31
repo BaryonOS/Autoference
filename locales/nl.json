@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "Modelcontrole bezig. Dit duurt hoogstens 30 minuten.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Bestandsstructuur gecontroleerd en SHA-256 berekend.",

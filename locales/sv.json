@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "Modellinspektion pågår. Den tar högst 30 minuter.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Filstrukturen kontrollerad och SHA-256 beräknad.",

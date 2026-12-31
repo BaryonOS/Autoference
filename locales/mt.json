@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "L-ispezzjoni tal-mudell għaddejja. Din tieħu mhux aktar minn 30 minuta.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "L-istruttura tal-fajl ġiet iċċekkjata u l-SHA-256 ġie kkalkulat.",

@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "Probíhá kontrola modelu. Trvá nejvýše 30 minut.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Struktura souboru zkontrolována a hodnota SHA-256 vypočítána.",

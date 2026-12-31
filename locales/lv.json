@@ -1771,7 +1771,7 @@
     "gguf_pending_windows": {
       "text": "Notiek modeļa pārbaude. Tā ilgst ne vairāk kā 30 minūtes.",
       "source": "27be12cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Faila struktūra pārbaudīta, SHA-256 aprēķināts.",
