@@ -51,7 +51,7 @@
     "newer_data": {
       "text": "Autoferencen uudempi versio on tallentanut tänne tietoja. Tämä versio ei voi käyttää niitä ja jättää ne ennalleen. Jos haluat käyttää niitä, asenna uudempi versio uudelleen.",
       "source": "0aadfb92",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary_model": {
       "text": "Se suorittaa mallin tällä tietokoneella vain, kun käynnistät mittauksen.",

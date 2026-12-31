@@ -51,7 +51,7 @@
     "newer_data": {
       "text": "En nyare version av Autoference har sparat data här. Den här versionen kan inte använda dessa data och lämnar dem oförändrade. Installera den nyare versionen igen för att använda dem.",
       "source": "0aadfb92",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary_model": {
       "text": "Den kör en modell på den här datorn bara när du startar en mätning.",

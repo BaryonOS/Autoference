@@ -51,7 +51,7 @@
     "newer_data": {
       "text": "Data zde uložila novější verze aplikace Autoference. Tato verze je nemůže použít a ponechává je beze změny. Chcete-li je použít, nainstalujte znovu novější verzi.",
       "source": "0aadfb92",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary_model": {
       "text": "Model na tomto počítači spustí, jen když zahájíte měření.",
