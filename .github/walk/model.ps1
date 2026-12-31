@@ -47,7 +47,9 @@ function Press($name) {
 function Dialog($what) {
   $own = New-Object System.Windows.Automation.AndCondition(
     (New-Object System.Windows.Automation.PropertyCondition($auto::ProcessIdProperty, $app.Id)),
-    (New-Object System.Windows.Automation.PropertyCondition($auto::ClassNameProperty, '#32770')))
+    (New-Object System.Windows.Automation.PropertyCondition($auto::ClassNameProperty, '#32770')),
+    # A window behind its own question is disabled.
+    (New-Object System.Windows.Automation.PropertyCondition($auto::IsEnabledProperty, $true)))
   foreach ($n in 1..40) {
     $found = $auto::RootElement.FindFirst($all, $own)
     if ($found) { "window: $what = $($found.Current.Name)"; $script:dialog = $found; return }
