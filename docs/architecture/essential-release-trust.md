@@ -14,6 +14,16 @@ The Rust preflight only checks structural validity, independently supplied time,
 
 Coordinate one reviewed portable signature verifier and locked dependencies with L/C/M/F (see #68 and #51); avoid a parallel crypto provider. Production trust roots, revocation/rotation, authenticated metadata, channel/target-specific durable monotonic state, crash-safe staged install and recovery require a separate reviewed contract and negative tests. Explicit authorized rollback to a previously qualified installed version must never decrease the replay high-water mark. Do not equate replay preflight with rollback implementation. Bind actual build provenance and SBOM to signed production artifacts only after approval. No network, updater, autostart, daemon, host policy or activation in this slice. ADR-005/006 and qualified-incumbent constraints remain unchanged.
 
+### Production signatures need ML-DSA
+
+On 30 December 2026 [NIST and NSA](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography) asked to replace Ed25519 and P-256 quickly. [NIST](https://csrc.nist.gov/projects/crypto-transitions/timelines) disallows new signatures with Ed25519 alone after 31 December 2027. Therefore:
+
+- A production release, update or result bundle must carry an ML-DSA-65 signature. Ed25519 may stand beside it; then both must verify. No verifier accepts Ed25519 alone or falls back to it.
+- The Ed25519 fixtures here and in the [collective closed loop](collective-closed-loop.md) stay test-only and never become a trust root.
+- The signatures that Windows and macOS require on installers follow those platforms, and build attestations follow their service. They come on top of this rule and do not replace it.
+
+No production format or key existed on 31 December 2026, so nothing needs migration. ML-DSA is not implemented here yet.
+
 ## Evidence
 
 Local OpenSSL 3.5.5 and Python unittest: four fixture tests passed for source blobs 7b6bb6f466a56d2f16e602b74cfc2b97551bedc4 (test) and d9c4ea18358b5316be0c8e4b788e1f3a1deb52ed (vector). No local Rust toolchain; six proposed native integration tests require actual current-head CI. Independent verification, physical and production evidence remain absent.
