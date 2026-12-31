@@ -157,16 +157,17 @@ fn open_existing_private(path: &Path) -> Result<Connection, StoreError> {
     Ok(conn)
 }
 
-/// Whether a newer build of this application wrote the database. Only the header is read,
-/// because SQLite can call a table that it does not know damage. So every new format of a
-/// file must raise its `user_version`; all are at 1 now.
+/// Whether a newer build of this application wrote the database. Asks only for numbers that
+/// SQLite answers without reading the tables, because it can call a table that it does not
+/// know damage. So every new format of a file must raise its `user_version`; all are at 1 now.
+/// Not read from the file itself: closing that would drop the locks of this process on it.
 pub fn newer_format(path: &Path) -> bool {
-    let mut header = [0; 72];
-    let number = |bytes: &[u8]| u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
-    // `AU` and `AF` start every application id here.
-    File::open(path).and_then(|mut file| std::io::Read::read_exact(&mut file, &mut header)).is_ok()
-        && header.starts_with(b"SQLite format 3\0")
-        && matches!(number(&header[68..]) >> 16, 0x4155 | 0x4146) && number(&header[60..]) > 1
+    let number = |conn: &Connection, name| conn.pragma_query_value(None, name, |row| row.get::<_, i64>(0));
+    open_read_only(path).ok().flatten().is_some_and(|conn| {
+        // `AU` and `AF` start every application id here; the preferences have none.
+        number(&conn, "application_id").is_ok_and(|id| id == 0 || matches!(id >> 16, 0x4155 | 0x4146))
+            && number(&conn, "user_version").is_ok_and(|version| version > 1)
+    })
 }
 
 /// Remove a database together with its helpers; the helpers first, because

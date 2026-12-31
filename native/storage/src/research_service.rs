@@ -341,6 +341,7 @@ impl ResearchService {
         let mut chosen = json!({ "readable": readable, "tests": { "kinds": kinds,
             "minutes_per_day": tests.minutes_per_day, "memory_ceiling_bytes": tests.memory_ceiling_bytes,
             "memory_free_bytes": tests.memory_free_bytes } });
+        if !readable && crate::newer_format(&self.choices) { chosen["newer"] = true.into(); }
         if let Some(joined) = joined { chosen["joined"] = joined.into(); }
         if let Some(allowed) = tests_allowed { chosen["tests"]["allowed"] = allowed.into(); }
         // Closed: another choice that a later build stored does not hold here.
@@ -363,6 +364,8 @@ impl ResearchService {
                     records["attempt"] = json!({ "session": session, "number": number });
                 }
             }
+        } else if crate::newer_format(&self.records) {
+            records["newer"] = true.into();
         }
         let mut kinds = vec![];
         for (index, of) in reviewed::KINDS.into_iter().enumerate() {
@@ -1935,8 +1938,33 @@ mod tests {
             assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
             assert_eq!(service.start_with(finished), Err("choices_unavailable"));
             assert!(files() == before, "{change}");
-            let newer = [&service.choices, &service.records].map(|path| crate::newer_format(path));
-            assert_eq!(newer, [change.contains("user_version"); 2], "{change}");
+            let (state, newer) = (service.state(), change.contains("user_version"));
+            assert_eq!([&state["choices"], &state["records"]].map(|part| part["newer"] == true), [newer; 2], "{change}");
+        }
+    }
+
+    #[test]
+    fn a_newer_version_is_seen_beside_a_log_and_keeps_a_lock() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        assert!(!crate::newer_format(&service.choices));
+        // The new number is only in the log yet, as after a crash.
+        let later = Connection::open(&service.choices).unwrap();
+        later.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; PRAGMA user_version=2;").unwrap();
+        assert_eq!(std::fs::read(&service.choices).unwrap()[63], 1);
+        assert!(crate::newer_format(&service.choices));
+        drop(later);
+        let writer = Connection::open(&service.choices).unwrap();
+        writer.execute_batch("PRAGMA journal_mode=DELETE; PRAGMA application_id=0; BEGIN IMMEDIATE;").unwrap();
+        assert!(crate::newer_format(&service.choices));
+        #[cfg(target_os = "linux")]
+        {
+            let database = service.choices.to_str().unwrap();
+            let other = std::process::Command::new("python3").args(["-c",
+                "import sqlite3,sys\ntry: sqlite3.connect(sys.argv[1], timeout=0).execute('BEGIN IMMEDIATE')\nexcept sqlite3.OperationalError: print('locked')",
+                database]).output().unwrap();
+            assert_eq!(other.stdout, b"locked\n", "another process got the lock");
         }
     }
 

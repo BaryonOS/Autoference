@@ -1828,7 +1828,7 @@ function duration(ms: number | undefined): Part {
 const amount = (value: number | undefined): Part => value === undefined ? {key: "research_unknown_yet"} :
   new Intl.NumberFormat(researchLocales(language)).format(value);
 function paintNow(): void {
-  const work = workView(research, researchFailed, status?.newer_data), session = research?.session;
+  const work = workView(research, researchFailed), session = research?.session;
   const running = session?.state === "running";
   put("now-work-title", work.heading);
   put("now-lead", work.lead);
@@ -1866,14 +1866,10 @@ function paintNow(): void {
   showParts(element("today-allowed"), [duration(research ? allowedADay(research) : undefined)]);
   showParts(element("today-tests"), [amount(research?.records.complete)]);
 }
-function paintNewerData(): void {
-  element("newer-data").hidden = !status?.newer_data;
-  if (status?.newer_data) put("newer-data", "newer_data");
-}
 function paintParticipation(): void {
   const readable = research?.choices.readable === true, joined = readable && research?.choices.joined === true;
   // Starting again is refused for the data of a newer version.
-  setHidden("choices-reset", research?.choices.readable !== false || status?.newer_data === true, "participation-title");
+  setHidden("choices-reset", research?.choices.readable !== false || research.choices.newer === true, "participation-title");
   element("choices-unread").hidden = research?.choices.readable !== false;
   put("membership-title", joined ? "research_member" : "research_together");
   put("membership-lead", joined ? "research_member_lead" : "research_together_lead");
@@ -2030,6 +2026,9 @@ function paint(): void {
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(node => show(node, node.dataset.i18n ?? "unknown"));
   element("navigation").setAttribute("aria-label", t("navigation_label"));
   show(element("bridge"), connection);
+  // Without a status, during a refresh, the line stays as it is.
+  if (status) element("newer-data").hidden = !status.newer_data;
+  if (status?.newer_data) put("newer-data", "newer_data");
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
   element("threads").textContent = inventoryCount(status?.available_parallelism, format, 1) ?? t("unknown");
   show(element("knowledge-state"), knowledge?.state === "missing" ? "knowledge_missing" : knowledge?.state ?? "unknown");
@@ -2094,7 +2093,6 @@ async function refresh(): Promise<void> {
     if (s.schema !== "essential-status-v1" || typeof s.inference_enabled !== "boolean" || typeof s.newer_data !== "boolean" ||
         s.research_transmission_enabled !== false || s.development_mode !== true) throw new Error("Unexpected native status");
     status = s;
-    paintNewerData();
     const readInventory = async <T>(command: string, valid: (value: T) => boolean): Promise<T | null> => {
       try {
         const observed = await bridge.invoke<T>(command);

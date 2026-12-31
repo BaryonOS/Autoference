@@ -561,11 +561,9 @@ fn discovery(value: DiscoveryState) -> &'static str {
 }
 
 #[tauri::command]
-fn application_status(app: tauri::AppHandle) -> Value {
+async fn application_status(app: tauri::AppHandle) -> Value {
     let status = NativeStatus::current();
-    let models = saved_models::model_directory(&app).and_then(|path| std::fs::read_dir(path.join("local-models-v1")).ok());
-    let folders = [app.path().app_config_dir().ok(), app.path().app_local_data_dir().ok(), chosen_runtime_root(&app).1.ok()];
-    let newer_data = has_newer_data(folders.into_iter().flatten().chain(models.into_iter().flatten().flatten().map(|entry| entry.path())));
+    let newer_data = tauri::async_runtime::spawn_blocking(move || newer_data(&app)).await.unwrap_or(false);
     json!({
         "schema": "essential-status-v1",
         "os": status.os,
@@ -588,6 +586,12 @@ fn application_status(app: tauri::AppHandle) -> Value {
         "inference_enabled": status.inference_enabled,
         "newer_data": newer_data,
     })
+}
+
+fn newer_data(app: &tauri::AppHandle) -> bool {
+    let models = saved_models::model_directory(app).and_then(|path| std::fs::read_dir(path.join("local-models-v1")).ok());
+    let folders = [app.path().app_config_dir().ok(), app.path().app_local_data_dir().ok(), chosen_runtime_root(app).1.ok()];
+    has_newer_data(folders.into_iter().flatten().chain(models.into_iter().flatten().flatten().map(|entry| entry.path())))
 }
 
 /// Whether a newer version of the app left a database in one of these folders.
@@ -1096,18 +1100,18 @@ mod local_shortlist_tests {
     fn data_of_a_newer_version_is_noticed() {
         let folder = std::env::temp_dir().join(format!("autoference-newer-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let noticed = |name: &str, application: &[u8], version: u8| {
-            let mut header = b"SQLite format 3\0".to_vec();
-            header.resize(100, 0);
-            header[63] = version;
-            header[68..72].copy_from_slice(application);
-            std::fs::write(folder.join(name), header).unwrap();
-            super::has_newer_data([folder.join("absent"), folder.clone()].into_iter())
-        };
-        assert!(!noticed("a.sqlite3", b"AURC", 1));
-        assert!(!noticed("a.sqlite3", b"XURC", 2));
-        assert!(!noticed("a.other", b"AURC", 2));
-        assert!(noticed("a.sqlite3", b"AURC", 2));
+        let noticed = || super::has_newer_data([folder.join("absent"), folder.clone()].into_iter());
+        let database = folder.join("preferences-v1.sqlite3");
+        let needs = Requirements::parse(["general", "en", "balanced", "text", "15", "balanced"]).unwrap();
+        autoference_storage::preferences::save(&database, &needs).unwrap();
+        assert!(!noticed());
+        // The last byte of the version number in the file.
+        let mut bytes = std::fs::read(&database).unwrap();
+        bytes[63] = 2;
+        std::fs::write(&database, bytes).unwrap();
+        assert!(noticed());
+        std::fs::rename(&database, folder.join("preferences.other")).unwrap();
+        assert!(!noticed());
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
