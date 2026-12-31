@@ -1104,7 +1104,7 @@ mod local_shortlist_tests {
 
     #[test]
     fn data_of_a_newer_version_is_noticed() {
-        let folder = std::env::temp_dir().join(format!("autoference-newer-{}", std::process::id()));
+        let folder = std::env::temp_dir().canonicalize().unwrap().join(format!("autoference-newer-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let noticed = || super::has_newer_data([folder.join("absent"), folder.clone()].into_iter());
         let database = folder.join("preferences-v1.sqlite3");
