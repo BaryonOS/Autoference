@@ -19,34 +19,41 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "essential/src-tauri/Cargo.toml"
 OUTPUT = ROOT / "essential/src-tauri/gen/THIRD-PARTY-LICENCES.txt"
 KEPT = ROOT / "essential/licences"
-# These packages leave their text out. The file has it from the same project, or the standard
-# text of a licence that the package offers.
+# These exact packages leave their text out. The file has it from the same project, or the
+# standard text of a licence that the package offers. A newer version needs a new look.
 MISSING = {
     # https://github.com/dropbox/rust-alloc-no-stdlib/blob/0a81fd6928ea/LICENSE
-    "alloc-stdlib": "alloc-stdlib.txt",
+    "alloc-stdlib 0.3.0": "alloc-stdlib.txt",
     # https://github.com/OpenByteDev/dlopen2/blob/cc80e4a0a90d/LICENSE
-    "dlopen2": "dlopen2.txt", "dlopen2_derive": "dlopen2.txt",
+    "dlopen2 0.8.2": "dlopen2.txt", "dlopen2_derive 0.4.3": "dlopen2.txt",
     # https://github.com/wravery/webview2-rs/blob/edc2caf88617/LICENSE
-    "webview2-com": "webview2-com.txt", "webview2-com-macros": "webview2-com.txt",
-    "webview2-com-sys": "webview2-com.txt",
-    # https://github.com/madsmtm/objc2/blob/ee9a7ada2131/LICENSE-MIT.txt
-    **dict.fromkeys(("block2", "dispatch2", "objc2", "objc2-app-kit", "objc2-core-foundation",
-                     "objc2-core-graphics", "objc2-encode", "objc2-exception-helper", "objc2-foundation",
-                     "objc2-io-kit", "objc2-io-surface", "objc2-quartz-core", "objc2-web-kit"), "objc2.txt"),
-    "libappindicator-sys": "Apache-2.0.txt",
-    "selectors": "MPL-2.0.txt",
+    "webview2-com 0.39.1": "webview2-com.txt", "webview2-com-macros 0.8.1": "webview2-com.txt",
+    "webview2-com-sys 0.39.1": "webview2-com.txt",
+    # https://github.com/madsmtm/objc2/blob/ee9a7ada2131/LICENSE-MIT.txt, added after these versions
+    **dict.fromkeys(("block2 0.6.2", "dispatch2 0.3.1", "objc2 0.6.5", "objc2-app-kit 0.3.2",
+                     "objc2-core-foundation 0.3.2", "objc2-core-graphics 0.3.2", "objc2-encode 4.1.0",
+                     "objc2-exception-helper 0.1.1", "objc2-foundation 0.3.2", "objc2-io-kit 0.3.2",
+                     "objc2-io-surface 0.3.2", "objc2-quartz-core 0.3.2", "objc2-web-kit 0.3.2"), "objc2.txt"),
+    "libappindicator-sys 0.10.0": "Apache-2.0.txt",
+    "selectors 0.41.0": "MPL-2.0.txt",
 }
 # These packages carry compiled files. The texts named here belong to those files.
 COMPILED = {
     # WebView2Loader 1.0.3800.47: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47/License
-    "webview2-com-sys": ("webview2-loader.txt",),
+    "webview2-com-sys 0.39.1": ("webview2-loader.txt",),
 }
 BINARY = frozenset({".a", ".dll", ".dylib", ".exe", ".lib", ".o", ".obj", ".so"})
 # A licence outside this list needs a look before it goes into a package.
-KNOWN = frozenset({"0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CC0-1.0", "ISC", "LLVM-exception",
+KNOWN = frozenset({"0BSD", "Apache-2.0", "BSD-3-Clause", "CC0-1.0", "ISC", "LLVM-exception",
                    "MIT", "MIT-0", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib"})
 CODE = frozenset({".c", ".cc", ".cpp", ".h", ".html", ".js", ".json", ".py", ".rs", ".sh", ".toml", ".yml"})
-TEXT = re.compile(r"(?i)(licen[sc]e|copying|copyright|notice|unlicense)")
+TEXT = re.compile(r"(?i)(licen[sc]e|copying|copyright|notice|unlicense|third.?party)")
+TERMS = re.compile(r"(?i)licen[sc]e|permission|redistribut")
+# Some files carry the licence of other people's work only as a comment.
+SOURCE = frozenset({".c", ".cc", ".cpp", ".h", ".js", ".m", ".rs"})
+COMMENTS = re.compile(r"/\*.*?\*/|(?:^[ \t]*(?://[^\n]*)?\n)+", re.M | re.S)
+MARKS = re.compile(r"(?m)^[ \t]*(?://[/!]?|/?\*+/?) ?")
+FULL = re.compile(r"(?i)permission is hereby granted|permission to (?:use|copy)|redistribution and use in")
 
 
 class Refused(Exception):
@@ -67,6 +74,17 @@ def compiled_in(metadata: dict) -> list[dict]:
                   key=lambda package: (package["name"], package["version"]))
 
 
+def comments(folder: Path) -> list[str]:
+    """The comments in the source code that hold a whole licence."""
+    found = []
+    for path in sorted(folder.rglob("*")):
+        inside = path.relative_to(folder).parts
+        if path.suffix.lower() in SOURCE and path.is_file() and inside[0] not in ("benches", "examples", "tests"):
+            blocks = COMMENTS.findall(path.read_text("utf-8", "replace").replace("\r\n", "\n"))
+            found += [MARKS.sub("", block) for block in blocks if FULL.search(" ".join(MARKS.sub("", block).split()))]
+    return found
+
+
 def texts(package: dict, kept: Path = KEPT) -> list[str]:
     name = f'{package["name"]} {package["version"]}'
     licence = package["license"] or ""
@@ -78,14 +96,15 @@ def texts(package: dict, kept: Path = KEPT) -> list[str]:
     files = sorted(path for path in folder.rglob("*") if path.is_file() and path.suffix.lower() not in CODE
                    and (TEXT.match(path.name) or path.parent.name.lower() in ("licenses", "licences")))
     found = [path.read_text("utf-8", "replace") for path in files]
-    if not any(path.parent == folder for path in files):
-        if package["name"] not in MISSING:
+    if not any(path.parent == folder and TERMS.search(text) for path, text in zip(files, found)):
+        if name not in MISSING:
             raise Refused(f"{name}: no licence text in the package")
-        found.append((kept / MISSING[package["name"]]).read_text("utf-8"))
+        found.append((kept / MISSING[name]).read_text("utf-8"))
+    found += comments(folder)
     if any(path.suffix.lower() in BINARY for path in folder.rglob("*")):
-        if package["name"] not in COMPILED:
+        if name not in COMPILED:
             raise Refused(f"{name}: compiled files in the package; look whose they are")
-        found += [(kept / file).read_text("utf-8") for file in COMPILED[package["name"]]]
+        found += [(kept / file).read_text("utf-8") for file in COMPILED[name]]
     return [text.replace("\r\n", "\n").strip() for text in found if text.strip()]
 
 

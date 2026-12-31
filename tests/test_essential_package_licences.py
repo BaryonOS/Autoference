@@ -35,14 +35,27 @@ class LicenceTexts(unittest.TestCase):
         self.assertEqual([package["name"] for package in found], ["deep", "used"])
 
     def test_a_missing_text_or_unknown_licence_stops_the_build(self) -> None:
-        for name, licence, files in (("bare", "MIT", {}), ("strange", "GPL-3.0-only", {"LICENSE": "text"}),
-                                     ("compiled", "MIT", {"LICENSE": "text", "part.lib": ""}),
-                                     ("mixed", "MIT AND SSPL-1.0", {"LICENSE": "text"}), ("silent", None, {"LICENSE": "text"})):
+        for name, licence, files in (("bare", "MIT", {}), ("empty", "MIT", {"LICENSE": " "}),
+                                     ("owner", "MIT", {"COPYRIGHT": "Copyright 2026 A"}), ("dlopen2", "MIT", {}),
+                                     ("strange", "GPL-3.0-only", {"LICENSE": "licence"}),
+                                     ("compiled", "MIT", {"LICENSE": "licence", "part.lib": ""}),
+                                     ("mixed", "MIT AND SSPL-1.0", {"LICENSE": "licence"}), ("silent", None, {"LICENSE": "licence"})):
             with self.subTest(name), self.assertRaises(Refused):
                 texts(self.package(name, licence, **files))
 
+    def test_a_licence_in_a_comment_is_taken_along(self) -> None:
+        lines = "// Copyright A\n\n//! Redistribution and\n//! use in source and binary forms\nfn a() {}\n// plain\n"
+        package = self.package("commented", LICENSE="Own licence")
+        folder = self.root / "commented"
+        (folder / "a.rs").write_text(lines, "utf-8")
+        (folder / "b.c").write_text("int a; /* Permission is hereby\n * granted, free */", "utf-8")
+        (folder / "tests").mkdir()
+        (folder / "tests/c.rs").write_text(lines, "utf-8")
+        self.assertEqual(texts(package), ["Own licence", "Copyright A\n\nRedistribution and\nuse in source and binary forms",
+                                          "Permission is hereby\ngranted, free */"])
+
     def test_every_text_is_written_once_with_its_owners(self) -> None:
-        packages = [self.package("one", LICENSE="Shared  text\r\n"), self.package("two", LICENSE="Shared text", NOTICE="Own notice")]
+        packages = [self.package("one", LICENSE="Shared  licence\r\n"), self.package("two", LICENSE="Shared licence", NOTICE="Own notice")]
         text = document(packages, "Rust text", "rustc 1")
         self.assertEqual(text.count("Shared"), 1)
         for part in ("Text 1: one 1.0.0, two 1.0.0", "Texts: 1, 2", "Own notice", "Rust text", "https://crates.io/crates/two/1.0.0"):
