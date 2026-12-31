@@ -2188,7 +2188,8 @@ saving share `saved_models.rs` with Linux; only the windows differ.
   needs its own yes in the existing repair question. The original is hashed
   before the old bytes go, and both files are looked at again after the answer.
   The part is written in its place, and the whole set
-  is checked again. A missing part or an unknown file is still refused, and an
+  is checked again. A missing part or an unknown file is refused before the
+  question, and nothing is written. The free space is checked before every block. An
   unknown file also blocks saving, because the storage budget cannot count it.
 
 A walk through the installed development package on a hosted Windows computer,
@@ -2217,9 +2218,7 @@ change, and the last result was there after a restart. That computer has two
 cores, so a trial package counted every thread as a core; its speeds mean nothing.
 A real model was not started this way yet.
 
-Known limits: a repair of a part that has its full length but holes in it, as after
-a power loss, needs more space than the check counts. At worst the disk goes below
-the reserve or the repair stops with a refused copy; the original stays. The search
+Known limits: the search
 for saved copies has no Cancel button and stops after 10 seconds a page. The question
 about a repair counts in the 30 minutes. The list tells
 copies apart only by number and size, as on Linux. The file window still takes
