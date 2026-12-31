@@ -2154,11 +2154,14 @@ offering saved copies again now use the shared code on Windows too.
 - The step that only inspects opens the parts for reading and lets others read
   them, because the chosen files are the same files and are still open. A
   program that has a part open for writing makes the check refuse, and none can
-  start to write while a part is held.
+  open it to write while a part is held. This probably does not cover a program
+  of the same user that mapped the file for writing earlier and closed it.
 - The list is a preview. It notes the identity, size and time of each part. On
   Windows that is the time of the last write, which a program can set back.
   `verify` therefore hashes every part and compares it with the record; the
-  folder name and the list alone never count as proof.
+  folder name and the list alone never count as proof. The result covers the
+  bytes at that moment, so the program that loads the model must itself keep
+  the parts closed to writers from this check until loading is done.
 
 Windows and Linux run the same copy tests. Windows has its own test for the
 private folder and for a saved model whose files are open. The app has no

@@ -601,6 +601,14 @@ fn the_private_library_is_made_once_and_used_again() {
     let open = f.parent.join("open");
     fs::create_dir(&open).unwrap();
     assert!(prepare_local_store(&open, true).is_err());
+    // Behind a link nothing is made.
+    let link = f.parent.join("link");
+    let plain = |path: &Path| path.to_str().unwrap().trim_start_matches(r"\\?\").to_owned();
+    assert!(std::process::Command::new("cmd").args(["/c", "mklink", "/J", &plain(&link), &plain(&open)])
+        .status().unwrap().success());
+    assert!(prepare_local_store(&link.join("app"), true).is_err());
+    assert!(!open.join("app").exists());
+    fs::remove_dir(link).unwrap();
 }
 
 #[cfg(windows)]

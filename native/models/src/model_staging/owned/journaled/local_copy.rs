@@ -8,20 +8,24 @@ pub mod saved;
 const RESERVE: u64 = 2 * 1024 * 1024 * 1024;
 
 /// Create only the app directory and its dedicated private store below a
-/// native local data directory. Refuse aliases and writable shared parents.
+/// native local data directory. Refuse links above it. The caller must give a
+/// parent that other users cannot change; that is not checked here.
 #[cfg(windows)]
 pub fn prepare_local_store(app: &Path, affirmative: bool) -> Result<PathBuf, BindingError> {
     if !affirmative {
         return Err(StageError::NotAuthorized.into());
     }
     let make = |path: &Path| autoference_windows_fs::private_folder(path).map_err(|_| OwnershipError::UnsafeDirectory);
+    // Holds every folder above the library and refuses links among them.
+    let _above = crate::model_staging::windows_probe::WindowsQuarantineProbe::from_trusted_directory(
+        app.parent().ok_or(OwnershipError::UnsafeDirectory)?).map_err(OwnershipError::from)?;
     let (_held, volume) = make(app)?;
     make(&volume.join("local-models-v1"))?;
     // The quarantine takes the path with a drive letter and checks it again.
     Ok(app.join("local-models-v1"))
 }
 
-/// The same on Unix.
+/// The same on Unix, where a parent that others can write is refused too.
 #[cfg(unix)]
 pub fn prepare_local_store(app: &Path, affirmative: bool) -> Result<PathBuf, BindingError> {
     if !affirmative {
@@ -293,7 +297,8 @@ pub fn copy_local_with_repair(
             .collect::<Result<Vec<_>, _>>()?;
         for (i, (ticket, file)) in transfer.into_tickets().into_iter().zip(files).enumerate() {
             owner.copy_part(ticket, file, deadline, cancel, |_stage, keep, tail| {
-                // Windows opens no stage that is also open as a source.
+                // Windows holds the stage alone, so the source of this part is another
+                // file. The source of an earlier part is closed and copied already.
                 #[cfg(unix)]
                 {
                 let target = fstat(_stage).map_err(|_| OwnershipError::Io)?;

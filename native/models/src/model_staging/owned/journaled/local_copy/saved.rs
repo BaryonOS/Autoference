@@ -222,6 +222,11 @@ impl SavedCopy {
             .map_err(|_| OwnershipError::LockUnavailable)?;
         #[cfg(windows)]
         let _lock = root.lock_store()?;
+        // Keeps writers out until the last comparison below.
+        #[cfg(windows)]
+        let _parts = (0..files.len())
+            .map(|i| self.installed.open_read(&part_name(i, files.len()), self.bytes))
+            .collect::<Result<Vec<_>, _>>()?;
         self.check_selection(files, deadline, cancel)?;
         store.is_child(ROOT, &self.root).map_err(|_| StageError::Changed)?;
         let storage = storage_budget(&root, &plan, budget, deadline, cancel)?;

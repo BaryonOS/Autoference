@@ -55,7 +55,8 @@ impl PrivateQuarantine {
     }
 
     /// Open one checked file only to read it. Others may read it too, such as the
-    /// file the person chose, but nobody can write, move or remove it meanwhile.
+    /// file the person chose, but nobody can open it to write, or move or
+    /// remove it. A file that was mapped for writing earlier is not noticed.
     pub(super) fn open_read(&self, name: &str, _maximum: u64) -> Result<File, OwnershipError> {
         self.probe.private_chain(&self.root)?;
         Ok(open_to_read(&self.probe.path().join(name))?)
