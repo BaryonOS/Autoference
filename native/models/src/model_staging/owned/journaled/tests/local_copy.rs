@@ -673,7 +673,7 @@ fn a_saved_copy_is_offered_and_checked_while_its_files_are_open() {
 /// chooses the moved files themselves. They stay open while they are recorded.
 #[test]
 fn a_moved_copy_is_recorded_while_its_own_files_are_chosen() {
-    use super::super::{local_copy::manifest, publication::{names, part_name, PublicationStep}};
+    use super::super::{local_copy::manifest, publication::{part_name, PublicationStep}};
     let _serial = serial_fixture();
     let f = Fixture::new();
     let c = AtomicBool::new(false);
@@ -694,7 +694,7 @@ fn a_moved_copy_is_recorded_while_its_own_files_are_chosen() {
     for step in [PublicationStep::Prepare, PublicationStep::Rename] {
         q.publication_step(approved(), step, true, deadline(), &c).unwrap();
     }
-    let installed = q.path.join(names(&set.plan_sha256()).1);
+    let installed = q.path.join(format!("installed-{}", set.plan_sha256()));
     let moved = [installed.join(part_name(0, 2)), installed.join(part_name(1, 2))];
     let chosen = open(&moved);
     drop(q);
