@@ -3,24 +3,25 @@
 Plan of 31 December 2026, no approval to release. Nothing has been released.
 The [roadmap](../ROADMAP.md) (P02, S02.2, S03, U04.2) stays the acceptance text;
 this page orders the work for the desktop app and lists what only the maintainer
-can do.
+can do. A [test version](public-test-version.md) can come earlier; that page has
+its own conditions.
 
 ## The research programme
 
 [ADR-011](../architecture/adr-011-reciprocal-research-programme.md) is unchanged:
-there is no official edition without the programme. Until its conditions are met,
-the app explains the programme, says that joining is not possible yet and sends
-nothing. The first official release therefore still needs the approved terms and
-privacy notice (S03.2), or a new decision by the maintainer.
+there is no official edition without the programme. Until its conditions are
+met, the app explains the programme, keeps a choice to join on the device and
+sends nothing. The first official release therefore still needs the approved
+terms and privacy notice (S03.2), or a new decision by the maintainer.
 
 ## Work that needs no decision
 
 | Part | State | Done when |
 |---|---|---|
-| First use on Windows | Walked with a trial build and a 68 KB model on a hosted computer | A normal build measures and compares a real model on a person's own computer with at least three cores |
+| First use on Windows | Walked with a trial build and a 68 KB model on a hosted computer ([run](https://github.com/BaryonOS/Autoference/actions/runs/52941504109)) | A normal build measures and compares a real model on a person's own computer with at least three cores |
 | Signature of a release | Rule set: [ML-DSA-65](../architecture/essential-release-trust.md#production-signatures-need-ml-dsa). Only Ed25519 test vectors exist | Test vectors and refusals pass on all three systems; the verifier library is chosen and reviewed |
 | Update and return | No updater, and no network path for one. A person installs a newer package | Installing the next version over this one, and this one over the next, keeps choices, trust and measurements, or refuses with a clear reason |
-| Removal | Unpacking and removing in isolation is tested for the Debian package only | Removing the package on Windows and Linux leaves the person's own files and says what stays |
+| Removal | Debian package only: installed and removed on a clean Ubuntu system; keeping other files is tested in isolation with made-up files | Removing the package on Windows and Linux leaves the person's own files and says what stays |
 | Accessibility and languages | 24 languages, checked by a model | A person has used the app with a screen reader (U04.2) |
 
 An automatic updater is a new network path and a new trust boundary. It is not
