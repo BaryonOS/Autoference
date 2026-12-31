@@ -524,6 +524,30 @@ mod tests {
         assert_eq!(fs::read(fixture.root.join(leaf(&ticket()))).unwrap(), b"abcdef");
     }
 
+    #[test]
+    fn a_swapped_or_linked_folder_is_noticed() {
+        let _serial = serial_fixture();
+        let fixture = Fixture::new();
+        let root = fixture.quarantine();
+        assert!(root.is_at(&fixture.root) && !root.is_at(&fixture.parent));
+        let held = root.create_child("held").unwrap();
+        folder(&fixture.root.join("other"));
+        root.is_child("held", &held).unwrap();
+        assert!(root.is_child("other", &held).is_err());
+        link(&fixture.root.join("other"), &fixture.root.join("linked"));
+        assert!(root.child("linked").is_err());
+        let away = fixture.root.join("away");
+        #[cfg(unix)]
+        {
+            fs::rename(fixture.root.join("held"), &away).unwrap();
+            folder(&fixture.root.join("held"));
+            assert!(root.is_child("held", &held).is_err());
+        }
+        // Windows does not move a folder that is held.
+        #[cfg(windows)]
+        assert!(fs::rename(fixture.root.join("held"), &away).is_err());
+    }
+
     #[cfg(unix)]
     #[test]
     fn fresh_does_not_replace_and_resume_does_not_follow_links() {
