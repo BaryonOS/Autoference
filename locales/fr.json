@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Trouver un réglage plus rapide ne fonctionne pour l'instant que sous Linux",
-      "source": "860a8552",
+      "text": "Trouver un réglage plus rapide ne fonctionne pas encore sur ce type d'ordinateur",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Por ahora, encontrar un ajuste más rápido solo funciona en Linux",
-      "source": "860a8552",
+      "text": "Encontrar un ajuste más rápido todavía no funciona en este tipo de ordenador",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

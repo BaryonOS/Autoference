@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Găsirea unei setări mai rapide funcționează deocamdată numai pe Linux",
-      "source": "860a8552",
+      "text": "Găsirea unei setări mai rapide nu funcționează încă pe acest tip de computer",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

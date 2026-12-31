@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Een snellere instelling vinden werkt voorlopig alleen op Linux",
-      "source": "860a8552",
+      "text": "Een snellere instelling vinden werkt nog niet op dit soort computer",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

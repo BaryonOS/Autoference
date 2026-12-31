@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Encontrar uma definição mais rápida só funciona no Linux, por agora",
-      "source": "860a8552",
+      "text": "Encontrar uma definição mais rápida ainda não funciona neste tipo de computador",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

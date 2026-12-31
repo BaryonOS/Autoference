@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Ātrāka iestatījuma atrašana pagaidām darbojas tikai Linux sistēmā",
-      "source": "860a8552",
+      "text": "Ātrāka iestatījuma atrašana šāda veida datorā vēl nedarbojas",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

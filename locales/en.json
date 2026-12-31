@@ -1948,8 +1948,8 @@
       "context": "State in the line at the top of every place, and heading: this device has too little memory for tests"
     },
     "research_linux_only": {
-      "text": "Finding a faster setting works only on Linux for now",
-      "context": "State in the line at the top of every place, and heading of the first block"
+      "text": "Finding a faster setting does not work on this kind of computer yet",
+      "context": "State in the line at the top of every place, and heading of the first block. Shown on macOS and on Windows for ARM, where the app cannot measure"
     },
     "research_stop": {
       "text": "Stop",
