@@ -11,7 +11,7 @@ use crate::saved_models::{self, ResultView};
 use serde_json::{json, Value};
 use std::fs::File;
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{async_runtime::spawn_blocking, Manager};
 
@@ -110,8 +110,8 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
         let sources = (copy || stored.is_some()).then(handles).transpose()?;
         let ticket = super::reference_measurement::release_model(&app)?;
         let deadline = Instant::now() + Duration::from_secs(if sources.is_some() { 1800 } else { 300 });
-        let never = AtomicBool::new(false);
         let refused = |error| match error {
+            ObservationError::Cancelled => "cancelled",
             ObservationError::Deadline => "timeout",
             ObservationError::Topology => "split",
             _ => "invalid",
@@ -121,30 +121,36 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
             dialog::ask(owner, &Question { title, message: &message, rows: &[], accept: None, other: None, cancel: text.close });
             saved_models::inspection_status(Some(result), false)
         };
-        if let (Some(saved), Some(files)) = (&stored, &sources) {
-            // Both can be known before reading the whole model.
-            if saved_models::storage_budget(&app).is_none() { tell(ResultView::Unchecked)?; }
-            saved.check_selection(files, deadline, &never)
-                .map_err(|error| refused(saved_models::binding_observation_error(error)))?;
-        }
-        let (observation, estimate) = AuthorizedLocalSelection::from_open_files(true, files, bytes)
-            .and_then(|selection| selection.observe_with_memory_at(DEFAULT_CONTEXT, deadline, &never))
-            .map_err(refused)?;
-        let digests = &observation.identity.shard_sha256;
-        if let (Some(saved), Some(files)) = (&stored, &sources) {
-            if let Some(result) = saved_models::check_saved(&app, saved, files, digests, deadline, &never).map_err(refused)? {
-                tell(result)?;
+        // This can be known before reading the whole model.
+        if stored.is_some() && saved_models::storage_budget(&app).is_none() { tell(ResultView::Unchecked)?; }
+        let label = if copy { text.saving_copy } else { text.checking_gguf };
+        let (observation, estimate, result) = dialog::work(owner, label, text.cancel, |working| {
+            let stop = working.stop();
+            if let (Some(saved), Some(files)) = (&stored, &sources) {
+                saved.check_selection(files, deadline, stop)
+                    .map_err(|error| refused(saved_models::binding_observation_error(error)))?;
             }
-        }
-        if let (true, Some(files)) = (copy, sources) {
-            let result = saved_models::save(app.clone(), files, digests, deadline, &never, |part, keep, tail| {
-                let question = text.repair_message.replace("{number}", &part.to_string())
-                    .replace("{keep}", &keep.to_string()).replace("{tail}", &tail.to_string());
-                dialog::ask_until(owner, &Question { title: text.repair_title, message: &question, rows: &[],
-                    accept: Some(text.repair), other: None, cancel: text.cancel }, Some(deadline)) == Answer::Accepted(0)
-            });
-            tell(result)?;
-        }
+            let (observation, estimate) = AuthorizedLocalSelection::from_open_files(true, files, bytes)
+                .and_then(|selection| selection.observe_with_memory_at(DEFAULT_CONTEXT, deadline, stop))
+                .map_err(refused)?;
+            let digests = &observation.identity.shard_sha256;
+            let mut result = None;
+            if let (Some(saved), Some(files)) = (&stored, &sources) {
+                result = saved_models::check_saved(&app, saved, files, digests, deadline, stop).map_err(refused)?;
+            }
+            if let (true, Some(files)) = (copy, sources) {
+                result = Some(saved_models::save(app.clone(), files, digests, deadline, stop, |part, keep, tail| {
+                    let question = text.repair_message.replace("{number}", &part.to_string())
+                        .replace("{keep}", &keep.to_string()).replace("{tail}", &tail.to_string());
+                    dialog::ask_until(working.owner(owner), &Question { title: text.repair_title, message: &question, rows: &[],
+                        accept: Some(text.repair), other: None, cancel: text.cancel }, Some(deadline)) == Answer::Accepted(0)
+                }));
+            }
+            // A stop at the last moment still means that the person does not want this model.
+            if result.is_none() && stop.load(Ordering::Acquire) { return Err("cancelled"); }
+            Ok((observation, estimate, result))
+        })?;
+        if let Some(result) = result { tell(result)?; }
         let estimate = estimate.filter(|m| m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
         let shortfall = estimate.as_ref().map_or(Value::Null, |m| {
             let (cache, peak) = Computer::THIS.shortfalls(m.cache_bytes, m.host_bytes);
@@ -166,8 +172,10 @@ pub async fn offer_runtime(window: tauri::WebviewWindow, language: &str) -> Repl
         let (folder, _) = super::runtime_folder(&app)?;
         let held = super::folder_id(&folder)?;
         let deadline = Instant::now() + Duration::from_secs(120);
-        let (offer, copy) = autoference_storage::runtime_trust::stage_offer(&path, &held.join("runtimes"), deadline, &AtomicBool::new(false))
+        let (offer, copy) = dialog::work(owner, text.checking_runtime, text.cancel, |working|
+            autoference_storage::runtime_trust::stage_offer(&path, &held.join("runtimes"), deadline, working.stop()))
             .map_err(|error| match error {
+                RuntimeError::IDENTITY_CANCELLED => "cancelled",
                 RuntimeError::Closure(reason) => reason.code(),
                 _ => "unavailable",
             })?;
