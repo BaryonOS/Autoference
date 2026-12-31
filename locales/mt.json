@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Programmi oħra qed jużaw ħafna memorja jew diska. It-tqabbil jistenna u jerġa' jipprova waħdu.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Uża dan id-daqs tal-kuntest għall-kejl li jmiss",
       "source": "73462e2c",

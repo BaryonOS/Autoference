@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Tá ríomhchláir eile ag úsáid go leor cuimhne nó diosca. Tá an chomparáid ag fanacht agus déanfaidh sí iarracht eile uaithi féin.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Úsáid an méid comhthéacs seo don chéad tomhas eile",
       "source": "73462e2c",
