@@ -26,9 +26,12 @@ ones ran there; the exceptions are named.
   approval one public model of 639,446,688 bytes was transferred on a hosted
   Windows computer (run 52989761455): cancelled after about 200 MB, continued
   from the saved 201,333,641 bytes, equal to its pinned SHA-256, published and
-  recorded. Nothing was kept. That trial ran at 1c9d9b07 on a trial branch. Its
-  transfer code was that of `main`; it also held the open change of pull request
-  583, which opens the parts only for reading while recording them.
+  recorded. Nothing was kept. That trial ran at 1c9d9b07 on a trial
+  branch, whose transfer code is the same as on `main` now. It was the second
+  trial. The first one (run 52981579699, 0c61c965) failed after 100 seconds in the
+  test itself, after it had stopped the transfer at about 200 MB: the test looked
+  for the wrong journal record. Between the two only the test and its workflow
+  changed. The trial branch is removed, so that no push repeats the download.
 - M04.3: `restart_between_every_step_and_after_partial_gather`,
   `publish_the_whole_directory_without_partial_gather_or_provider_names`,
   `verified_set_reopens_all_shards_or_releases_every_lock`; faults around the
