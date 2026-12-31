@@ -1,0 +1,60 @@
+name: vc runtime trial
+on:
+  push:
+    branches: [claude/vc-runtime-trial]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build with the runtime linked in, and with separate files
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -format json | ConvertFrom-Json
+          "TRIAL $($vs.displayName) $($vs.installationVersion)"
+          $dumpbin = (Get-ChildItem "$($vs.installationPath)\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1).FullName
+          $crt = (Get-ChildItem "$($vs.installationPath)\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Select-Object -Last 1).FullName
+          "TRIAL list folder $crt"
+          Get-ChildItem $crt | ForEach-Object { "TRIAL $($_.Name) $($_.Length)" }
+          Get-ChildItem "$($vs.installationPath)\VC\Redist\MSVC\*\vc_redist.x64.exe" | ForEach-Object { "TRIAL $($_.Name) $($_.Length)" }
+          Set-Location essential
+          npm ci --ignore-scripts --no-audit --no-fund
+          python ../tools/essential_package_licences.py
+          $exe = 'src-tauri/target/release/autoference-essential.exe'
+          $msi = 'src-tauri/target/release/bundle/msi'
+          foreach ($kind in 'linked', 'separate') {
+            $extra = @{ build = @{ windows = @{ staticVCRuntime = ($kind -eq 'linked') } } }
+            $extra | ConvertTo-Json -Depth 6 | Set-Content trial.json
+            npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --config trial.json --bundles msi -- --locked 2>&1 | Select-Object -Last 3
+            if ($LASTEXITCODE -ne 0) { throw "build $kind" }
+            "TRIAL $kind exe $((Get-Item $exe).Length) msi $((Get-ChildItem $msi -Filter *.msi).Length)"
+            & $dumpbin /nologo /dependents $exe | Select-String '\.dll' | ForEach-Object { "TRIAL $kind needs $($_.Line.Trim())" }
+          }
+          $need = & $dumpbin /nologo /dependents $exe | Select-String 'vcruntime|msvcp' | ForEach-Object { $_.Line.Trim() }
+          if (-not $need) { "TRIAL no separate file needed"; exit 0 }
+          New-Item -ItemType Directory src-tauri/gen/vcrt | Out-Null
+          $map = @{}
+          foreach ($name in $need) { Copy-Item (Join-Path $crt $name) src-tauri/gen/vcrt/; $map["gen/vcrt/$name"] = $name }
+          @{ build = @{ windows = @{ staticVCRuntime = $false } }; bundle = @{ resources = $map } } | ConvertTo-Json -Depth 6 | Set-Content trial.json
+          npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --config trial.json --bundles msi -- --locked 2>&1 | Select-Object -Last 3
+          if ($LASTEXITCODE -ne 0) { throw "build with files" }
+          $file = Get-ChildItem $msi -Filter *.msi
+          "TRIAL with files msi $($file.Length)"
+          $to = Join-Path $env:RUNNER_TEMP 'contents'
+          Start-Process msiexec.exe -Wait -ArgumentList '/a', "`"$($file.FullName)`"", '/qn', "TARGETDIR=`"$to`""
+          $app = Get-ChildItem $to -Recurse -Filter autoference-essential.exe | Select-Object -First 1
+          Get-ChildItem $app.DirectoryName | ForEach-Object { "TRIAL installed $($_.Name) $($_.Length)" }
+          $run = Start-Process $app.FullName -PassThru
+          Start-Sleep 12
+          $run.Refresh()
+          "TRIAL running $(-not $run.HasExited)"
+          $run.Modules | Where-Object ModuleName -match 'vcruntime|msvcp|ucrtbase' | ForEach-Object { "TRIAL loaded $($_.ModuleName) own folder: $($_.FileName.StartsWith($app.DirectoryName))" }
+          Stop-Process -Id $run.Id -ErrorAction SilentlyContinue
