@@ -200,7 +200,7 @@ fn walk_one_public_model() {
             })
             .unwrap()
     };
-    let until = || Instant::now() + Duration::from_secs(600);
+    let until = || Instant::now() + std::time::Duration::from_secs(600);
     let began = Instant::now();
     let c = AtomicBool::new(false);
     {
