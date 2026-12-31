@@ -17,6 +17,8 @@ pub mod readings;
 #[cfg(windows)]
 pub mod job;
 #[cfg(windows)]
+pub mod moves;
+#[cfg(windows)]
 mod native;
 #[cfg(windows)]
 pub use native::{
