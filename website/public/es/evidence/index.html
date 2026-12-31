@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Pruebas de rendimiento y evidencia · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -36,6 +36,8 @@
           <li><a href="/es/how-it-works/">Cómo funciona</a></li>
           <li><a href="/es/use/">Uso</a></li>
           <li><a href="/es/faq/">Preguntas</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Idioma: </span>Español</summary>
@@ -54,13 +56,33 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">Pruebas de rendimiento y evidencia</h1>
-        <p class="lead">Cómo se registran los resultados y qué afirmaciones no hace este sitio.</p>
+      <div class="wrap guide-intro paired">
+        <div>
+          <p class="eyebrow">Pruebas de rendimiento y evidencia</p>
+          <h1 id="guide-title">¿Qué resultado cuenta?</h1>
+          <p class="lead">Un solo intento rápido no basta para recomendar un ajuste. Decide primero si quieres comparar el tiempo hasta la primera palabra o hasta la respuesta completa.</p><p>Anota el modelo, la instrucción, el hardware, la versión del programa y los ajustes. Indica el número de repeticiones, la unidad de medida y el límite de tiempo de cada intento. Cuenta los intentos completados. Si se completaron al menos dos, indica el tiempo más corto y el más largo para mostrar la dispersión. Explica por qué se interrumpió un intento en lugar de registrar un tiempo de respuesta de cero segundos.</p><ul class="guide-links follow-up">          <li><a href="/es/how-it-works/">Cómo funciona</a></li>
+          <li><a href="/es/research/">El motor de investigación</a></li>
+          <li><a href="/es/hardware/">Hardware y backends</a></li></ul>
+        </div>
+        <figure><figcaption>Horizon 1.6 · estudio de diseño en inglés con datos ficticios. Las cifras ilustran el diseño. No demuestran ninguna mejora de velocidad.</figcaption><picture data-scene="resultaat"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/resultaat-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/resultaat-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/resultaat-1366-donker.png"><img fetchpriority="high" src="/assets/resultaat-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/resultaat-1366-licht.png">Ampliar el diseño</a><dialog class="design-viewer" aria-labelledby="resultaat-label"><button type="button">Cerrar</button><p id="resultaat-label">Horizon 1.6 · estudio de diseño en inglés con datos ficticios. Las cifras ilustran el diseño. No demuestran ninguna mejora de velocidad.</p><p id="resultaat-help">Desplázate para explorar el diseño ampliado</p><div class="design-scroll" role="region" aria-labelledby="resultaat-help" tabindex="0"></div></dialog></figure>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
+        <h2>¿Cuánto tarda en aparecer la primera palabra?</h2>
+        <p>Un modelo puede escribir deprisa y aun así tardar en empezar. Si le pides que resuma un informe largo, primero tiene que leerlo.</p>
+        <p>La versión de desarrollo de Autoference Essential para Linux compara dos configuraciones del procesador. Para cada una muestra dos intervalos de velocidad, uno para procesar tu petición y otro para generar la respuesta. Ambos se expresan en tokens (pequeños fragmentos de texto) por segundo. El tiempo que esperas hasta la primera palabra se mide por separado.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/2a6c05859eed2abb85c241604d5dd85eb05e53bb/docs/progress/assessments/2026-12-29-O04.3-cold-rates.json">Ver cómo se probaron ambas velocidades <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <h2>¿Y si la respuesta más rápida es incorrecta?</h2>
+        <p>En la prueba de referencia para Linux, Autoference comprueba siete tareas fijas después de medir los tiempos de respuesta. Una de ellas consiste en calcular 137 × 19. La respuesta 2600 se rechaza por muy rápido que llegue. El resultado correcto es 2603.</p>
+        <p>En una prueba, un servicio simulado dio una respuesta incorrecta a propósito en una de las siete tareas. Esto demuestra que el control puede detectar un error. No permite evaluar la precisión de un modelo concreto.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/439e2c291074505a7aa165444a9e01ff16fdc159/docs/progress/assessments/2026-12-29-O04.3-quality.json">Consultar la prueba y sus límites <span aria-hidden="true">↗</span></a>
+        </div>
+
         <h2>¿Cómo se registran los resultados?</h2>
         <p>Un protocolo experimental, una política de evidencia con un registro y una especificación de datos definen cómo se recopilarán, conservarán, interpretarán y reproducirán los resultados futuros. Un resultado puede ser preliminar, negativo o no concluyente, y se registra como tal. El esquema de datos es un formato para futuros datos públicos; no es una afirmación de que esos datos se hayan publicado.</p>
 
@@ -106,7 +128,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Código fuente</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Notificar una vulnerabilidad</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Licencias</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/es/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Idioma</h2>
@@ -119,6 +141,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

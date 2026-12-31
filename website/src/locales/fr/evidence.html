@@ -1,4 +1,18 @@
-<!-- source: e342f78d status: ai-verified -->
+<!-- source: 05add6f1 status: ai-verified -->
+<h2>Quand le premier mot apparaît-il ?</h2>
+<p>Un modèle peut écrire vite et pourtant tarder à commencer. Si vous lui demandez de résumer un long rapport, il doit d’abord le lire.</p>
+<p>La version de développement d’Autoference Essential pour Linux compare deux réglages du processeur. Pour chacun, elle affiche deux plages de vitesse, l’une pour le traitement de votre demande et l’autre pour la rédaction de la réponse. Les deux s’expriment en tokens (petits fragments de texte) par seconde. Le temps d’attente avant le premier mot se mesure séparément.</p>
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/2a6c05859eed2abb85c241604d5dd85eb05e53bb/docs/progress/assessments/2026-12-29-O04.3-cold-rates.json">Voir comment les deux vitesses ont été testées <span aria-hidden="true">↗</span></a>
+</div>
+
+<h2>Et si la réponse la plus rapide est fausse ?</h2>
+<p>Lors du test de référence sous Linux, après avoir mesuré les temps de réponse, Autoference vérifie sept tâches prédéfinies. L’une consiste à calculer 137 × 19. La réponse 2600 est refusée, même si elle arrive très vite. Le résultat correct est 2603.</p>
+<p>Lors d’un essai, un service simulé a donné volontairement une mauvaise réponse à l’une des sept tâches. Cet essai montre que le contrôle peut détecter une erreur. Il ne permet pas de juger de la précision d’un modèle donné.</p>
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/439e2c291074505a7aa165444a9e01ff16fdc159/docs/progress/assessments/2026-12-29-O04.3-quality.json">Consulter l’essai et ses limites <span aria-hidden="true">↗</span></a>
+</div>
+
 <h2>Comment les résultats sont-ils consignés ?</h2>
 <p>Un protocole expérimental, une politique relative aux preuves accompagnée d’un registre et une spécification des données définissent comment les futurs résultats seront recueillis, conservés, interprétés et reproduits. Un résultat peut être préliminaire, négatif ou non concluant, et il est consigné comme tel. Le schéma de données est un format destiné à de futures données publiques ; il ne revient pas à affirmer que de telles données ont été publiées.</p>
 

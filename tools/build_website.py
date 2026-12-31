@@ -23,7 +23,6 @@ SOURCE = ROOT / "src"
 PUBLIC = ROOT / "public"
 HOST = "autoference.baryonos.org"
 SITE_URL = f"https://{HOST}"
-LANGUAGE_SCRIPT = "https://baryonos.org/assets/language.js"
 
 # The first four pages also appear in the header.
 PAGES = ["index", "how-it-works", "use", "faq", "research", "hardware", "evidence", "privacy", "baryonos"]
@@ -168,7 +167,7 @@ def title_label(slug, messages):
     return messages["nav.index" if slug == "index" else f"{slug}.title"]
 
 
-def language_parts(slug, lang, site):
+def language_parts(slug, lang, site, language_script):
     """Return the alternates, header menu, footer list and script of one page."""
     offered = [code for code in site if slug in site[code][1]]
     messages = site[lang][0]
@@ -207,9 +206,94 @@ def language_parts(slug, lang, site):
             f'\n      <div id="languages">\n        <h2>{heading}</h2>\n{"".join(listed)}'
             f'        <p>{escape(messages["translation.method"])}</p>\n      </div>'
         ),
-        script=f'\n  <script src="{LANGUAGE_SCRIPT}?v=1" defer></script>',
-        script_source=LANGUAGE_SCRIPT,
+        script=f'\n  <script src="{language_script}" defer></script>',
+        script_source="'self'",
     )
+
+
+DESIGNS = {
+    "index": ("nu-test", "test.caption"),
+    "privacy": ("delen", "sharing.caption"),
+    "hardware": ("apparaat", "device.caption"),
+    "how-it-works": ("nu-test", "test.caption"),
+    "research": ("resultaat", "result.caption"),
+    "evidence": ("resultaat", "result.caption"),
+}
+
+
+def illustration(slug, messages, *, first=True):
+    if slug in DESIGNS:
+        name, caption = DESIGNS[slug]
+        priority = 'fetchpriority="high"' if first else 'loading="lazy"'
+        return (
+            f'<figure><figcaption>{escape(messages["design.label"])}. {escape(messages[caption])}</figcaption>'
+            f'<picture data-scene="{name}">'
+            f'<source media="(max-width: 760px) and (prefers-color-scheme: dark)" '
+            f'srcset="/assets/{name}-390-donker.png" width="780" height="1688">'
+            f'<source media="(max-width: 760px)" srcset="/assets/{name}-390-licht.png" '
+            'width="780" height="1688">'
+            f'<source media="(prefers-color-scheme: dark)" srcset="/assets/{name}-1366-donker.png">'
+            f'<img {priority} src="/assets/{name}-1366-licht.png" width="1366" height="900" alt=""></picture>'
+            f'<a class="enlarge" href="/assets/{name}-1366-licht.png">{escape(messages["design.enlarge"])}</a>'
+            f'<dialog class="design-viewer" aria-labelledby="{name}-label">'
+            f'<button type="button">{escape(messages["language.close"])}</button>'
+            f'<p id="{name}-label">{escape(messages["design.label"])}. {escape(messages[caption])}</p>'
+            f'<p id="{name}-help">{escape(messages["design.scroll"])}</p>'
+            f'<div class="design-scroll" role="region" aria-labelledby="{name}-help" tabindex="0"></div>'
+            '</dialog></figure>'
+        )
+    return ""
+
+
+# Keep the answer and the next relevant task together before the technical record.
+FOLLOW_UP = {
+    "hardware": ("platform.summary", ("use", "how-it-works")),
+    "how-it-works": ("how-it-works.intro", ("evidence", "privacy", "research")),
+    "use": ("use.intro", ("hardware", "privacy", "evidence")),
+    "faq": ("faq.intro", ("hardware", "use", "evidence")),
+    "research": ("research.intro", ("evidence", "how-it-works")),
+    "evidence": ("evidence.intro", ("how-it-works", "research", "hardware")),
+    "privacy": ("privacy.intro", ("use", "faq")),
+    "baryonos": ("index.availability", ("hardware",)),
+}
+
+
+def home_sections(messages, lang, bodies):
+    def jump(slug, key=None):
+        target = lang if slug in bodies else "en"
+        label = messages[key or f"{slug}.title"]
+        return f'<a href="{route(slug, target)}">{escape(label)}</a>'
+
+    method = (
+        '<section class="wrap chapter paired" id="results"><div>'
+        f'<h2>{escape(messages["method.question"])}</h2>'
+        f'<p>{escape(messages["method.intro"])}</p>{jump("evidence")}</div>'
+        f'{illustration("evidence", messages, first=False)}</section>'
+    )
+    environment = (
+        '<div class="sky"><section class="wrap chapter paired" id="budgettime"><div>'
+        f'<h2>{escape(messages["hardware.question"])}</h2>'
+        f'<p>{escape(messages["environment.linux"])}</p>'
+        f'<p>{escape(messages["environment.intro"])}</p>{jump("use")}</div>'
+        f'{illustration("hardware", messages, first=False)}</section></div>'
+    )
+    sharing = (
+        '<section class="wrap chapter paired" id="sharing"><div>'
+        f'<h2>{escape(messages["sharing.question"])}</h2>'
+        f'<p>{escape(messages["sharing.intro"])}</p>{jump("privacy")}</div>'
+        f'{illustration("privacy", messages, first=False)}</section>'
+    )
+    action = (
+        f'<p>{escape(messages["index.availability"])}</p>'
+        + jump("hardware", "index.platform")
+        + f'<div class="guide-links follow-up">{jump("evidence")}</div>'
+    )
+    onward = (
+        f'<h2>{escape(messages["index.next"])}</h2><div class="guide-links">'
+        + "".join(jump(slug) for slug in ("hardware", "use", "how-it-works", "research", "faq", "baryonos"))
+        + f'<a href="https://github.com/BaryonOS/Autoference">{escape(messages["footer.source"])}</a></div>'
+    )
+    return action, method + environment + sharing, onward
 
 
 def render(notices=None):
@@ -226,6 +310,21 @@ def render(notices=None):
         if "index" in bodies:
             site[lang] = messages, bodies
     outputs, addresses = {}, []
+
+    def asset(name):
+        text = (SOURCE / name).read_text(encoding="utf-8")
+        outputs[PUBLIC / "assets" / name] = text
+        return f"/assets/{name}?v={digest(text)}"
+
+    for name, _ in sorted(set(DESIGNS.values())):
+        for width in (390, 1366):
+            for tone in ("licht", "donker"):
+                filename = f"{name}-{width}-{tone}.png"
+                outputs[PUBLIC / "assets" / filename] = (SOURCE / "horizon" / filename).read_bytes()
+
+    stylesheet = asset("site.css")
+    language_script = asset("language.js") if len(site) > 1 else ""
+
     for lang, (messages, bodies) in site.items():
         texts = {key.replace(".", "_"): escape(text) for key, text in messages.items()}
         for slug, body in bodies.items():
@@ -238,6 +337,26 @@ def render(notices=None):
                 lambda match: f'href="{route(match[1] or "index", lang if (match[1] or "index") in bodies else "en")}"',
                 body,
             )
+            visual = illustration(slug, messages)
+            os_home = "https://baryonos.org" + route("index", lang)
+            sections = ""
+            if slug == "index":
+                intro = "index.intro"
+                action, sections, onward = home_sections(messages, lang, bodies)
+                body = body.rstrip() + "\n\n" + onward
+            else:
+                intro, follow_up = FOLLOW_UP[slug]
+                choices = links(follow_up, slug, lang, site, title_label)
+                if slug == "baryonos":
+                    choices = f'<li><a href="{os_home}">Baryon OS</a></li>' + choices
+                action = f'<ul class="guide-links follow-up">{choices}</ul>'
+                detail = {"evidence": "evidence.details", "privacy": "privacy.network"}.get(slug)
+                if detail:
+                    action = f'<p>{escape(messages[detail])}</p>' + action
+            lead = escape(messages[intro])
+            if slug == "hardware":
+                for platform in ("Linux", "Windows", "macOS"):
+                    lead = lead.replace(platform, f'<a href="#{platform.lower()}">{platform}</a>', 1)
             outputs[PUBLIC / address.strip("/") / "index.html"] = layout.substitute(
                 texts,
                 lang=lang,
@@ -245,12 +364,23 @@ def render(notices=None):
                 home=route("index", lang),
                 title=escape(heading if slug == "index" else f"{heading} · Autoference"),
                 heading=escape(heading),
+                action=action,
+                sections=sections,
+                question=escape(messages[f"{slug}.question"]),
+                composition=" paired" if visual else "",
+                illustration=f"\n        {visual}" if visual else "",
+                intro=lead,
                 description=escape(messages[f"{slug}.description"]),
                 canonical=SITE_URL + address,
                 primary=links(PAGES[:PRIMARY], slug, lang, site, header_label),
                 pages=links(PAGES, slug, lang, site, title_label),
-                body=indent(body.strip(), "        "),
-                **language_parts(slug, lang, site),
+                os_home=os_home,
+                stylesheet=stylesheet,
+                body=indent(body.strip().replace(
+                    'href="https://baryonos.org/"',
+                    f'href="https://baryonos.org{route("autoference", lang)}"',
+                ), "        "),
+                **language_parts(slug, lang, site, language_script),
             )
     urls = "\n".join(f"  <url><loc>{SITE_URL}{address}</loc></url>" for address in addresses)
     outputs[PUBLIC / "sitemap.xml"] = (
@@ -261,6 +391,10 @@ def render(notices=None):
     outputs[PUBLIC / "CNAME"] = HOST + "\n"
     outputs[PUBLIC / ".nojekyll"] = ""
     return outputs
+
+
+def encoded(content):
+    return content if isinstance(content, bytes) else content.encode("utf-8")
 
 
 def main():
@@ -280,7 +414,7 @@ def main():
         present = {path for path in PUBLIC.rglob("*") if path.is_file()}
         stale = sorted(
             path for path in expected | present
-            if path not in expected or not path.is_file() or path.read_text(encoding="utf-8") != outputs[path]
+            if path not in expected or not path.is_file() or path.read_bytes() != encoded(outputs[path])
         )
         for path in stale:
             print(f"Stale or unexpected website file: {path.relative_to(ROOT)}")
@@ -293,7 +427,7 @@ def main():
                 print(f"Removed, not generated: {path.relative_to(ROOT)}")
         for path, content in outputs.items():
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content, encoding="utf-8")
+            path.write_bytes(encoded(content))
     pages = sum(path.suffix == ".html" for path in outputs)
     print(f"{pages} website pages {'match the sources' if args.check else 'rendered'}.")
     return 0

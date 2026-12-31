@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Install and use · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,6 +36,8 @@
           <li><a href="/how-it-works/">How it works</a></li>
           <li><a href="/use/" aria-current="page">Use</a></li>
           <li><a href="/faq/">Questions</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Language: </span>English</summary>
@@ -55,8 +57,13 @@
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
       <div class="wrap guide-intro">
-        <h1 id="guide-title">Install and use</h1>
-        <p class="lead">What the research software needs, how to start it and where the results go.</p>
+        <div>
+          <p class="eyebrow">Install and use</p>
+          <h1 id="guide-title">What do I need for a local test?</h1>
+          <p class="lead">You supply the local AI model and the program that runs it. Check where the model and llama-server came from. Note your original setting and check how to restore it before starting.</p><ul class="guide-links follow-up">          <li><a href="/hardware/">Hardware and backends</a></li>
+          <li><a href="/privacy/">Privacy and shared knowledge</a></li>
+          <li><a href="/evidence/">Benchmarks and evidence</a></li></ul>
+        </div>
       </div>
     </section>
     <div class="wrap guide-layout">
@@ -79,7 +86,7 @@
           <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
           <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
         </ol>
-        <p>Choose an executable and a model by number. The guide first produces a plan without loading the model. It then offers to finish without loading a model, or to authorise a benchmark of a chosen duration, for example a quick validation of up to 10 minutes or an exploratory run of up to 45 minutes. It refuses to start a benchmark when the plan failed, another inference process is active or the telemetry shows an unsafe state.</p>
+        <p id="stop">Choose an executable and a model by number. The guide first produces a plan without loading the model. It then offers to finish without loading a model, or to authorise a benchmark of a chosen duration, for example a quick validation of up to 10 minutes or an exploratory run of up to 45 minutes. It refuses to start a benchmark when the plan failed, another inference process is active or the telemetry shows an unsafe state.</p>
 
         <h2>What would a first test version need?</h2>
         <p><strong>Status: planned.</strong> It would be a package of the desktop application for Ubuntu 24.04 on x86-64. There is no date. It would need:</p>
@@ -138,6 +145,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Benchmarks and evidence · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,6 +36,8 @@
           <li><a href="/how-it-works/">How it works</a></li>
           <li><a href="/use/">Use</a></li>
           <li><a href="/faq/">Questions</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Language: </span>English</summary>
@@ -54,13 +56,33 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">Benchmarks and evidence</h1>
-        <p class="lead">How results are recorded and which claims this site does not make.</p>
+      <div class="wrap guide-intro paired">
+        <div>
+          <p class="eyebrow">Benchmarks and evidence</p>
+          <h1 id="guide-title">Which result counts?</h1>
+          <p class="lead">One fast attempt is not enough to recommend a setting. Decide first whether to compare the time to the first word or the time to the complete answer.</p><p>Record the model, prompt, hardware, software version and settings. Include the number of repetitions, unit and time limit per attempt. Count the completed attempts. If at least two finished, report their shortest and longest times to show the spread. Report why an attempt stopped instead of counting it as a zero-second response.</p><ul class="guide-links follow-up">          <li><a href="/how-it-works/">How it works</a></li>
+          <li><a href="/research/">The research engine</a></li>
+          <li><a href="/hardware/">Hardware and backends</a></li></ul>
+        </div>
+        <figure><figcaption>Horizon 1.6 · design study in English with fictional data. The figures illustrate the design. They show no measured speed gain.</figcaption><picture data-scene="resultaat"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/resultaat-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/resultaat-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/resultaat-1366-donker.png"><img fetchpriority="high" src="/assets/resultaat-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/resultaat-1366-licht.png">Enlarge design</a><dialog class="design-viewer" aria-labelledby="resultaat-label"><button type="button">Close</button><p id="resultaat-label">Horizon 1.6 · design study in English with fictional data. The figures illustrate the design. They show no measured speed gain.</p><p id="resultaat-help">Scroll to explore the enlarged design</p><div class="design-scroll" role="region" aria-labelledby="resultaat-help" tabindex="0"></div></dialog></figure>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
+        <h2>How soon will I see the first word?</h2>
+        <p>A model can write quickly and still take a while to start. Think of asking it to summarise a long report. It has to read the report before it can answer.</p>
+        <p>The Linux development version of Autoference Essential compares two processor settings. For each, it shows separate speed ranges for processing your input and generating the answer. Both count tokens (small pieces of text) per second. To find out how long you wait for the first word, measure that time separately.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/2a6c05859eed2abb85c241604d5dd85eb05e53bb/docs/progress/assessments/2026-12-29-O04.3-cold-rates.json">See how the two rates were tested <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <h2>What if the faster answer is wrong?</h2>
+        <p>In the Linux reference test, Autoference checks seven fixed tasks after the timing runs. One asks for the result of 137 × 19. An answer of 2600 fails that check, however quickly it arrives. The correct answer is 2603.</p>
+        <p>In a test, a simulated service deliberately failed one of the seven tasks. This shows that the check can flag an error. It tells us nothing about the accuracy of a particular model.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/439e2c291074505a7aa165444a9e01ff16fdc159/docs/progress/assessments/2026-12-29-O04.3-quality.json">Read the test and its limits <span aria-hidden="true">↗</span></a>
+        </div>
+
         <h2>How are results recorded?</h2>
         <p>An experimental protocol, an evidence policy with a registry and a data specification define how future results will be collected, preserved, interpreted and reproduced. A result may be preliminary, negative or inconclusive, and is recorded as such. The data schema is a format for future public data; it is not a claim that such data has been published.</p>
 
@@ -119,6 +141,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

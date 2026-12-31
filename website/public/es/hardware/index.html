@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Hardware y backends · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -36,6 +36,8 @@
           <li><a href="/es/how-it-works/">Cómo funciona</a></li>
           <li><a href="/es/use/">Uso</a></li>
           <li><a href="/es/faq/">Preguntas</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Idioma: </span>Español</summary>
@@ -54,15 +56,33 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">Hardware y backends</h1>
-        <p class="lead">Qué funciona hoy, cuáles son las plataformas de destino y qué no está verificado.</p>
+      <div class="wrap guide-intro paired">
+        <div>
+          <p class="eyebrow">Hardware y backends</p>
+          <h1 id="guide-title">¿Qué puedo probar en mi ordenador?</h1>
+          <p class="lead">En <a href="#linux">Linux</a> se puede usar el procesador o una tarjeta AMD ya probada. En <a href="#windows">Windows</a> las pruebas se limitan al procesador en x86-64. En <a href="#macos">macOS</a> aún no se ha demostrado una comparación de velocidad.</p><ul class="guide-links follow-up">          <li><a href="/es/use/">Instalación y uso</a></li>
+          <li><a href="/es/how-it-works/">Cómo funciona</a></li></ul>
+        </div>
+        <figure><figcaption>Horizon 1.6 · estudio de diseño en inglés con datos ficticios. Este ejemplo muestra datos de un dispositivo. El sitio no inspecciona tu ordenador.</figcaption><picture data-scene="apparaat"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/apparaat-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/apparaat-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/apparaat-1366-donker.png"><img fetchpriority="high" src="/assets/apparaat-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/apparaat-1366-licht.png">Ampliar el diseño</a><dialog class="design-viewer" aria-labelledby="apparaat-label"><button type="button">Cerrar</button><p id="apparaat-label">Horizon 1.6 · estudio de diseño en inglés con datos ficticios. Este ejemplo muestra datos de un dispositivo. El sitio no inspecciona tu ordenador.</p><p id="apparaat-help">Desplázate para explorar el diseño ampliado</p><div class="design-scroll" role="region" aria-labelledby="apparaat-help" tabindex="0"></div></dialog></figure>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
-        <h2>¿Qué funciona hoy?</h2>
+        <h2 id="linux">¿Qué funciona hoy?</h2>
         <p><strong>Estado: experimental.</strong> El software de investigación funciona en Linux, como usuario corriente sin derechos de administrador. Necesita Python 3.10 o posterior, la versión 2 de los grupos de control, un gestor de usuario de systemd que funcione, telemetría del sistema legible, archivos de modelo en formato GGUF y un ejecutable de llama-server compatible. Existen configuraciones de referencia para la ejecución solo en el procesador y para la ejecución híbrida en el procesador y la tarjeta gráfica.</p>
+
+        <h2 id="windows">Autoference Essential · Windows en x86-64</h2>
+        <p>Mantén el ordenador conectado a la red eléctrica. La versión de desarrollo usa solo el procesador para estas mediciones. Si Windows indica que el ordenador usa la batería o no puede confirmar la alimentación de la red eléctrica, Autoference no inicia la medición o la interrumpe.</p>
+        <p>En Windows, la aplicación no puede leer la temperatura del procesador. Cada medición tiene un límite de 2 minutos. Antes de repetirla, espera al menos lo que duró la medición y como mínimo 30 segundos. Estos límites no garantizan una temperatura segura.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/main/native/storage/src/run_limits.rs">Límites de las mediciones en Windows <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <h2 id="macos">Autoference Essential · macOS</h2>
+        <p>La versión de desarrollo incluye código para leer información sobre el procesador y la memoria en macOS. En macOS aún no se ha demostrado una comparación de velocidad.</p>
+        <div class="guide-links">
+          <a href="https://github.com/BaryonOS/Autoference/blob/main/native/core/src/hardware.rs">Código fuente · hardware.rs <span aria-hidden="true">↗</span></a>
+        </div>
 
         <h2>¿Para qué plataformas está pensada Autoference Essential?</h2>
         <p><strong>Estado: previsto.</strong> La aplicación de escritorio indica como plataformas de destino Linux, Windows y macOS, tanto en procesadores x86-64 como ARM, con las plataformas móviles como vías posteriores. Ninguna plataforma está verificada para su uso. La versión de desarrollo puede ejecutar un modelo en Linux y en Windows con un procesador x86-64. En Windows usa solo el procesador. En Linux usa el procesador o una tarjeta gráfica AMD con suficiente memoria libre para todo el modelo. Solo se ha probado una tarjeta de este tipo.</p>
@@ -102,7 +122,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Código fuente</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Notificar una vulnerabilidad</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Licencias</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/es/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Idioma</h2>
@@ -115,6 +135,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

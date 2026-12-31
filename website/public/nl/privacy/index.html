@@ -21,9 +21,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src https://baryonos.org; font-src https://baryonos.org; img-src 'self'; script-src https://baryonos.org/assets/language.js; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Privacy en gedeelde kennis · Autoference</title>
-  <link rel="stylesheet" href="https://baryonos.org/assets/site.css?v=orbital-v2-1">
+  <link rel="stylesheet" href="/assets/site.css?v=fb5ac40c">
 </head>
 <body>
   <a class="skip-link" href="#main">Naar de inhoud</a>
@@ -36,6 +36,8 @@
           <li><a href="/nl/how-it-works/">Hoe het werkt</a></li>
           <li><a href="/nl/use/">Gebruik</a></li>
           <li><a href="/nl/faq/">Vragen</a></li>
+        </ul>
+        <ul class="nav-list languages">
           <li class="language-menu">
             <details>
               <summary><span class="visually-hidden">Taal: </span>Nederlands</summary>
@@ -54,21 +56,22 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="sky guide-sky">
-      <div class="wrap guide-intro">
-        <h1 id="guide-title">Privacy en gedeelde kennis</h1>
-        <p class="lead">Wat de computer nu verlaat en hoe gedeelde onderzoeksresultaten moeten gaan werken.</p>
+      <div class="wrap guide-intro paired">
+        <div>
+          <p class="eyebrow">Privacy en gedeelde kennis</p>
+          <h1 id="guide-title">Wat blijft op mijn computer?</h1>
+          <p class="lead">De uitvoer van een run blijft op de computer. Die bevat privépaden, procesargumenten, tijdelijke aanmeldgegevens voor de lokale server, hardware-identificatoren en logboeken; controleer de uitvoer dus voordat je die deelt.</p><p>In de ontwikkelversie van de desktopapplicatie is externe verzending uitgeschakeld. Ze start AI-software die de gebruiker heeft gekozen en vertrouwd. Die software neemt alleen verbindingen aan vanaf deze computer, maar Autoference sluit haar niet af van het netwerk.</p><ul class="guide-links follow-up">          <li><a href="/nl/use/">Installeren en gebruiken</a></li>
+          <li><a href="/nl/faq/">Vragen en probleemoplossing</a></li></ul>
+        </div>
+        <figure><figcaption>Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. In het voorbeeld kun je een resultaat delen of voor jezelf houden.</figcaption><picture data-scene="delen"><source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="/assets/delen-390-donker.png" width="780" height="1688"><source media="(max-width: 760px)" srcset="/assets/delen-390-licht.png" width="780" height="1688"><source media="(prefers-color-scheme: dark)" srcset="/assets/delen-1366-donker.png"><img fetchpriority="high" src="/assets/delen-1366-licht.png" width="1366" height="900" alt=""></picture><a class="enlarge" href="/assets/delen-1366-licht.png">Ontwerp vergroten</a><dialog class="design-viewer" aria-labelledby="delen-label"><button type="button">Sluiten</button><p id="delen-label">Horizon 1.6 · Engelstalige ontwerpstudie met fictieve gegevens. In het voorbeeld kun je een resultaat delen of voor jezelf houden.</p><p id="delen-help">Scrol om het vergrote ontwerp te bekijken</p><div class="design-scroll" role="region" aria-labelledby="delen-help" tabindex="0"></div></dialog></figure>
       </div>
     </section>
     <div class="wrap guide-layout">
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
-        <h2>Wat verlaat de computer nu?</h2>
-        <p>Uit zichzelf verstuurt de software niets. De onderzoekssoftware voert geen download en geen upload uit. In de ontwikkelversie van de desktopapplicatie is externe verzending uitgeschakeld. Ze start AI-software die de gebruiker heeft gekozen en vertrouwd. Die software neemt alleen verbindingen aan vanaf deze computer, maar Autoference sluit haar niet af van het netwerk.</p>
-        <p>De uitvoer van een run blijft op de computer. Die bevat privépaden, procesargumenten, tijdelijke aanmeldgegevens voor de lokale server, hardware-identificatoren en logboeken; controleer de uitvoer dus voordat je die deelt.</p>
-
         <h2>Observeert het wat de gebruiker doet?</h2>
         <p>Nee. Experimenten voeren gegenereerde werkbelastingen uit op de beschikbare hardware. De gebruiker hoeft er geen applicaties voor te openen, en de experimenten observeren geen werkelijk gebruik. Vóór een run controleert de software de systeembelasting, de temperaturen en of er een ander inferentie- of downloadprogramma draait; daarvan wordt alleen vastgelegd of zo’n programma is gevonden. Vóór elke run van een vergelijking leest de desktopapplicatie ook een halve seconde af hoe druk de processor is. Ze bewaart alleen of dat boven een vaste grens lag, niet welke programma’s draaiden.</p>
 
-        <h2>Wat is het beoogde model voor gedeelde kennis?</h2>
+        <h2 id="participation">Wat is het beoogde model voor gedeelde kennis?</h2>
         <p><strong>Status: gepland.</strong> Autoference is in de eerste plaats een gedistribueerd wetenschappelijk onderzoeksprogramma. De officiële applicatie, Autoference Essential, is bedoeld voor deelnemers daaraan, en er is geen afzonderlijke officiële editie zonder deelname gepland. Deelnemen is vrijwillig. Het programma berust op wederkerigheid: deelnemers gebruiken kennis die anderen hebben helpen opbouwen, en kunnen daaraan bijdragen. Wederkerigheid is een principe, geen toegangsslot.</p>
         <p>Deelnemen, experimenten op de computer toestaan en resultaten versturen zijn drie afzonderlijke keuzes. Het is de bedoeling dat lokale experimenten en optimalisatie ook zonder deelname werken. Een deelnemer hoort drie mogelijkheden voor het versturen te krijgen:</p>
         <ul>
@@ -116,7 +119,7 @@
         <a href="https://github.com/BaryonOS/Autoference">Broncode</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Een kwetsbaarheid melden</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Licenties</a>
-        <a href="https://baryonos.org/">Baryon OS</a>
+        <a href="https://baryonos.org/nl/">Baryon OS</a>
       </div>
       <div id="languages">
         <h2>Taal</h2>
@@ -129,6 +132,6 @@
       </div>
     </div>
   </footer>
-  <script src="https://baryonos.org/assets/language.js?v=1" defer></script>
+  <script src="/assets/language.js?v=329fe238" defer></script>
 </body>
 </html>

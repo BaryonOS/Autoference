@@ -145,6 +145,150 @@
       "text": "Translations are made and checked by separate AI models. Unless stated otherwise, no person has reviewed them.",
       "context": "Below the list of languages",
       "critical": true
+    },
+    "index.question": {
+      "text": "Which setting suits my computer?",
+      "context": "Autoference index section"
+    },
+    "index.intro": {
+      "text": "On some computers, the development version of Autoference lets you compare settings for a local AI model. You can check whether a change actually saves time.",
+      "context": "Autoference index section"
+    },
+    "design.label": {
+      "text": "Horizon 1.6 · design study in English with fictional data",
+      "context": "Autoference illustration or fictional example"
+    },
+    "device.caption": {
+      "text": "This example shows device details. The website does not inspect your computer.",
+      "context": "Autoference device section"
+    },
+    "test.caption": {
+      "text": "The screen shows the progress of a measurement.",
+      "context": "Autoference test section"
+    },
+    "result.caption": {
+      "text": "The figures illustrate the design. They show no measured speed gain.",
+      "context": "Autoference result section"
+    },
+    "hardware.question": {
+      "text": "What can I try on my computer?",
+      "context": "Opening question"
+    },
+    "use.question": {
+      "text": "What do I need for a local test?",
+      "context": "Opening question"
+    },
+    "how-it-works.question": {
+      "text": "What am I comparing?",
+      "context": "Opening question"
+    },
+    "evidence.question": {
+      "text": "Which result counts?",
+      "context": "Autoference evidence section"
+    },
+    "privacy.question": {
+      "text": "What stays on my computer?",
+      "context": "Opening question"
+    },
+    "research.question": {
+      "text": "Can we save time without losing quality?",
+      "context": "Opening question"
+    },
+    "baryonos.question": {
+      "text": "Do I need Baryon OS?",
+      "context": "Opening question"
+    },
+    "faq.question": {
+      "text": "Why is there no result?",
+      "context": "Opening question"
+    },
+    "design.enlarge": {
+      "text": "Enlarge design",
+      "context": "Enlarged design viewer"
+    },
+    "design.scroll": {
+      "text": "Scroll to explore the enlarged design",
+      "context": "Enlarged design viewer"
+    },
+    "index.platform": {
+      "text": "Check platform limits",
+      "context": "Autoference index section"
+    },
+    "sharing.question": {
+      "text": "Who sees the result?",
+      "context": "Autoference sharing section"
+    },
+    "sharing.intro": {
+      "text": "The measurement runs on your computer. Whether the result leaves it also depends on the program you use. Check its network settings before using confidential data.",
+      "context": "Autoference sharing section",
+      "critical": true
+    },
+    "platform.summary": {
+      "text": "Linux can test the processor or one tested AMD card. Windows tests are limited to the processor on x86-64. No speed comparison has been demonstrated on macOS.",
+      "context": "Autoference platform section"
+    },
+    "index.next": {
+      "text": "What next?",
+      "context": "Autoference index section"
+    },
+    "sharing.caption": {
+      "text": "The example shows the option to share a result or keep it private.",
+      "context": "Autoference sharing section"
+    },
+    "faq.intro": {
+      "text": "Finding a model does not mean your computer can run the test. If a measurement stops, check the reason before trying again. A stopped trial cannot tell you which setting is faster.",
+      "context": "Direct answer from the faq page"
+    },
+    "use.intro": {
+      "text": "You supply the local AI model and the program that runs it. Check where the model and llama-server came from. Note your original setting and check how to restore it before starting.",
+      "context": "Autoference use section",
+      "critical": true
+    },
+    "research.intro": {
+      "text": "Compare the waiting time and the usefulness of the answer for the same prompt. Interrupted attempts count too. Any gain still needs to be demonstrated.",
+      "context": "Autoference research section"
+    },
+    "how-it-works.intro": {
+      "text": "Use the same computer, model and prompt. Change one setting, alternate the order and compare the length and quality of the answers. Repeat the test and record interrupted attempts too.",
+      "context": "Autoference how-it-works section"
+    },
+    "privacy.intro": {
+      "text": "The output of a run stays on the computer. It contains private paths, process arguments, temporary credentials for the local server, hardware identifiers and logs, so review it before sharing it.",
+      "context": "Direct answer from the privacy page",
+      "critical": true
+    },
+    "privacy.network": {
+      "text": "The development build of the desktop application has external transmission disabled. It starts AI software that the user has chosen and trusted. That software accepts connections only from this computer, but Autoference does not cut it off from the network.",
+      "context": "Network boundary for Autoference and user-selected AI software",
+      "critical": true
+    },
+    "method.question": {
+      "text": "What does a shorter wait tell you?",
+      "context": "Autoference method section"
+    },
+    "method.intro": {
+      "text": "Time to the first word tells you how long you wait for an answer to start. The full answer can take longer. Use the same computer, model and prompt for each test. Report interrupted attempts too.",
+      "context": "Autoference method section"
+    },
+    "environment.linux": {
+      "text": "The desktop application, Autoference Essential, is in development and has not been released. On Linux, its development version can compare a few settings for a local model, save the faster one and undo that choice. It does not yet give verified advice on which model to choose, and it downloads no models.",
+      "context": "Essential availability and Linux development build limits"
+    },
+    "environment.intro": {
+      "text": "On Windows, the limited test uses the CPU of an x86-64 computer connected to mains power. A time limit for one attempt does not tell you how long the whole comparison takes.",
+      "context": "Autoference environment section"
+    },
+    "evidence.intro": {
+      "text": "One fast attempt is not enough to recommend a setting. Decide first whether to compare the time to the first word or the time to the complete answer.",
+      "context": "Autoference evidence section"
+    },
+    "evidence.details": {
+      "text": "Record the model, prompt, hardware, software version and settings. Include the number of repetitions, unit and time limit per attempt. Count the completed attempts. If at least two finished, report their shortest and longest times to show the spread. Report why an attempt stopped instead of counting it as a zero-second response.",
+      "context": "Autoference evidence section"
+    },
+    "index.availability": {
+      "text": "Autoference is a Baryon OS project. You can try it without Baryon OS. There is no general release yet.",
+      "context": "Autoference index section"
     }
   }
 }

@@ -1,14 +1,5 @@
-<!-- source: b7368a75 status: ai-verified -->
-<h2>Downloadt Autoference modellen of software?</h2>
-<p>Nee. De onderzoekssoftware gebruikt de modellen en de inferentieserver die al op de computer staan. De desktopapplicatie noemt de officiële download van llama.cpp waarvoor ze is gemaakt, maar de gebruiker haalt die zelf op.</p>
-
-<h2>Wijzigt het stuurprogramma’s, firmware of systeeminstellingen?</h2>
-<p>Nee. De onderzoekssoftware wijzigt niets daarvan.</p>
-
-<h2>Wordt een model er sneller van?</h2>
-<p>Niet noodzakelijk. Een run zoekt binnen het tijdbudget naar een betere configuratie en rapporteert wat er is gemeten. Het kan zijn dat er geen verbetering ten opzichte van de referentie wordt gevonden, en ook die uitkomst wordt vastgelegd. Ook de desktopapplicatie kan uitkomen op de standaardinstelling.</p>
-
-<h2>Waarom weigert een run te starten?</h2>
+<!-- source: 8f40036c status: ai-verified -->
+<h2>Waarom start de onderzoekssoftware op Linux geen proef?</h2>
 <p>Elke weigering beschermt het systeem of de meting. Controleer deze punten:</p>
 <ul>
   <li>er draait een ander inferentie-, benchmark- of downloadproces;</li>
@@ -21,18 +12,28 @@
 <p>De software verkleint de context niet en verlaagt de precisie niet om langs een weigering te komen. Sommige weigeringsmeldingen zijn op dit moment in het Nederlands geschreven.</p>
 
 <h2>Waarom stopt de desktopapplicatie een meting?</h2>
-<p>De ontwikkelversie noemt de oorzaak die ze vond en wat kan helpen. Bijvoorbeeld:</p>
+<p>Controleer op Windows of de computer op netstroom is aangesloten en de vereiste rusttijd is verstreken.</p>
+<p><strong>Linux</strong> · De ontwikkelversie noemt de oorzaak die ze vond en wat kan helpen. Bijvoorbeeld:</p>
 <ul>
   <li>de processor is te warm (een vergelijking pauzeert soms eerst om hem te laten afkoelen), of de temperatuur is niet uit te lezen, zoals vaak in een virtuele machine;</li>
   <li>andere programma’s belasten het geheugen of de schijf te zwaar;</li>
   <li>de gekozen tijd is te kort, of één run duurt langer dan een uur;</li>
   <li>de AI-software is niet gestart.</li>
 </ul>
-<p>Een gestopte meting laat geen resultaat achter. Als alleen de grafische kaart niet te gebruiken is, gaat de vergelijking verder op de processor en staat dat erbij.</p>
+<p>Blijft de oorzaak onduidelijk, stop dan hier. Schakel de veiligheidscontroles niet uit. Als alleen de grafische kaart niet te gebruiken is, gaat de vergelijking verder op de processor en staat dat erbij.</p>
 <p>De applicatie weigert ook een map voor haar kopie van de AI-software wanneer iemand anders die map of een map erboven zou kunnen wijzigen, of wanneer die op een netwerkschijf of een niet-ondersteund bestandssysteem staat. Ze legt dan de oorzaak uit. Ze maakt een eigen map in de gekozen map en wijzigt de rechten van bestaande mappen niet.</p>
 
+<h2>Downloadt Autoference modellen of software?</h2>
+<p>Nee. De onderzoekssoftware gebruikt de modellen en de inferentieserver die al op de computer staan. De desktopapplicatie noemt de officiële download van llama.cpp waarvoor ze is gemaakt, maar de gebruiker haalt die zelf op.</p>
+
+<h2>Wijzigt het stuurprogramma’s, firmware of systeeminstellingen?</h2>
+<p>Nee. De onderzoekssoftware wijzigt niets daarvan.</p>
+
+<h2>Wordt een model er sneller van?</h2>
+<p>Niet noodzakelijk. Een run zoekt binnen het tijdbudget naar een betere configuratie en rapporteert wat er is gemeten. Het kan zijn dat er geen verbetering ten opzichte van de referentie wordt gevonden, en ook die uitkomst wordt vastgelegd. Ook de desktopapplicatie kan uitkomen op de standaardinstelling.</p>
+
 <h2>Draait het op Windows of macOS?</h2>
-<p>De onderzoekssoftware draait alleen op Linux. Windows en macOS zijn doelplatforms van de desktopapplicatie in ontwikkeling; geen van beide is geverifieerd. In die applicatie is een model te meten op Linux en op Windows met een x86-64-processor. Windows laat de applicatie de temperatuur van de processor niet aflezen. Daarom meet ze daar alleen op netstroom, hoogstens twee minuten achter elkaar.</p>
+<p>De onderzoekssoftware werkt alleen op Linux. De ondersteuning voor Windows en macOS in de desktopapp is nog niet geverifieerd. Met de ontwikkelversie kun je instellingen vergelijken op Linux en Windows x86-64. Op macOS kan de app modellen vinden, maar geen instellingen vergelijken. Op Windows kan de app de processortemperatuur niet uitlezen. Sluit de computer aan op netstroom, meet maximaal twee minuten per keer en wacht daarna minstens zo lang als de meting duurde, met een minimum van 30 seconden.</p>
 
 <h2>Hoe wordt een beveiligingsprobleem gemeld?</h2>
 <p>Vertrouwelijk, via de route in het beveiligingsbeleid. Zet geen details die misbruik mogelijk maken in een openbare issue.</p>

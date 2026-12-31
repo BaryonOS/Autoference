@@ -166,6 +166,181 @@
       "text": "Übersetzungen werden von getrennten KI-Modellen erstellt und geprüft. Sofern nicht anders angegeben, hat kein Mensch sie geprüft.",
       "source": "292d9670",
       "status": "ai-verified"
+    },
+    "index.question": {
+      "text": "Welche Einstellung passt zu meinem Computer?",
+      "source": "ed2d1fec",
+      "status": "ai-verified"
+    },
+    "index.intro": {
+      "text": "Mit der Entwicklungsversion von Autoference können Sie auf manchen Computern Einstellungen für ein lokales KI-Modell vergleichen. So prüfen Sie, ob eine Änderung tatsächlich Zeit spart.",
+      "source": "990a2813",
+      "status": "ai-verified"
+    },
+    "design.label": {
+      "text": "Horizon 1.6 · englischsprachige Designstudie mit fiktiven Daten",
+      "source": "c175f6a2",
+      "status": "ai-verified"
+    },
+    "device.caption": {
+      "text": "Das Beispiel zeigt Gerätedaten. Die Website liest Ihren Computer nicht aus.",
+      "source": "93470854",
+      "status": "ai-verified"
+    },
+    "test.caption": {
+      "text": "Der Bildschirm zeigt den Fortschritt einer Messung.",
+      "source": "78d3c5e5",
+      "status": "ai-verified"
+    },
+    "result.caption": {
+      "text": "Die Zahlen veranschaulichen den Entwurf. Sie belegen keinen Geschwindigkeitsgewinn.",
+      "source": "175edd91",
+      "status": "ai-verified"
+    },
+    "hardware.question": {
+      "text": "Was kann ich auf meinem Computer ausprobieren?",
+      "source": "1f856f30",
+      "status": "ai-verified"
+    },
+    "use.question": {
+      "text": "Was brauche ich für einen lokalen Test?",
+      "source": "71f6c88f",
+      "status": "ai-verified"
+    },
+    "how-it-works.question": {
+      "text": "Was vergleiche ich eigentlich?",
+      "source": "f233f1ca",
+      "status": "ai-verified"
+    },
+    "evidence.question": {
+      "text": "Welches Ergebnis zählt?",
+      "source": "4f4ba106",
+      "status": "ai-verified"
+    },
+    "privacy.question": {
+      "text": "Was bleibt auf meinem Computer?",
+      "source": "52981be9",
+      "status": "ai-verified"
+    },
+    "research.question": {
+      "text": "Geht es schneller ohne Qualitätsverlust?",
+      "source": "c5e160df",
+      "status": "ai-verified"
+    },
+    "baryonos.question": {
+      "text": "Brauche ich Baryon OS?",
+      "source": "19130b18",
+      "status": "ai-verified"
+    },
+    "faq.question": {
+      "text": "Warum sehe ich kein Ergebnis?",
+      "source": "feee332b",
+      "status": "ai-verified"
+    },
+    "design.enlarge": {
+      "text": "Entwurf vergrößern",
+      "source": "bd203769",
+      "status": "ai-verified"
+    },
+    "design.scroll": {
+      "text": "Scrollen Sie, um den vergrößerten Entwurf zu betrachten",
+      "source": "d303ee0a",
+      "status": "ai-verified"
+    },
+    "index.platform": {
+      "text": "Plattformgrenzen prüfen",
+      "source": "0032f58d",
+      "status": "ai-verified"
+    },
+    "sharing.question": {
+      "text": "Wer sieht das Ergebnis?",
+      "source": "c99af5ca",
+      "status": "ai-verified"
+    },
+    "sharing.intro": {
+      "text": "Die Messung läuft auf Ihrem Computer. Ob das Ergebnis den Computer verlässt, hängt auch vom verwendeten Programm ab. Prüfen Sie dessen Netzwerkeinstellungen, bevor Sie vertrauliche Daten verwenden.",
+      "source": "2d3fc634",
+      "status": "ai-verified"
+    },
+    "platform.summary": {
+      "text": "Unter Linux sind Tests mit dem Prozessor oder einer getesteten AMD-Karte möglich. Unter Windows sind Tests auf den Prozessor unter x86-64 beschränkt. Für macOS ist noch kein Geschwindigkeitsvergleich belegt.",
+      "source": "2788a906",
+      "status": "ai-verified"
+    },
+    "index.next": {
+      "text": "Wie geht es weiter?",
+      "source": "5c8fb474",
+      "status": "ai-verified"
+    },
+    "sharing.caption": {
+      "text": "Im Beispiel können Sie ein Ergebnis teilen oder für sich behalten.",
+      "source": "0244e9b0",
+      "status": "ai-verified"
+    },
+    "faq.intro": {
+      "text": "Auch wenn Autoference ein Modell findet, kann dein Computer den Test nicht unbedingt ausführen. Bricht eine Messung ab, prüfe zuerst den Grund. Eine abgebrochene Messung zeigt nicht, welche Einstellung schneller ist.",
+      "source": "ec710615",
+      "status": "ai-verified"
+    },
+    "use.intro": {
+      "text": "Sie stellen das lokale KI-Modell und das Programm dafür selbst bereit. Prüfen Sie die Herkunft des Modells und von llama-server. Notieren Sie die ursprüngliche Einstellung und prüfen Sie vor dem Start, wie Sie sie wiederherstellen können.",
+      "source": "371c2cc4",
+      "status": "ai-verified"
+    },
+    "research.intro": {
+      "text": "Vergleichen Sie bei gleicher Eingabe die Wartezeit und den Nutzen der Antwort. Auch abgebrochene Versuche zählen. Ein möglicher Zeitgewinn muss erst nachgewiesen werden.",
+      "source": "f20cddce",
+      "status": "ai-verified"
+    },
+    "how-it-works.intro": {
+      "text": "Verwenden Sie denselben Computer, dasselbe Modell und dieselbe Eingabe. Ändern Sie eine Einstellung, wechseln Sie die Reihenfolge ab und vergleichen Sie Länge und Qualität der Antworten. Wiederholen Sie den Test und dokumentieren Sie auch abgebrochene Versuche.",
+      "source": "a7c8751e",
+      "status": "ai-verified"
+    },
+    "privacy.intro": {
+      "text": "Die Ausgabe eines Laufs bleibt auf dem Computer. Sie enthält private Pfade, Prozessargumente, temporäre Zugangsdaten für den lokalen Server, Hardwarekennungen und Protokolle und ist deshalb vor einer Weitergabe zu prüfen.",
+      "source": "47f187e9",
+      "status": "ai-verified"
+    },
+    "privacy.network": {
+      "text": "In der Entwicklungsversion der Desktop-Anwendung ist die Übertragung nach außen deaktiviert. Sie startet KI-Software, die der Nutzer ausgewählt hat und der er vertraut. Diese Software nimmt nur Verbindungen von diesem Computer an, aber Autoference trennt sie nicht vom Netzwerk.",
+      "source": "70186fbe",
+      "status": "ai-verified"
+    },
+    "method.question": {
+      "text": "Was sagt eine kürzere Wartezeit aus?",
+      "source": "897ede9f",
+      "status": "ai-verified"
+    },
+    "method.intro": {
+      "text": "Die Zeit bis zum ersten Wort zeigt, wie lange Sie auf den Beginn der Antwort warten. Die vollständige Antwort kann länger dauern. Verwenden Sie für jeden Versuch denselben Computer, dasselbe Modell und dieselbe Eingabe. Geben Sie auch abgebrochene Versuche an.",
+      "source": "76ad8691",
+      "status": "ai-verified"
+    },
+    "environment.linux": {
+      "text": "Die Desktop-Anwendung Autoference Essential ist in Entwicklung und noch nicht veröffentlicht. Unter Linux kann ihre Entwicklungsversion einige Einstellungen für ein lokales Modell vergleichen, die schnellere speichern und diese Wahl rückgängig machen. Sie gibt noch keine bestätigten Empfehlungen zur Modellwahl und lädt keine Modelle herunter.",
+      "source": "f19125e6",
+      "status": "ai-verified"
+    },
+    "environment.intro": {
+      "text": "Der eingeschränkte Windows-Test verwendet den Prozessor eines x86-64-Computers im Netzbetrieb. Das Zeitlimit eines Versuchs sagt nichts über die Dauer des gesamten Vergleichs aus.",
+      "source": "92ebef4c",
+      "status": "ai-verified"
+    },
+    "evidence.intro": {
+      "text": "Ein schneller Versuch allein reicht nicht aus, um eine Einstellung zu empfehlen. Entscheiden Sie zuerst, ob Sie die Zeit bis zum ersten Wort oder bis zur vollständigen Antwort vergleichen möchten.",
+      "source": "d56339c2",
+      "status": "ai-verified"
+    },
+    "evidence.details": {
+      "text": "Notieren Sie Modell, Eingabe, Hardware, Softwareversion und Einstellungen. Geben Sie die Zahl der Wiederholungen, die Maßeinheit und das Zeitlimit pro Versuch an. Zählen Sie die abgeschlossenen Versuche. Bei mindestens zwei abgeschlossenen Versuchen geben Sie die kürzeste und die längste Zeit an, um die Streuung zu zeigen. Nennen Sie den Grund für einen Abbruch, statt eine Antwortzeit von null Sekunden einzutragen.",
+      "source": "c006fe90",
+      "status": "ai-verified"
+    },
+    "index.availability": {
+      "text": "Autoference ist ein Projekt von Baryon OS. Für einen Test brauchen Sie kein Baryon OS. Es gibt noch keine allgemein verfügbare Version.",
+      "source": "4a1bce61",
+      "status": "ai-verified"
     }
   }
 }

@@ -1,14 +1,5 @@
-<!-- source: b7368a75 status: ai-verified -->
-<h2>Lädt Autoference Modelle oder Software herunter?</h2>
-<p>Nein. Die Forschungssoftware verwendet die Modelle und den Inferenzserver, die bereits auf dem Computer vorhanden sind. Die Desktop-Anwendung nennt den offiziellen Download von llama.cpp, für den sie gemacht ist, aber der Nutzer lädt ihn selbst herunter.</p>
-
-<h2>Ändert Autoference Treiber, Firmware oder Systemeinstellungen?</h2>
-<p>Nein. Die Forschungssoftware ändert nichts davon.</p>
-
-<h2>Wird ein Modell dadurch schneller?</h2>
-<p>Nicht unbedingt. Ein Lauf sucht innerhalb seines Zeitbudgets nach einer besseren Konfiguration und meldet, was er gemessen hat. Möglicherweise findet er keine Verbesserung gegenüber der Referenz, und auch dieses Ergebnis wird aufgezeichnet. Auch die Desktop-Anwendung kann zu dem Ergebnis kommen, dass die Standardeinstellung bleiben soll.</p>
-
-<h2>Warum verweigert ein Lauf den Start?</h2>
+<!-- source: 8f40036c status: ai-verified -->
+<h2>Warum startet die Forschungssoftware unter Linux keinen Test?</h2>
 <p>Jede Verweigerung schützt das System oder die Messung. Diese Punkte sind zu prüfen:</p>
 <ul>
   <li>ein anderer Inferenz-, Benchmark- oder Download-Prozess läuft;</li>
@@ -21,18 +12,28 @@
 <p>Die Software verringert weder Kontext noch Präzision, um eine Verweigerung zu umgehen. Einige Verweigerungsmeldungen sind derzeit auf Niederländisch verfasst.</p>
 
 <h2>Warum bricht die Desktop-Anwendung eine Messung ab?</h2>
-<p>Die Entwicklungsversion nennt die gefundene Ursache und was helfen kann. Zum Beispiel:</p>
+<p>Prüfen Sie unter Windows, ob der Computer am Stromnetz angeschlossen und die erforderliche Pause vorbei ist.</p>
+<p><strong>Linux</strong> · Die Entwicklungsversion nennt die gefundene Ursache und was helfen kann. Zum Beispiel:</p>
 <ul>
   <li>der Prozessor ist zu warm (ein Vergleich legt unter Umständen zuerst eine Abkühlpause ein), oder seine Temperatur lässt sich nicht auslesen, wie es in virtuellen Maschinen oft vorkommt;</li>
   <li>andere Programme beanspruchen Arbeitsspeicher oder Datenträger zu stark;</li>
   <li>die gewählte Zeit ist zu kurz, oder ein einzelner Lauf dauert länger als eine Stunde;</li>
   <li>die KI-Software ist nicht gestartet.</li>
 </ul>
-<p>Eine abgebrochene Messung hinterlässt kein Ergebnis. Lässt sich nur die Grafikkarte nicht nutzen, läuft der Vergleich auf dem Prozessor weiter und weist darauf hin.</p>
+<p>Bleibt die Ursache unklar, höre hier auf. Schalte die Sicherheitsprüfungen nicht aus. Lässt sich nur die Grafikkarte nicht nutzen, läuft der Vergleich auf dem Prozessor weiter und weist darauf hin.</p>
 <p>Die Anwendung lehnt auch einen Ordner für ihre Kopie der KI-Software ab, wenn jemand anderes diesen Ordner oder einen Ordner darüber ändern könnte oder wenn er auf einem Netzlaufwerk oder einem nicht unterstützten Dateisystem liegt. Sie erklärt dann die Ursache. Sie legt im gewählten Ordner einen eigenen Ordner an und ändert die Zugriffsrechte vorhandener Ordner nicht.</p>
 
+<h2>Lädt Autoference Modelle oder Software herunter?</h2>
+<p>Nein. Die Forschungssoftware verwendet die Modelle und den Inferenzserver, die bereits auf dem Computer vorhanden sind. Die Desktop-Anwendung nennt den offiziellen Download von llama.cpp, für den sie gemacht ist, aber der Nutzer lädt ihn selbst herunter.</p>
+
+<h2>Ändert Autoference Treiber, Firmware oder Systemeinstellungen?</h2>
+<p>Nein. Die Forschungssoftware ändert nichts davon.</p>
+
+<h2>Wird ein Modell dadurch schneller?</h2>
+<p>Nicht unbedingt. Ein Lauf sucht innerhalb seines Zeitbudgets nach einer besseren Konfiguration und meldet, was er gemessen hat. Möglicherweise findet er keine Verbesserung gegenüber der Referenz, und auch dieses Ergebnis wird aufgezeichnet. Auch die Desktop-Anwendung kann zu dem Ergebnis kommen, dass die Standardeinstellung bleiben soll.</p>
+
 <h2>Läuft Autoference unter Windows oder macOS?</h2>
-<p>Die Forschungssoftware läuft nur unter Linux. Windows und macOS sind Zielplattformen der Desktop-Anwendung, die in Entwicklung ist; keine von beiden ist bestätigt. In dieser Anwendung lässt sich ein Modell unter Linux und unter Windows mit einem x86-64-Prozessor messen. Unter Windows kann sie die Temperatur des Prozessors nicht auslesen. Deshalb misst sie dort nur im Netzbetrieb und höchstens zwei Minuten am Stück.</p>
+<p>Die Forschungssoftware läuft nur unter Linux. Die Unterstützung für Windows und macOS in der Desktop-App ist noch nicht verifiziert. Mit der Entwicklungsversion kannst du unter Linux und Windows x86-64 Einstellungen vergleichen. Unter macOS kann die App Modelle finden, aber keine Einstellungen vergleichen. Unter Windows kann die App die Prozessortemperatur nicht auslesen. Schließe den Computer ans Stromnetz an, miss höchstens zwei Minuten pro Durchgang und warte danach mindestens so lange, wie die Messung gedauert hat, mindestens aber 30 Sekunden.</p>
 
 <h2>Wie wird ein Sicherheitsproblem gemeldet?</h2>
 <p>Vertraulich, auf dem Weg, den die Sicherheitsrichtlinie nennt. Ausnutzbare Einzelheiten gehören nicht in ein öffentliches Issue.</p>
