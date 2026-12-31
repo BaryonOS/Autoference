@@ -1,0 +1,38 @@
+name: windows licences trial
+on:
+  push:
+    branches: [claude/win-licences]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  look:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Read the place of the licence texts in the installed app
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh run download 53051234439 -R $env:GITHUB_REPOSITORY -p 'essential-development-Windows-*' -D "$env:RUNNER_TEMP\package"
+          if ($LASTEXITCODE -ne 0) { throw 'download' }
+          $msi = (Get-ChildItem "$env:RUNNER_TEMP\package" -Recurse -Filter *.msi | Select-Object -First 1).FullName
+          $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i', "`"$msi`"", '/qn'
+          "TRIAL installed $($p.ExitCode)"
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $auto = [System.Windows.Automation.AutomationElement]; $all = [System.Windows.Automation.TreeScope]::Descendants
+          $app = Start-Process "$env:ProgramFiles\Autoference Essential\autoference-essential.exe" -PassThru -WindowStyle Maximized
+          Start-Sleep 12
+          $window = $auto::FromHandle((Get-Process -Id $app.Id).MainWindowHandle)
+          function Elements { $window.FindAll($all, [System.Windows.Automation.Condition]::TrueCondition) }
+          $null = Elements; Start-Sleep 3
+          $button = Elements | Where-Object { $_.Current.Name -eq 'Settings' -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
+          $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 2
+          $lines = Elements | ForEach-Object { $c = $_.Current; if ($c.Name) { "$($c.ControlType.ProgrammaticName -replace 'ControlType.') $($c.LocalizedControlType): $($c.Name)" } } | Select-Object -Unique
+          $lines | Where-Object { $_ -match 'icence' } | ForEach-Object { "TRIAL $_" }
+          $lines | ForEach-Object { if ($_ -match '([A-Z]:\\.*LICENCES?\.txt)$') { $Matches[1] } } | Select-Object -Unique | ForEach-Object { "TRIAL file exists $(Test-Path $_) $((Get-Item $_).Length) $_" }
+          Stop-Process -Id $app.Id
