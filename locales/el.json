@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Άδειες χρήσης",
+      "source": "c00fc4b3",
+      "status": "ai-verified"
+    },
+    "licences_files": {
+      "text": "Τα κείμενα των αδειών χρήσης του Autoference και του λογισμικού που περιέχει βρίσκονται σε αυτά τα αρχεία:",
+      "source": "61c1dfa5",
+      "status": "ai-verified"
+    },
     "language_saved": {
       "text": "Η γλώσσα της εφαρμογής αποθηκεύτηκε σε αυτή τη συσκευή.",
       "source": "6ad45bc4",

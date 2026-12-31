@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Licence",
+      "source": "c00fc4b3",
+      "status": "ai-verified"
+    },
+    "licences_files": {
+      "text": "Besedila licenc za Autoference in programsko opremo, ki jo vsebuje, so v teh datotekah:",
+      "source": "61c1dfa5",
+      "status": "ai-verified"
+    },
     "language_saved": {
       "text": "Jezik aplikacije je shranjen v tej napravi.",
       "source": "6ad45bc4",

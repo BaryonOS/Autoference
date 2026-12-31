@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Litsentsid",
+      "source": "c00fc4b3",
+      "status": "ai-verified"
+    },
+    "licences_files": {
+      "text": "Autoference'i ja selles sisalduva tarkvara litsentsitekstid on nendes failides:",
+      "source": "61c1dfa5",
+      "status": "ai-verified"
+    },
     "language_saved": {
       "text": "Rakenduse keel on sellesse seadmesse salvestatud.",
       "source": "6ad45bc4",

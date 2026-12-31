@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Licencie",
+      "source": "c00fc4b3",
+      "status": "ai-verified"
+    },
+    "licences_files": {
+      "text": "Licenčné texty aplikácie Autoference a softvéru, ktorý obsahuje, sú v týchto súboroch:",
+      "source": "61c1dfa5",
+      "status": "ai-verified"
+    },
     "language_saved": {
       "text": "Jazyk aplikácie uložený v tomto zariadení.",
       "source": "6ad45bc4",

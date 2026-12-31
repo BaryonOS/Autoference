@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Ceadúnais",
+      "source": "c00fc4b3",
+      "status": "ai-verified"
+    },
+    "licences_files": {
+      "text": "Is sna comhaid seo a leanas atá téacsanna na gceadúnas do Autoference agus do na bogearraí atá mar chuid de:",
+      "source": "61c1dfa5",
+      "status": "machine-translated"
+    },
     "language_saved": {
       "text": "Sábháladh teanga na haipe ar an ngléas seo.",
       "source": "6ad45bc4",

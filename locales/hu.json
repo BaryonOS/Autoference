@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Licencek",
+      "source": "c00fc4b3",
+      "status": "ai-verified"
+    },
+    "licences_files": {
+      "text": "Az Autoference és a benne található szoftverek licencszövegei ezekben a fájlokban vannak:",
+      "source": "61c1dfa5",
+      "status": "ai-verified"
+    },
     "language_saved": {
       "text": "Az alkalmazás nyelve mentve ezen az eszközön.",
       "source": "6ad45bc4",

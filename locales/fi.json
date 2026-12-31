@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Lisenssit",
+      "source": "c00fc4b3",
+      "status": "ai-verified"
+    },
+    "licences_files": {
+      "text": "Autoferencen ja sen sisältämien ohjelmistojen lisenssitekstit ovat näissä tiedostoissa:",
+      "source": "61c1dfa5",
+      "status": "ai-verified"
+    },
     "language_saved": {
       "text": "Sovelluksen kieli on tallennettu tälle laitteelle.",
       "source": "6ad45bc4",

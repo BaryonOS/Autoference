@@ -27,7 +27,7 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       if (f.invalidStatus) return {schema:"invalid"};
       return {schema:"essential-status-v1", os:f.os || "fixture",
       architecture:f.architecture || "fixture", available_parallelism:4, development_mode:true,
-      research_transmission_enabled:false, inference_enabled:false};
+      research_transmission_enabled:false, inference_enabled:false, newer_data:[], licences:[]};
     case "local_knowledge_summary":
       if (f.knowledgeFails) throw new Error("fixture knowledge read failure");
       return {schema:"essential-local-knowledge-inventory-v1",
