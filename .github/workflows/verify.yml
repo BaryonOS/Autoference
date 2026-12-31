@@ -17,6 +17,9 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      # The vulnerability scanner does not know a version of a few minutes old yet.
+      PIP_UPLOADED_PRIOR_TO: P1D
     strategy:
       fail-fast: false
       matrix:

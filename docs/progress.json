@@ -467,8 +467,11 @@
               "work": "Acquire exclusive app-owned quarantine paths using OS-safe file semantics; bind verified prefix checkpoints to the journal and reconcile crashes without touching external assets.",
               "acceptance": "Concurrent/resume/crash tests cover stale physical writers, symlink/reparse attacks, file locks, full disk, and fail-closed mismatched prefixes.",
               "mode": "code",
-              "status": "in_progress",
-              "evidence": []
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/272",
+                "https://github.com/BaryonOS/Autoference/pull/578"
+              ]
             },
             {
               "id": "M04.2",
@@ -480,8 +483,12 @@
               "work": "Implement approved provider download with bounded redirects to verified hosts, exact revision/digest/range, cancellation, backpressure and quota checks; separate public metadata from transfer.",
               "acceptance": "Local TLS/range/redirect tests and approved real public small-model transfer verify integrity and resumability; no arbitrary execution or private credentials in logs.",
               "mode": "code",
-              "status": "open",
-              "evidence": []
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/224",
+                "https://github.com/BaryonOS/Autoference/pull/581",
+                "https://github.com/BaryonOS/Autoference/actions/runs/52989761455"
+              ]
             },
             {
               "id": "M04.3",
@@ -493,8 +500,11 @@
               "work": "Verify complete ordered shards, model content identity and storage; atomically publish app-owned model and recover interrupted publication.",
               "acceptance": "Fault injection before/after rename and DB commit, corrupted parts and missing shards; an incomplete artifact is never visible as installed.",
               "mode": "code",
-              "status": "open",
-              "evidence": []
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/580",
+                "https://github.com/BaryonOS/Autoference/pull/582"
+              ]
             }
           ]
         },
