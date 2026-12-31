@@ -102,13 +102,14 @@ Ownership: Portable hardware capabilities, component/topology representation, re
 
 #### H02.1 — CPU and memory topology
 
-- State: ready; mode: code; wave: 1; prerequisites: H01.1.
+- State: done; mode: code; wave: 1; prerequisites: H01.1.
 - Deliver: Add CPU ISA, physical/core/cache/NUMA/CCD or heterogeneous-core topology and supported memory information; report unknown rather than guess. Normalize CPU/cache/memory-controller/channel topology and component feature units for conditional effects; distinguish measured, reported and unknown characteristics.
 - Accept when: Fixtures for homogeneous, heterogeneous and NUMA CPUs; physical evidence distinguishes observed topology from inference; privacy projection excludes serials.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/379 https://github.com/BaryonOS/Autoference/pull/471 https://github.com/BaryonOS/Autoference/pull/488 docs/progress/assessments/2026-12-17-H02.1-physical-reported-vs-unknown.json docs/progress/assessments/2026-12-17-H02.1-fixtures-identifier-exclusion.json https://github.com/BaryonOS/Autoference/actions/runs/52938378344
 
 #### H02.2 — Accelerator topology and runtime capability mapping
 
-- State: ready; mode: code; wave: 1; prerequisites: H01.1.
+- State: in progress; mode: code; wave: 1; prerequisites: H01.1.
 - Deliver: Map GPU/iGPU/NPU vendor and architecture, dedicated/unified memory, supported backends, driver/runtime versions, PCIe/link characteristics and multi-device placement constraints. Include storage/I/O topology, accelerators, interconnect and relevant firmware/driver version classes, supported power/thermal capabilities and uncertainty.
 - Accept when: Test missing/duplicate devices, shared memory, unsupported backends and transient probe loss; stable scientific identity stays unchanged on admission fluctuation.
 
@@ -184,7 +185,7 @@ Ownership: native/models plus model metadata/identity and app-owned storage inte
 
 #### M04.1 — Private file ownership and journal binding
 
-- State: ready; mode: code; wave: 1; prerequisites: M03.1.
+- State: in progress; mode: code; wave: 1; prerequisites: M03.1.
 - Deliver: Acquire exclusive app-owned quarantine paths using OS-safe file semantics; bind verified prefix checkpoints to the journal and reconcile crashes without touching external assets.
 - Accept when: Concurrent/resume/crash tests cover stale physical writers, symlink/reparse attacks, file locks, full disk, and fail-closed mismatched prefixes.
 
@@ -233,7 +234,7 @@ Ownership: native/models plus model metadata/identity and app-owned storage inte
 
 Ownership: Independent native supervisor, generic owned-workload enforcement, runtime adapters and inference execution. Share safety primitives with W; first Linux llama.cpp path must not block general workload research.
 
-### R01 — Native runtime contract and verified executable lifecycle (1 points; accepted)
+### R01 — Native runtime contract and verified executable lifecycle (1 points; open)
 
 #### R01.1 — Runtime identity, flags and adapter contract
 
@@ -295,7 +296,7 @@ Ownership: Independent native supervisor, generic owned-workload enforcement, ru
 
 #### R04.1 — Single local task controller and resource scheduling
 
-- State: ready; mode: code; wave: 4; prerequisites: R02.1, R03.1.
+- State: in progress; mode: code; wave: 4; prerequisites: R02.1, R03.1.
 - Deliver: Define shared typed job state machine for inference/benchmark ownership, conflict handling, progress, pause/resume and resource priority; avoid simultaneous unsafe workloads. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.
 - Accept when: Deterministic concurrency and UI-restart tests; cancellation is idempotent and status reflects backend truth.
 
@@ -323,9 +324,10 @@ Ownership: Independent native supervisor, generic owned-workload enforcement, ru
 
 #### R06.1 — External runtime ownership and adapter boundaries
 
-- State: ready; mode: code; wave: 2; prerequisites: R01.1, H05.1.
+- State: done; mode: code; wave: 2; prerequisites: R01.1, H05.1.
 - Deliver: Define capabilities and explicit user-controlled integrations for Ollama/LM Studio and generic local API; distinguish provider-reported metadata, actual locality and control authority.
 - Accept when: Tests refuse remote/proxied or unsupported execution, unknown options and changes to external processes.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/89 https://github.com/BaryonOS/Autoference/pull/311 https://github.com/BaryonOS/Autoference/pull/372 https://github.com/BaryonOS/Autoference/pull/376 native/core/src/runtime/external.rs essential/src-tauri/src/selected_service.rs https://github.com/BaryonOS/Autoference/actions/runs/52938378344
 
 #### R06.2 — Validated additional adapters
 
@@ -366,15 +368,16 @@ Ownership: Portable search, objective/qualification and incumbent persistence pr
 
 #### O03.1 — Native benchmark protocol and measurement parity
 
-- State: ready; mode: code; wave: 4; prerequisites: F02.1, R03.1.
+- State: in progress; mode: code; wave: 4; prerequisites: F02.1, R03.1.
 - Deliver: Implement deterministic generated cold/warm workloads, repetition, real token occupancy, timing, resource evidence and manifest semantics; retain v6 fixed context/KV protocol.
 - Accept when: Python-generated vectors and fake runtime tests verify phase/metric identity, missing counters, timeout and invalid observations.
 
 #### O03.2 — Quality and numerical non-inferiority protocol
 
-- State: ready; mode: code; wave: 1; prerequisites: F02.1, O01.1.
+- State: done; mode: code; wave: 1; prerequisites: F02.1, O01.1.
 - Deliver: Retain seven smoke checks; define separate versioned task/language/modality, numerical/reference comparison and tolerances with repeatability and held-out examples; separate alternative contexts/quantizations.
 - Accept when: Golden positive/negative vectors and preregistered evaluation rules; no claim that smoke checks establish general equivalence.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/60 https://github.com/BaryonOS/Autoference/pull/380 https://github.com/BaryonOS/Autoference/actions/runs/52938378344 https://github.com/BaryonOS/Autoference/actions/runs/52938378406 native/contracts/src/reference_quality.rs reference_quality.py tests/test_reference_quality_plan.py research/protocols/reference-quality-v1.md docs/progress/assessments/2026-12-17-O03.2-margin-edge-vectors.json
 
 #### O03.3 — Reference, occupancy and objective validation
 
@@ -474,7 +477,7 @@ Ownership: Existing collective infrastructure, empirical data contracts, compone
 
 #### C02.1 — Domain-neutral empirical envelope and inference extension
 
-- State: ready; mode: code; wave: 1; prerequisites: F02.1, C01.1.
+- State: in progress; mode: code; wave: 1; prerequisites: F02.1, C01.1.
 - Deliver: Define a versioned minimized common experiment envelope for hardware/software components, domain, generator/workload, effective parameters, policy, protocol/objective, outcome, attempts and provenance. Preserve existing inference v1 schema as an explicit domain extension (model/context/KV required there, never invented for non-AI). Coordinate F/W/O, content-based exploration keys and separate replication identities.
 - Accept when: Cross-language vectors include model-less workloads, inference and policy transition examples; reject domain confusion, fixture/predecessor records, prohibited identifiers and invalid outcomes; preserve existing v1 interpretation.
 
@@ -610,13 +613,14 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 #### L01.1 — Native verified fixture client and trust boundary
 
-- State: ready; mode: code; wave: 1; prerequisites: C01.1, F02.1.
+- State: done; mode: code; wave: 1; prerequisites: C01.1, F02.1.
 - Deliver: Extend the existing structural Rust fixture parser into a bounded native client with independent signed-bundle verification, expiry, trust, refusal and local-only fixture transport; use the existing hosted fixture wire rather than duplicate backend code.
 - Accept when: Actual generated Workerd fixture wire and positive/negative vectors verify signatures, wrong keys, stale bundles and unknown executable fields; no production evidence or authority.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/106 https://github.com/BaryonOS/Autoference/pull/126 https://github.com/BaryonOS/Autoference/pull/142 https://github.com/BaryonOS/Autoference/pull/184 https://github.com/BaryonOS/Autoference/actions/runs/52884410101 https://github.com/BaryonOS/Autoference/actions/runs/52938378344
 
 #### L01.2 — Local cache, exact lookup and cold-start fallback
 
-- State: waiting; mode: code; wave: 3; prerequisites: L01.1, O02.2.
+- State: in progress; mode: code; wave: 3; prerequisites: L01.1, O02.2.
 - Deliver: Cache eligible signed profiles/predictions with bounded storage, freshness and invalidation; distinguish exact matches from uncertain transferable advice; retain local fallback.
 - Accept when: Offline/restart/drift tests refuse incompatible or withdrawn evidence; cached advice cannot bypass native guard or quality.
 
@@ -770,9 +774,10 @@ Ownership: Threat model, data minimization, security checks and documented legal
 
 #### S01.3 — General workload and adaptive-controller trust model
 
-- State: ready; mode: code; wave: 2; prerequisites: S01.1, W01.1.
+- State: done; mode: code; wave: 2; prerequisites: S01.1, W01.1.
 - Deliver: Assess generated workload correctness, non-AI payload minimization, transient technical signals, policy actuation and controller overhead, OS privilege boundary, safe overrides, critical-service protection and rare-profile re-identification. Prohibit actual application history and arbitrary kernel/hardware control. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.
 - Accept when: Threat model maps each domain to authorized owned resources, technical signals, blocked parameters and independent enforcement; no research use of personal traces.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/186 https://github.com/BaryonOS/Autoference/pull/252 docs/architecture/security-general-workload-trust-model.md docs/architecture/security-workload-review-inventory.json https://github.com/BaryonOS/Autoference/actions/runs/52938378344
 
 ### S02 — Secure development and independent technical review (2 points; open)
 
@@ -846,7 +851,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P02.1 — Reproducible release and installation pipeline
 
-- State: ready; mode: code; wave: 1; prerequisites: P01.1.
+- State: in progress; mode: code; wave: 1; prerequisites: P01.1.
 - Deliver: Add pinned reproducible builds, SBOM, checksums, signed artifacts, least-privilege installation, update trust/rollback and package-affecting CI coverage; keep test releases distinct.
 - Accept when: Software tests for corrupted/signature/replayed updates and install/uninstall preservation; no credentials or public release until approval.
 
@@ -866,7 +871,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P03.1 — Windows native safety and lifecycle adapter
 
-- State: ready; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
+- State: in progress; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
 - Deliver: Implement Windows-specific verified owned-process/Job Object-equivalent limits, telemetry, GPU backend and MSI lifecycle; coordinate shared runtime contract with R. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.
 - Accept when: Fake and native software tests of ownership, permission, resource and cleanup failures; no physical support claim. Reject system-wide persistent optimizer functionality.
 
@@ -902,7 +907,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P03.7 — Linux ARM64 adapter and package
 
-- State: ready; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
+- State: in progress; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
 - Deliver: Resolve architecture-specific runtime packaging, topology, backend and Linux resource enforcement for ARM64; reuse portable contracts rather than fork. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.
 - Accept when: Target builds and software tests; explicitly refuse unsupported instructions or accelerator paths. Reject system-wide persistent optimizer functionality.
 
@@ -1013,7 +1018,7 @@ Ownership: Domain-neutral workload/policy orchestration, generated scenarios, co
 
 #### W04.1 — Common experiment identity and metric contracts
 
-- State: ready; mode: code; wave: 2; prerequisites: W01.1, F02.1.
+- State: in progress; mode: code; wave: 2; prerequisites: W01.1, F02.1.
 - Deliver: Define domain/workload-generator/scenario version, phase graph, effective seed/replicate plan, active parameters/policy, execution environment, metric/objective and qualification identities. Explicitly separate model-specific inference context from the general envelope and inactive/neutral parameters.
 - Accept when: Shared vectors show stable equivalent keys, domain distinction, version changes, correct units, transition identity, no device identifier or fabricated model context.
 
@@ -1047,7 +1052,7 @@ Ownership: Domain-neutral workload/policy orchestration, generated scenarios, co
 
 #### W05.3 — Storage, networking, IPC and idle/background scenarios
 
-- State: ready; mode: code; wave: 2; prerequisites: W01.1.
+- State: in progress; mode: code; wave: 2; prerequisites: W01.1.
 - Deliver: Implement owned scratch-file/storage and I/O, bounded local networking/IPC/scheduling, idle/background, CPU/cache/memory and sustained power/thermal scenario primitives; reuse H probes.
 - Accept when: Deterministic correctness and bounds, no real user files, public network dependency or collection of unrelated processes; cleanup and unsupported metrics tested.
 
@@ -1087,7 +1092,7 @@ Ownership: Domain-neutral workload/policy orchestration, generated scenarios, co
 
 #### W07.1 — Parameter applicability and controlled study design
 
-- State: ready; mode: code; wave: 2; prerequisites: W01.1, F02.1.
+- State: in progress; mode: code; wave: 2; prerequisites: W01.1, F02.1.
 - Deliver: Define typed applicability map linking component, parameter, domain, workload and safety requirements; specify GR-P1 controlled factorial/blocked designs, confounders, repeats and costs. Preserve independent exploration.
 - Accept when: Fixtures distinguish relevant vs irrelevant tests, isolated effects vs interactions and incompatible evidence; prospective analysis/margin rules before physical confirmation.
 
