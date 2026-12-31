@@ -73,63 +73,50 @@ function Answer($title, $button, $shot) {
   [void][Walk.Native]::PostMessageW([IntPtr]$b.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 2
 }
 function Library($when) { "LIBRARY $when"; Get-ChildItem "$env:LOCALAPPDATA/org.baryonos.autoference.models" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "  $($_.Length) $($_.Name)" } }
-$model = Join-Path $env:RUNNER_TEMP 'tiny.gguf'
+function Has($name) { [bool](Elements | Where-Object { $_.Current.Name -eq $name -and -not $_.Current.IsOffscreen }) }
+function Until-Stopped($seconds) {
+  $begin = Get-Date; Start-Sleep 3
+  while ((Has 'Stop measuring') -and ((Get-Date) - $begin).TotalSeconds -lt $seconds) { Start-Sleep 3 }
+  "took $([int]((Get-Date) - $begin).TotalSeconds) s"
+}
+$server = (Get-ChildItem "$env:RUNNER_TEMP/official" -Recurse -Filter llama-server.exe | Select-Object -First 1).FullName
+$model = Join-Path $env:RUNNER_TEMP 'model.gguf'
+"MODEL $((Get-Item $model).Length) bytes"
 try {
-  Open-App; Press 'Local AI'
-  Press 'Choose GGUF file'; Choose $model
-  Answer 'Confirm model inspection' 'Keep a copy…' '1-check'
-  Answer 'Confirm local copy' 'Save copy' '2-copy'
-  Answer 'Check model storage' 'Close' '3-no-budget'
-  Look '4-after-no-budget'; Library 'without a budget'
-  Press 'Your needs'; Start-Sleep 2
+  Open-App; Press 'Your needs'; Start-Sleep 2
   $boxes = Elements | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.ComboBox' -and $_.Current.Name -ne 'App language' }
-  "boxes=$(@($boxes).Count)"
   foreach ($box in $boxes) { $box.SetFocus(); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait('{DOWN}'); Start-Sleep -Milliseconds 300 }
-  Press 'Save preferences'; Look '5-needs'
-  Press 'Local AI'; Press 'Choose GGUF file'; Choose $model
-  Answer 'Confirm model inspection' 'Keep a copy…' '6-check'
-  Answer 'Confirm local copy' 'Save copy' '7-copy'
-  Answer 'Local copy saved' 'Close' '8-saved'
-  Look '9-after-saved'; Library 'saved'
-  Press 'Choose GGUF file'; Answer 'Saved copies' 'Continue' '10-list'
-  Answer 'Confirm model inspection' 'Inspect' '11-check-saved'
-  Start-Sleep 4; Look '12-saved-chosen'
-  Press 'Choose GGUF file'; Answer 'Saved copies' 'Choose a local GGUF file' '13-list-other'; Choose $model
-  Answer 'Confirm model inspection' 'Keep a copy…' '14-check'
-  Answer 'Confirm local copy' 'Save copy' '15-copy'
-  Answer 'Local copy verified' 'Close' '16-reused'
-  # The saved copy is fine, but there is no storage budget.
-  $needs = Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Recurse -Filter 'preferences-v1.sqlite3' -ErrorAction SilentlyContinue | Select-Object -First 1
-  "preferences found: $([bool]$needs)"
-  Rename-Item $needs.FullName 'preferences-away'
-  Press 'Choose GGUF file'; Answer 'Saved copies' 'Continue' '30-list-no-budget'
-  Answer 'Confirm model inspection' 'Inspect' '31-check-no-budget'
-  Answer 'Check model storage' 'Close' '32-no-budget-saved'
-  Look '33-after-no-budget-saved'
-  Remove-Item $needs.FullName -ErrorAction SilentlyContinue
-  Rename-Item (Join-Path $needs.DirectoryName 'preferences-away') 'preferences-v1.sqlite3'
-  # An unexpected file makes the list unreadable: a notice, then the file window.
-  $extra = Join-Path (Get-ChildItem "$env:LOCALAPPDATA/org.baryonos.autoference.models" -Recurse -Filter 'model.gguf' | Select-Object -First 1).DirectoryName 'extra.txt'
-  Set-Content $extra 'x'
-  Press 'Choose GGUF file'; Answer 'Saved copies' 'Close' '34-unreadable'; Choose $model
-  Answer 'Confirm model inspection' 'Cancel' '35-check-after-notice'
-  Remove-Item $extra
-  # One changed byte of the same length: refused.
-  $part = Get-ChildItem "$env:LOCALAPPDATA/org.baryonos.autoference.models" -Recurse -Filter *.gguf | Select-Object -First 1
-  $bytes = [IO.File]::ReadAllBytes($part.FullName); $bytes[-1] = $bytes[-1] -bxor 1; [IO.File]::WriteAllBytes($part.FullName, $bytes)
-  Press 'Choose GGUF file'; Answer 'Saved copies' 'Continue' '17-list-changed'
-  Answer 'Confirm model inspection' 'Inspect' '18-check-changed'
-  Start-Sleep 4; Look '19-changed'
-  # Saving the good original again repairs the damaged copy, after one more yes.
-  Press 'Choose GGUF file'; Answer 'Saved copies' 'Choose a local GGUF file' '40-list'; Choose $model
-  Answer 'Confirm model inspection' 'Keep a copy…' '41-check'
-  Answer 'Confirm local copy' 'Save copy' '42-copy'
-  Answer 'Repair interrupted copy' 'Repair' '43-repair'
-  Answer 'Local copy saved' 'Close' '44-repaired'
-  Press 'Choose GGUF file'; Answer 'Saved copies' 'Continue' '45-list-repaired'
-  Answer 'Confirm model inspection' 'Inspect' '46-check-repaired'
-  Start-Sleep 4; Look '47-repaired-chosen'; Library 'repaired'
-  Press 'Choose GGUF file'; Answer 'Saved copies' 'Cancel' '20-cancel'; Look '21-cancelled'
+  Press 'Save preferences'; Press 'Local AI'
+  Press 'Copy and review a runtime'; Choose $server
+  foreach ($n in 1..60) { if (Has 'Trust this copy') { break }; Start-Sleep 1 }
+  Press 'Trust this copy'; Start-Sleep 4; Look '1-trusted'
+  # Keep a private copy, then use only that copy: the chosen file goes away.
+  Press 'Choose GGUF file'; Choose $model
+  Answer 'Confirm model inspection' 'Keep a copy…' '2-check'
+  Answer 'Confirm local copy' 'Save copy' '3-copy'
+  Answer 'Local copy saved' 'Close' '4-saved'; Library 'saved'
+  Remove-Item $model
+  Press 'Choose GGUF file'; Answer 'Saved copies' 'Continue' '5-list'
+  Answer 'Confirm model inspection' 'Inspect' '6-check-saved'
+  Start-Sleep 5; Look '7-chosen'
+  $copy = (Get-ChildItem "$env:LOCALAPPDATA/org.baryonos.autoference.models" -Recurse -Filter *.gguf | Select-Object -First 1).FullName
+  $before = (Get-FileHash $copy).Hash
+  Press 'Run reference measurement'
+  # While it runs: the AI software reads the private copy, and nobody can change it.
+  $server_seen = $false; $refused = 0; $opened = 0; $begin = Get-Date
+  while (((Get-Date) - $begin).TotalSeconds -lt 25) {
+    if (Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'") {
+      $server_seen = $true
+      try { [IO.File]::Open($copy, 'Open', 'ReadWrite', 'ReadWrite').Dispose(); $opened++ } catch { $refused++ }
+    }
+    Start-Sleep -Milliseconds 300
+  }
+  "RUNNING server=$server_seen write-refused=$refused write-allowed=$opened"; Look '8-running'
+  Until-Stopped 240; Look '9-measured'
+  "UNCHANGED $((Get-FileHash $copy).Hash -eq $before)"
+  "LEFT-RUNNING $(@(Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'").Count)"
+  Stop-Process -Id $app.Id; Start-Sleep 3
+  Open-App; Press 'Local AI'; Look '10-restarted'
 } catch { "STOPPED: $_"; Look 'stopped' }
 Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
 $seen = @{}; foreach ($line in Get-Content (Join-Path $shots 'notes.md')) { if ($line.StartsWith('# ') -or -not $seen[$line]) { $line; $seen[$line] = 1 } }
