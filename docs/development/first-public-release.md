@@ -1,0 +1,64 @@
+# First public release: what is still needed
+
+Plan of 31 December 2026, no approval to release. Nothing has been released.
+The [roadmap](../ROADMAP.md) (P02, S02.2, S03, U04.2) stays the acceptance text;
+this page orders the work for the desktop app and lists what only the maintainer
+can do.
+
+## The research programme
+
+[ADR-011](../architecture/adr-011-reciprocal-research-programme.md) is unchanged:
+there is no official edition without the programme. Until its conditions are met,
+the app explains the programme, says that joining is not possible yet and sends
+nothing. The first official release therefore still needs the approved terms and
+privacy notice (S03.2), or a new decision by the maintainer.
+
+## Work that needs no decision
+
+| Part | State | Done when |
+|---|---|---|
+| First use on Windows | Walked with a trial build and a 68 KB model on a hosted computer | A normal build measures and compares a real model on a person's own computer with at least three cores |
+| Signature of a release | Rule set: [ML-DSA-65](../architecture/essential-release-trust.md#production-signatures-need-ml-dsa). Only Ed25519 test vectors exist | Test vectors and refusals pass on all three systems; the verifier library is chosen and reviewed |
+| Update and return | No updater, and no network path for one. A person installs a newer package | Installing the next version over this one, and this one over the next, keeps choices, trust and measurements, or refuses with a clear reason |
+| Removal | Unpacking and removing in isolation is tested for the Debian package only | Removing the package on Windows and Linux leaves the person's own files and says what stays |
+| Accessibility and languages | 24 languages, checked by a model | A person has used the app with a screen reader (U04.2) |
+
+An automatic updater is a new network path and a new trust boundary. It is not
+part of this plan unless the maintainer asks for it.
+
+## Only the maintainer
+
+- Keep the private release key. It must never be on GitHub or on a build computer.
+- Choose and pay for a certificate for Windows, if wanted.
+- Have an independent person review the security (S02.2).
+- Approve the terms, the supported scope and the release itself.
+
+### Certificate for Windows
+
+Prices and terms were read on 31 December 2026. Nobody was contacted.
+
+| Route | Cost | What it means |
+|---|---|---|
+| None | 0 | Windows shows "Windows protected your PC"; a person must choose to run it anyway |
+| [SignPath Foundation](https://signpath.org/terms.html) | Free for open source | Needs an OSI licence for every part, an earlier release in the form to be signed, a signing policy on the home page and two-step sign-in. The foundation is shown as publisher |
+| [Certum Open Source](https://shop.certum.eu/open-source-code-signing.html) | From EUR 69 with card and reader, EUR 49 in the cloud | For a private person. The name appears after "Open Source Developer". No renewal price was found |
+| [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) | From USD 9.99 a month | In the EU only for organisations, not for a private person |
+
+A certificate does not remove the warning at once: Windows
+[keeps warning](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
+until enough people have used the signed app, but it does show the publisher.
+
+Advice: apply for the free route once there is a first test release, because it
+asks for one. The signature above stays necessary in every case.
+
+### Independent security review
+
+| Route | Cost | What it means |
+|---|---|---|
+| Full audit | [USD 30,000 to 200,000](https://ostif.org/get-an-audit/) for a first audit, according to OSTIF | A funder can pay for it, but applicants must show wide use, which a new app does not have |
+| Small review of a fixed part | No public price found | A qualified person reads only the paths that handle files, start other programs and check signatures |
+| None | 0 | S02.2 is not met, so there is no official release |
+
+No route that is certainly free was found. Automated review does not replace this.
+Advice: prepare the small review, with a fixed list of files and questions, so
+that a quotation or a volunteer needs little time.
