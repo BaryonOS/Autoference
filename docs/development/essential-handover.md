@@ -2126,8 +2126,8 @@ a file. The app says so on every page, names its folders for a person who wants 
 delete everything by hand, and offers no deletion of such records or choices. A
 damaged file that is not newer can now always be replaced, whatever SQLite says about
 it, unless it cannot be written at that moment. The first release needs this, because an old
-version cannot learn it later. Therefore every new format of a file must raise its
-`user_version`, also when only a table is added.
+version cannot learn it later. The rules
+for later formats are in [Saved data](../architecture/essential-saved-data-formats.md).
 
 ## M04 journal, publication and transfer on Windows · 2026-12-31
 
