@@ -151,7 +151,10 @@ impl JournaledQuarantine {
                     name.clone(),
                 )
             };
-            let locked = directory.lock_named(ticket, entry, StagingMode::Fresh, false, step == Inspect)?;
+            // These steps only read the parts, which the person may have chosen
+            // from this very folder and so still have open.
+            let only_read = matches!(step, Inspect | Record);
+            let locked = directory.lock_named(ticket, entry, StagingMode::Fresh, false, only_read)?;
             parts.push(Member {
                 old,
                 name,
