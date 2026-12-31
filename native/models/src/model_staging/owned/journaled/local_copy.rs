@@ -243,6 +243,8 @@ impl JournaledQuarantine {
     ) -> Result<bool, BindingError> {
         let _names = self.root.lock_names(true)?;
         let dir = self.root.child(folder)?;
+        // With a missing part or an unknown file the set stays refused, so do not ask or write.
+        publication::exact_count(&dir, sources.len())?;
         let mut repaired = false;
         for (i, ticket) in transfer.into_tickets().into_iter().enumerate() {
             let (name, bytes) = (part_name(i, sources.len()), ticket.spec().bytes);
@@ -278,6 +280,7 @@ impl JournaledQuarantine {
             }
             // The question can stay open for long, so look again at what it was about.
             self.root.is_child(folder, &dir)?;
+            publication::exact_count(&dir, sources.len())?;
             dir.validate(&name, &target, u64::MAX)?;
             if stamp(&target)? != before || stamp(&sources[i])? != source {
                 return Err(StageError::Changed.into());
@@ -285,7 +288,9 @@ impl JournaledQuarantine {
             dir.check_capacity(&target, bytes.saturating_sub(before.bytes), ticket.reserve_bytes())?;
             sources[i].rewind().map_err(|_| StageError::Io)?;
             target.set_len(0).and_then(|()| target.rewind()).map_err(|_| StageError::Io)?;
-            crate::model_staging::stage_artifact(ticket, target, &mut sources[i], StagingMode::Fresh, deadline, cancel, |_, _| {})?;
+            // This writer looks at the free space before every block.
+            LockedStage { root: &dir, name, ticket, file: target, mode: StagingMode::Fresh }
+                .stage_with_checkpoints(&mut sources[i], deadline, cancel, |_, _| {}, |_| true)?;
             repaired = true;
         }
         Ok(repaired)

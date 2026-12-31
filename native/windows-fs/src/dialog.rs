@@ -5,6 +5,7 @@ use std::mem::size_of;
 use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 use std::ptr::{null, null_mut};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::time::Instant;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows_sys::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
@@ -13,8 +14,8 @@ use windows_sys::Win32::UI::Controls::Dialogs::{
     OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DialogBoxIndirectParamW, EndDialog, GetDlgItem, SendMessageW, SetTimer, BS_DEFPUSHBUTTON, BS_PUSHBUTTON,
-    DS_CENTER, DS_MODALFRAME, DS_SETFONT, IDCANCEL, IDOK, LBN_DBLCLK, LBS_NOINTEGRALHEIGHT, LBS_NOTIFY,
+    DialogBoxIndirectParamW, EndDialog, GetDlgItem, GetWindowLongPtrW, SendMessageW, SetTimer, SetWindowLongPtrW, BS_DEFPUSHBUTTON, BS_PUSHBUTTON,
+    DS_CENTER, DS_MODALFRAME, DS_SETFONT, GWLP_USERDATA, IDCANCEL, IDOK, LBN_DBLCLK, LBS_NOINTEGRALHEIGHT, LBS_NOTIFY,
     LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL, WM_COMMAND, WM_INITDIALOG,
     WM_NEXTDLGCTL, WM_TIMER, WS_BORDER, WS_CAPTION, WS_CHILD, WS_POPUP, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
 };
@@ -134,13 +135,63 @@ fn template(question: &Question) -> Vec<u32> {
     words.as_chunks::<2>().0.iter().map(|pair| u32::from(pair[0]) | u32::from(pair[1]) << 16).collect()
 }
 
+/// What `answer` needs from its caller; it outlives the window.
+struct First<'a> {
+    rows: Vec<Vec<u16>>,
+    limit: Option<u32>,
+    work: Option<&'a Working>,
+}
+
+/// Work that runs while its window is open.
+pub struct Working {
+    stop: AtomicBool,
+    done: AtomicBool,
+    window: AtomicIsize,
+}
+
+impl Working {
+    /// Becomes true when the person presses Cancel.
+    pub fn stop(&self) -> &AtomicBool {
+        &self.stop
+    }
+    /// The owner for a question that the work asks. `owner` as long as there is no window.
+    pub fn owner(&self, owner: isize) -> isize {
+        match self.window.load(Ordering::Acquire) { 0 => owner, window => window }
+    }
+}
+
+/// Run `job` on another thread behind a window with only a Cancel button. The
+/// window closes when the job ends. Cancel, or a window that cannot open, asks
+/// the job to stop. Returns its result and whether it was asked to stop, which
+/// can be after its last step. Blocks.
+pub fn work<T: Send>(owner: isize, title: &str, cancel: &str, job: impl FnOnce(&Working) -> T + Send) -> (T, bool) {
+    let working = Working { stop: AtomicBool::new(false), done: AtomicBool::new(false), window: AtomicIsize::new(0) };
+    struct Done<'a>(&'a AtomicBool);
+    impl Drop for Done<'_> {
+        fn drop(&mut self) { self.0.store(true, Ordering::Release); }
+    }
+    std::thread::scope(|threads| {
+        let job = threads.spawn(|| {
+            // Also after a panic, because the window waits for it.
+            let _done = Done(&working.done);
+            job(&working)
+        });
+        let question = Question { title, message: title, rows: &[], accept: None, other: None, cancel };
+        if show(owner, &question, None, Some(&working)) != Answer::Other { working.stop.store(true, Ordering::Release); }
+        let result = job.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        (result, working.stop.load(Ordering::Acquire))
+    })
+}
+
 unsafe extern "system" fn answer(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> isize {
     // SAFETY: Windows calls this with the handle of the window made below; `l`
     // of the first message is the row list and the time limit, which outlive the window.
     unsafe {
         match message {
             WM_INITDIALOG => {
-                let (rows, limit) = &*(l as *const (Vec<Vec<u16>>, Option<u32>));
+                let First { rows, limit, work } = &*(l as *const First);
+                SetWindowLongPtrW(window, GWLP_USERDATA, work.map_or(null(), |work| &raw const *work) as isize);
+                if let Some(work) = work { work.window.store(window as isize, Ordering::Release); }
                 let list = GetDlgItem(window, LIST.into());
                 for row in rows { SendMessageW(list, LB_ADDSTRING, 0, row.as_ptr() as LPARAM); }
                 SendMessageW(list, LB_SETCURSEL, 0, 0);
@@ -151,13 +202,18 @@ unsafe extern "system" fn answer(window: HWND, message: u32, w: WPARAM, l: LPARA
                 0
             }
             WM_TIMER => {
-                EndDialog(window, 1);
+                let work = GetWindowLongPtrW(window, GWLP_USERDATA) as *const Working;
+                if work.is_null() { EndDialog(window, 1); }
+                else if (*work).done.load(Ordering::Acquire) { EndDialog(window, 2); }
                 1
             }
             WM_COMMAND => {
                 let (id, event) = (w as u16, (w >> 16) as u32);
                 let chosen = id == IDOK as u16 || (id == LIST && event == LBN_DBLCLK);
                 if !chosen && id != OTHER && id != IDCANCEL as u16 { return 0; }
+                // Before the window goes, so that the work never sees a closed window without a stop.
+                let work = GetWindowLongPtrW(window, GWLP_USERDATA) as *const Working;
+                if !work.is_null() { (*work).stop.store(true, Ordering::Release); }
                 let row = SendMessageW(GetDlgItem(window, LIST.into()), LB_GETCURSEL, 0, 0).max(0);
                 EndDialog(window, if chosen { row + 3 } else if id == OTHER { 2 } else { 1 });
                 1
@@ -175,11 +231,16 @@ pub fn ask(owner: isize, question: &Question) -> Answer {
 
 /// The same, but the window closes at `until`, and that is Cancel too.
 pub fn ask_until(owner: isize, question: &Question, until: Option<Instant>) -> Answer {
-    let template = template(question);
-    let rows: Vec<Vec<u16>> = question.rows.iter().map(|row| wide(row)).collect();
     // A little later than the limit, so that it has passed when the window closes.
     let limit = until.map(|until| (until.saturating_duration_since(Instant::now()).as_millis() + 20).min(i32::MAX as u128) as u32);
-    let first = (rows, limit);
+    show(owner, question, limit, None)
+}
+
+fn show(owner: isize, question: &Question, limit: Option<u32>, work: Option<&Working>) -> Answer {
+    let template = template(question);
+    let rows: Vec<Vec<u16>> = question.rows.iter().map(|row| wide(row)).collect();
+    // With work, the timer looks ten times a second whether it is done.
+    let first = First { rows, limit: work.map_or(limit, |_| Some(100)), work };
     // SAFETY: the template and `first` outlive the call; `answer` reads only `first`.
     let result = unsafe {
         DialogBoxIndirectParamW(null_mut(), template.as_ptr().cast(), owner as HWND, Some(answer), &raw const first as LPARAM)
@@ -234,6 +295,44 @@ mod tests {
 
     fn pressed(rows: &[String], button: u16, row: usize) -> Answer {
         sent(rows, WM_COMMAND, button, row, Some("Something else"))
+    }
+
+    #[test]
+    fn a_window_stays_open_during_work_and_cancel_stops_it() {
+        // The window closes by itself when the work is done.
+        assert_eq!(work(0, "Work that ends", "Cancel", |working| {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            working.stop().load(Ordering::Acquire)
+        }), (false, false));
+        // The work ends at once, perhaps before there is a window.
+        assert_eq!(work(0, "Short work", "Cancel", |_| 7), (7, false));
+        let until = Instant::now() + std::time::Duration::from_secs(60);
+        // The work asks a question of its own. It opens, because it stays until its limit.
+        let short = std::time::Duration::from_millis(200);
+        let (asked, stopped) = work(0, "Work that asks", "Cancel", |working| {
+            while working.owner(0) == 0 { assert!(Instant::now() < until); std::thread::yield_now(); }
+            let begin = Instant::now();
+            let answer = ask_until(working.owner(0), &Question { title: "Asked", message: "", rows: &[], accept: Some("Go on"), other: None, cancel: "Cancel" }, Some(begin + short));
+            (answer, begin.elapsed() >= short)
+        });
+        assert_eq!((asked, stopped), ((Answer::Cancelled, true), false));
+        // Cancel after the last step of the work still counts.
+        assert_eq!(work(0, "Late cancel", "Cancel", |working| {
+            while working.owner(0) == 0 { assert!(Instant::now() < until); std::thread::yield_now(); }
+            // SAFETY: the message carries only a number.
+            unsafe { PostMessageW(working.owner(0) as HWND, WM_COMMAND, IDCANCEL as usize, 0); }
+        }), ((), true));
+        // Cancel reaches the work.
+        assert!(work(0, "Work that is stopped", "Cancel", |working| {
+            while working.owner(0) == 0 { assert!(Instant::now() < until); std::thread::yield_now(); }
+            // SAFETY: the message carries only a number.
+            unsafe { PostMessageW(working.owner(0) as HWND, WM_COMMAND, IDCANCEL as usize, 0); }
+            while !working.stop().load(Ordering::Acquire) { assert!(Instant::now() < until); std::thread::yield_now(); }
+        }).1);
+        // Without a window nobody can cancel, so the work is asked to stop.
+        assert!(work(1, "No owner", "Cancel", |working| {
+            while !working.stop().load(Ordering::Acquire) { assert!(Instant::now() < until); std::thread::yield_now(); }
+        }).1);
     }
 
     #[test]

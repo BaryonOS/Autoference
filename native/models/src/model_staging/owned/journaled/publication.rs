@@ -59,7 +59,7 @@ mod inspection_budget_tests {
     }
 }
 
-fn exact_count(directory: &PrivateQuarantine, expected: usize) -> Result<(), OwnershipError> {
+pub(super) fn exact_count(directory: &PrivateQuarantine, expected: usize) -> Result<(), OwnershipError> {
     if directory.count()? != expected {
         return Err(OwnershipError::UnsafeArtifact);
     }

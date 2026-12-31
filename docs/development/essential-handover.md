@@ -2188,7 +2188,8 @@ saving share `saved_models.rs` with Linux; only the windows differ.
   needs its own yes in the existing repair question. The original is hashed
   before the old bytes go, and both files are looked at again after the answer.
   The part is written in its place, and the whole set
-  is checked again. A missing part or an unknown file is still refused, and an
+  is checked again. A missing part or an unknown file is refused before the
+  question, and nothing is written. The free space is checked before every block. An
   unknown file also blocks saving, because the storage budget cannot count it.
 
 A walk through the installed development package on a hosted Windows computer,
@@ -2204,8 +2205,29 @@ its pinned SHA-256, was published and was recorded, in 236 seconds. Nothing was
 kept. It called the transfer code directly; the app has no download screen on
 Windows, and the model was not started.
 
-Known limits: a running check or copy has no Cancel button on Windows; closing
-the app stops it, and saving the same model again continues it. The question
+Checking, saving and copying a runtime now run behind a window with a Cancel
+button. The window closes when the work ends. Cancel stops the work at its next
+step, and after the last step the choice is dropped. Saving the same model again
+continues the copy. A question about a repair belongs to that window, so only one of
+the two can be answered at a time.
+
+On 31 December 2026 the installed package measured on a hosted Windows computer
+with only a saved copy (run 52998034531): a made-up model of 639,446,688 bytes was
+saved, the chosen file was removed, and the copy was chosen and measured. No other
+program could open the copy for writing while the runtime ran, the copy did not
+change, and the last result was there after a restart. That computer has two
+cores, so a trial package counted every thread as a core; its speeds mean nothing.
+A real model was not started this way yet.
+
+The same walk with the Cancel button (run 53005888527, before the last change of
+which message a late Cancel shows): Cancel after 104,857,600 bytes stopped the copy
+and the app said so. Saving the same file again kept the 67,108,864 verified bytes,
+asked before it wrote the rest again, and the finished copy was chosen and measured.
+
+Known limits: a damaged part with holes, or a disk that reports freed space late, can
+make a repair stop for lack of space with that part empty; the original stays. A held
+Enter key may press Cancel in the window that opens next. The search
+for saved copies has no Cancel button and stops after 10 seconds a page. The question
 about a repair counts in the 30 minutes. The list tells
 copies apart only by number and size, as on Linux. The file window still takes
 one file, so a model in several files cannot be chosen.
