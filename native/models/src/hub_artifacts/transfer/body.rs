@@ -25,7 +25,7 @@ pub struct BoundedBody<'a,R> {
 impl<'a,R:Read> BoundedBody<'a,R> {
     /// Distinguish a poisoned response from a write or journal failure
     /// without carrying the underlying transport error across the boundary.
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     pub(super) fn failed(&self)->bool { self.failed }
 
     pub fn new(source:R,expectation:BodyExpectation,deadline:Instant,cancel:&'a AtomicBool)->io::Result<Self> {

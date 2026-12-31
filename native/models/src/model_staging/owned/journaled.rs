@@ -9,6 +9,7 @@ pub mod publication;
 #[cfg(unix)]
 pub mod local_copy;
 
+#[cfg(unix)]
 const ROOT: &str = "model-quarantine-v1";
 const DB: &str = "model-stage.sqlite3";
 const SIDECARS: [&str;3] = ["model-stage.sqlite3-journal", "model-stage.sqlite3-wal", "model-stage.sqlite3-shm"];
