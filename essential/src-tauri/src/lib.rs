@@ -595,7 +595,8 @@ fn newer_data(app: &tauri::AppHandle) -> Vec<std::path::PathBuf> {
     let data = app.path().app_local_data_dir().ok();
     let models = data.as_ref().map(|data| data.with_file_name(format!("{}.models", app.config().identifier)));
     let copies = models.as_ref().and_then(|models| std::fs::read_dir(models.join("local-models-v1")).ok());
-    let kept: Vec<_> = [app.path().app_config_dir().ok(), data, models, own].into_iter().flatten().filter(|folder| folder.is_dir()).collect();
+    let mut kept: Vec<_> = [app.path().app_config_dir().ok(), data, models, own].into_iter().flatten().filter(|folder| folder.is_dir()).collect();
+    kept.dedup(); // On macOS settings and data share a folder.
     let inside = copies.into_iter().flatten().flatten().map(|entry| entry.path());
     if has_newer_data(kept.iter().cloned().chain(inside).chain(chosen_runtime_root(app).1.ok())) { kept } else { vec![] }
 }
