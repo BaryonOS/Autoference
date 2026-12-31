@@ -1,5 +1,19 @@
 # Essential application — persistent development handover
 
+## O04.3 First use on Windows, whole walk · 2026-12-31
+
+The Windows package was used as a person would on a hosted computer with
+16 GiB: choose and trust AI software, choose a model, measure, compare and
+start again. With a generated model of 68 KB all steps worked, and the last
+measurement returned after the restart. The package was a trial build that keeps
+less memory free (#568) and counts every thread as a core, because that computer
+has two cores and a measurement needs three. A normal package refuses there and
+says why. After a restart the app offered a context of 8,192 although this model
+allows 4,096, so the next measurement was refused; the size of the last
+measurement now returns with it. Not shown yet: a real model, a person's own
+computer, or a running measurement that stops because the memory really runs
+out. That stop is tested with simulated readings only.
+
 ## O04.3 Memory kept free on smaller computers · 2026-12-30
 
 Decided by the owner on 2026-12-30. On a hosted
