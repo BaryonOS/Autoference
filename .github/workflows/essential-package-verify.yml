@@ -1,31 +1,7 @@
-name: Essential unsigned development packages
+name: vc runtime clean trial
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/essential-package-verify.yml'
-      - 'essential/**'
-      - 'native/**'
-      - 'LICENSE'
-      - 'tools/essential_package_*.py'
-      - 'tools/python_runtime_boundary.py'
-      - 'tools/essential_release_*.py'
-      - 'tools/essential_rebuild_*.py'
-      - 'tools/essential_contract_fixture.py'
-      - 'tests/test_essential_package_*.py'
-      - 'tests/test_essential_release_*.py'
-      - 'tests/test_essential_rebuild_*.py'
-      - 'tests/test_local_knowledge.py'
-      - 'tests/test_v011.py'
-      - 'tests/test_qwen4exp.py'
-      - 'tests/test_research_campaigns.py'
-      - 'tests/test_validation_scheduling.py'
-  workflow_dispatch:
-    inputs:
-      attest:
-        description: Record the origin of the Linux package in a public, permanent log (only after the maintainer approved it)
-        type: boolean
-        default: false
+  push:
+    branches: [claude/vc-runtime-clean]
 permissions:
   contents: read
 jobs:
@@ -364,6 +340,33 @@ jobs:
           Stop-Process -Id $run.Id
           $loaded | ForEach-Object { "Loaded $($_.FileName)" }
           if (@($loaded | Where-Object { $_.FileName.StartsWith($app[0].DirectoryName) }).Count -lt 2) { throw "The program loaded another runtime" }
+      - name: Start on a Windows without the runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'msi-contents') -Recurse -Filter autoference-essential.exe | Select-Object -First 1
+          foreach ($folder in 'System32', 'SysWOW64') {
+            Get-ChildItem "$env:SystemRoot\$folder" -Filter 'vcruntime140*.dll' | ForEach-Object {
+              takeown /f $_.FullName /a | Out-Null
+              icacls $_.FullName /grant '*S-1-5-32-544:F' | Out-Null
+              Rename-Item $_.FullName "$($_.Name).away"
+              "TRIAL set aside $($_.FullName)"
+            }
+          }
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          "TRIAL left in System32: $(@(Get-ChildItem "$env:SystemRoot\System32" -Filter 'vcruntime140*.dll').Count)"
+          function Try-Start($label) {
+            $run = Start-Process $app.FullName -PassThru
+            Start-Sleep 15
+            $run.Refresh()
+            $seen = if ($run.HasExited) { "exit $('{0:x8}' -f $run.ExitCode)" } else { ($run.Modules | Where-Object ModuleName -match '^vcruntime' | ForEach-Object FileName) -join ', ' }
+            "TRIAL $label running $(-not $run.HasExited) window '$($run.MainWindowTitle)' $seen"
+            Stop-Process -Id $run.Id -ErrorAction SilentlyContinue
+            Start-Sleep 2
+          }
+          Try-Start 'with own files'
+          Get-ChildItem $app.DirectoryName -Filter 'vcruntime140*.dll' | ForEach-Object { Rename-Item $_.FullName "$($_.Name).away" }
+          Try-Start 'without own files'
       - name: Inspect macOS application bundle
         if: runner.os == 'macOS'
         shell: bash
