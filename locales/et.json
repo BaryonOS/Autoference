@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Õpi ühiselt. Optimeeri individuaalselt.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analüüsi viimast lõpetatud kohalikku Autoference'i seanssi. Mudelit ei laadita, katset ei käivitata ja andmeid ei edastata.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Leitud käivitatav fail ei tõenda installi korrasolekut, ühilduvust, hallatavust ega optimeerimise tuge. Midagi ei käivitata ega muudeta.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Esimene kavandatud kasu on aidata sul valida kohalikku tehisaru ja seda ohutult optimeerida. Laiem uurimistöö uurib riist- ja tarkvara kontrollitud, genereeritud testide abil, mitte sinu isiklikku tegevust.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Valideeritud uurimistöö võib lõpuks anda sisendit BaryonOS-i enda süsteemiülesele kohandumisele. Teistes operatsioonisüsteemides piirdub Autoference kohaliku tehisaru optimeerimise ning lubatud, piiratud ja tagasipööratavate katsetega, mitte pideva süsteemiülese häälestamisega. Seda tulevast kasu ei ole tõendatud.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Autoference'i ametlik rakendus on mõeldud uurimisprogrammis osalejatele, kuid miski selles ei nõua liitumist. Liitumine, testide lubamine ja tulemuste jagamine on kolm eraldi valikut. Programmis on panustamine vastastikune: osalejad panustavad uurimistulemustega ja saavad kasutada nende tulemuste põhjal loodud teadmisi. Sina otsustad, kas tulemused saadetakse automaatselt, iga panuse kaupa või ei saadeta neid üldse; see ei muuda seda, mida rakendus teha suudab. Võid programmist lahkuda, kaotamata funktsioone, tulemusi ega kohalikke optimeeringuid, mis sul juba on. See versioon hoiab testide kirjeid selles seadmes ega saada uurimisandmeid. Programmi täielikud tingimused ei ole veel lõplikud. Olemasolevad MIT-litsentsi õigused ja kohalikud ressursid jäävad muutumatuks.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Profiiliindeks on initsialiseerimata",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Eelistuste salvestamine ei installi mudelit, ei anna luba uurimistööks ega käivita järeldamist.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1560,7 +1560,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Käituskeskkond ei tagastanud testviiba kasutatavat sõnestust. Midagi ei mõõdetud.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1710,7 +1710,7 @@
     },
     "location_runtime_error": {
       "text": "Vali tavaline kohalik käituskeskkonna fail ilma linkideta ja tuntud nimega, näiteks llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2125,7 +2125,7 @@
     },
     "invalid_response": {
       "text": "Tundmatu metaandmete vastus",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

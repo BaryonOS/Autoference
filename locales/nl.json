@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Samen leren. Individueel optimaliseren.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analyseer de laatst afgeronde lokale Autoference-sessie. Er wordt geen model geladen, experiment gestart of data verzonden.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Een gevonden uitvoerbaar bestand bewijst geen werkende installatie, compatibiliteit, beheerbaarheid of optimalisatieondersteuning. Er wordt niets gestart of gewijzigd.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Je helpen lokale AI te kiezen en veilig te optimaliseren is het eerste beoogde voordeel. Het bredere onderzoek bestudeert hardware en software met gecontroleerde, gegenereerde tests, niet je persoonlijke activiteiten.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Gevalideerd onderzoek kan uiteindelijk bijdragen aan de eigen systeemwijde aanpassing van BaryonOS. Op andere besturingssystemen beperkt Autoference zich tot lokale AI-optimalisatie en toegestane, begrensde, omkeerbare experimenten, niet tot continue systeemwijde optimalisatie. Deze toekomstige voordelen zijn nog niet aangetoond.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "De officiële applicatie Autoference is bedoeld voor deelnemers aan het onderzoeksprogramma, maar niets erin verplicht je om mee te doen. Meedoen, tests toestaan en resultaten delen zijn drie afzonderlijke keuzes. Binnen het programma is bijdragen wederkerig: deelnemers dragen onderzoeksresultaten bij en kunnen de kennis gebruiken die daaruit wordt opgebouwd. Je beslist zelf of resultaten automatisch, per bijdrage of helemaal niet worden verzonden; dit verandert niets aan wat de applicatie kan. Je kunt het programma verlaten zonder functies, resultaten of de lokale optimalisaties die je al hebt te verliezen. Deze versie bewaart testverslagen op dit apparaat en verzendt geen onderzoeksgegevens. De volledige voorwaarden van het programma staan nog niet vast. Bestaande MIT-rechten en lokale bestanden blijven ongewijzigd.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Profielindex niet geïnitialiseerd",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Voorkeuren opslaan installeert geen model, geeft geen onderzoekstoestemming en start geen inferentie.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1560,7 +1560,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "De runtime gaf geen bruikbare tokenisatie van de testprompt terug. Er is niets gemeten.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1710,7 +1710,7 @@
     },
     "location_runtime_error": {
       "text": "Kies een lokaal runtimebestand zonder koppelingen en met een bekende naam, zoals llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2125,7 +2125,7 @@
     },
     "invalid_response": {
       "text": "Onbekende metadatarespons",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

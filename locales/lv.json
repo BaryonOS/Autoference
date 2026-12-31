@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Mācīties kopā. Optimizēt individuāli.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analizējiet pēdējo pabeigto lokālo Autoference sesiju. Netiek ne ielādēts modelis, ne sākts eksperiments, ne pārsūtīti dati.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Atrasts izpildāmais fails nepierāda ne instalācijas darbspēju, ne saderību, ne pārvaldāmību, ne optimizācijas atbalstu. Nekas netiek ne izpildīts, ne mainīts.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Pirmais iecerētais ieguvums ir palīdzēt jums izvēlēties un droši optimizēt lokālo MI. Plašākais pētījums pēta aparatūru un programmatūru, izmantojot kontrolētus ģenerētus testus, nevis jūsu personiskās darbības.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Validēti pētījumi ar laiku var palīdzēt veidot BaryonOS iebūvēto pielāgošanos visas sistēmas mērogā. Citās operētājsistēmās Autoference aprobežojas ar lokālā MI optimizāciju un atļautiem, ierobežotiem, atgriezeniskiem eksperimentiem, nevis nepārtrauktu visas sistēmas regulēšanu. Šie nākotnes ieguvumi nav pierādīti.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Oficiālā Autoference lietojumprogramma ir paredzēta pētniecības programmas dalībniekiem, taču nekas tajā neprasa, lai jūs pievienotos. Pievienošanās, testu atļaušana un rezultātu kopīgošana ir trīs atsevišķas izvēles. Pētniecības programmā ieguldījums ir abpusējs: dalībnieki sniedz pētniecības rezultātus un var izmantot zināšanas, kas izveidotas no šiem rezultātiem. Jūs izlemjat, vai rezultāti tiek nosūtīti automātiski, par katru ieguldījumu atsevišķi vai netiek nosūtīti vispār; tas nemaina to, ko lietojumprogramma spēj. Jūs varat izstāties no pētniecības programmas, nezaudējot ne funkcijas, ne rezultātus, ne lokālās optimizācijas, kas jums jau ir. Šis būvējums glabā testu ierakstus šajā ierīcē un nesūta pētniecības datus. Pilnie pētniecības programmas nosacījumi vēl nav galīgi. Esošās MIT licences tiesības un lokālie resursi paliek nemainīgi.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Profilu indekss nav inicializēts",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Preferenču saglabāšana neinstalē modeli, nedod atļauju pētniecībai un nesāk secināšanu.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1560,7 +1560,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Izpildvide neatgrieza izmantojamu testa uzvednes dalījumu tekstvienībās. Nekas netika izmērīts.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1710,7 +1710,7 @@
     },
     "location_runtime_error": {
       "text": "Izvēlieties parastu lokālu izpildvides failu bez saitēm un ar atpazītu nosaukumu, piemēram, llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2125,7 +2125,7 @@
     },
     "invalid_response": {
       "text": "Neatpazīta metadatu atbilde",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

@@ -8,7 +8,7 @@
       "context": "Link for keyboard users that jumps past the navigation"
     },
     "subtitle": {
-      "text": "Learn collectively. Optimize individually.",
+      "text": "Learn collectively. Optimise individually.",
       "context": "Product tagline under the logo"
     },
     "knowledge": {
@@ -57,7 +57,7 @@
       "text": "Learn from local research"
     },
     "learning_intro": {
-      "text": "Analyze the latest completed local Autoference session. No model is loaded, experiment started or data transmitted.",
+      "text": "Analyse the latest completed local Autoference session. No model is loaded, experiment started or data transmitted.",
       "critical": true
     },
     "learning_scope": {
@@ -202,7 +202,7 @@
       "text": "Autoference looks in the folders where your system finds programs and in known places for libraries. Looking for these programs and libraries contacts no running program."
     },
     "runtime_caution": {
-      "text": "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
+      "text": "A found executable does not prove installation health, compatibility, manageability or optimisation support. Nothing is executed or modified.",
       "critical": true
     },
     "language": {
@@ -230,7 +230,7 @@
       "text": "Why Autoference exists"
     },
     "research_purpose": {
-      "text": "Helping you choose and safely optimize local AI is the first intended benefit. The broader research studies hardware and software using controlled generated tests, not your personal activity.",
+      "text": "Helping you choose and safely optimise local AI is the first intended benefit. The broader research studies hardware and software using controlled generated tests, not your personal activity.",
       "critical": true
     },
     "research_exchange": {
@@ -238,7 +238,7 @@
       "critical": true
     },
     "research_boundary": {
-      "text": "Validated research may eventually inform BaryonOS's native system-wide adaptation. On other operating systems Autoference is limited to local AI optimization and authorized, bounded, reversible experiments, not continuous system-wide tuning. These future benefits have not been established.",
+      "text": "Validated research may eventually inform BaryonOS's native system-wide adaptation. On other operating systems Autoference is limited to local AI optimisation and authorised, bounded, reversible experiments, not continuous system-wide tuning. These future benefits have not been established.",
       "critical": true
     },
     "guide_title": {
@@ -308,7 +308,7 @@
       "text": "Preferences could not be saved. Your choices remain here; try saving again."
     },
     "research_rules": {
-      "text": "The official Autoference application is meant for participants in the research programme, but nothing in it requires you to join. Joining, allowing tests and sharing results are three separate choices. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme without losing functions, results or the local optimizations you already have. This build keeps test records on this device and does not send research data. The full terms of the programme are not final yet. Existing MIT rights and local assets are unchanged.",
+      "text": "The official Autoference application is meant for participants in the research programme, but nothing in it requires you to join. Joining, allowing tests and sharing results are three separate choices. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme without losing functions, results or the local optimisations you already have. This build keeps test records on this device and does not send research data. The full terms of the programme are not final yet. Existing MIT rights and local assets are unchanged.",
       "critical": true
     },
     "refresh": {
@@ -338,7 +338,7 @@
       "context": "Whole page Local knowledge when there is no research database. Check device is the button with the key of that name"
     },
     "not_initialized": {
-      "text": "Profile index not initialized"
+      "text": "Profile index not initialised"
     },
     "unsupported_schema": {
       "text": "Unsupported schema — no profile access"
@@ -551,7 +551,7 @@
       "critical": true
     },
     "needs_caution": {
-      "text": "Saving preferences does not install a model, authorize research or start inference.",
+      "text": "Saving preferences does not install a model, authorise research or start inference.",
       "context": "Notice below the preferences form",
       "critical": true
     },
@@ -1054,7 +1054,7 @@
       "text": "This measurement needs at least three CPU cores, one of which stays free for your system. Fewer are available here."
     },
     "reference_prompt_unavailable": {
-      "text": "The runtime did not return a usable tokenization of the test prompt. Nothing was measured."
+      "text": "The runtime did not return a usable tokenisation of the test prompt. Nothing was measured."
     },
     "reference_model_not_selected": {
       "text": "Check a local GGUF model stored in a single file first."
@@ -1154,7 +1154,7 @@
       "text": "Choose an accessible local folder without links."
     },
     "location_runtime_error": {
-      "text": "Choose a regular local runtime file without links and with a recognized name, such as llama-server."
+      "text": "Choose a regular local runtime file without links and with a recognised name, such as llama-server."
     },
     "location_expired": {
       "text": "The result expired. Check the location again to refresh it."
@@ -1453,7 +1453,7 @@
       "text": "Authentication required — not inspected"
     },
     "invalid_response": {
-      "text": "Unrecognized metadata response"
+      "text": "Unrecognised metadata response"
     },
     "model_loaded": {
       "text": "Reported loaded"

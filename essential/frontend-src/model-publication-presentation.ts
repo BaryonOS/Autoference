@@ -3,12 +3,12 @@
 type Language = "en" | "nl";
 const copy = {
   en: {
-    source_observed: "The complete staged set was observed at its source. Publication is not recorded. A new native authorization and verification are required.",
-    destination_observed: "The complete set was observed at its destination, but publication is not recorded. A new native authorization and verification are required.",
+    source_observed: "The complete staged set was observed at its source. Publication is not recorded. A new native authorisation and verification are required.",
+    destination_observed: "The complete set was observed at its destination, but publication is not recorded. A new native authorisation and verification are required.",
     recorded_and_observed: "Publication is recorded and matching contents were observed. Model compatibility and execution readiness are not established.",
     blocked: "Recovery is blocked because the native observation is inconclusive or conflicting. No safe recovery action is established.",
     missing: "No publication record was found. Installation and recovery status are unknown.",
-    authorization_required: "Fresh native authorization is required to inspect recovery.",
+    authorization_required: "Fresh native authorisation is required to inspect recovery.",
     changed: "Publication state changed. A fresh native observation is needed.",
     unavailable: "Publication recovery status is unavailable or invalid.",
   },

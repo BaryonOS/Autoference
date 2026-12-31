@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Învățare colectivă. Optimizare individuală.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analizați cea mai recentă sesiune Autoference locală finalizată. Nu se încarcă niciun model, nu se pornește niciun experiment și nu se transmit date.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Un executabil găsit nu dovedește buna funcționare a instalării, compatibilitatea, posibilitatea de gestionare sau suportul pentru optimizare. Nimic nu este executat sau modificat.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Primul beneficiu urmărit este să vă ajute să alegeți și să optimizați în siguranță AI locală. Cercetarea mai amplă studiază hardware-ul și software-ul prin teste generate și controlate, nu activitatea dvs. personală.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Cercetarea validată poate contribui, în cele din urmă, la adaptarea nativă la nivel de sistem a BaryonOS. Pe alte sisteme de operare, Autoference se limitează la optimizarea AI locale și la experimente autorizate, limitate și reversibile, nu la reglarea continuă a întregului sistem. Aceste beneficii viitoare nu au fost demonstrate.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Aplicația oficială Autoference este destinată participanților la programul de cercetare, dar nimic din ea nu vă obligă să vă înscrieți. Înscrierea, permiterea testelor și partajarea rezultatelor sunt trei alegeri separate. În cadrul programului, contribuția este reciprocă: participanții contribuie cu rezultate ale cercetării și pot folosi cunoștințele construite pe baza acestor rezultate. Dvs. decideți dacă rezultatele sunt trimise automat, pentru fiecare contribuție în parte sau nu sunt trimise deloc; acest lucru nu schimbă ceea ce poate face aplicația. Puteți părăsi programul de cercetare fără să pierdeți funcționalități, rezultate sau optimizările locale pe care le aveți deja. Această versiune păstrează înregistrările testelor pe acest dispozitiv și nu trimite date de cercetare. Condițiile complete ale programului nu sunt încă definitive. Drepturile MIT existente și resursele locale rămân neschimbate.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Indexul profilurilor nu este inițializat",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Salvarea preferințelor nu instalează niciun model, nu autorizează cercetarea și nu pornește inferența.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1560,7 +1560,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Runtime-ul nu a returnat o tokenizare utilizabilă a promptului de test. Nu s-a măsurat nimic.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1710,7 +1710,7 @@
     },
     "location_runtime_error": {
       "text": "Alegeți un fișier runtime local obișnuit, fără legături și cu un nume recunoscut, de exemplu llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2125,7 +2125,7 @@
     },
     "invalid_response": {
       "text": "Răspuns cu metadate nerecunoscut",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

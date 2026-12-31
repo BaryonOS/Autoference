@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Wspólna nauka. Indywidualna optymalizacja.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Przeanalizuj ostatnią ukończoną lokalną sesję Autoference. Żaden model nie jest ładowany, żaden eksperyment nie jest uruchamiany i żadne dane nie są przesyłane.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Znaleziony plik wykonywalny nie dowodzi poprawności instalacji, zgodności, możliwości zarządzania ani obsługi optymalizacji. Nic nie jest uruchamiane ani modyfikowane.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Pomoc w wyborze i bezpiecznej optymalizacji lokalnej AI to pierwsza zamierzona korzyść. Szersze badania dotyczą sprzętu i oprogramowania i opierają się na kontrolowanych, wygenerowanych testach, a nie na Twojej osobistej aktywności.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Zwalidowane badania mogą z czasem zostać wykorzystane w natywnej, ogólnosystemowej adaptacji BaryonOS. W innych systemach operacyjnych Autoference ogranicza się do optymalizacji lokalnej AI oraz autoryzowanych, ograniczonych i odwracalnych eksperymentów, a nie do ciągłego ogólnosystemowego dostrajania. Te przyszłe korzyści nie zostały dotąd wykazane.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Oficjalna aplikacja Autoference jest przeznaczona dla uczestników programu badawczego, ale nic w niej nie wymaga od Ciebie dołączenia do programu. Dołączenie, zezwolenie na testy i udostępnianie wyników to trzy osobne wybory. W ramach programu wkład jest wzajemny: uczestnicy przekazują wyniki badań i mogą korzystać z wiedzy, która powstaje na podstawie tych wyników. To Ty decydujesz, czy wyniki są wysyłane automatycznie, osobno dla każdego wkładu, czy nie są wysyłane wcale; nie zmienia to tego, co potrafi aplikacja. Możesz opuścić program badawczy, nie tracąc żadnych funkcji, wyników ani lokalnych optymalizacji, które już masz. Ta wersja przechowuje wpisy o testach na tym urządzeniu i nie wysyła danych badawczych. Pełne warunki programu badawczego nie są jeszcze ostateczne. Istniejące prawa wynikające z licencji MIT i zasoby lokalne pozostają bez zmian.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Indeks profili niezainicjowany",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Zapisanie preferencji nie instaluje modelu, nie autoryzuje badań ani nie uruchamia wnioskowania.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1560,7 +1560,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Środowisko uruchomieniowe nie zwróciło użytecznej tokenizacji promptu testowego. Niczego nie zmierzono.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1710,7 +1710,7 @@
     },
     "location_runtime_error": {
       "text": "Wybierz zwykły lokalny plik środowiska uruchomieniowego bez dowiązań i o rozpoznawanej nazwie, na przykład llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2125,7 +2125,7 @@
     },
     "invalid_response": {
       "text": "Nierozpoznana odpowiedź z metadanymi",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {
