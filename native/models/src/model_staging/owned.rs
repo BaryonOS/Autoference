@@ -1,10 +1,17 @@
-//! Unix descriptor-relative quarantine acquisition. No renderer path, network,
+//! Quarantine acquisition relative to a held private directory. No renderer path, network,
 //! installation or deletion authority. A trusted native caller must supply a
 //! dedicated app-owned directory and bind every write to the model journal.
 use super::*;
+#[cfg(unix)]
 use rustix::fs::{flock, fstat, fsync, openat, statat, AtFlags, FileType, FlockOperation, Mode, OFlags, Stat};
+#[cfg(unix)]
 use rustix::process::geteuid;
+#[cfg(unix)]
 mod quota;
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::PrivateQuarantine;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OwnershipError {
@@ -19,6 +26,7 @@ impl From<StageError> for OwnershipError {
     fn from(error: StageError) -> Self { Self::Staging(error) }
 }
 
+#[cfg(unix)]
 /// The directory must be a dedicated, native-app-owned quarantine, not a
 /// user-selected model root or provider cache. Ownership/mode checks do not
 /// authenticate the app's choice of directory or sandbox a malicious same-UID
@@ -27,6 +35,7 @@ pub struct PrivateQuarantine {
     directory: File,
 }
 
+#[cfg(unix)]
 fn private_directory(file: &File) -> Result<Stat, OwnershipError> {
     let stat = fstat(file).map_err(|_| OwnershipError::Io)?;
     if FileType::from_raw_mode(stat.st_mode) != FileType::Directory
@@ -38,6 +47,7 @@ fn private_directory(file: &File) -> Result<Stat, OwnershipError> {
     Ok(stat)
 }
 
+#[cfg(unix)]
 fn private_artifact(stat: &Stat, directory: &Stat, maximum: u64) -> bool {
     FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile
         && stat.st_uid == geteuid().as_raw()
@@ -47,6 +57,7 @@ fn private_artifact(stat: &Stat, directory: &Stat, maximum: u64) -> bool {
         && u64::try_from(stat.st_size).is_ok_and(|bytes| bytes <= maximum)
 }
 
+#[cfg(unix)]
 fn same_inode(a: &Stat, b: &Stat) -> bool {
     a.st_dev == b.st_dev && a.st_ino == b.st_ino
 }
@@ -57,6 +68,7 @@ fn leaf(ticket: &ArtifactTicket) -> String {
     format!("{}.{}.stage", ticket.plan_sha256(), ticket.spec().expected_sha256)
 }
 
+#[cfg(unix)]
 impl PrivateQuarantine {
     pub fn from_directory(directory: File) -> Result<Self, OwnershipError> {
         private_directory(&directory)?;
@@ -77,6 +89,52 @@ impl PrivateQuarantine {
         Ok(())
     }
 
+    /// Open one checked file under a nonblocking exclusive lock.
+    fn open_locked(&self, name: &str, create: bool, maximum: u64) -> Result<File, OwnershipError> {
+        let directory = private_directory(&self.directory)?;
+        let flags = OFlags::RDWR | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
+        if !create {
+            // Reject special files before opening; verify the opened inode
+            // again after the lock. The private root is the trust boundary.
+            let entry = statat(&self.directory, name, AtFlags::SYMLINK_NOFOLLOW)
+                .map_err(|_| OwnershipError::UnsafeArtifact)?;
+            if !private_artifact(&entry, &directory, maximum) {
+                return Err(OwnershipError::UnsafeArtifact);
+            }
+        }
+        let fd = if create {
+            openat(&self.directory, name, flags | OFlags::CREATE | OFlags::EXCL,
+                Mode::from_raw_mode(0o600))
+        } else {
+            openat(&self.directory, name, flags, Mode::empty())
+        }.map_err(|_| OwnershipError::UnsafeArtifact)?;
+        let file = File::from(fd);
+        flock(&file, FlockOperation::NonBlockingLockExclusive)
+            .map_err(|_| OwnershipError::LockUnavailable)?;
+        Ok(file)
+    }
+
+    fn sync_names(&self) -> Result<(), OwnershipError> {
+        fsync(&self.directory).map_err(|_| OwnershipError::Io)
+    }
+
+    fn check_capacity(&self, file: &File, remaining: u64, reserve: u64) -> Result<(), OwnershipError> {
+        Ok(quota::check_capacity(file, remaining, reserve)?)
+    }
+
+    fn observe(&self, _name: &str, file: &File) -> Result<Stat, OwnershipError> {
+        fstat(file).map_err(|_| OwnershipError::Io)
+    }
+
+    /// The name still leads to the observed file.
+    fn entry_is(&self, name: &str, initial: &Stat, maximum: u64) -> bool {
+        let Ok(directory) = private_directory(&self.directory) else { return false; };
+        let Ok(entry) = statat(&self.directory, name, AtFlags::SYMLINK_NOFOLLOW) else { return false; };
+        private_artifact(&entry, &directory, maximum) && same_inode(&entry, initial)
+    }
+}
+
+impl PrivateQuarantine {
     /// Consume one freshly authorized artifact ticket and acquire a nonblocking
     /// exclusive OS lock before observing a resume prefix or writing bytes.
     /// Fresh uses create-new; resume never creates, truncates or follows links.
@@ -98,8 +156,6 @@ impl PrivateQuarantine {
     fn lock_named(
         &self, ticket: ArtifactTicket, name: String, mode: StagingMode, create: bool,
     ) -> Result<LockedStage<'_>, OwnershipError> {
-        let directory = private_directory(&self.directory)?;
-        let flags = OFlags::RDWR | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
         if let StagingMode::Resume(checkpoint) = &mode {
             if checkpoint.plan_sha256 != ticket.plan_sha256()
                 || checkpoint.repository != ticket.repository()
@@ -111,31 +167,14 @@ impl PrivateQuarantine {
                 return Err(StageError::ResumeMismatch.into());
             }
         }
-        if !create {
-            // Reject special files before opening; verify the opened inode
-            // again after the lock. The private root is the trust boundary.
-            let entry = statat(&self.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW)
-                .map_err(|_| OwnershipError::UnsafeArtifact)?;
-            if !private_artifact(&entry, &directory, ticket.spec().bytes) {
-                return Err(OwnershipError::UnsafeArtifact);
-            }
-        }
-        let fd = if create {
-            openat(&self.directory, name.as_str(), flags | OFlags::CREATE | OFlags::EXCL,
-                Mode::from_raw_mode(0o600))
-        } else {
-            openat(&self.directory, name.as_str(), flags, Mode::empty())
-        }.map_err(|_| OwnershipError::UnsafeArtifact)?;
-        let file = File::from(fd);
-        flock(&file, FlockOperation::NonBlockingLockExclusive)
-            .map_err(|_| OwnershipError::LockUnavailable)?;
+        let file = self.open_locked(&name, create, ticket.spec().bytes)?;
         self.validate(&name, &file, ticket.spec().bytes)?;
         if create {
             if file.metadata().map_err(|_| OwnershipError::Io)?.len() != 0 {
                 return Err(OwnershipError::UnsafeArtifact);
             }
             file.sync_all().map_err(|_| OwnershipError::Io)?;
-            fsync(&self.directory).map_err(|_| OwnershipError::Io)?;
+            self.sync_names()?;
         }
         Ok(LockedStage { root: self, name, ticket, file, mode })
     }
@@ -209,9 +248,9 @@ impl LockedStage<'_> {
         let LockedStage { root, name, ticket, file, mode } = self;
         let expected = ticket.spec().bytes;
         let reserve=ticket.reserve_bytes();
-        let initial = fstat(&file).map_err(|_| OwnershipError::Io)?;
-        let initial_bytes=u64::try_from(initial.st_size).map_err(|_|OwnershipError::UnsafeArtifact)?;
-        quota::check_capacity(&file,expected.checked_sub(initial_bytes)
+        let initial = root.observe(&name, &file)?;
+        let initial_bytes = file.metadata().map_err(|_| OwnershipError::Io)?.len();
+        root.check_capacity(&file,expected.checked_sub(initial_bytes)
             .ok_or(OwnershipError::UnsafeArtifact)?,reserve)?;
         // The exact opened descriptor is still locked. Check current
         // directory entry and available capacity again before each write.
@@ -224,7 +263,7 @@ impl LockedStage<'_> {
                 let written=file.metadata().map_err(|_|OwnershipError::Io)?.len();
                 let remaining=expected.checked_sub(written).ok_or(OwnershipError::UnsafeArtifact)?;
                 if bytes.len() as u64>remaining {return Err(OwnershipError::UnsafeArtifact);}
-                quota::check_capacity(file,remaining,reserve)?;
+                root.check_capacity(file,remaining,reserve)?;
                 Ok::<(),OwnershipError>(())
             })();
             if let Err(e)=admitted {
@@ -234,23 +273,19 @@ impl LockedStage<'_> {
             write_chunk(file,bytes)
         };
         let mut callback = |checkpoint: &ResumeCheckpoint| {
-                let Ok(directory) = private_directory(&root.directory) else { return false; };
-                let Ok(entry) = statat(&root.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW) else { return false; };
-                private_artifact(&entry, &directory, expected)
-                    && same_inode(&entry, &initial)
-                    && persist(checkpoint)
+                root.entry_is(&name, &initial, expected) && persist(checkpoint)
         };
         let result=stage_internal_with_writer(ticket, file, source, mode, deadline, cancel,
             &mut progress, Some(&mut callback), interval, &mut guarded_write);
         if let Some(error)=guarded_failure {return Err(error);}
         let staged=result?;
         root.validate(&name, &staged.file, expected)?;
-        quota::check_capacity(&staged.file,0,reserve)?;
+        root.check_capacity(&staged.file,0,reserve)?;
         Ok(staged)
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::{fs, io::Cursor, os::unix::fs::{symlink, DirBuilderExt, PermissionsExt}, path::PathBuf};
@@ -397,4 +432,5 @@ mod tests {
     }
 }
 
+#[cfg(unix)]
 pub mod journaled;

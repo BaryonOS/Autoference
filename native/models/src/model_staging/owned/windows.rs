@@ -1,0 +1,156 @@
+//! The same quarantine on Windows. Exclusive sharing takes the place of the
+//! advisory Unix lock: while a stage is held, nobody else can open its content.
+use super::{File, OwnershipError};
+use crate::model_staging::windows_probe::{open_existing, open_directory, ProbeError, WindowsQuarantineProbe, READ_CONTROL};
+use autoference_windows_fs::{create_private_stage, private_volume_capacity, PrivateIdentity};
+use crate::model_staging::StageError;
+use std::path::Path;
+
+impl From<ProbeError> for OwnershipError {
+    fn from(error: ProbeError) -> Self {
+        match error {
+            ProbeError::UnsafeDirectory | ProbeError::UnsupportedPath => Self::UnsafeDirectory,
+            ProbeError::Busy => Self::LockUnavailable,
+            _ => Self::UnsafeArtifact,
+        }
+    }
+}
+
+/// The fixed private folder below the app's own data folder. The held handles
+/// keep every folder above it from being renamed or removed.
+pub struct PrivateQuarantine {
+    probe: WindowsQuarantineProbe,
+    root: File,
+}
+
+impl PrivateQuarantine {
+    pub fn provision(trusted_app_data: &Path) -> Result<Self, OwnershipError> {
+        let probe = WindowsQuarantineProbe::provision(trusted_app_data)?;
+        let root = open_directory(probe.path(), READ_CONTROL)?;
+        probe.private_chain(&root)?;
+        Ok(Self { probe, root })
+    }
+
+    pub(super) fn validate(&self, name: &str, file: &File, maximum: u64) -> Result<(), OwnershipError> {
+        self.probe.validate_private_stage(&self.root, file, name, maximum)?;
+        Ok(())
+    }
+
+    /// Open one checked file that nobody else can open meanwhile.
+    pub(super) fn open_locked(&self, name: &str, create: bool, _maximum: u64) -> Result<File, OwnershipError> {
+        let chain = self.probe.private_chain(&self.root)?;
+        if create {
+            create_private_stage(&chain, &self.root, name).map_err(|_| OwnershipError::UnsafeArtifact)
+        } else {
+            Ok(open_existing(&self.probe.path().join(name))?)
+        }
+    }
+
+    /// NTFS logs a new name itself. If it is lost all the same, resuming finds
+    /// no file and refuses, so nothing is taken for complete.
+    pub(super) fn sync_names(&self) -> Result<(), OwnershipError> { Ok(()) }
+
+    pub(super) fn check_capacity(&self, _file: &File, remaining: u64, reserve: u64) -> Result<(), OwnershipError> {
+        let chain = self.probe.private_chain(&self.root)?;
+        let capacity = private_volume_capacity(&chain, &self.root).map_err(|_| StageError::StorageUnknown)?;
+        if capacity.covers(remaining, reserve) { Ok(()) } else { Err(StageError::InsufficientStorage.into()) }
+    }
+
+    pub(super) fn observe(&self, name: &str, file: &File) -> Result<PrivateIdentity, OwnershipError> {
+        Ok(self.probe.validate_private_stage(&self.root, file, name, u64::MAX)?)
+    }
+
+    /// The name still leads to the observed file.
+    pub(super) fn entry_is(&self, name: &str, initial: &PrivateIdentity, maximum: u64) -> bool {
+        self.probe.observe_entry(&self.root, name)
+            .is_ok_and(|entry| entry.same_object(initial) && entry.bytes() <= maximum)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model_staging::windows_probe::tests::{private_fixture_acl, Fixture};
+    use crate::model_staging::{digest_hex, ArtifactSpec, ArtifactTicket, PinnedModelManifest, ResumeCheckpoint, StagingMode, StorageBudget};
+    use sha2::{Digest, Sha256};
+    use std::{fs, io::{Cursor, Write}, sync::atomic::AtomicBool, time::{Duration, Instant}};
+
+    fn sha(bytes: &[u8]) -> String {
+        let mut hash = Sha256::new();
+        hash.update(bytes);
+        digest_hex(hash)
+    }
+
+    fn ticket() -> ArtifactTicket {
+        PinnedModelManifest::new("example/fixture".into(), "a".repeat(40),
+            vec![ArtifactSpec { filename: "fixture.gguf".into(), bytes: 6, expected_sha256: sha(b"abcdef") }])
+            .unwrap().authorize(true, StorageBudget {
+                free_bytes: Some(100), reserve_bytes: 0, authorized_additional_bytes: 100,
+            }).unwrap().into_tickets().pop().unwrap()
+    }
+
+    fn resume(bytes: &[u8]) -> StagingMode {
+        let ticket = ticket();
+        StagingMode::Resume(ResumeCheckpoint { plan_sha256: ticket.plan_sha256().into(), repository: ticket.repository().into(),
+            revision: ticket.revision().into(), spec: ticket.spec().clone(), offset: bytes.len() as u64, prefix_sha256: sha(bytes) })
+    }
+
+    #[test]
+    fn a_stage_is_written_held_resumed_and_verified() {
+        let fixture = Fixture::new();
+        private_fixture_acl(&fixture.0);
+        let root = PrivateQuarantine::provision(&fixture.0).unwrap();
+        let path = root.probe.path().join(super::super::leaf(&ticket()));
+        let (deadline, cancel) = (Instant::now() + Duration::from_secs(60), AtomicBool::new(false));
+
+        let mut first = root.acquire(ticket(), StagingMode::Fresh).unwrap();
+        first.file.write_all(b"abc").unwrap();
+        first.file.sync_all().unwrap();
+        assert!(matches!(root.acquire(ticket(), resume(b"abc")), Err(OwnershipError::LockUnavailable)));
+        assert!(fs::read(&path).is_err() && fs::remove_file(&path).is_err());
+        drop(first);
+
+        assert!(root.acquire(ticket(), StagingMode::Fresh).is_err(), "replaced an existing stage");
+        let mut wrong = root.acquire(ticket(), resume(b"abd")).unwrap();
+        assert!(wrong.observe_prefix(deadline, &cancel).is_err());
+        drop(wrong);
+        assert_eq!(fs::read(&path).unwrap(), b"abc");
+
+        let staged = root.acquire(ticket(), resume(b"abc")).unwrap()
+            .stage_with_checkpoints(&mut Cursor::new(b"def"), deadline, &cancel, |_, _| {}, |_| true).unwrap();
+        assert!(fs::read(&path).is_err());
+        drop(staged);
+        assert_eq!(fs::read(&path).unwrap(), b"abcdef");
+    }
+
+    #[test]
+    fn a_whole_stage_is_written_from_nothing_and_wrong_content_is_refused() {
+        let fixture = Fixture::new();
+        private_fixture_acl(&fixture.0);
+        let root = PrivateQuarantine::provision(&fixture.0).unwrap();
+        let path = root.probe.path().join(super::super::leaf(&ticket()));
+        let (deadline, cancel) = (Instant::now() + Duration::from_secs(60), AtomicBool::new(false));
+        for (content, right) in [(b"abcdeX", false), (b"abcdef", true)] {
+            let staged = root.acquire(ticket(), StagingMode::Fresh).unwrap()
+                .stage_with_checkpoints(&mut Cursor::new(content), deadline, &cancel, |_, _| {}, |_| true);
+            assert_eq!(staged.is_ok(), right);
+            drop(staged);
+            fs::remove_file(&path).unwrap();
+        }
+        assert!(matches!(root.acquire(ticket(), resume(b"abc")), Err(OwnershipError::UnsafeArtifact)));
+    }
+
+    #[test]
+    fn a_second_name_or_an_open_file_from_outside_is_refused() {
+        let fixture = Fixture::new();
+        private_fixture_acl(&fixture.0);
+        let root = PrivateQuarantine::provision(&fixture.0).unwrap();
+        let path = root.probe.path().join(super::super::leaf(&ticket()));
+        let outside = fixture.0.join("outside");
+        fs::write(&outside, b"abc").unwrap();
+        fs::hard_link(&outside, &path).unwrap();
+        assert!(root.acquire(ticket(), StagingMode::Fresh).is_err());
+        assert!(matches!(root.acquire(ticket(), resume(b"abc")), Err(OwnershipError::UnsafeArtifact)));
+        assert_eq!(fs::read(&outside).unwrap(), b"abc");
+    }
+}
