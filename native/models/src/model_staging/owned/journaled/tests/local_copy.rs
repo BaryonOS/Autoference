@@ -84,6 +84,8 @@ fn interrupted_schema(name: &str, orphan: bool) {
     let digests = [sha(&bytes)];
     let q = JournaledQuarantine::provision(&f.root).unwrap();
     let empty = |path: &Path| {
+        #[cfg(windows)]
+        q.root.create(path.file_name().unwrap().to_str().unwrap()).unwrap();
         fs::write(path, []).unwrap();
         #[cfg(unix)]
         fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
@@ -229,9 +231,14 @@ fn interrupted_private_copy_requires_a_fresh_locked_repair_decision() {
     }
     assert!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
         |_, _, _| {
+            #[cfg(unix)]
             fs::write(&stage, b"changed").unwrap();
-            true
+            // Windows lets nobody change the stage while the question is open.
+            #[cfg(windows)]
+            assert!(fs::write(&stage, b"changed").is_err());
+            cfg!(unix)
         }).is_err());
+    #[cfg(unix)]
     assert_eq!(fs::read(&stage).unwrap(), b"changed");
     assert_eq!(journal::load(&q.path.join(DB), &id).unwrap().unwrap(), before);
     fs::write(&stage, &partial).unwrap();

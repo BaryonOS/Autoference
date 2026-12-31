@@ -15,8 +15,10 @@ pub fn prepare_local_store(app: &Path, affirmative: bool) -> Result<PathBuf, Bin
         return Err(StageError::NotAuthorized.into());
     }
     let make = |path: &Path| autoference_windows_fs::private_folder(path).map_err(|_| OwnershipError::UnsafeDirectory);
-    let (_held, app) = make(app)?;
-    Ok(make(&app.join("local-models-v1"))?.1)
+    let (_held, volume) = make(app)?;
+    make(&volume.join("local-models-v1"))?;
+    // The quarantine takes the path with a drive letter and checks it again.
+    Ok(app.join("local-models-v1"))
 }
 
 /// The same on Unix.
