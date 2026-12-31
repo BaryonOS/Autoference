@@ -2088,9 +2088,10 @@ readable for its user only, and never replaces a name. While it is held nobody
 else can open its content. Resuming hashes the kept bytes first and never cuts
 them off. `moves::move_new` moves a file or folder without replacing anything.
 
-Tested on hosted Windows (run 52947754345): write, hold, resume, verify, wrong
-prefix, wrong content, second name, a file someone else has open. Not built on Windows: the journal,
-publication and recovery after an interruption. Nothing in the app calls this
+Tested on hosted Windows: write, hold, resume, verify, wrong prefix, wrong
+content and a second name (run 52947754345), and with small repairs also the
+checkpoint and a file someone else has open (run 52949743959). Not built on
+Windows: the journal, publication and recovery after an interruption. Nothing in the app calls this
 yet, and no model was downloaded.
 
 An update was also tried on hosted Windows (branch `claude/win-walk`, workflow
