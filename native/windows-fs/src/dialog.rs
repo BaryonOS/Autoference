@@ -177,7 +177,8 @@ pub fn ask(owner: isize, question: &Question) -> Answer {
 pub fn ask_until(owner: isize, question: &Question, until: Option<Instant>) -> Answer {
     let template = template(question);
     let rows: Vec<Vec<u16>> = question.rows.iter().map(|row| wide(row)).collect();
-    let limit = until.map(|until| until.saturating_duration_since(Instant::now()).as_millis().min(i32::MAX as u128) as u32);
+    // A little later than the limit, so that it has passed when the window closes.
+    let limit = until.map(|until| (until.saturating_duration_since(Instant::now()).as_millis() + 20).min(i32::MAX as u128) as u32);
     let first = (rows, limit);
     // SAFETY: the template and `first` outlive the call; `answer` reads only `first`.
     let result = unsafe {
