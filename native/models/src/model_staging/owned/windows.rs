@@ -11,6 +11,7 @@ impl From<ProbeError> for OwnershipError {
         match error {
             ProbeError::UnsafeDirectory | ProbeError::UnsupportedPath => Self::UnsafeDirectory,
             ProbeError::Busy => Self::LockUnavailable,
+            ProbeError::Unavailable => Self::Io,
             _ => Self::UnsafeArtifact,
         }
     }
@@ -116,8 +117,10 @@ mod tests {
         drop(wrong);
         assert_eq!(fs::read(&path).unwrap(), b"abc");
 
+        let mut kept = 0;
         let staged = root.acquire(ticket(), resume(b"abc")).unwrap()
-            .stage_with_checkpoints(&mut Cursor::new(b"def"), deadline, &cancel, |_, _| {}, |_| true).unwrap();
+            .stage_with_interval(&mut Cursor::new(b"def"), deadline, &cancel, |_, _| {}, |_| { kept += 1; true }, 2).unwrap();
+        assert!(kept > 0, "no checkpoint compared the name with the held file");
         assert!(fs::read(&path).is_err());
         drop(staged);
         assert_eq!(fs::read(&path).unwrap(), b"abcdef");
@@ -146,10 +149,16 @@ mod tests {
         private_fixture_acl(&fixture.0);
         let root = PrivateQuarantine::provision(&fixture.0).unwrap();
         let path = root.probe.path().join(super::super::leaf(&ticket()));
+        let mut first = root.acquire(ticket(), StagingMode::Fresh).unwrap();
+        first.file.write_all(b"abc").unwrap();
+        drop(first);
+        let reader = File::open(&path).unwrap();
+        assert!(matches!(root.acquire(ticket(), resume(b"abc")), Err(OwnershipError::LockUnavailable)));
+        drop(reader);
+        drop(root.acquire(ticket(), resume(b"abc")).unwrap());
+        // Only the second name differs from the stage that was just accepted.
         let outside = fixture.0.join("outside");
-        fs::write(&outside, b"abc").unwrap();
-        fs::hard_link(&outside, &path).unwrap();
-        assert!(root.acquire(ticket(), StagingMode::Fresh).is_err());
+        fs::hard_link(&path, &outside).unwrap();
         assert!(matches!(root.acquire(ticket(), resume(b"abc")), Err(OwnershipError::UnsafeArtifact)));
         assert_eq!(fs::read(&outside).unwrap(), b"abc");
     }

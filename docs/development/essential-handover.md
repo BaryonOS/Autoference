@@ -2089,11 +2089,12 @@ else can open its content. Resuming hashes the kept bytes first and never cuts
 them off. `moves::move_new` moves a file or folder without replacing anything.
 
 Tested on hosted Windows (run 52947754345): write, hold, resume, verify, wrong
-prefix, wrong content, second name. Not built on Windows: the journal,
+prefix, wrong content, second name, a file someone else has open. Not built on Windows: the journal,
 publication and recovery after an interruption. Nothing in the app calls this
 yet, and no model was downloaded.
 
-An update was also tried on hosted Windows with two trial packages: 0.1.0,
+An update was also tried on hosted Windows (branch `claude/win-walk`, workflow
+`win-walk.yml`, 31 December 2026) with two trial packages: 0.1.0,
 0.1.1 over it, back, forward, over an open app, removal and a new installation.
 The choice, the trust and the copied files stayed each time, and a measurement
 worked after the update. Removing the app keeps these files. Until a model has
