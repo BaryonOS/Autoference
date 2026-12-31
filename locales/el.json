@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "Τελευταία μέτρηση",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "Τα σύνολα CPU δεν ήταν διαθέσιμα, οπότε η εκτέλεση περιορίστηκε με ποσόστωση και συσχέτιση CPU. Αυτή η απομόνωση είναι ασθενέστερη.",
       "source": "4c9a507e",

@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "Laatste meting",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "CPU-sets waren niet beschikbaar, dus de meting werd begrensd met een CPU-quotum en affiniteit. Die isolatie is zwakker.",
       "source": "4c9a507e",

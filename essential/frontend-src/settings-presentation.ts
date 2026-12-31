@@ -252,6 +252,14 @@ export function measuredRates(measurement: unknown): Rates | null {
   return parseRates(rates) ? rates : null;
 }
 
+export type Speeds = {context: number; weaker: boolean; rates: Rates};
+// The last single measurement as the app kept it. An older app keeps none.
+export function parseSpeeds(value: unknown): Speeds | null {
+  if (!record(value) || !Number.isSafeInteger(value.context) || typeof value.isolation_weaker !== "boolean") return null;
+  const rates = {generation: value.generation, prefill: value.prefill};
+  return parseRates(rates) ? {context: value.context as number, weaker: value.isolation_weaker, rates} : null;
+}
+
 export type TrustedCopy = {identity: string; backend: string; revision: string; day: string};
 // A copy that cannot be shown must not hide that trust exists, so one bad row refuses the whole answer.
 export function parseTrusted(value: unknown): TrustedCopy[] {
@@ -271,5 +279,5 @@ export function readSelection(value: unknown, forget: boolean) {
       ("incomplete" in value && typeof value.incomplete !== "boolean")) return null;
   const incomplete = value.incomplete === true;
   if (forget && (incomplete || value.names.length !== 0)) return null;
-  return {names: value.names.map(selectionName), incomplete, settings: value.settings, trusted: value.trusted};
+  return {names: value.names.map(selectionName), incomplete, settings: value.settings, trusted: value.trusted, speeds: value.speeds};
 }

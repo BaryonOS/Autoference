@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "Viimeisin mittaus",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "CPU-joukot eivät olleet käytettävissä, joten ajoa rajoitettiin CPU-kiintiöllä ja affiniteetilla. Tämä eristys on heikompi.",
       "source": "4c9a507e",

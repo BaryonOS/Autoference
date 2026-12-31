@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "Viimane mõõtmine",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "CPU-komplektid ei olnud saadaval, seega piirati käivitust CPU-kvoodi ja afiinsusega. See isolatsioon on nõrgem.",
       "source": "4c9a507e",

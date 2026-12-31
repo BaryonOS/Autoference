@@ -1041,6 +1041,9 @@
     "reference_done": {
       "text": "Measurement finished. The runtime has stopped and its limits were removed."
     },
+    "reference_last": {
+      "text": "Last measurement"
+    },
     "reference_weaker": {
       "text": "CPU sets were not available, so the run was limited by CPU quota and affinity. That isolation is weaker."
     },

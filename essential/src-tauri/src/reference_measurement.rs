@@ -77,6 +77,27 @@ impl Comparison {
         }
     }
 }
+/// What the last single measurement showed. `held` leaves it out for another model or copy.
+#[derive(Default)]
+struct Speeds(Mutex<Option<Value>>);
+
+fn speeds(result: &Value) -> Value {
+    let spread = |key: &str| &result["measurement"]["results"]["cold"]["metrics"][key]["spread"];
+    json!({"model_sha256":result["model_sha256"], "runtime_identity":result["runtime_identity"], "context":result["context"],
+        "isolation_weaker":result["isolation_weaker"], "generation":spread("gen"), "prefill":spread("prefill")})
+}
+
+#[test]
+fn kept_speeds_name_the_model_copy_and_context_they_belong_to() {
+    let result = json!({"model_sha256":"m", "runtime_identity":"r", "context":4096, "isolation_weaker":true, "measurement":
+        {"results":{"cold":{"metrics":{"gen":{"spread":[10.0,12.0]}, "prefill":{"spread":[100.0,110.0]}}}}}});
+    let kept = speeds(&result);
+    assert_eq!(kept, json!({"model_sha256":"m", "runtime_identity":"r", "context":4096, "isolation_weaker":true,
+        "generation":[10.0,12.0], "prefill":[100.0,110.0]}));
+    assert!(last_choice::speeds_of(&kept, "m", "r").is_some());
+    assert!(last_choice::speeds_of(&kept, "other", "r").is_none());
+}
+
 /// The identity under which the held copy was trusted, so trust can be revoked after a restart.
 #[derive(Default)]
 struct HeldIdentity(Mutex<Option<(super::FolderId, String)>>);
@@ -177,6 +198,7 @@ pub(crate) fn manage(app: &tauri::AppHandle) {
     app.manage(HeldRuntime::default());
     app.manage(ReferenceRun::default());
     app.manage(Compared::default());
+    app.manage(Speeds::default());
     app.manage(HeldIdentity::default());
 }
 
@@ -212,11 +234,14 @@ fn remember_locked(app: &tauri::AppHandle) {
 fn held(app: &tauri::AppHandle) -> LastChoice {
     let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref().and_then(|(file, digest)| Some((file.try_clone().ok()?, digest.clone()))));
     let (model, digest) = model.map_or((None, None), |(file, digest)| (Some(file), digest));
+    let identity = app.state::<HeldIdentity>().identity();
+    let measured = app.state::<Speeds>().0.lock().ok().and_then(|held| held.clone());
     LastChoice {
+        speeds: measured.and_then(|value| last_choice::speeds_of(&value, digest.as_deref()?, identity.as_deref()?)),
         model,
         digest,
         runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
-        identity: app.state::<HeldIdentity>().identity(),
+        identity,
         comparison: compared(app).ok(),
     }
 }
@@ -300,7 +325,10 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
     };
     let model = fill(&app.state::<HeldModel>().0, found.model.zip(found.digest).map(|(model, digest)| (Arc::new(model), Some(digest))), forget);
     let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime.map(Arc::new), forget);
-    if runtime { fill(&app.state::<HeldIdentity>().0, trusted, true); }
+    if runtime {
+        fill(&app.state::<HeldIdentity>().0, trusted, true);
+        fill(&app.state::<Speeds>().0, found.speeds, forget);
+    }
     // A result belongs to its own model and copy, never to one held already.
     if model && runtime { fill(&app.state::<Compared>().0, found.comparison.map(Comparison::Pending), forget); }
     // Another folder brought its own copy beside the model held already.
@@ -308,7 +336,7 @@ pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'stati
     let now = held(app);
     let names: Vec<_> = now.model.iter().chain(now.runtime.as_ref().map(|copy| &copy.executable))
         .filter_map(last_choice::name).collect();
-    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "incomplete":incomplete, "trusted":now.identity, "settings":settings(app).ok()}))
+    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "incomplete":incomplete, "trusted":now.identity, "speeds":now.speeds, "settings":settings(app).ok()}))
 }
 
 /// Called under RUNTIME_FOLDER_SWITCH by the folder switch or revocation.
@@ -318,6 +346,7 @@ pub(crate) fn forget(app: &tauri::AppHandle) {
     if let Ok(mut held) = app.state::<HeldRuntime>().0.lock() { *held = None; }
     if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
+    if let Ok(mut speeds) = app.state::<Speeds>().0.lock() { *speeds = None; }
 }
 
 fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
@@ -408,7 +437,11 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
             check_result(&model, &runtime, &result, &worker.state::<HeldModel>(),
                 &worker.state::<HeldRuntime>(), &worker.state::<HeldIdentity>())?;
             run.begin_publication(run_id, end)?;
-            if !compare { return Ok(result); }
+            if !compare {
+                *worker.state::<Speeds>().0.lock().map_err(|_| "unavailable")? = Some(speeds(&result));
+                remember_locked(&worker);
+                return Ok(result);
+            }
             *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(Comparison::Pending(result.clone()));
             remember_locked(&worker);
             // Show the comparison even if the saved setting cannot be read.

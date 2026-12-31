@@ -1,5 +1,13 @@
 # Essential application — persistent development handover
 
+## O04.3 Measured speeds after a restart · 2026-12-30
+
+The saved selection now also keeps the speeds of the last single measurement,
+with its context size and whether isolation was weaker. They return only with
+the same model and the same trusted copy, and forgetting the selection removes
+them. A saved comparison is unchanged. Nothing is sent. Next: a comparison
+that ends while other programs use the memory or the disk.
+
 ## O04.3 Windows runtime cancellation · 2026-12-30
 
 Both desktop pickers now defer retention until the trust grant succeeds.

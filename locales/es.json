@@ -1538,6 +1538,11 @@
       "source": "c2aa3aed",
       "status": "ai-verified"
     },
+    "reference_last": {
+      "text": "Última medición",
+      "source": "c9db3fb8",
+      "status": "ai-verified"
+    },
     "reference_weaker": {
       "text": "Los conjuntos de CPU no estaban disponibles, así que la ejecución se ha limitado mediante cuota de CPU y afinidad. Ese aislamiento es más débil.",
       "source": "4c9a507e",

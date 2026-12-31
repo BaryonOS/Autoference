@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, fittingContext, measuredRates, measurementContext, parseTrusted, readSelection, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
+import {changedChoice, chosenKeys, chosenNotes, completedComparison, formatMinutes, formatRemaining, matchingOptions, fittingContext, measuredRates, parseSpeeds, measurementContext, parseTrusted, readSelection, selectionName, minimumSaving, optionParts, parseChosen, reloadedChoice, remainingSeconds, retryMinutes} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
@@ -430,6 +430,14 @@ test("one measurement yields the speeds of its rounds, or nothing", () => {
   const measurement = (gen, prefill) => ({results: {cold: {metrics: {gen: {spread: gen}, prefill: {spread: prefill}}}}});
   assert.deepEqual(measuredRates(measurement([10, 12], [100, 110])), {generation: [10, 12], prefill: [100, 110]});
   for (const bad of [null, {}, measurement([12, 10], [1, 2]), measurement([0, 1], [1, 2]), measurement([1, 2])]) assert.equal(measuredRates(bad), null);
+});
+
+test("kept speeds are shown only when every part is usable", () => {
+  const kept = {context: 8192, isolation_weaker: false, generation: [10, 12], prefill: [100, 110]};
+  assert.deepEqual(parseSpeeds(kept), {context: 8192, weaker: false, rates: {generation: [10, 12], prefill: [100, 110]}});
+  for (const bad of [undefined, null, {...kept, context: "8192"}, {...kept, isolation_weaker: null}, {...kept, generation: null}, {...kept, prefill: [2, 1]}]) {
+    assert.equal(parseSpeeds(bad), null);
+  }
 });
 
 test("every trusted copy is listed, and a damaged answer is refused as a whole", () => {
