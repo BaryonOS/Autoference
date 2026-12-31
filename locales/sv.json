@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Lär tillsammans. Optimera individuellt.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analysera den senast slutförda lokala Autoference-sessionen. Ingen modell läses in, inget experiment startas och inga data överförs.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "En hittad körbar fil bevisar inte installationens skick, kompatibilitet, hanterbarhet eller optimeringsstöd. Ingenting körs eller ändras.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Att hjälpa dig välja och säkert optimera lokal AI är den första avsedda fördelen. Den bredare forskningen studerar maskinvara och programvara med kontrollerade, genererade tester, inte din personliga aktivitet.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Validerad forskning kan så småningom ge underlag till den inbyggda systemomfattande anpassningen i BaryonOS. På andra operativsystem är Autoference begränsat till lokal AI-optimering och godkända, avgränsade, reversibla experiment, inte kontinuerlig systemomfattande finjustering. De här framtida fördelarna är inte belagda.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Den officiella Autoference-appen är avsedd för deltagare i forskningsprogrammet, men inget i den kräver att du går med. Att gå med, att tillåta tester och att dela resultat är tre separata val. Inom programmet är bidragen ömsesidiga: deltagarna bidrar med forskningsresultat och kan använda den kunskap som byggs upp utifrån resultaten. Du bestämmer om resultat skickas automatiskt, per bidrag eller inte alls; det ändrar inte vad appen kan göra. Du kan lämna programmet utan att förlora funktioner, resultat eller de lokala optimeringar som du redan har. Den här versionen sparar testprotokoll på den här enheten och skickar inte forskningsdata. De fullständiga villkoren för programmet är inte slutgiltiga än. Befintliga MIT-rättigheter och lokala resurser är oförändrade.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Profilindexet är inte initierat",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Att spara preferenser installerar ingen modell, ger inget tillstånd till forskning och startar ingen inferens.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1565,7 +1565,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Körmiljön returnerade ingen användbar tokenisering av testprompten. Ingenting mättes.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1715,7 +1715,7 @@
     },
     "location_runtime_error": {
       "text": "Välj en vanlig lokal körmiljöfil utan länkar och med ett igenkänt namn, till exempel llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2130,7 +2130,7 @@
     },
     "invalid_response": {
       "text": "Metadatasvaret känns inte igen",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

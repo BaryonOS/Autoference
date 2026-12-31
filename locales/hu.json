@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Közös tanulás. Egyéni optimalizálás.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Elemezze a legutóbb befejezett helyi Autoference-munkamenetet. Nem töltődik be modell, nem indul kísérlet, és adat sem kerül továbbításra.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "A megtalált végrehajtható fájl nem bizonyítja sem a telepítés épségét, sem a kompatibilitást, sem a kezelhetőséget, sem az optimalizálás támogatását. Semmi sem fut le, és semmi sem módosul.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Az első tervezett előny, hogy segít Önnek kiválasztani és biztonságosan optimalizálni a helyi MI-t. A tágabb kutatás a hardvert és a szoftvert vizsgálja ellenőrzött, generált tesztekkel, nem az Ön személyes tevékenységét.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "A validált kutatás idővel támpontul szolgálhat a BaryonOS natív, rendszerszintű alkalmazkodásához. Más operációs rendszereken az Autoference a helyi MI optimalizálására és engedélyezett, korlátozott, visszafordítható kísérletekre szorítkozik, nem folyamatos rendszerszintű hangolásra. Ezek a jövőbeli előnyök nincsenek bizonyítva.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "A hivatalos Autoference alkalmazás a kutatási program résztvevői számára készült, de semmi sem kötelezi benne Önt a csatlakozásra. A csatlakozás, a tesztek engedélyezése és az eredmények megosztása három külön választás. A programon belül a közreműködés kölcsönös: a résztvevők kutatási eredményekkel járulnak hozzá, és használhatják az ezekből felépített tudást. Ön dönti el, hogy az eredmények elküldése automatikusan vagy beküldésenként történjen, vagy egyáltalán ne történjen meg; ez nem változtat azon, hogy mire képes az alkalmazás. Kiléphet a programból anélkül, hogy funkciókat, eredményeket vagy a már meglévő helyi optimalizálásokat elveszítené. Ez a verzió ezen az eszközön tárolja a tesztek bejegyzéseit, és nem küld kutatási adatokat. A program teljes feltételei még nem véglegesek. A meglévő MIT-jogok és a helyi tartalmak változatlanok maradnak.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "A profilindex nincs inicializálva",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "A preferenciák mentése nem telepít modellt, nem engedélyez kutatást, és nem indít inferenciát.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1565,7 +1565,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "A futtatókörnyezet nem adta vissza a tesztprompt használható tokenizálását. Semmi sem lett megmérve.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1715,7 +1715,7 @@
     },
     "location_runtime_error": {
       "text": "Válasszon hivatkozások nélküli, közönséges helyi futtatókörnyezet-fájlt, amelynek felismert neve van, például: llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2130,7 +2130,7 @@
     },
     "invalid_response": {
       "text": "Fel nem ismert metaadat-válasz",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

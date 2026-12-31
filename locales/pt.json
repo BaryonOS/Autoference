@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Aprender em conjunto. Otimizar individualmente.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analise a última sessão local concluída do Autoference. Nenhum modelo é carregado, nenhuma experiência é iniciada e não são transmitidos dados.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Um executável encontrado não prova o bom estado da instalação, a compatibilidade, a capacidade de gestão nem o suporte de otimização. Nada é executado nem modificado.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Ajudar a escolher e a otimizar com segurança a IA local é o primeiro benefício pretendido. A investigação mais ampla estuda hardware e software com testes gerados e controlados, não a sua atividade pessoal.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "A investigação validada poderá vir a contribuir para a adaptação nativa de todo o sistema do BaryonOS. Noutros sistemas operativos, o Autoference limita-se à otimização de IA local e a experiências autorizadas, limitadas e reversíveis, e não a uma afinação contínua de todo o sistema. Estes benefícios futuros não foram comprovados.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "A aplicação oficial Autoference destina-se a participantes no programa de investigação, mas nada nela obriga a aderir. Aderir, permitir testes e partilhar resultados são três escolhas separadas. No âmbito do programa, a contribuição é mútua: os participantes contribuem com resultados de investigação e podem utilizar o conhecimento construído a partir deles. Cabe-lhe decidir se os resultados são enviados automaticamente, contribuição a contribuição ou não são enviados de todo; isto não altera o que a aplicação pode fazer. Pode sair do programa de investigação sem perder funcionalidades, resultados nem as otimizações locais que já tem. Esta compilação mantém os registos dos testes neste dispositivo e não envia dados de investigação. Os termos completos do programa ainda não são definitivos. Os direitos MIT existentes e os recursos locais permanecem inalterados.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Índice de perfis não inicializado",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Guardar as preferências não instala um modelo, não autoriza investigação nem inicia inferência.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1565,7 +1565,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "O runtime não devolveu uma tokenização utilizável do prompt de teste. Nada foi medido.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1715,7 +1715,7 @@
     },
     "location_runtime_error": {
       "text": "Escolha um ficheiro de runtime local normal, sem ligações e com um nome reconhecido, como llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2130,7 +2130,7 @@
     },
     "invalid_response": {
       "text": "Resposta de metadados não reconhecida",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Gemeinsam lernen. Individuell optimieren.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analysiere die zuletzt abgeschlossene lokale Autoference-Sitzung. Dabei wird kein Modell geladen, kein Experiment gestartet und es werden keine Daten übertragen.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Eine gefundene ausführbare Datei beweist weder eine intakte Installation noch Kompatibilität, Verwaltbarkeit oder Optimierungsunterstützung. Es wird nichts ausgeführt oder verändert.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Der erste beabsichtigte Nutzen ist, dir bei der Auswahl und sicheren Optimierung lokaler KI zu helfen. Die weiter gefasste Forschung untersucht Hardware und Software mit kontrollierten, generierten Tests und nicht deine persönlichen Aktivitäten.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Validierte Forschung kann später in die native systemweite Anpassung von BaryonOS einfließen. Auf anderen Betriebssystemen beschränkt sich Autoference auf die Optimierung lokaler KI und auf genehmigte, begrenzte und umkehrbare Experimente; es passt nicht fortlaufend das ganze System an. Dieser künftige Nutzen ist noch nicht nachgewiesen.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Die offizielle Anwendung Autoference ist für Teilnehmende am Forschungsprogramm vorgesehen, aber nichts darin verpflichtet dich zur Teilnahme. Teilnehmen, Tests erlauben und Ergebnisse teilen sind drei getrennte Entscheidungen. Innerhalb des Programms beruht das Beitragen auf Gegenseitigkeit: Teilnehmende tragen Forschungsergebnisse bei und können das daraus aufgebaute Wissen nutzen. Du entscheidest, ob Ergebnisse automatisch, einzeln pro Beitrag oder gar nicht gesendet werden; das ändert nichts daran, was die Anwendung kann. Du kannst das Programm verlassen, ohne Funktionen, Ergebnisse oder die lokalen Optimierungen zu verlieren, die du bereits hast. Diese Version bewahrt Testprotokolle auf diesem Gerät auf und sendet keine Forschungsdaten. Die vollständigen Bedingungen des Programms stehen noch nicht endgültig fest. Bestehende MIT-Rechte und lokale Inhalte bleiben unverändert.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Profilindex nicht initialisiert",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Das Speichern der Präferenzen installiert kein Modell, genehmigt keine Forschung und startet keine Inferenz.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1565,7 +1565,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Die Runtime hat keine nutzbare Tokenisierung des Test-Prompts zurückgegeben. Es wurde nichts gemessen.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1715,7 +1715,7 @@
     },
     "location_runtime_error": {
       "text": "Wähle eine reguläre lokale Runtime-Datei ohne Verknüpfungen und mit einem erkannten Namen, zum Beispiel llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2130,7 +2130,7 @@
     },
     "invalid_response": {
       "text": "Metadatenantwort nicht erkannt",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

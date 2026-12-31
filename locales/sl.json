@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Skupno učenje. Individualna optimizacija.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analizirajte zadnjo končano lokalno sejo aplikacije Autoference. Pri tem se ne naloži noben model, ne zažene noben poskus in ne pošljejo nobeni podatki.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Najdena izvršljiva datoteka ne dokazuje brezhibnosti namestitve, združljivosti, upravljivosti ali podpore za optimizacijo. Nič se ne izvede in nič se ne spremeni.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Prva predvidena korist je, da vam pomagamo izbrati in varno optimizirati lokalno UI. Širša raziskava preučuje strojno in programsko opremo z nadzorovanimi, ustvarjenimi preskusi, ne pa vaše osebne dejavnosti.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Potrjene raziskave lahko sčasoma prispevajo k lastnemu prilagajanju sistema BaryonOS na ravni celotnega sistema. V drugih operacijskih sistemih je Autoference omejen na optimizacijo lokalne UI ter odobrene, omejene in razveljavljive poskuse, ne pa na neprekinjeno uglaševanje celotnega sistema. Te prihodnje koristi niso dokazane.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Uradna aplikacija Autoference je namenjena udeležencem raziskovalnega programa, vendar nič v njej ne zahteva, da se pridružite. Pridružitev, dovoljenje za preskuse in deljenje rezultatov so tri ločene izbire. V okviru programa je prispevanje vzajemno: udeleženci prispevajo rezultate raziskav in lahko uporabljajo znanje, zgrajeno na podlagi teh rezultatov. Vi odločate, ali se rezultati pošiljajo samodejno, za vsak prispevek posebej ali se sploh ne pošiljajo; to ne spremeni tega, kaj aplikacija zmore. Program lahko zapustite, ne da bi izgubili funkcije, rezultate ali lokalne optimizacije, ki jih že imate. Ta različica hrani zapise preskusov v tej napravi in ne pošilja raziskovalnih podatkov. Celotni pogoji programa še niso dokončni. Obstoječe pravice iz licence MIT in lokalni viri ostajajo nespremenjeni.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Indeks profilov ni inicializiran",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Shranjevanje želja ne namesti modela, ne odobri raziskav in ne zažene sklepanja.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1565,7 +1565,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Izvajalno okolje ni vrnilo uporabne tokenizacije preskusnega poziva. Nič ni bilo izmerjeno.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1715,7 +1715,7 @@
     },
     "location_runtime_error": {
       "text": "Izberite navadno lokalno datoteko izvajalnega okolja brez povezav in s prepoznanim imenom, na primer llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2130,7 +2130,7 @@
     },
     "invalid_response": {
       "text": "Neprepoznan odgovor z metapodatki",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

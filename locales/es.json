@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Aprendizaje colectivo. Optimización individual.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analiza la última sesión local de Autoference completada. No se carga ningún modelo, no se inicia ningún experimento y no se transmiten datos.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Un ejecutable encontrado no demuestra el buen estado de la instalación, la compatibilidad, la posibilidad de gestionarlo ni el soporte de optimización. No se ejecuta ni se modifica nada.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Ayudarte a elegir y optimizar de forma segura la IA local es el primer beneficio previsto. La investigación más amplia estudia hardware y software mediante pruebas generadas y controladas, no tu actividad personal.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "La investigación validada puede llegar a orientar la adaptación nativa de BaryonOS en todo el sistema. En otros sistemas operativos, Autoference se limita a la optimización de la IA local y a experimentos autorizados, acotados y reversibles, no a un ajuste continuo de todo el sistema. Estos beneficios futuros no se han demostrado.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "La aplicación oficial Autoference está destinada a participantes en el programa de investigación, pero nada en ella te obliga a unirte. Unirse, permitir pruebas y compartir resultados son tres decisiones independientes. Dentro del programa, la contribución es mutua: los participantes contribuyen con resultados de investigación y pueden utilizar los conocimientos generados a partir de ellos. Tú decides si los resultados se envían automáticamente, contribución por contribución o no se envían en absoluto; esto no cambia lo que la aplicación puede hacer. Puedes abandonar el programa de investigación sin perder funciones, resultados ni las optimizaciones locales que ya tienes. Esta versión conserva los registros de las pruebas en este dispositivo y no envía datos de investigación. Las condiciones completas del programa todavía no son definitivas. Los derechos MIT existentes y los recursos locales no cambian.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Índice de perfiles sin inicializar",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Guardar las preferencias no instala ningún modelo, no autoriza la investigación ni inicia la inferencia.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1565,7 +1565,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "El runtime no ha devuelto una tokenización utilizable del prompt de prueba. No se ha medido nada.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1715,7 +1715,7 @@
     },
     "location_runtime_error": {
       "text": "Elige un archivo de runtime local normal, sin enlaces y con un nombre reconocido, como llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2130,7 +2130,7 @@
     },
     "invalid_response": {
       "text": "Respuesta de metadatos no reconocida",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

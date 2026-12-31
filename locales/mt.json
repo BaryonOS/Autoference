@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Tagħlim kollettiv. Ottimizzazzjoni individwali.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analizza l-aħħar sessjoni lokali mitmuma ta' Autoference. Ma jitgħabba l-ebda mudell, ma jinbeda l-ebda esperiment u ma tiġi trażmessa l-ebda data.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Fajl eżegwibbli misjub ma jipprovax li l-installazzjoni taħdem sew, u lanqas kompatibbiltà, ġestibbiltà jew appoġġ għall-ottimizzazzjoni. Xejn ma jiġi eżegwit jew modifikat.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "L-ewwel benefiċċju maħsub huwa l-għajnuna biex tagħżel u tottimizza b'mod sigur l-AI lokali. Ir-riċerka usa' tistudja l-ħardwer u s-softwer permezz ta' testijiet ikkontrollati u ġġenerati, mhux l-attività personali tiegħek.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Riċerka vvalidata tista' maż-żmien isservi ta' bażi għall-adattament nattiv ta' BaryonOS fis-sistema kollha. F'sistemi operattivi oħra, Autoference huwa limitat għall-ottimizzazzjoni tal-AI lokali u għal esperimenti awtorizzati, delimitati u riversibbli, mhux irfinar kontinwu tas-sistema kollha. Dawn il-benefiċċji futuri ma ġewx stabbiliti.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "L-applikazzjoni uffiċjali Autoference hija maħsuba għall-parteċipanti fil-programm ta' riċerka, iżda xejn fiha ma jobbligak tingħaqad. Li tingħaqad, li tippermetti testijiet u li tikkondividi riżultati huma tliet għażliet separati. Fi ħdan il-programm, il-kontribut huwa reċiproku: il-parteċipanti jikkontribwixxu riżultati tar-riċerka u jistgħu jużaw l-għarfien mibni fuq dawn ir-riżultati. Int tiddeċiedi jekk ir-riżultati jintbagħtux awtomatikament, kontribut b'kontribut, jew ma jintbagħtu xejn; dan ma jibdilx dak li tista' tagħmel l-applikazzjoni. Tista' titlaq mill-programm mingħajr ma titlef funzjonijiet, riżultati jew l-ottimizzazzjonijiet lokali li diġà għandek. Din il-verżjoni żżomm ir-rekords tat-testijiet fuq dan l-apparat u ma tibgħatx data tar-riċerka. It-termini sħaħ tal-programm għadhom mhumiex finali. Id-drittijiet MIT eżistenti u r-riżorsi lokali jibqgħu l-istess.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "L-indiċi tal-profili mhux inizjalizzat",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "L-issejvjar tal-preferenzi ma jinstallax mudell, ma jawtorizzax riċerka u ma jibdix inferenza.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1565,7 +1565,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Ir-runtime ma rritornax tokenizzazzjoni użabbli tal-prompt tat-test. Ma tkejjel xejn.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1715,7 +1715,7 @@
     },
     "location_runtime_error": {
       "text": "Agħżel fajl regolari lokali tar-runtime mingħajr links u b'isem rikonoxxut, bħal llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2130,7 +2130,7 @@
     },
     "invalid_response": {
       "text": "Risposta tal-metadata mhux rikonoxxuta",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {
