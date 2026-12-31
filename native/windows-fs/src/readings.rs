@@ -76,7 +76,8 @@ pub fn processors() -> Option<Processors> {
         allowed as u64, system as u64)?;
     // TRIAL ONLY, never for main: a free runner has two cores with two threads each, and a
     // measurement needs three. Count every thread as a core so the rest can be tried.
-    let cores = cores.iter().flat_map(|core| (0..64).map(|bit| core & (1u64 << bit)).filter(|one| *one != 0)).collect();
+    drop(cores);
+    let cores = (0..64).map(|bit| 1u64 << bit).filter(|one| allowed as u64 & *one != 0).collect();
     Some(Processors { allowed: allowed as u64, cores, caches })
 }
 
