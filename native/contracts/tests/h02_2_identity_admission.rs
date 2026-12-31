@@ -93,9 +93,9 @@ fn device_serial_fields_never_enter_identity() {
 
 #[test]
 fn run_start_device_list_and_bus_address_are_recorded_hardware_context() {
-    // Current F contract, pinned rather than changed here: a device missing from
-    // the run-start record, or a different PCI bus address, is a different v2
-    // hardware component.
+    // Decided on 2026-12-31 (docs/development/track-h-h02.2-handover.md): a device
+    // missing from the run-start record, or a different PCI bus address, is a
+    // different v2 hardware component.
     let base = meta();
     let mut lost = base.clone();
     lost["initial_telemetry"]["gpus"] = json!([]);
