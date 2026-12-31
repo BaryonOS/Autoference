@@ -1082,7 +1082,10 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
     const speeds = parseSpeeds(value.speeds);
     lastMeasurement = speeds ? keptSpeeds(speeds) : [];
   } catch (reason) {
-    if (turn === rememberedTurn && !forget) runtimeSelected = false;
+    if (turn === rememberedTurn && !forget) {
+      runtimeSelected = false;
+      lastMeasurement = [];
+    }
     if (reload && turn === rememberedTurn && chosen === reload) {
       chosen = changedChoice(reload, "invalid");
       chosenFailure = "settings_unreadable";
