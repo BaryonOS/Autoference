@@ -98,6 +98,22 @@ try {
   Answer 'Confirm model inspection' 'Keep a copy…' '14-check'
   Answer 'Confirm local copy' 'Save copy' '15-copy'
   Answer 'Local copy verified' 'Close' '16-reused'
+  # The saved copy is fine, but there is no storage budget.
+  $needs = Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Recurse -Filter 'preferences-v1.sqlite3' -ErrorAction SilentlyContinue | Select-Object -First 1
+  "preferences found: $([bool]$needs)"
+  Rename-Item $needs.FullName 'preferences-away'
+  Press 'Choose GGUF file'; Answer 'Saved copies' 'Continue' '30-list-no-budget'
+  Answer 'Confirm model inspection' 'Inspect' '31-check-no-budget'
+  Answer 'Check model storage' 'Close' '32-no-budget-saved'
+  Look '33-after-no-budget-saved'
+  Remove-Item $needs.FullName -ErrorAction SilentlyContinue
+  Rename-Item (Join-Path $needs.DirectoryName 'preferences-away') 'preferences-v1.sqlite3'
+  # An unexpected file makes the list unreadable: a notice, then the file window.
+  $extra = Join-Path (Get-ChildItem "$env:LOCALAPPDATA/org.baryonos.autoference.models" -Recurse -Filter 'model.gguf' | Select-Object -First 1).DirectoryName 'extra.txt'
+  Set-Content $extra 'x'
+  Press 'Choose GGUF file'; Answer 'Saved copies' 'Close' '34-unreadable'; Choose $model
+  Answer 'Confirm model inspection' 'Cancel' '35-check-after-notice'
+  Remove-Item $extra
   # One changed byte of the same length: refused.
   $part = Get-ChildItem "$env:LOCALAPPDATA/org.baryonos.autoference.models" -Recurse -Filter *.gguf | Select-Object -First 1
   $bytes = [IO.File]::ReadAllBytes($part.FullName); $bytes[-1] = $bytes[-1] -bxor 1; [IO.File]::WriteAllBytes($part.FullName, $bytes)
