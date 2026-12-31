@@ -579,13 +579,15 @@ fn pending(f: &Fixture, files: &[File], digests: &[String]) -> (JournaledQuarant
     (q, stage, id)
 }
 
-// The temporary folder of macOS lies behind a link, which the library refuses.
-#[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn a_first_save_without_enough_budget_leaves_an_empty_list() {
     use super::super::local_copy::{prepare_local_store, saved::saved_copies};
     let _serial = serial_fixture();
     let f = Fixture::new();
+    // The temporary folder of macOS lies behind a link, which the library refuses.
+    #[cfg(unix)]
+    let app = f.parent.canonicalize().unwrap().join("refused-app");
+    #[cfg(windows)]
     let app = f.parent.join("refused-app");
     let store = prepare_local_store(&app, true).unwrap();
     let bytes = complete_set::synthetic_gguf(None);
