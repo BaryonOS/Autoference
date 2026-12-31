@@ -22,3 +22,4 @@ venv/
 .env.*
 *.pem
 *.key
+essential/src-tauri/gen/THIRD-PARTY-LICENCES.txt

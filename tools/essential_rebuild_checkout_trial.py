@@ -113,6 +113,8 @@ def run_trial(repository, runner_temp, *, fixed_path=False, package_output=None)
             app = checkout / "essential"
             subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
                            cwd=app, env=env, check=True, stdout=sys.stderr, timeout=180)
+            subprocess.run([sys.executable, str(checkout / "tools/essential_package_licences.py")],
+                           cwd=checkout, env=env, check=True, stdout=sys.stderr, timeout=180)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise ValueError("Debian checkout trial exceeded its time budget")

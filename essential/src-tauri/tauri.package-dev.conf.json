@@ -6,6 +6,10 @@
     "longDescription": "Test version. Looks at this computer and, on Linux and Windows x86-64, compares settings for local AI. It brings no AI software or model, sends no data and has no automatic updates.",
     "copyright": "BaryonOS contributors",
     "licenseFile": "../../LICENSE",
+    "resources": {
+      "../../LICENSE": "LICENCE.txt",
+      "gen/THIRD-PARTY-LICENCES.txt": "THIRD-PARTY-LICENCES.txt"
+    },
     "windows": {
       "wix": {
         "bannerPath": "installer/banner.bmp",

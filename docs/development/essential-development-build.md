@@ -74,6 +74,7 @@ the platform's Tauri build dependencies. From `essential/`:
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
+python3 ../tools/essential_package_licences.py
 npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --bundles deb -- --locked
 ```
 
