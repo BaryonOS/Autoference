@@ -35,7 +35,10 @@ impl Fixture {
     fn new()->Self {
         let p=std::env::temp_dir().join(format!("autoference-artifact-tls-{}-{}",
             std::process::id(),SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
-        fs::create_dir(&p).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(),0o700).create(&p).unwrap();
+        #[cfg(windows)]
+        let p={autoference_windows_fs::create_private_folder(&p).unwrap();fs::canonicalize(p).unwrap()};
         Self(p)
     }
 }
@@ -97,22 +100,16 @@ fn verifies_artifact_loopback_tls_range_redirect_and_readback() {
     let mut bytes=Vec::new();
     assert!(body.read_to_end(&mut bytes).is_err());
     assert!(bytes.len()<5);
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
     journaled_requests(&trusted, &untrusted, |route|url("localhost",route));
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
     journaled_split(&trusted, |route|url("localhost",route));
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
     journaled_timeouts(&ca, |route|url("localhost",route));
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn journaled_split(trusted:&Client, url:impl Fn(&str)->String) {
     use super::journaled::{download_set,download_set_with,transfer_with,PartAction::*,SetTransferError,TransferError};
     use crate::model_staging::{owned::journaled::JournaledQuarantine,StageError};
-    use std::os::unix::fs::PermissionsExt;
 
     let f=Fixture::new();
-    fs::set_permissions(&f.0,fs::Permissions::from_mode(0o700)).unwrap();
     let cancel=AtomicBool::new(false);
     let until=Instant::now()+TOTAL;
     let manifest=PinnedModelManifest::new("fixture/model".into(),"a".repeat(40),vec![
@@ -161,17 +158,15 @@ fn journaled_split(trusted:&Client, url:impl Fn(&str)->String) {
     assert_eq!(reopened.key(),&original);
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->String) {
     use super::journaled::{download_stage,transfer_with,TransferError};
     use crate::model_staging::{owned::journaled::JournaledQuarantine,StageError};
-    use std::{os::unix::fs::PermissionsExt,sync::atomic::Ordering};
+    use std::sync::atomic::Ordering;
 
     let cancel=AtomicBool::new(false);
     let until=Instant::now()+TOTAL;
     for offset in [0,2] {
         let f=Fixture::new();
-        fs::set_permissions(&f.0,fs::Permissions::from_mode(0o700)).unwrap();
         let owner=JournaledQuarantine::provision(&f.0).unwrap();
         let initial=owner.begin(ticket(),until,&cancel).unwrap();
         if offset==0 {
@@ -245,11 +240,9 @@ fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->Str
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn journaled_timeouts(ca:&[u8], url:impl Fn(&str)->String) {
     use super::journaled::{transfer_with,TransferError};
     use crate::model_staging::owned::journaled::JournaledQuarantine;
-    use std::os::unix::fs::PermissionsExt;
 
     let wait=Duration::from_millis(1500);
     let trusted=super::client_builder(wait)
@@ -257,7 +250,6 @@ fn journaled_timeouts(ca:&[u8], url:impl Fn(&str)->String) {
     let cancel=AtomicBool::new(false);
     for route in ["artifact-paced","artifact-stalled","artifact-resume"] {
         let f=Fixture::new();
-        fs::set_permissions(&f.0,fs::Permissions::from_mode(0o700)).unwrap();
         let owner=JournaledQuarantine::provision(&f.0).unwrap();
         let until=Instant::now()+TOTAL;
         let stage=owner.begin(ticket(),until,&cancel).unwrap();

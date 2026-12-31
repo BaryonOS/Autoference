@@ -2136,9 +2136,8 @@ same methods on each system; only their bodies differ.
 If another program changes a part between the release and the move, the model is
 never recorded, but its folder stays until a person removes it.
 
-The transfer is only compiled on Windows. Its checks before the first request
-run there; the tests of the connection, the certificate and a stalled download
-run only on Linux. They must run on Windows before the app calls the transfer.
+The tests of the connection run on Windows against a local server: an unknown
+certificate, a wrong name, redirects, short and stalled answers, and resuming.
 
 Not done: the local copy on Windows, a test that kills the process inside a
 move, power loss, and a transfer of a real model. The app does not call the
