@@ -1010,6 +1010,12 @@ def probe_cold_rates(page, url):
     page.evaluate("window.__fixture.speeds = null")
     page.locator("#refresh").click()
     expect(state).to_be_empty()
+    # After a restart nothing was chosen yet, so the size of the last measurement comes back with it.
+    page.goto(url)
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.evaluate("window.__fixture.speeds = {context:524288, isolation_weaker:false, generation:[21,22], prefill:[301,302]}")
+    page.locator("#refresh").click()
+    expect(context).to_have_value("524288")
 
 
 def probe_service_refresh(page, url):

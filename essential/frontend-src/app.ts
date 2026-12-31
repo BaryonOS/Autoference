@@ -679,7 +679,7 @@ const referenceLimitNames: Record<string, string> = {
 };
 let referenceLimitsShown = "";
 // What the person chose; a model that declares less lowers only what is shown.
-let wantedContext = 8192;
+let wantedContext: number | null = null;
 function paintReferenceLimits(): void {
   const select = element("reference-limit") as HTMLSelectElement;
   const context = element("reference-context") as HTMLSelectElement;
@@ -700,7 +700,8 @@ function paintReferenceLimits(): void {
   const declared = ggufDetails.find(([key]) => key === "gguf_context")?.[1];
   const longest = typeof declared === "number" ? declared : null;
   for (const item of context.options) item.disabled = longest !== null && Number(item.value) > longest;
-  context.value = String(fittingContext(referenceLimits?.contexts ?? [], wantedContext, longest));
+  context.value = String(fittingContext(referenceLimits?.contexts ?? [],
+    wantedContext ?? lastContext ?? 8192, longest));
   context.disabled = referenceBusy;
   const minutes = element("reference-minutes") as HTMLInputElement;
   element("reference-recommended").textContent = referenceLimits
@@ -733,6 +734,7 @@ type ReferencePart = {key: string; heading?: boolean} | {range: [number, number]
 let referenceParts: ReferencePart[] = [];
 // Shown when nothing newer is reported, so a restart does not lose the measured speeds.
 let lastMeasurement: ReferencePart[] = [];
+let lastContext: number | null = null;  // After a restart the model's own limit is not known yet.
 // Clear only displayed results. Preserve active progress, safety notices and local history.
 function clearReferenceResult(): void {
   if (referenceParts.some(part => "key" in part &&
@@ -1028,6 +1030,7 @@ function dropRemembered(): void {
   rememberedIncomplete = false;
   forgetError = "";
   lastMeasurement = [];
+  lastContext = null;
   clearReferenceResult();
 }
 async function readRemembered(forget: boolean, reload?: Chosen): Promise<void> {
@@ -1081,10 +1084,12 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
     chosenFailure = null;
     const speeds = parseSpeeds(value.speeds);
     lastMeasurement = speeds ? keptSpeeds(speeds) : [];
+    lastContext = speeds?.context ?? null;
   } catch (reason) {
     if (turn === rememberedTurn && !forget) {
       runtimeSelected = false;
       lastMeasurement = [];
+      lastContext = null;
     }
     if (reload && turn === rememberedTurn && chosen === reload) {
       chosen = changedChoice(reload, "invalid");
