@@ -88,6 +88,9 @@ jobs:
         shell: bash
         run: |
           npm run tauri -- --version
+          python_command=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then python_command=python; fi
+          "$python_command" ../tools/essential_package_licences.py
           if [[ "$RUNNER_OS" == Linux ]]; then
             flags="$(python3 ../tools/essential_rebuild_paths.py flag "$(git rev-parse --show-toplevel)")"
             export CARGO_ENCODED_RUSTFLAGS="$flags"
@@ -209,6 +212,7 @@ jobs:
           (
             cd "$repeat/source/essential"
             npm ci --ignore-scripts --no-audit --no-fund
+            python3 ../tools/essential_package_licences.py
             flags="$(python3 ../tools/essential_rebuild_paths.py flag "$(git rev-parse --show-toplevel)")"
             export CARGO_ENCODED_RUSTFLAGS="$flags"
             CARGO_TARGET_DIR="$PWD/src-tauri/target" npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --bundles deb -- --locked
@@ -220,6 +224,7 @@ jobs:
           python3 tools/essential_package_lifecycle.py "${second[0]}"
           dpkg-deb --extract "${first[0]}" "$repeat/first-extracted"
           dpkg-deb --extract "${second[0]}" "$repeat/second-extracted"
+          python3 tools/essential_package_licences.py --packaged "$repeat/first-extracted"
           hash_file() { sha256sum -- "$1" | cut -d ' ' -f1; }
           write_tar() { (ulimit -f 131072; timeout 30s dpkg-deb "$1" "$2" > "$3"); }
           write_tar --ctrl-tarfile "${first[0]}" "$repeat/first-control.tar"
@@ -324,6 +329,8 @@ jobs:
           if ($unpack.ExitCode -ne 0) { throw "MSI could not be unpacked" }
           python tools/python_runtime_boundary.py package $contents
           if ($LASTEXITCODE -ne 0) { throw "Python found in the MSI contents" }
+          python tools/essential_package_licences.py --packaged $contents
+          if ($LASTEXITCODE -ne 0) { throw "Licence texts missing from the MSI" }
       - name: Inspect macOS application bundle
         if: runner.os == 'macOS'
         shell: bash
@@ -336,6 +343,7 @@ jobs:
           du -sk "${apps[0]}"
           ls -l "${apps[0]}/Contents/MacOS/autoference-essential"
           python3 tools/python_runtime_boundary.py package "${apps[0]}"
+          python3 tools/essential_package_licences.py --packaged "${apps[0]}"
       - name: Collect verified unsigned development download
         if: success() && github.event_name == 'workflow_dispatch'
         shell: bash

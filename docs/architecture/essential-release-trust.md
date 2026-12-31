@@ -46,6 +46,12 @@ What is established about `aws-lc-rs` 1.20.0, from its source and [documentation
 - Cost, measured on 31 December 2026: a build from nothing takes 35 to 78 seconds longer on the hosted computers. The app does not contain the library yet. In a trial package that did, the Windows package grew from 6.4 to 7.0 MB, the Linux package from 6.8 to 7.8 MB and the macOS archive from 4.9 to 5.8 MB.
 - It is a second cryptographic library. The catalogue and model downloads use the TLS of the system (OpenSSL on Linux, Schannel on Windows, Security framework on macOS). It does not replace that, and the Ed25519 fixtures keep using OpenSSL on Linux.
 
+Before the app or an update uses this check:
+
+1. The key signs releases only, and nothing without a domain in front. Otherwise a signature over other bytes could count as one over a release.
+2. Look again at the [RustSec list](https://rustsec.org/packages/aws-lc-sys.html) for `aws-lc-sys` and `aws-lc-rs`, and at newer versions. On 31 December 2026 it had five entries for `aws-lc-sys`, none about ML-DSA.
+3. Which key to trust, how to replace or withdraw it, the version, the time, and going back to an older release are not decided here. Each needs its own design and its own independent reading.
+
 `tests/test_essential_release_verifier.py` refuses the features `unstable` and `fips`, another file that uses the library, and any name for making keys or signing.
 
 ## Evidence

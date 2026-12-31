@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEST_MODULE = re.compile(r"^#\[cfg\((?:all\()?test\b[^\n]*\n(?:pub(?:\(\w+\))? )?mod \w+ \{.*?^\}", re.M | re.S)
+TEST_MODULE = re.compile(r"^#\[cfg\((?:all\()?test\b[^\n]*\n(?:pub(?:\(\w+\))? )?mod \w+ \{(?:[^\n]*\}$|.*?^\})", re.M | re.S)
 FOLDERS = ("native/storage/src", "native/models/src", "essential/src-tauri/src")
 
 
@@ -17,6 +17,11 @@ def release_code() -> dict[str, str]:
 
 
 class SavedDataFormats(unittest.TestCase):
+    def test_only_whole_test_modules_are_left_out(self) -> None:
+        for module in ("mod tests {}", "mod tests {\n    fn a() {\n    }\n}"):
+            code = f"#[cfg(test)]\n{module}\nfn kept() {{\n}}\n"
+            self.assertEqual(TEST_MODULE.sub("", code).strip(), "fn kept() {\n}", module)
+
     def test_every_database_can_be_recognised(self) -> None:
         owners: dict[int, str] = {}
         for name, code in release_code().items():
