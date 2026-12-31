@@ -60,15 +60,17 @@ function Choose($path) {
   [System.Windows.Forms.SendKeys]::SendWait($path); Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2
 }
 
+Add-Type -Namespace Walk -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint message, IntPtr w, IntPtr l);'
 function Everything { $dialog.FindAll($all, [System.Windows.Automation.Condition]::TrueCondition) }
 # Wait for the window with this title, note what it shows and press one button.
 function Answer($title, $button, $shot) {
   foreach ($n in 1..40) { Dialog $title | Out-Null; if ($dialog.Current.Name -eq $title) { break }; Start-Sleep 1 }
   Shot $shot; "[$($dialog.Current.Name)]"
   Everything | ForEach-Object { "  $($_.Current.ControlType.ProgrammaticName -replace 'ControlType.')$(if ($_.Current.HasKeyboardFocus) { ' (focus)' }): $($_.Current.Name)" }
-  $b = Everything | Where-Object { $_.Current.Name -eq $button -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
+  $b = Everything | Where-Object { $_.Current.Name -eq $button -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
   if (-not $b) { throw "no button $button in $title" }
-  $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 2
+  # BM_CLICK, the same as a press with the mouse.
+  [void][Walk.Native]::PostMessageW([IntPtr]$b.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 2
 }
 function Library($when) { "LIBRARY $when"; Get-ChildItem "$env:LOCALAPPDATA/org.baryonos.autoference.models" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "  $($_.Length) $($_.Name)" } }
 $model = Join-Path $env:RUNNER_TEMP 'tiny.gguf'
