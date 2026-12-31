@@ -3,7 +3,6 @@
 use super::*;
 use journal::publication::Recovery;
 use publication::{part_name, PublicationStep};
-#[cfg(unix)]
 pub mod saved;
 
 const RESERVE: u64 = 2 * 1024 * 1024 * 1024;

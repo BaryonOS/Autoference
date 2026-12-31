@@ -1,13 +1,12 @@
 //! Bounded metadata preview. No folder name or stored record alone establishes validity.
 use super::*;
-use rustix::fs::Dir;
 use std::sync::Arc;
 
 pub struct SavedCopy {
     app: PathBuf,
-    root: Arc<File>,
-    installed: File,
-    stamps: Vec<Stat>,
+    root: Arc<PrivateQuarantine>,
+    installed: PrivateQuarantine,
+    stamps: Vec<Stamp>,
     plan: String,
     paths: Vec<PathBuf>,
     bytes: u64,
@@ -21,7 +20,26 @@ pub struct SavedCopyPage {
     pub next_after: Option<String>,
 }
 
-fn library(app: &Path) -> Result<(File, File), BindingError> {
+/// A saved part as the picker saw it. This only refuses early: `verify` reads
+/// and hashes every part again.
+struct Stamp {
+    entry: Identity,
+    changed: (i64, i64),
+}
+
+#[cfg(unix)]
+fn changed(info: &Stat, _file: &std::fs::Metadata) -> (i64, i64) {
+    (info.st_ctime as i64, info.st_ctime_nsec as i64)
+}
+
+/// Windows reports no change time here, so this is the time of the last write.
+#[cfg(windows)]
+fn changed(_info: &Identity, file: &std::fs::Metadata) -> (i64, i64) {
+    (std::os::windows::fs::MetadataExt::last_write_time(file) as i64, 0)
+}
+
+#[cfg(unix)]
+fn library(app: &Path) -> Result<(PrivateQuarantine, PrivateQuarantine), BindingError> {
     let path = app.join("local-models-v1").join(ROOT);
     if !path.is_absolute() || std::fs::canonicalize(&path).ok().as_deref() != Some(&path) {
         return Err(OwnershipError::UnsafeDirectory.into());
@@ -32,9 +50,23 @@ fn library(app: &Path) -> Result<(File, File), BindingError> {
         return Err(OwnershipError::UnsafeDirectory.into());
     }
     let store = open_child(&parent, "local-models-v1")?;
-    let root = open_child(&store.directory, ROOT)?;
-    Ok((store.directory, root.directory))
+    let root = store.child(ROOT)?;
+    Ok((store, root))
 }
+
+/// Both folders are held, with every folder above them, so none can be moved.
+#[cfg(windows)]
+fn library(app: &Path) -> Result<(PrivateQuarantine, PrivateQuarantine), BindingError> {
+    let store = PrivateQuarantine::open(&app.join("local-models-v1"))?;
+    let root = store.child(ROOT)?;
+    Ok((store, root))
+}
+
+#[cfg(unix)]
+fn place(app: &Path, _root: &PrivateQuarantine) -> PathBuf { app.join("local-models-v1").join(ROOT) }
+
+#[cfg(windows)]
+fn place(_app: &Path, root: &PrivateQuarantine) -> PathBuf { root.path().to_owned() }
 
 /// A trusted native caller supplies the dedicated app directory after the
 /// user requests the picker. Never create a directory during discovery.
@@ -53,21 +85,15 @@ pub fn saved_copies(
         return Err(StageError::InvalidManifest.into());
     }
     let (_, root) = library(app)?;
-    let path = app.join("local-models-v1").join(ROOT);
+    let path = place(app, &root);
     let root = Arc::new(root);
-    let mut scan = Dir::read_from(root.as_ref()).map_err(|_| OwnershipError::Io)?;
     let mut candidates = Vec::new();
     let mut remaining = 16384usize;
-    while let Some(entry) = scan.read() {
+    root.each_name::<BindingError>(|name| {
         check(deadline, cancel)?;
         remaining = remaining.checked_sub(1).ok_or(StageError::StorageUnknown)?;
-        let entry = entry.map_err(|_| OwnershipError::Io)?;
-        let name = entry
-            .file_name()
-            .to_str()
-            .map_err(|_| OwnershipError::UnsafeArtifact)?;
         let Some(plan) = name.strip_prefix("installed-") else {
-            continue;
+            return Ok(());
         };
         if !lower_hex(plan, 64) {
             return Err(OwnershipError::UnsafeArtifact.into());
@@ -75,7 +101,8 @@ pub fn saved_copies(
         if after.is_none_or(|cursor| plan > cursor) {
             candidates.push(plan.to_owned());
         }
-    }
+        Ok(())
+    })?;
     // Sort only bounded names. Retain at most one page of directory handles.
     candidates.sort_unstable();
     let next_after = (candidates.len() > PAGE_SIZE).then(|| candidates[PAGE_SIZE - 1].clone());
@@ -84,21 +111,16 @@ pub fn saved_copies(
     for plan in candidates {
         check(deadline, cancel)?;
         let name = format!("installed-{plan}");
-        let child = open_child(&root, &name)?;
-        let directory = private_directory(&child.directory)?;
-        let mut members = Dir::read_from(&child.directory).map_err(|_| OwnershipError::Io)?;
+        let child = root.child(&name)?;
         let mut count = 0;
-        while let Some(member) = members.read() {
+        child.each_name::<BindingError>(|_| {
             check(deadline, cancel)?;
-            let member = member.map_err(|_| OwnershipError::Io)?;
-            if matches!(member.file_name().to_bytes(), b"." | b"..") {
-                continue;
-            }
             count += 1;
             if count > MAX_PARTS {
                 return Err(OwnershipError::UnsafeArtifact.into());
             }
-        }
+            Ok(())
+        })?;
         // An empty folder holds no copy to offer; skip it so it cannot hide the
         // other saved sets on this page. Nothing in it is trusted or reused.
         if count == 0 {
@@ -110,21 +132,20 @@ pub fn saved_copies(
         for i in 0..count {
             check(deadline, cancel)?;
             let part = part_name(i, count);
-            let info = statat(&child.directory, part.as_str(), AtFlags::SYMLINK_NOFOLLOW)
-                .map_err(|_| OwnershipError::UnsafeArtifact)?;
-            if !private_artifact(&info, &directory, u64::MAX) || info.st_size <= 0 {
+            let entry = child.entry(&part)?.ok_or(OwnershipError::UnsafeArtifact)?;
+            if size(&entry) == 0 {
                 return Err(OwnershipError::UnsafeArtifact.into());
             }
-            bytes = bytes
-                .checked_add(info.st_size as u64)
-                .ok_or(StageError::InvalidManifest)?;
-            stamps.push(info);
-            paths.push(path.join(&name).join(part));
+            bytes = bytes.checked_add(size(&entry)).ok_or(StageError::InvalidManifest)?;
+            let place = path.join(&name).join(part);
+            let file = std::fs::symlink_metadata(&place).map_err(|_| OwnershipError::Io)?;
+            stamps.push(Stamp { changed: changed(&entry, &file), entry });
+            paths.push(place);
         }
         copies.push(SavedCopy {
             app: app.to_owned(),
             root: root.clone(),
-            installed: child.directory,
+            installed: child,
             stamps,
             plan,
             paths,
@@ -152,28 +173,25 @@ impl SavedCopy {
         cancel: &AtomicBool,
     ) -> Result<(), BindingError> {
         check(deadline, cancel)?;
-        let (_, root) = library(&self.app)?;
-        let child = open_child(&root, &names(&self.plan).1)?;
-        if files.len() != self.stamps.len()
-            || !same_inode(&private_directory(&root)?, &private_directory(&self.root)?)
-            || !same_inode(
-                &private_directory(&child.directory)?,
-                &private_directory(&self.installed)?,
-            )
-        {
+        let (store, root) = library(&self.app)?;
+        let name = names(&self.plan).1;
+        if files.len() != self.stamps.len() {
             return Err(StageError::Changed.into());
         }
+        store.is_child(ROOT, &self.root).map_err(|_| StageError::Changed)?;
+        root.is_child(&name, &self.installed).map_err(|_| StageError::Changed)?;
         for (i, (file, prior)) in files.iter().zip(&self.stamps).enumerate() {
             check(deadline, cancel)?;
-            let info = fstat(file).map_err(|_| OwnershipError::Io)?;
-            if !same_inode(prior, &info)
-                || prior.st_size != info.st_size
-                || prior.st_ctime != info.st_ctime
-                || prior.st_ctime_nsec != info.st_ctime_nsec
+            let part = part_name(i, files.len());
+            let now = self.installed.observe(&part, file)?;
+            let info = file.metadata().map_err(|_| OwnershipError::Io)?;
+            if !same_inode(&prior.entry, &now)
+                || size(&prior.entry) != size(&now)
+                || prior.changed != changed(&now, &info)
             {
                 return Err(StageError::Changed.into());
             }
-            child.validate(&part_name(i, files.len()), file, prior.st_size as u64)?;
+            self.installed.validate(&part, file, size(&prior.entry))?;
         }
         check(deadline, cancel)?;
         Ok(())
@@ -199,18 +217,15 @@ impl SavedCopy {
             return Err(StageError::Changed.into());
         }
         let (store, root) = library(&self.app)?;
-        flock(&store, FlockOperation::NonBlockingLockExclusive)
+        #[cfg(unix)]
+        flock(&store.directory, FlockOperation::NonBlockingLockExclusive)
             .map_err(|_| OwnershipError::LockUnavailable)?;
+        #[cfg(windows)]
+        let _lock = root.lock_store()?;
         self.check_selection(files, deadline, cancel)?;
-        if !same_inode(&private_directory(&root)?, &private_directory(&self.root)?) {
-            return Err(StageError::Changed.into());
-        }
-        let root = PrivateQuarantine::from_directory(root)?;
+        store.is_child(ROOT, &self.root).map_err(|_| StageError::Changed)?;
         let storage = storage_budget(&root, &plan, budget, deadline, cancel)?;
-        let owner = JournaledQuarantine {
-            root,
-            path: self.app.join("local-models-v1").join(ROOT),
-        };
+        let owner = JournaledQuarantine { path: place(&self.app, &root), root };
         owner.inspect_installed(plan, storage, deadline, cancel)?;
         self.check_selection(files, deadline, cancel)?;
         Ok(())

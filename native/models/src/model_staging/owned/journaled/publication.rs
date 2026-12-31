@@ -151,7 +151,7 @@ impl JournaledQuarantine {
                     name.clone(),
                 )
             };
-            let locked = directory.lock_named(ticket, entry, StagingMode::Fresh, false)?;
+            let locked = directory.lock_named(ticket, entry, StagingMode::Fresh, false, step == Inspect)?;
             parts.push(Member {
                 old,
                 name,

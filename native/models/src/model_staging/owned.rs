@@ -131,6 +131,11 @@ impl PrivateQuarantine {
         Ok(file)
     }
 
+    /// Reading takes the same lock here. The chosen file holds none.
+    fn open_read(&self, name: &str, maximum: u64) -> Result<File, OwnershipError> {
+        self.open_locked(name, false, maximum)
+    }
+
     fn sync_names(&self) -> Result<(), OwnershipError> {
         fsync(&self.directory).map_err(|_| OwnershipError::Io)
     }
@@ -276,11 +281,11 @@ impl PrivateQuarantine {
         &self, ticket: ArtifactTicket, mode: StagingMode, create: bool,
     ) -> Result<LockedStage<'_>, OwnershipError> {
         let name = leaf(&ticket);
-        self.lock_named(ticket, name, mode, create)
+        self.lock_named(ticket, name, mode, create, false)
     }
 
     fn lock_named(
-        &self, ticket: ArtifactTicket, name: String, mode: StagingMode, create: bool,
+        &self, ticket: ArtifactTicket, name: String, mode: StagingMode, create: bool, only_read: bool,
     ) -> Result<LockedStage<'_>, OwnershipError> {
         if let StagingMode::Resume(checkpoint) = &mode {
             if checkpoint.plan_sha256 != ticket.plan_sha256()
@@ -293,7 +298,8 @@ impl PrivateQuarantine {
                 return Err(StageError::ResumeMismatch.into());
             }
         }
-        let file = self.open_locked(&name, create, ticket.spec().bytes)?;
+        let file = if only_read { self.open_read(&name, ticket.spec().bytes)? }
+            else { self.open_locked(&name, create, ticket.spec().bytes)? };
         self.validate(&name, &file, ticket.spec().bytes)?;
         if create {
             if file.metadata().map_err(|_| OwnershipError::Io)?.len() != 0 {

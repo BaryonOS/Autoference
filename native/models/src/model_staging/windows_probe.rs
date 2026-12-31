@@ -239,13 +239,16 @@ impl WindowsQuarantineProbe {
 }
 
 /// Open for reading and writing while nobody else has the content open.
-pub(super) fn open_existing(path:&Path)->Result<File,ProbeError> {open_with(path,0)}
+pub(super) fn open_existing(path:&Path)->Result<File,ProbeError> {open_with(path,0,true)}
 
 /// Open for reading and writing beside others that do the same.
-pub(super) fn open_shared(path:&Path)->Result<File,ProbeError> {open_with(path,FILE_SHARE_READ|FILE_SHARE_WRITE)}
+pub(super) fn open_shared(path:&Path)->Result<File,ProbeError> {open_with(path,FILE_SHARE_READ|FILE_SHARE_WRITE,true)}
 
-fn open_with(path:&Path,share:u32)->Result<File,ProbeError> {
-    OpenOptions::new().read(true).write(true).share_mode(share)
+/// Open only for reading, beside others that only read. A writer refuses this.
+pub(super) fn open_to_read(path:&Path)->Result<File,ProbeError> {open_with(path,FILE_SHARE_READ,false)}
+
+fn open_with(path:&Path,share:u32,write:bool)->Result<File,ProbeError> {
+    OpenOptions::new().read(true).write(write).share_mode(share)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
         .open(path).map_err(|e|match e.raw_os_error() {
             _ if e.kind()==ErrorKind::NotFound => ProbeError::Missing,

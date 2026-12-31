@@ -595,3 +595,61 @@ fn the_private_library_is_made_once_and_used_again() {
     fs::create_dir(&open).unwrap();
     assert!(prepare_local_store(&open, true).is_err());
 }
+
+#[cfg(windows)]
+#[test]
+fn a_saved_copy_is_offered_and_checked_while_its_files_are_open() {
+    use std::{fs::OpenOptions, io::Write};
+    use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.parent.join("saved-app");
+    let c = AtomicBool::new(false);
+    let list = || saved_copies(&app, true, deadline(), &c, None).map(|page| page.copies);
+    assert!(list().is_err() && !app.exists(), "looking made a folder");
+    let store = prepare_local_store(&app, true).unwrap();
+    let (parts, _) = split_fixture();
+    let digests = parts.iter().map(|b| sha(b)).collect::<Vec<_>>();
+    let originals = [f.parent.join("original"), f.parent.join("second")];
+    let open = |paths: &[PathBuf]| paths.iter().map(|p| File::open(p).unwrap()).collect::<Vec<_>>();
+    for (p, bytes) in originals.iter().zip(&parts) { fs::write(p, bytes).unwrap(); }
+    assert_eq!(copy_local(&store, open(&originals), &digests, 1024, true, deadline(), &c), Ok(Saved));
+    assert!(saved_copies(&app, false, deadline(), &c, None).is_err());
+    let copies = list().unwrap();
+    assert_eq!(copies.len(), 1);
+    let copy = &copies[0];
+    // The originals hold the same bytes, but they are not the saved files.
+    assert!(copy.verify(&open(&originals), &digests, 1024, true, deadline(), &c).is_err());
+    let files = open(copy.paths());
+    assert!(copy.verify(&files, &digests, 1024, false, deadline(), &c).is_err());
+    copy.verify(&files, &digests, 1024, true, deadline(), &c).unwrap();
+    assert!(copy.verify(&files, &digests, copy.bytes() - 1, true, deadline(), &c).is_err());
+    // An open window keeps the folder that it offers in its place.
+    let path = &copy.paths()[0];
+    let installed = path.parent().unwrap();
+    assert!(fs::rename(installed, f.parent.join("moved")).is_err());
+    let q = JournaledQuarantine::provision(&store).unwrap();
+    let held = q.root.lock_store().unwrap();
+    assert!(matches!(copy.verify(&files, &digests, 1024, true, deadline(), &c),
+        Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::LockUnavailable)))));
+    drop(held);
+    // A writer beside the check, and changed bytes of the same length, are refused.
+    let writer = OpenOptions::new().write(true).open(path).unwrap();
+    assert!(copy.verify(&files, &digests, 1024, true, deadline(), &c).is_err());
+    drop(writer);
+    let mut bytes = fs::read(path).unwrap();
+    *bytes.last_mut().unwrap() ^= 1;
+    fs::write(path, bytes).unwrap();
+    assert!(copy.check_selection(&files, deadline(), &c).is_err());
+    let again = list().unwrap();
+    assert!(again[0].verify(&open(again[0].paths()), &digests, 1024, true, deadline(), &c).is_err());
+    // A list has pages, and an empty folder hides nothing.
+    for i in 0..130u32 {
+        let dir = q.root.create_child(&format!("installed-{i:064x}")).unwrap();
+        if i > 0 { dir.open_locked(&part_name(0, 1), true, 1).unwrap().write_all(&[1]).unwrap(); }
+    }
+    let first = saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert_eq!((first.copies.len(), first.next_after.is_some()), (127, true));
+    let second = saved_copies(&app, true, deadline(), &c, first.next_after.as_deref()).unwrap();
+    assert_eq!((second.copies.len(), second.next_after.is_none()), (3, true));
+}

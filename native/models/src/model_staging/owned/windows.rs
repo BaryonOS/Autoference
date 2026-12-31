@@ -1,7 +1,7 @@
 //! The same quarantine on Windows. Exclusive sharing takes the place of the
 //! advisory Unix lock: while a stage is held, nobody else can open its content.
 use super::{File, OwnershipError};
-use crate::model_staging::windows_probe::{open_existing, open_shared, open_directory, ProbeError, WindowsQuarantineProbe, READ_CONTROL};
+use crate::model_staging::windows_probe::{open_existing, open_shared, open_to_read, open_directory, ProbeError, WindowsQuarantineProbe, READ_CONTROL};
 use autoference_windows_fs::{create_private_file, create_private_folder, private_volume_capacity};
 pub(super) use autoference_windows_fs::PrivateIdentity as Identity;
 use crate::model_staging::StageError;
@@ -54,6 +54,13 @@ impl PrivateQuarantine {
         }
     }
 
+    /// Open one checked file only to read it. Others may read it too, such as the
+    /// file the person chose, but nobody can write, move or remove it meanwhile.
+    pub(super) fn open_read(&self, name: &str, _maximum: u64) -> Result<File, OwnershipError> {
+        self.probe.private_chain(&self.root)?;
+        Ok(open_to_read(&self.probe.path().join(name))?)
+    }
+
     /// NTFS logs a new name itself. If it is lost all the same, resuming finds
     /// no file and refuses, so nothing is taken for complete.
     pub(super) fn sync_names(&self) -> Result<(), OwnershipError> { Ok(()) }
@@ -101,7 +108,12 @@ impl PrivateQuarantine {
 
     /// Open a private folder below this one. While it is open nobody can move it.
     pub(super) fn child(&self, name: &str) -> Result<Self, OwnershipError> {
-        let probe = WindowsQuarantineProbe::from_trusted_directory(&self.path().join(name))?;
+        Self::open(&self.path().join(name))
+    }
+
+    /// Open a private folder that exists already and make nothing.
+    pub(super) fn open(path: &Path) -> Result<Self, OwnershipError> {
+        let probe = WindowsQuarantineProbe::from_trusted_directory(path)?;
         let root = open_directory(probe.path(), READ_CONTROL)?;
         probe.private_chain(&root)?;
         Ok(Self { probe, root })
