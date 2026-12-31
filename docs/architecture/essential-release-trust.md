@@ -24,7 +24,7 @@ On 30 December 2026 [NIST and NSA](https://www.nist.gov/news-events/news/2026/12
 
 No production format or key existed on 31 December 2026, so nothing needs migration. The app cannot verify ML-DSA yet.
 
-A test vector exists: `release-test-mldsa65-v1.json` signs the manifest of the Ed25519 vector with ML-DSA-65 under its own domain, `autoference:essential:release-test:mldsa65:v1` and one NUL byte. The private key was made in memory and thrown away. The Python test accepts it and refuses a changed or shortened signature, a changed manifest, the Ed25519 domain, another key, and an Ed25519 signature or key in its place. It needs OpenSSL 3.5 or newer and is skipped without it, so a skipped run proves only the sizes.
+A test vector exists: `release-test-mldsa65-v1.json` signs the manifest of the Ed25519 vector with ML-DSA-65 under its own domain, `autoference:essential:release-test:mldsa65:v1` and one NUL byte. The private key was made in memory and thrown away. The Python test accepts it and refuses a changed or shortened signature, a changed manifest, the Ed25519 domain, another key, and an Ed25519 signature or key in its place. It needs OpenSSL 3.5 or newer and is skipped without it. The hosted Ubuntu 24.04 check skips it and proves only the sizes; the refusals ran locally with OpenSSL 4.1.1.
 
 #### Choice of verifier, still open
 
