@@ -177,9 +177,7 @@ fn no_replacement_no_alias_and_no_visibility_for_ambiguous_sets() {
 #[test]
 #[ignore = "downloads 639 MB from the public internet"]
 fn walk_one_public_model() {
-    use crate::hub_artifacts::transfer::journaled::{download_set, PartAction, SetTransferError, TransferError};
-    let _serial = serial_fixture();
-    let f = Fixture::new();
+    use crate::hub_artifacts::transfer::journaled::download_stage;
     let bytes = 639_446_688;
     let m = PinnedModelManifest::new(
         "Qwen/Qwen3-0.6B-GGUF".into(),
@@ -191,6 +189,33 @@ fn walk_one_public_model() {
         }],
     )
     .unwrap();
+    walk(m, 200_000_000, |stage, until, c, report| download_stage(stage, until, c, report));
+}
+
+/// The same walk with bytes from memory, so that the real one is tried only once.
+#[test]
+fn walk_one_model_without_a_network() {
+    use crate::hub_artifacts::transfer::journaled::TransferError;
+    let mut data = complete_set::synthetic_gguf(None);
+    data.resize(150_000_000, 0);
+    let m = PinnedModelManifest::new("example/walk".into(), "a".repeat(40), vec![ArtifactSpec {
+        filename: "walk.gguf".into(), bytes: data.len() as u64, expected_sha256: sha(&data),
+    }]).unwrap();
+    walk(m, 80_000_000, |stage, until, c, report| {
+        let from = stage.offset() as usize;
+        stage.stage(&mut Cursor::new(&data[from..]), until, c, report).map_err(|error| {
+            if c.load(Ordering::Relaxed) { TransferError::Cancelled } else { TransferError::Staging(error) }
+        })
+    });
+}
+
+fn walk(m: PinnedModelManifest, stop: u64, fetch: impl for<'a, 'b> Fn(JournaledStage<'a>, Instant, &AtomicBool,
+    &'b mut dyn FnMut(u64, u64)) -> Result<StagedArtifact, crate::hub_artifacts::transfer::journaled::TransferError>)
+{
+    use crate::hub_artifacts::transfer::journaled::{download_set_with, PartAction, SetTransferError, TransferError};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = m.total_bytes();
     let plan = || {
         m.clone()
             .authorize(true, StorageBudget {
@@ -205,20 +230,26 @@ fn walk_one_public_model() {
     let c = AtomicBool::new(false);
     {
         let q = JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
-        let stopped = download_set(&q, plan(), &[PartAction::Fresh], true, until(), &c, |done, _| {
-            if done > 200_000_000 { c.store(true, Ordering::Relaxed); }
-        });
+        let stopped = download_set_with(&q, plan(), &[PartAction::Fresh], true, until(), &c, |done, _| {
+            if done > stop { c.store(true, Ordering::Relaxed); }
+        }, |stage, report| fetch(stage, until(), &c, report));
         assert_eq!(stopped.err(), Some(SetTransferError::Transfer(TransferError::Cancelled)));
     }
     let q = JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
-    let kept = entry(&q).checkpoint.offset;
+    let id = key(&plan().into_tickets().remove(0)).unwrap();
+    let kept = journal::load(&q.path.join(DB), &id).unwrap().unwrap().checkpoint.offset;
     println!("stopped after {kept} bytes, {:?}", began.elapsed());
     assert!(kept > 0 && kept < bytes);
     let c = AtomicBool::new(false);
+    // Bytes after the last checkpoint are dropped only after a yes.
+    let tail = q.prepare_pending_tail(plan().into_tickets().remove(0), until(), &c).unwrap();
+    println!("keeps {} bytes, drops {}", tail.resume_offset(), tail.discarded_bytes());
+    assert_eq!(tail.resume_offset(), kept);
+    drop(tail.confirm(true, until(), &c).unwrap());
     let mut first = None;
-    drop(download_set(&q, plan(), &[PartAction::Resume], true, until(), &c, |done, _| {
+    drop(download_set_with(&q, plan(), &[PartAction::Resume], true, until(), &c, |done, _| {
         first.get_or_insert(done);
-    }).unwrap());
+    }, |stage, report| fetch(stage, until(), &c, report)).unwrap());
     println!("resumed from {first:?}, whole after {:?}", began.elapsed());
     assert!(first.unwrap() >= kept);
     drop(q);
