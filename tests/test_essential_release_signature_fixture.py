@@ -85,10 +85,14 @@ class ReleaseSignatureFixtureTests(unittest.TestCase):
                            check=True, capture_output=True, timeout=15)
             other = subprocess.run(["openssl", "pkey", "-in", str(private), "-pubout"],
                                    check=True, capture_output=True, timeout=15).stdout
+        changed = message.replace(b'"sequence":2', b'"sequence":3')
+        self.assertNotEqual(changed, message)
+        # A signature that is right for its own key and message must still not pass here.
+        self.assertEqual(self.verify(DOMAIN + self.manifest, self.signature, self.key), 0)
         for name, refused in {
             "changed signature": (message, bytes([signature[0] ^ 1]) + signature[1:], key),
             "short signature": (message, signature[:-1], key),
-            "changed manifest": (message.replace(b'"sequence":2', b'"sequence":3'), signature, key),
+            "changed manifest": (changed, signature, key),
             "Ed25519 domain": (DOMAIN + self.manifest, signature, key),
             "other key": (message, signature, other),
             "Ed25519 signature": (DOMAIN + self.manifest, self.signature, key),
