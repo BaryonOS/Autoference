@@ -631,8 +631,9 @@ fn a_damaged_saved_copy_is_written_again_only_after_a_yes() {
     // An unknown file is not damage that new bytes can repair. Its folder is
     // left out of the list, and the other copy stays in it.
     fs::write(part.with_file_name("extra"), b"x").unwrap();
+    fs::write(&part, &bytes[..9]).unwrap();
     assert!(save(true).is_err());
-    assert_eq!(asked.get(), 3);
+    assert_eq!((asked.get(), fs::read(&part).unwrap() == bytes[..9]), (3, true));
     let page = saved::saved_copies(&app, true, deadline(), &c, None).unwrap();
     assert_eq!((page.unreadable, page.copies.len(), page.copies[0].bytes()), (true, 1, other.len() as u64));
     // The other copy can still be used.
@@ -670,6 +671,11 @@ fn a_repair_asks_for_each_part_and_looks_again_after_the_answer() {
     // The original changes during the question: the old bytes stay.
     assert_eq!(save(&mut |_| { fs::write(&originals[1], b"other").unwrap(); true }), Err(StageError::Changed.into()));
     fs::write(&originals[1], &parts[1]).unwrap();
+    // The same when an unknown file appears during it.
+    let extra = copies[0].with_file_name("extra");
+    assert!(save(&mut |_| { fs::write(&extra, b"x").unwrap(); true }).is_err());
+    assert_eq!(fs::read(&copies[1]).unwrap(), b"damaged");
+    fs::remove_file(&extra).unwrap();
     // So does a part that was moved away during it. Windows does not let it move.
     #[cfg(unix)]
     {

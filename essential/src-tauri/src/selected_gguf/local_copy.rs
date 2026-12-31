@@ -46,6 +46,8 @@ pub(super) async fn choose_saved(
                 cursor = prior;
                 continue;
             }
+            // The notice about copies that cannot be read was shown already.
+            if told { return Err("unavailable"); }
             show(parent, title, text.no_copies,
                 &[(text.close, ResponseType::Cancel)]).await;
             return Err("cancelled");

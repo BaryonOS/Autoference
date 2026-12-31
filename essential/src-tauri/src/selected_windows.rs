@@ -124,7 +124,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
         // This can be known before reading the whole model.
         if stored.is_some() && saved_models::storage_budget(&app).is_none() { tell(ResultView::Unchecked)?; }
         let label = if copy { text.saving_copy } else { text.checking_gguf };
-        let (done, stopped) = dialog::work(owner, label, text.cancel, |working| {
+        let (done, stopped) = dialog::work(owner, label, text.cancel, |working| -> Result<_, &'static str> {
             let stop = working.stop();
             if let (Some(saved), Some(files)) = (&stored, &sources) {
                 saved.check_selection(files, deadline, stop)
