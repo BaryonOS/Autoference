@@ -2182,7 +2182,13 @@ saving share `saved_models.rs` with Linux; only the windows differ.
   later. While saving, the window says that the copy could not be confirmed.
 - A saved copy that cannot be checked for lack of storage budget is no longer
   called damaged, on Linux too: the window about the budget appears instead.
-- If the list of saved copies cannot be read, a window says so first.
+- If a saved copy cannot be read, a window says so first. The other copies stay
+  in the list.
+- Saving the good original again repairs a damaged saved copy. Each damaged part
+  needs its own yes in the existing repair question. The original is hashed
+  before the old bytes go, the part is written in its place, and the whole set
+  is checked again. A missing part or an unknown file is still refused, and an
+  unknown file also blocks saving, because the storage budget cannot count it.
 
 A walk through the installed development package on a hosted Windows computer,
 with a small generated model, showed: no storage budget (refused, nothing

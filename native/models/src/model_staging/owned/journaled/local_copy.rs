@@ -228,6 +228,61 @@ impl JournaledQuarantine {
         }
         stage.stage(&mut source, deadline, cancel, |_, _| {}).map(drop)
     }
+
+    /// Write the damaged parts of an installed copy again from the approved
+    /// sources, each after its own yes. The folder, the names and the records
+    /// stay; the caller inspects the whole set again. False if no part differs.
+    fn repair_installed(
+        &self,
+        folder: &str,
+        transfer: AuthorizedModelTransfer,
+        sources: &mut [File],
+        deadline: Instant,
+        cancel: &AtomicBool,
+        mut approve: impl FnMut(usize, u64, u64) -> bool,
+    ) -> Result<bool, BindingError> {
+        let _names = self.root.lock_names(true)?;
+        let dir = self.root.child(folder)?;
+        let mut repaired = false;
+        for (i, ticket) in transfer.into_tickets().into_iter().enumerate() {
+            let (name, bytes) = (part_name(i, sources.len()), ticket.spec().bytes);
+            // A damaged part can also be too long.
+            let mut target = dir.open_locked(&name, false, u64::MAX)?;
+            dir.validate(&name, &target, u64::MAX)?;
+            let found = stamp(&target)?.bytes;
+            if found == bytes && digest(&mut target, bytes, deadline, cancel)? == ticket.spec().expected_sha256 {
+                continue;
+            }
+            // Windows holds the part alone, so no source can be the same file.
+            #[cfg(unix)]
+            for source in sources.iter() {
+                let stat = |file: &File| fstat(file).map_err(|_| OwnershipError::Io);
+                if same_inode(&stat(source)?, &stat(&target)?) {
+                    return Err(OwnershipError::UnsafeArtifact.into());
+                }
+            }
+            // Never give up the old bytes for a source that changed since its check.
+            if digest(&mut sources[i], bytes, deadline, cancel)? != ticket.spec().expected_sha256 {
+                return Err(StageError::Changed.into());
+            }
+            if !approve(i + 1, 0, bytes) {
+                return Err(StageError::NotAuthorized.into());
+            }
+            check(deadline, cancel)?;
+            dir.check_capacity(&target, bytes.saturating_sub(found), ticket.reserve_bytes())?;
+            sources[i].rewind().map_err(|_| StageError::Io)?;
+            target.set_len(0).and_then(|()| target.rewind()).map_err(|_| StageError::Io)?;
+            crate::model_staging::stage_artifact(ticket, target, &mut sources[i], StagingMode::Fresh, deadline, cancel, |_, _| {})?;
+            repaired = true;
+        }
+        Ok(repaired)
+    }
+}
+
+fn digest(file: &mut File, bytes: u64, deadline: Instant, cancel: &AtomicBool) -> Result<String, BindingError> {
+    let mut hash = Sha256::new();
+    crate::model_staging::readback_range(file, 0, bytes, &mut vec![0; 1 << 20], &mut hash, deadline, cancel)?;
+    Ok(crate::model_staging::digest_hex(hash))
 }
 
 /// One program at a time saves or checks a model below this folder.
@@ -264,11 +319,11 @@ pub fn copy_local(
     copy_local_with_repair(parent, files, digests, budget, affirmative, deadline, cancel, |_, _, _| false)
 }
 
-/// A separate decision for each interrupted part, under its exclusive lock.
+/// A separate decision for each interrupted or damaged part, under its exclusive lock.
 /// The callback receives the one-based part, verified offset and tail length.
 pub fn copy_local_with_repair(
     parent: &Path,
-    files: Vec<File>,
+    mut files: Vec<File>,
     digests: &[String],
     budget: u64,
     affirmative: bool,
@@ -295,7 +350,7 @@ pub fn copy_local_with_repair(
         #[cfg(unix)]
         let originals = files.iter().map(|file| fstat(file).map_err(|_| OwnershipError::Io))
             .collect::<Result<Vec<_>, _>>()?;
-        for (i, (ticket, file)) in transfer.into_tickets().into_iter().zip(files).enumerate() {
+        for (i, (ticket, file)) in transfer.into_tickets().into_iter().zip(files.drain(..)).enumerate() {
             owner.copy_part(ticket, file, deadline, cancel, |_stage, keep, tail| {
                 // Windows holds the stage alone, so the source of this part is another
                 // file. The source of an earlier part is closed and copied already.
@@ -312,11 +367,21 @@ pub fn copy_local_with_repair(
     }
     use PublicationStep::*;
     let step = |action| owner.publication_step(approved()?, action, true, deadline, cancel);
+    let mut repaired = false;
     let state = match step(Inspect) {
         Err(VerifiedSetError::Binding(BindingError::RecoveryRequired)) if !publishing => step(Prepare)?,
+        // The installed copy may be damaged; the approved files hold the right bytes.
+        Err(error) if owner.root.present(&installed)? => {
+            repaired = owner.repair_installed(&installed, approved()?, &mut files, deadline, cancel, &mut approve)?;
+            if !repaired {
+                return Err(error);
+            }
+            step(Inspect)?
+        }
         other => other?,
     };
     let state = match state {
+        Recovery::RecordedAndObserved if repaired => return Ok(CopyOutcome::Saved),
         Recovery::RecordedAndObserved => return Ok(CopyOutcome::Reused),
         Recovery::ReadyToReauthorizeRename => step(Rename)?,
         other => other,

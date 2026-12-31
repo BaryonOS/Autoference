@@ -186,7 +186,8 @@ fn saved_picker_rechecks_exact_files_and_record_without_external_sources() {
     assert!(copy.verify(&files, &digests, 1024, true, deadline(), &c).is_err());
     fs::remove_file(path).unwrap();
     symlink(&copy.paths()[1], path).unwrap();
-    assert!(list().is_err());
+    let page = saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert!(page.copies.is_empty() && page.unreadable);
 }
 
 #[test]
@@ -577,6 +578,63 @@ fn pending(f: &Fixture, files: &[File], digests: &[String]) -> (JournaledQuarant
     let q = JournaledQuarantine::provision(&f.root).unwrap();
     let (stage, id) = (q.path.join(leaf(&ticket)), key(&ticket).unwrap());
     (q, stage, id)
+}
+
+#[test]
+fn a_damaged_saved_copy_is_written_again_only_after_a_yes() {
+    use super::super::local_copy::{copy_local_with_repair, prepare_local_store, saved};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = complete_set::synthetic_gguf(None);
+    let path = f.parent.join("selected");
+    fs::write(&path, &bytes).unwrap();
+    // The temporary folder of macOS lies behind a link, which the library refuses.
+    #[cfg(unix)]
+    let app = f.parent.canonicalize().unwrap().join("damaged-app");
+    #[cfg(windows)]
+    let app = f.parent.join("damaged-app");
+    let store = prepare_local_store(&app, true).unwrap();
+    let asked = std::cell::Cell::new(0);
+    let save = |yes: bool| copy_local_with_repair(&store, vec![File::open(&path).unwrap()], &[sha(&bytes)], 1 << 20, true,
+        deadline(), &AtomicBool::new(false), |part, keep, tail| {
+            assert_eq!((part, keep, tail), (1, 0, bytes.len() as u64));
+            asked.set(asked.get() + 1);
+            yes
+        });
+    assert_eq!(save(false), Ok(Saved));
+    let part = saved::saved_copies(&app, true, deadline(), &AtomicBool::new(false), None).unwrap().copies[0].paths()[0].clone();
+    let mut changed = bytes.clone();
+    *changed.last_mut().unwrap() ^= 1;
+    for damage in [changed, bytes[..9].to_vec(), Vec::new(), [&bytes[..], b"more"].concat()] {
+        fs::write(&part, &damage).unwrap();
+        asked.set(0);
+        assert_eq!(save(false), Err(StageError::NotAuthorized.into()));
+        assert_eq!((asked.get(), fs::read(&part).unwrap() == damage), (1, true));
+        assert_eq!(save(true), Ok(Saved));
+        assert_eq!((asked.get(), fs::read(&part).unwrap() == bytes), (2, true));
+        // Whole again: nothing to ask.
+        assert_eq!((save(true), asked.get()), (Ok(Reused), 2));
+    }
+    assert_eq!(fs::read(&path).unwrap(), bytes);
+    // The old bytes stay when the source is no longer the checked one.
+    fs::write(&part, &bytes[..9]).unwrap();
+    fs::write(&path, vec![0; bytes.len()]).unwrap();
+    assert_eq!(save(true), Err(StageError::Changed.into()));
+    assert_eq!((asked.get(), fs::read(&part).unwrap() == bytes[..9]), (2, true));
+    fs::write(&path, &bytes).unwrap();
+    assert_eq!(save(true), Ok(Saved));
+    let other = [&bytes[..], b"other"].concat();
+    let second = f.parent.join("second");
+    fs::write(&second, &other).unwrap();
+    let c = AtomicBool::new(false);
+    assert_eq!(copy_local(&store, vec![File::open(&second).unwrap()], &[sha(&other)], 1 << 20, true, deadline(), &c), Ok(Saved));
+    // An unknown file is not damage that new bytes can repair. Its folder is
+    // left out of the list, and the other copy stays in it.
+    fs::write(part.with_file_name("extra"), b"x").unwrap();
+    assert!(save(true).is_err());
+    assert_eq!(asked.get(), 3);
+    let page = saved::saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert_eq!((page.unreadable, page.copies.len(), page.copies[0].bytes()), (true, 1, other.len() as u64));
 }
 
 #[test]
