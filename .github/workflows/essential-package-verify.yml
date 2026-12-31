@@ -83,6 +83,19 @@ jobs:
         working-directory: essential
         shell: bash
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Take the Visual C++ runtime files that Microsoft lets us distribute
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $from = @(Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object { [version]$_.Parent.Parent.Name })[-1]
+          $to = New-Item -ItemType Directory essential/src-tauri/gen/vcruntime
+          foreach ($name in 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            $file = Copy-Item (Join-Path $from $name) $to -PassThru
+            $signature = Get-AuthenticodeSignature $file
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "$name is not signed by Microsoft" }
+            "$name $($file.VersionInfo.FileVersion) $($file.Length)"
+          }
       - name: Build unsigned native development package
         working-directory: essential
         shell: bash
@@ -95,7 +108,9 @@ jobs:
             flags="$(python3 ../tools/essential_rebuild_paths.py flag "$(git rev-parse --show-toplevel)")"
             export CARGO_ENCODED_RUSTFLAGS="$flags"
           fi
-          npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --bundles "${{ matrix.bundle }}" -- --locked
+          config=(--config src-tauri/tauri.package-dev.conf.json)
+          if [[ "$RUNNER_OS" == Windows ]]; then config+=(--config src-tauri/tauri.package-windows.conf.json); fi
+          npm run tauri -- build --ci --no-sign "${config[@]}" --bundles "${{ matrix.bundle }}" -- --locked
           git diff --exit-code -- package-lock.json src-tauri/Cargo.lock ../native/Cargo.lock
       - name: Inspect Debian package and launch extracted executable
         if: runner.os == 'Linux'
@@ -331,6 +346,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Python found in the MSI contents" }
           python tools/essential_package_licences.py --packaged $contents
           if ($LASTEXITCODE -ne 0) { throw "Licence texts missing from the MSI" }
+          # The app must find the runtime beside itself, and need no other part of it.
+          $app = @(Get-ChildItem $contents -Recurse -Filter autoference-essential.exe)
+          if ($app.Count -ne 1) { throw "Expected one program in the MSI" }
+          foreach ($file in Get-ChildItem essential/src-tauri/gen/vcruntime) {
+            if ((Get-FileHash $file).Hash -ne (Get-FileHash (Join-Path $app[0].DirectoryName $file.Name)).Hash) { throw "$($file.Name) is not beside the program" }
+          }
+          $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($app[0].FullName))
+          $needed = @([regex]::Matches($text, '(?i)\b(?:vcruntime|msvcp|concrt|vccorlib)\d+[a-z0-9_]*\.dll') | ForEach-Object { $_.Value.ToLower() } | Sort-Object -Unique)
+          "Runtime files that the program names: $needed"
+          if (Compare-Object $needed @('vcruntime140.dll', 'vcruntime140_1.dll')) { throw "The program needs other runtime files" }
+          $run = Start-Process $app[0].FullName -PassThru
+          Start-Sleep 12
+          $run.Refresh()
+          if ($run.HasExited) { throw "The program stopped at the start" }
+          $loaded = @($run.Modules | Where-Object ModuleName -match '^vcruntime')
+          Stop-Process -Id $run.Id
+          $loaded | ForEach-Object { "Loaded $($_.FileName)" }
+          if (@($loaded | Where-Object { $_.FileName.StartsWith($app[0].DirectoryName) }).Count -lt 2) { throw "The program loaded another runtime" }
       - name: Inspect macOS application bundle
         if: runner.os == 'macOS'
         shell: bash

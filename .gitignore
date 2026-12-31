@@ -23,3 +23,4 @@ venv/
 *.pem
 *.key
 essential/src-tauri/gen/THIRD-PARTY-LICENCES.txt
+essential/src-tauri/gen/vcruntime/

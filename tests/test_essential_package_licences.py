@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.essential_package_licences import COMPILED, KEPT, MISSING, OUTPUT, ROOT, Refused, compiled_in, document, packaged, plain, texts
+from tools.essential_package_licences import COMPILED, KEPT, MISSING, OUTPUT, ROOT, WINDOWS, Refused, compiled_in, document, packaged, plain, texts
 
 CONFIG = ROOT / "essential/src-tauri/tauri.package-dev.conf.json"
 
@@ -93,6 +93,12 @@ class LicenceTexts(unittest.TestCase):
         config = json.loads(CONFIG.read_text("utf-8"))
         carried = {(CONFIG.parent / name).resolve(): target for name, target in config["bundle"]["resources"].items()}
         self.assertEqual(carried, {OUTPUT: "THIRD-PARTY-LICENCES.txt", ROOT / "LICENSE": "LICENCE.txt"})
+
+
+    def test_the_runtime_in_the_windows_package_is_named(self) -> None:
+        config = json.loads((CONFIG.parent / "tauri.package-windows.conf.json").read_text("utf-8"))
+        for name in config["bundle"]["resources"].values():
+            self.assertIn(name, WINDOWS)
 
 
 if __name__ == "__main__":

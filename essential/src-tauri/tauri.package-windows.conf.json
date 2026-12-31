@@ -1,0 +1,13 @@
+{
+  "build": {
+    "windows": {
+      "staticVCRuntime": false
+    }
+  },
+  "bundle": {
+    "resources": {
+      "gen/vcruntime/vcruntime140.dll": "vcruntime140.dll",
+      "gen/vcruntime/vcruntime140_1.dll": "vcruntime140_1.dll"
+    }
+  }
+}

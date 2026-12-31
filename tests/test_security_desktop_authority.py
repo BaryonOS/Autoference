@@ -116,6 +116,14 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         self.handler = (TAURI / "src/lib.rs").read_text(encoding="utf-8")
         self.overlay = read_config(TAURI / "tauri.package-dev.conf.json")
 
+    def test_the_windows_package_changes_only_its_runtime(self):
+        # A new settings file could change the app itself, so each one is named here.
+        self.assertEqual({p.name for p in TAURI.glob("tauri*.conf.json")},
+                         {"tauri.conf.json", "tauri.package-dev.conf.json", "tauri.package-windows.conf.json"})
+        files = {f"gen/vcruntime/{name}": name for name in ("vcruntime140.dll", "vcruntime140_1.dll")}
+        self.assertEqual(read_config(TAURI / "tauri.package-windows.conf.json"),
+                         {"build": {"windows": {"staticVCRuntime": False}}, "bundle": {"resources": files}})
+
     def check(self, **overrides):
         inputs = {k: getattr(self, k) for k in
                   ("config", "capability", "manifest", "handler", "overlay")}
