@@ -10,7 +10,9 @@ of the memory instead of 8 GiB; from 32 GiB on nothing changes. The estimate,
 the stop limits for memory pressure and a stricter configured minimum are the
 same. When free memory falls below the reserve during a measurement, it stops
 as before and now says that other programs used too much memory, no longer
-that no measurement starts.
+that no measurement starts. A comparison then waits and tries that run again. If
+there is still too little memory at that start, the comparison ends. A graphics
+card run is left out at once instead.
 
 ## O04.3 Comparing on a busy computer · 2026-12-30
 
