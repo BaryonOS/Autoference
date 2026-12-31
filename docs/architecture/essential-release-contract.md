@@ -25,13 +25,15 @@ whether we made it. It does not download, install or start anything.
 One release file beside each package. It holds a description in canonical JSON of at most 4,096 bytes and the
 signature over exactly those bytes, under the domain `autoference:essential:release:v1`. The app refuses a
 description whose bytes differ from what `canonical_json` in `native/contracts` writes for it, or that has another
-set of fields. It checks the size and the ranges itself, because `canonical_json` does not.
+set of fields. It checks the size and the ranges itself, because `canonical_json` does not. For this form, what
+`canonical_json` writes may never change: installed versions keep the old behaviour. One fixed example with its
+exact bytes stays in the tests to guard that.
 
 | Field | Rule |
 |---|---|
-| `product`, `target`, `package` | the app, the processor and system, and the kind of package |
-| `version` | three numbers, to show; rises together with `number` |
-| `number` | from 1 upwards, the same as in the app inside the package. The only thing that decides newer or older |
+| `product`, `target`, `package` | the app, the processor and system, and the kind of package. A value that this version does not know is no error: it means another product, system or kind |
+| `version` | three numbers, at most 255, 255 and 65535, which is what [Windows Installer](https://learn.microsoft.com/en-us/windows/win32/msi/productversion) allows; to show, and rises together with `number` |
+| `number` | from 1 to 2^53 - 1, so that every part of the app reads it exactly; the same as in the app inside the package. The only thing that decides newer or older |
 | `source_commit`, `released` | the full commit and the date, only to show |
 | `size`, `sha256` | of the package file. The app reads at most `size` bytes and one more |
 
@@ -56,6 +58,10 @@ It cannot promise that a person later opens that same, unchanged file.
   keeps accepting the stolen key until the person updates, so our page must say so at once. A forged version that
   was installed can only be removed by hand.
 - **A lost key:** the same, without the hurry.
+- **The roles change.** After the first replacement the former spare key signs every release, so it no longer lies
+  offline, and the new key becomes the spare. "Offline" belongs to the role and not to one key for ever.
+- **One algorithm.** Both keys use ML-DSA-65. The spare key helps against theft and loss, not against a break of
+  the algorithm. That counts as both keys lost. For a check by hand this is acceptable.
 - **Both lost or stolen:** the check is worth nothing any more. People install by hand once, and our page says why.
 
 A separate main key with a signed list of keys, as BaryonOS uses, would withdraw a key without a new version. But an
@@ -87,20 +93,24 @@ First, in words, one of these answers. "Not proven" never comes with a question 
 | Made by us, the same version | |
 | Made by us, but older | With: your data stays unchanged, but the older version may not be able to read it ([rules](essential-saved-data-formats.md)) |
 | Made by us, but we advise against it | Below the lowest safe number: it has a known fault |
-| Made by us, but for another system or kind of package | The description is genuine and names another one |
+| Made by us, but for another product, system or kind of package | The description is genuine and names another one, also one that this version does not know |
 | The download is incomplete or changed | The description is genuine, the package does not match it |
 | The release file is missing | Nothing was checked. The app says where to get it |
 | Not proven to be ours | Every other case |
 
 ## Before this is used
 
-1. The owner chooses who keeps each private key, where, and who may sign. This proposal advises the working key on
+An installed version keeps its rules until the person updates it. What a first release with this check gets wrong
+in the fields, limits, bytes or answers cannot be repaired from outside. A first public release may also go out
+without this check; the first version that contains it is then installed by hand, like every version now.
+
+1. The owner chooses who keeps each private key, where, who may sign, and how often we sign a release. This proposal advises the working key on
    a device that never gives the key out, and the spare key offline in another place. Whether an affordable device
    does ML-DSA-65 is not established yet.
 2. The [list before using the verifier](essential-release-trust.md#verifier), and an independent reading of these
    rules and of the code.
 3. Tests for each answer above, and refusals: every changed field and byte, a removed key, a trial signature,
-   a longer or shorter package, a negative number, a description over 4,096 bytes, unknown and double fields. Also
-   a key replacement after skipped versions.
+   a longer or shorter package, a number of 0, below 0 or from 2^53, a description over 4,096 bytes, unknown and double fields. Also
+   an unknown system with a good signature, the fixed example, and a key replacement after skipped versions.
 4. A trial of the whole way with throw-away keys on Windows, Linux and macOS, with the texts in every language of
    the app.
