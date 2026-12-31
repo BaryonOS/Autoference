@@ -94,7 +94,7 @@ jobs:
             $file = Copy-Item (Join-Path $from $name) $to -PassThru
             $signature = Get-AuthenticodeSignature $file
             if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "$name is not signed by Microsoft" }
-            "$name $($file.VersionInfo.FileVersion) $($file.Length)"
+            "$name $($file.VersionInfo.FileVersion) $($file.Length) bytes SHA-256 $((Get-FileHash $file).Hash.ToLower())"
           }
       - name: Build unsigned native development package
         working-directory: essential
@@ -346,6 +346,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Python found in the MSI contents" }
           python tools/essential_package_licences.py --packaged $contents
           if ($LASTEXITCODE -ne 0) { throw "Licence texts missing from the MSI" }
+          # Beside the program lies code that it loads, so the package must install for the whole computer.
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $database = $installer.OpenDatabase($files[0].FullName, 0)
+          $view = $database.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property`` = 'ALLUSERS'")
+          $view.Execute()
+          if ($view.Fetch().StringData(1) -ne '1') { throw "The MSI does not install for the whole computer" }
+          $view.Close()
           # The app must find the runtime beside itself, and need no other part of it.
           $app = @(Get-ChildItem $contents -Recurse -Filter autoference-essential.exe)
           if ($app.Count -ne 1) { throw "Expected one program in the MSI" }
