@@ -317,7 +317,7 @@ mod tests {
         for (read, limit, cancel, reason) in [
             (GOOD, 2, false, "reference_deadline"), (GOOD, 60, true, "reference_cancelled"),
             (Reading { on_mains: None, ..GOOD }, 60, false, run_limits::NOT_ON_MAINS),
-            (Reading { memory_left: Some(false), ..GOOD }, 60, false, "reference_memory_insufficient"),
+            (Reading { memory_left: Some(false), ..GOOD }, 60, false, "reference_computer_busy"),
         ] {
             let (outcome, took) = deaf(move || read, Duration::from_secs(limit), cancel);
             assert_eq!(outcome, Err(reason));

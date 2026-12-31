@@ -1223,6 +1223,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
   const started = performance.now();
   const budget = minutes ?? referenceLimits?.presets.find(preset => preset.name === limit)?.minutes ?? 0;
   let lastDone = -1, completedAt = 0;
+  let waited = false;  // Runs that had to wait say nothing about how long the rest takes.
   let polling = false;
   const timer = window.setInterval(async () => {
     if (stop.poll() || polling) return;
@@ -1234,12 +1235,15 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
       stop.started();
       if (stop.requested) return;
       const {completed: done, planned} = progress;
+      const waiting = progress.waiting === true;  // Also before the first run, when no plan is known.
+      waited ||= waiting;
       if (typeof done !== "number" || typeof planned !== "number" ||
-          !Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || planned < 1) return;
-      const parts: ReferencePart[] = [{key: compare || cold ? "compare_running" : "reference_running"}, {done, planned}];
+          !Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || (planned < 1 && !waiting)) return;
+      const parts: ReferencePart[] = planned < 1 ? [] : [{key: compare || cold ? "compare_running" : "reference_running"}, {done, planned}];
       const elapsed = performance.now() - started;
       if (done !== lastDone) { lastDone = done; completedAt = elapsed; }
-      const estimate = compare ? remainingSeconds(done, planned, completedAt, budget) : null;
+      const estimate = compare && !waited ? remainingSeconds(done, planned, completedAt, budget) : null;
+      if (waiting) parts.push({key: "compare_waiting"});
       if (estimate !== null) {
         const seconds = estimate - (elapsed - completedAt) / 1000;
         // Coarse updates avoid announcing a countdown every second.

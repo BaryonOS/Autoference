@@ -154,8 +154,8 @@ type Record = (String, u16, String, String);
 type Outcome<T = Result<Value, &'static str>> = (T, Vec<(u32, u32)>, Option<Record>);
 
 fn successful((result, progress, record): Outcome) -> Option<Outcome<Value>> {
-    // A host whose free memory above the reserve (max(8 GiB, 15%)) cannot hold
-    // the fixture's ceiling, such as a 16 GiB hosted runner, must refuse.
+    // A host whose free memory above the reserve cannot hold the fixture's
+    // ceiling must refuse.
     if result == Err("reference_memory_insufficient") {
         if let Some((pid, port, _, leaf)) = record {
             assert_torn_down(&pid, port, &leaf);
@@ -174,7 +174,7 @@ fn user_manager() -> bool {
             .status().is_ok_and(|status| status.success())
 }
 
-/// MemAvailable minus max(8 GiB, 15% of MemTotal), read here and not
+/// MemAvailable minus the larger of 15% of MemTotal and 8 GiB or a quarter of a smaller MemTotal, read here and not
 /// through the code under test.
 fn free_above_reserve() -> u64 {
     let info = fs::read_to_string("/proc/meminfo").unwrap();
@@ -182,7 +182,7 @@ fn free_above_reserve() -> u64 {
         let line = info.lines().find(|l| l.starts_with(key)).unwrap();
         line.split_whitespace().nth(1).unwrap().parse::<u64>().unwrap() * 1024
     };
-    let reserve = (8u64 << 30).max((kib("MemTotal:") * 15).div_ceil(100));
+    let reserve = (8u64 << 30).min(kib("MemTotal:").div_ceil(4)).max((kib("MemTotal:") * 15).div_ceil(100));
     kib("MemAvailable:").saturating_sub(reserve)
 }
 

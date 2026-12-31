@@ -1258,6 +1258,11 @@
       "source": "ad948582",
       "status": "ai-verified"
     },
+    "compare_waiting": {
+      "text": "Andere Programme beanspruchen Arbeitsspeicher oder Datenträger stark. Der Vergleich wartet und versucht es von selbst erneut.",
+      "source": "e887e211",
+      "status": "ai-verified"
+    },
     "settings_use_context": {
       "text": "Diese Kontextgröße für die nächste Messung verwenden",
       "source": "73462e2c",

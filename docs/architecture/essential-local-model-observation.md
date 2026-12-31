@@ -87,7 +87,8 @@ an unknown comparison.
 
 The optional `cpu_cache_shortfall` field compares the estimate to
 `MemAvailable` after the CPU reference reserve (the larger of 8 GiB or
-15 percent of total RAM rounded up to whole bytes). Equality also reports
+15 percent of total RAM rounded up to whole bytes; below 32 GiB of RAM a
+quarter of it instead of 8 GiB). Equality also reports
 a shortfall because no space remains for other allocations. False only
 describes the cache at inspection time. It cannot establish process limits,
 weight or workspace requirements, other devices, or safe admission.
@@ -127,7 +128,7 @@ runtime digest and configuration, it rejects a proposed total host budget
 that cannot exceed the estimated cache alone or falls below the projected
 peak for the actual batch and microbatch. Before applying the 91 percent
 planning limit, the advisor uses the same reserve as the CPU guard.
-It retains at least 8 GiB, 15 percent of total RAM rounded up, or the
+It retains at least 8 GiB (below 32 GiB of RAM a quarter of it), 15 percent of total RAM rounded up, or the
 requested minimum, whichever is greatest. A caller may shorten the
 five-second freshness window for RAM and thread observations. Older
 values cannot establish available capacity. This is a rejection test.

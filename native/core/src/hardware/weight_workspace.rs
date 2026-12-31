@@ -122,9 +122,11 @@ pub fn generic_workspace_bound(
 }
 
 /// The caller may raise the CPU reference floor. Round a fractional reserve up.
+/// Below 32 GiB the floor is a quarter of the memory: 8 GiB would refuse every model
+/// on a computer with 16 GiB, whatever its size.
 pub(crate) fn reference_ram_reserve(total: u64, minimum: u64) -> u64 {
     let percent = (u128::from(total) * 15).div_ceil(100) as u64;
-    (8 * GIB).max(percent).max(minimum)
+    (8 * GIB).min(total.div_ceil(4)).max(percent).max(minimum)
 }
 
 /// CPU planning allowance after the host reserve. Never round a fractional
@@ -167,6 +169,20 @@ mod tests {
     use super::*;
     use crate::runtime::REFERENCE_CONTEXT;
     use serde::Deserialize;
+
+    #[test]
+    fn a_smaller_computer_keeps_a_quarter_and_a_larger_one_what_it_kept() {
+        for (total, reserve) in [(8, 2), (16, 4), (32, 8), (48, 8), (64, 64 * 15)] {
+            let expected = if total == 64 { (reserve * GIB).div_ceil(100) } else { reserve * GIB };
+            assert_eq!(reference_ram_reserve(total * GIB, 0), expected, "{total}");
+        }
+        assert_eq!(reference_ram_reserve(16 * GIB, 6 * GIB), 6 * GIB);
+        // The smallest model asks for five GiB; a clean computer with 16 GiB has about 12.9 free.
+        let smallest = reference_host_bytes(68 << 10, 1 << 20, 1, 256, 64, KvPrecision::Q8_0, 4096).unwrap();
+        let free = 129 * GIB / 10;
+        assert!(reference_host_limit(free - reference_ram_reserve(16 * GIB, 0)) > smallest);
+        assert!(reference_host_limit(free - 8 * GIB) < smallest);
+    }
 
     #[test]
     fn dense_cpu_host_peaks_match_python_and_reject_invalid_geometry() {
