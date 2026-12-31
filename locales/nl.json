@@ -49,8 +49,13 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "Een nieuwere versie van Autoference heeft hier gegevens opgeslagen. Deze versie kan die gegevens niet gebruiken en laat ze ongewijzigd. Installeer de nieuwere versie opnieuw om ze te gebruiken.",
-      "source": "0aadfb92",
+      "text": "Een nieuwere versie van Autoference heeft hier gegevens opgeslagen. Deze versie kan die gegevens niet gebruiken en laat ze ongewijzigd. Installeer de nieuwere versie opnieuw om ze te gebruiken of te verwijderen.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Wil je in plaats daarvan zelf alles verwijderen, sluit Autoference dan en verwijder deze mappen:",
+      "source": "0d91e29a",
       "status": "ai-verified"
     },
     "boundary_model": {

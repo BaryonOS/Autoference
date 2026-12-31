@@ -49,9 +49,14 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "Údaje tu uložila novšia verzia aplikácie Autoference. Táto verzia ich nemôže použiť a ponecháva ich bez zmeny. Ak ich chcete použiť, znova nainštalujte novšiu verziu.",
-      "source": "0aadfb92",
-      "status": "ai-verified"
+      "text": "Údaje tu uložila novšia verzia aplikácie Autoference. Táto verzia ich nemôže použiť a ponecháva ich bez zmeny. Ak ich chcete použiť alebo vymazať, znova nainštalujte novšiu verziu.",
+      "source": "5ecec5af",
+      "status": "machine-translated"
+    },
+    "newer_data_folders": {
+      "text": "Ak chcete namiesto toho všetko vymazať sami, zatvorte Autoference a vymažte tieto priečinky:",
+      "source": "0d91e29a",
+      "status": "machine-translated"
     },
     "boundary_model": {
       "text": "Model na tomto počítači spustí, len keď začnete meranie.",

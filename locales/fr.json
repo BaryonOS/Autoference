@@ -49,8 +49,13 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "Une version plus récente d'Autoference a enregistré des données ici. Cette version ne peut pas les utiliser et les laisse inchangées. Pour les utiliser, réinstallez la version plus récente.",
-      "source": "0aadfb92",
+      "text": "Une version plus récente d'Autoference a enregistré des données ici. Cette version ne peut pas les utiliser et les laisse inchangées. Pour les utiliser ou les supprimer, réinstallez la version plus récente.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Si vous préférez tout supprimer vous-même, fermez Autoference et supprimez ces dossiers :",
+      "source": "0d91e29a",
       "status": "ai-verified"
     },
     "boundary_model": {

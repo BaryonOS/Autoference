@@ -2122,10 +2122,12 @@ yet, so this is tested with a changed number only. Every store refuses a higher
 that the older SQLite does not know, SQLite calls the file corrupt, and switching the
 tests off or deleting all records then removed it. `newer_format` asks SQLite only for
 the number, which works without knowing the tables, and `remove_private` now keeps such
-a file. The app shows one line about
-it on every page and offers no deletion of such records or choices. The first release needs
-this, because an old version cannot learn it later. Therefore every new format of a file
-must raise its `user_version`, also when only a table is added.
+a file. The app says so on every page, names its folders for a person who wants to
+delete everything by hand, and offers no deletion of such records or choices. A
+damaged file that is not newer can now always be replaced, whatever SQLite says about
+it, unless another program holds it. The first release needs this, because an old
+version cannot learn it later. Therefore every new format of a file must raise its
+`user_version`, also when only a table is added.
 
 ## M04 journal, publication and transfer on Windows · 2026-12-31
 

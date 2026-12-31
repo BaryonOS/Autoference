@@ -49,8 +49,13 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "Novejša različica aplikacije Autoference je tukaj shranila podatke. Ta različica teh podatkov ne more uporabiti in jih pusti nespremenjene. Če jih želite uporabiti, znova namestite novejšo različico.",
-      "source": "0aadfb92",
+      "text": "Novejša različica aplikacije Autoference je tukaj shranila podatke. Ta različica teh podatkov ne more uporabiti in jih pusti nespremenjene. Če jih želite uporabiti ali izbrisati, znova namestite novejšo različico.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Če želite namesto tega sami izbrisati vse, zaprite Autoference in izbrišite te mape:",
+      "source": "0d91e29a",
       "status": "ai-verified"
     },
     "boundary_model": {

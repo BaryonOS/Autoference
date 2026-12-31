@@ -49,8 +49,13 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "Autoferencen uudempi versio on tallentanut tänne tietoja. Tämä versio ei voi käyttää niitä ja jättää ne ennalleen. Jos haluat käyttää niitä, asenna uudempi versio uudelleen.",
-      "source": "0aadfb92",
+      "text": "Autoferencen uudempi versio on tallentanut tänne tietoja. Tämä versio ei voi käyttää niitä ja jättää ne ennalleen. Jos haluat käyttää niitä tai poistaa ne, asenna uudempi versio uudelleen.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Jos haluat sen sijaan poistaa kaiken itse, sulje Autoference ja poista nämä kansiot:",
+      "source": "0d91e29a",
       "status": "ai-verified"
     },
     "boundary_model": {

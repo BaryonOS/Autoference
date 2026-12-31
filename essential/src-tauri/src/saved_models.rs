@@ -64,7 +64,7 @@ fn search_error(error: BindingError) -> &'static str {
     }
 }
 
-pub(crate) fn model_directory(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+fn model_directory(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
     // Keep model storage separate from the WebView's inherited group access.
     let data = app.path().app_local_data_dir().ok()?;
     Some(data.with_file_name(format!("{}.models", app.config().identifier)))

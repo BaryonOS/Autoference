@@ -49,8 +49,13 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "Shábháil leagan níos nuaí de Autoference sonraí anseo. Ní féidir leis an leagan seo na sonraí sin a úsáid agus fágann sé gan athrú iad. Chun iad a úsáid, suiteáil an leagan níos nuaí arís.",
-      "source": "0aadfb92",
+      "text": "Shábháil leagan níos nuaí de Autoference sonraí anseo. Ní féidir leis an leagan seo na sonraí sin a úsáid agus fágann sé gan athrú iad. Chun iad a úsáid nó a scriosadh, suiteáil an leagan níos nuaí arís.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Más fearr leat gach rud a scriosadh tú féin, dún Autoference agus scrios na fillteáin seo:",
+      "source": "0d91e29a",
       "status": "ai-verified"
     },
     "boundary_model": {

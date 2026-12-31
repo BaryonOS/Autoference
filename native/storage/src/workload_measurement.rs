@@ -27,15 +27,24 @@ const SCHEMA: &str = "CREATE TABLE workload_measurement(
 pub enum StoreError {
     WrongSchema,
     InvalidRecord,
-    /// Not a database, or a broken one.
+    /// Not a database, a broken one, or one that nobody can write to.
     Damaged,
     Unavailable,
+}
+impl StoreError {
+    /// Whether trying again cannot help. A person may then replace the file, unless a
+    /// newer build wrote it: `remove_private` keeps that one.
+    pub(crate) fn stays(self) -> bool { self != Self::Unavailable }
 }
 impl From<rusqlite::Error> for StoreError {
     fn from(error: rusqlite::Error) -> Self {
         use rusqlite::Error::{FromSqlConversionFailure, IntegralValueOutOfRange, Utf8Error};
         if matches!(error, FromSqlConversionFailure(..) | IntegralValueOutOfRange(..) | Utf8Error(..)) {
             return Self::InvalidRecord;
+        }
+        // The plain codes of an unknown form of table and of an unknown form of file.
+        if matches!(error.sqlite_error().map(|e| e.extended_code.get()), Some(rusqlite::ffi::SQLITE_ERROR | rusqlite::ffi::SQLITE_READONLY)) {
+            return Self::Damaged;
         }
         match error.sqlite_error_code() {
             Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => Self::Damaged,

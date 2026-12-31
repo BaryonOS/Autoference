@@ -49,8 +49,13 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "En nyere version af Autoference har gemt data her. Denne version kan ikke bruge disse data og lader dem være uændrede. Installer den nyere version igen for at bruge dem.",
-      "source": "0aadfb92",
+      "text": "En nyere version af Autoference har gemt data her. Denne version kan ikke bruge disse data og lader dem være uændrede. Installer den nyere version igen for at bruge eller slette dem.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Hvis du i stedet selv vil slette alt, skal du lukke Autoference og slette disse mapper:",
+      "source": "0d91e29a",
       "status": "ai-verified"
     },
     "boundary_model": {

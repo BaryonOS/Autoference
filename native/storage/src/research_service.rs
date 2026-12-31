@@ -455,8 +455,7 @@ impl ResearchService {
         let mut state = lock(&self.state);
         if let Some(running) = &state.running { running.shared.revoke(); }
         choices::refuse(&self.choices).or_else(|error| {
-            // Only what is no database at all; one of a later build may be fine.
-            if error != StoreError::Damaged { return Err(error); }
+            if !error.stays() { return Err(error); }
             crate::remove_private(&self.choices).map_err(|()| StoreError::Unavailable)?;
             choices::refuse(&self.choices)
         }).map_err(|_| "choices_unavailable")?;
@@ -696,7 +695,7 @@ impl ResearchService {
             .map_err(|refusal| if refusal == "session_unavailable" { "records_unavailable" } else { refusal })?;
         let removed = match self.remove(what) {
             // The way out for the person; how many there were cannot be known.
-            Err(StoreError::Damaged) if what == Deletion::Everything => {
+            Err(error) if what == Deletion::Everything && error.stays() => {
                 crate::remove_private(&self.records).map_err(|()| "records_unavailable")?;
                 0
             }
@@ -1921,9 +1920,9 @@ mod tests {
     }
 
     #[test]
-    fn a_newer_or_unknown_file_is_never_replaced() {
+    fn a_newer_file_is_never_replaced() {
         // The last one stands for words in a table that this SQLite does not know: it says "corrupt".
-        for change in ["PRAGMA user_version=2", "CREATE TABLE unrelated(value)",
+        for change in ["PRAGMA user_version=2", "PRAGMA user_version=2; CREATE TABLE unrelated(value)",
             "PRAGMA user_version=2; PRAGMA writable_schema=ON; UPDATE sqlite_schema SET sql='CREATE TABLE later('"] {
             let dir = Dir::new();
             let service = service(&dir);
@@ -1938,9 +1937,31 @@ mod tests {
             assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
             assert_eq!(service.start_with(finished), Err("choices_unavailable"));
             assert!(files() == before, "{change}");
-            let (state, newer) = (service.state(), change.contains("user_version"));
-            assert_eq!([&state["choices"], &state["records"]].map(|part| part["newer"] == true), [newer; 2], "{change}");
+            let state = service.state();
+            assert_eq!([&state["choices"], &state["records"]].map(|part| part["newer"] == true), [true; 2], "{change}");
         }
+    }
+
+    #[test]
+    fn a_damaged_file_can_always_be_replaced() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        record(&service, &[Some(1)]);
+        let whole = [&service.choices, &service.records].map(|path| std::fs::read(path).unwrap());
+        let mut stuck = vec![];
+        for (at, value) in (0..112).flat_map(|at| [0, 5, 255].map(|value| (at, value))) {
+            for (path, bytes) in [&service.choices, &service.records].into_iter().zip(&whole) {
+                let mut bytes = bytes.clone();
+                bytes[at] = value;
+                std::fs::write(path, bytes).unwrap();
+            }
+            for (path, replaced) in [(&service.choices, service.refuse_tests().is_ok()),
+                (&service.records, service.delete(Deletion::Everything).is_ok())] {
+                if !replaced && !crate::newer_format(path) { stuck.push((at, value, path == &service.records)); }
+            }
+        }
+        assert_eq!(stuck, [], "byte, value, records");
     }
 
     #[test]

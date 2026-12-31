@@ -49,8 +49,13 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "O versiune mai nouă a Autoference a salvat date aici. Această versiune nu poate folosi acele date și le lasă neschimbate. Pentru a le folosi, instalați din nou versiunea mai nouă.",
-      "source": "0aadfb92",
+      "text": "O versiune mai nouă a Autoference a salvat date aici. Această versiune nu poate folosi acele date și le lasă neschimbate. Pentru a le folosi sau a le șterge, instalați din nou versiunea mai nouă.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Dacă preferați să ștergeți totul singur, închideți Autoference și ștergeți aceste dosare:",
+      "source": "0d91e29a",
       "status": "ai-verified"
     },
     "boundary_model": {

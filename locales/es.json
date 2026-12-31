@@ -49,8 +49,13 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "Una versión más reciente de Autoference guardó datos aquí. Esta versión no puede usar esos datos y los deja sin cambios. Para usarlos, vuelve a instalar la versión más reciente.",
-      "source": "0aadfb92",
+      "text": "Una versión más reciente de Autoference guardó datos aquí. Esta versión no puede usar esos datos y los deja sin cambios. Para usarlos o eliminarlos, vuelve a instalar la versión más reciente.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Si prefieres eliminarlo todo por tu cuenta, cierra Autoference y elimina estas carpetas:",
+      "source": "0d91e29a",
       "status": "ai-verified"
     },
     "boundary_model": {

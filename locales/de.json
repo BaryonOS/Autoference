@@ -49,8 +49,13 @@
       "status": "ai-verified"
     },
     "newer_data": {
-      "text": "Eine neuere Version von Autoference hat hier Daten gespeichert. Diese Version kann die Daten nicht verwenden und lässt sie unverändert. Installiere die neuere Version erneut, um sie zu verwenden.",
-      "source": "0aadfb92",
+      "text": "Eine neuere Version von Autoference hat hier Daten gespeichert. Diese Version kann die Daten nicht verwenden und lässt sie unverändert. Installiere die neuere Version erneut, um sie zu verwenden oder zu löschen.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Wenn du stattdessen selbst alles löschen möchtest, schließe Autoference und lösche diese Ordner:",
+      "source": "0d91e29a",
       "status": "ai-verified"
     },
     "boundary_model": {

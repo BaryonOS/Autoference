@@ -18,7 +18,8 @@ interface Status {
   development_mode: true;
   research_transmission_enabled: false;
   inference_enabled: boolean;
-  newer_data: boolean;
+  /** The folders of the app when a newer version saved data there; else empty. */
+  newer_data: string[];
 }
 type KnowledgeState = "missing" | "not_initialized" | "unsupported_schema" | "unavailable" | "empty" | "stored_unverified";
 interface Knowledge {
@@ -2027,8 +2028,16 @@ function paint(): void {
   element("navigation").setAttribute("aria-label", t("navigation_label"));
   show(element("bridge"), connection);
   // Without a status, during a refresh, the line stays as it is.
-  if (status) element("newer-data").hidden = !status.newer_data;
-  if (status?.newer_data) put("newer-data", "newer_data");
+  if (status) {
+    const folders = element("newer-data-folders");
+    if (JSON.stringify([...folders.children].map(item => item.textContent)) !== JSON.stringify(status.newer_data))
+      folders.replaceChildren(...status.newer_data.map(folder => {
+        const item = document.createElement("li");
+        item.textContent = folder;
+        return item;
+      }));
+    element("newer-data").hidden = !status.newer_data.length;
+  }
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
   element("threads").textContent = inventoryCount(status?.available_parallelism, format, 1) ?? t("unknown");
   show(element("knowledge-state"), knowledge?.state === "missing" ? "knowledge_missing" : knowledge?.state ?? "unknown");
@@ -2090,7 +2099,7 @@ async function refresh(): Promise<void> {
     const interrupted = retryRecovery ?? (!referenceBusy ? runInWindow() : null);
     if (interrupted) void recoverReference(bridge, interrupted);
     const s = await bridge.invoke<Status>("application_status");
-    if (s.schema !== "essential-status-v1" || typeof s.inference_enabled !== "boolean" || typeof s.newer_data !== "boolean" ||
+    if (s.schema !== "essential-status-v1" || typeof s.inference_enabled !== "boolean" || !Array.isArray(s.newer_data) || !s.newer_data.every(folder => typeof folder === "string") ||
         s.research_transmission_enabled !== false || s.development_mode !== true) throw new Error("Unexpected native status");
     status = s;
     const readInventory = async <T>(command: string, valid: (value: T) => boolean): Promise<T | null> => {
