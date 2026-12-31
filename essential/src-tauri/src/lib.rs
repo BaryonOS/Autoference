@@ -565,7 +565,7 @@ async fn application_status(app: tauri::AppHandle) -> Value {
     let status = NativeStatus::current();
     let licences: Vec<_> = app.path().resource_dir().into_iter()
         .flat_map(|folder| ["LICENCE.txt", "THIRD-PARTY-LICENCES.txt"].map(|name| folder.join(name)))
-        .filter(|file| file.is_file()).collect();
+        .filter(|file| file.is_file()).map(|file| plain_path(&file)).collect();
     let newer_data = tauri::async_runtime::spawn_blocking(move || newer_data(&app)).await.unwrap_or_default();
     json!({
         "schema": "essential-status-v1",
@@ -590,6 +590,12 @@ async fn application_status(app: tauri::AppHandle) -> Value {
         "newer_data": newer_data,
         "licences": licences,
     })
+}
+
+/// The path as a person can paste it. Windows gives the program's own folder with `\\?\` in front.
+fn plain_path(path: &std::path::Path) -> String {
+    let path = path.to_string_lossy();
+    path.strip_prefix(r"\\?\").filter(|rest| !rest.starts_with("UNC")).unwrap_or(&path).to_owned()
 }
 
 /// The folders where the app keeps data, when a newer version left a database there; else none.
@@ -1075,6 +1081,14 @@ pub fn run() {
 #[cfg(test)]
 mod research_command_tests {
     use super::*;
+
+    #[test]
+    fn a_path_is_shown_as_a_person_can_paste_it() {
+        for (path, shown) in [(r"\\?\C:\App\LICENCE.txt", r"C:\App\LICENCE.txt"),
+            (r"\\?\UNC\host\App\LICENCE.txt", r"\\?\UNC\host\App\LICENCE.txt"), ("/usr/lib/App/LICENCE.txt", "/usr/lib/App/LICENCE.txt")] {
+            assert_eq!(super::plain_path(std::path::Path::new(path)), shown);
+        }
+    }
 
     #[test]
     fn an_incomplete_deletion_is_refused_and_never_widened() {

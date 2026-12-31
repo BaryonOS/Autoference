@@ -3,7 +3,7 @@
 ## P02.1 Where a person finds the licence texts · 2026-12-31
 
 - Settings names the licence files of the installed package. `application_status` gives their paths; without a package, as in a development build, the part stays hidden.
-- 24 languages, machine-translated and compared by a second model. In a browser with synthetic answers at 500 and 800 px no overflow. A screen reader was not used.
+- 24 languages. Other runs of a model assessed every translation and translated it back; the Irish sentence was reworded after that and is not marked as verified. No person read them. In a browser with synthetic answers at 500 and 800 px no overflow. A screen reader was not used.
 - The release page now also asks for a fixed version and SHA-256 of the two Visual C++ runtime files before the first public release.
 - Two trial packages were [installed over each other](https://github.com/BaryonOS/Autoference/actions/runs/53050021902) on hosted Windows, back and forth: the runtime files came and went with the package. Both had version 0.1.0.
 
