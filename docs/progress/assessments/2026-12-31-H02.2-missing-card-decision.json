@@ -3,7 +3,7 @@
   "task": "H02.2",
   "source_commit": "de46e23bcf649ced829d4f4f4722295ceae60508",
   "status": "in_progress",
-  "summary": "Decision on the open question of the 18 December clause map: a device absent at run start, or on another PCI address, keeps giving a different v2 identity, because joined results of different hardware cannot be separated later. The native Linux session list feeds this identity since #538; a synthetic device tree shows that memory use and link width do not change the list, that a lost device reading refuses, and that an absent card gives another list. The contract test pins the same rule. No physical removal, no Windows or macOS card list. No acceptance or score change is claimed here.",
+  "summary": "Decision on the open question of the 18 December clause map: a device absent at run start, or on another PCI address, keeps giving a different v2 identity, because joined results of different hardware cannot be separated later. The native Linux session list feeds this identity since #538; a synthetic device tree shows that memory use and link width do not change the list, that a lost device number refuses, and that an absent card gives another list. A missing driver or memory total is kept as unknown and also gives another identity; the older Python list skips a card with an unreadable vendor. The contract test pins the same rule. No physical removal, no Windows or macOS card list. No acceptance or score change is claimed here.",
   "evidence": [
     "https://github.com/BaryonOS/Autoference/pull/387",
     "https://github.com/BaryonOS/Autoference/pull/538"

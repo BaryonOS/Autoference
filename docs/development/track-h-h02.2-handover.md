@@ -94,12 +94,18 @@ The v2 measurement identity stays as it is:
   computer with the card.
 - A card on another PCI address also gives another identity.
 - A card that is present but refused, busy, warm or on a slower link does not
-  change the identity. A reading that fails gives no identity at all, so a
-  failed reading is never recorded as a computer without a card.
+  change the identity.
+- In the native list a failed reading of the vendor, the device or the PCI
+  address gives no identity. A missing driver or memory total is kept as unknown
+  and gives another identity. A card without any entry, for example because its
+  driver did not load, looks like a computer without that card.
+- The older Python list skips a card whose vendor cannot be read, so there a
+  failed reading can look like a missing card.
+
+In each of these cases results are split, never joined with the wrong hardware.
 
 Why: joining results from different hardware cannot be undone later, while a
-wrong split only costs a new measurement. A run cannot tell a removed card from
-one whose driver did not load. Changing the rule would also need a new version
+wrong split only costs a new measurement. Changing the rule would also need a new version
 of the identity, because stored v2 values must stay reproducible.
 
 The reported card list of a native Linux session has fed this identity since
