@@ -39,20 +39,20 @@ impl CompleteStagedSet {
 /// Unix-only integration with the existing storage/core observer dependency.
 /// An observation is not a publication permit: the publisher still owns
 /// root/entry identity, journal-state, storage and atomic rename checks.
-#[cfg(any(target_os="linux",target_os="macos"))]
+#[cfg(any(target_os="linux",target_os="macos",target_os="windows"))]
 pub struct ObservedStagedSet {
     set:CompleteStagedSet,
     key:autoference_storage::model_journal::publication::PublicationKey,
 }
 
-#[cfg(any(target_os="linux",target_os="macos"))]
+#[cfg(any(target_os="linux",target_os="macos",target_os="windows"))]
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
 pub enum ObserveSetError {
     Staging(StageError),
     Observe(autoference_storage::model_journal::publication::PublicationObservationError),
 }
 
-#[cfg(any(target_os="linux",target_os="macos"))]
+#[cfg(any(target_os="linux",target_os="macos",target_os="windows"))]
 impl ObservedStagedSet {
     pub fn key(&self)->&autoference_storage::model_journal::publication::PublicationKey {&self.key}
     pub fn into_set(self)->CompleteStagedSet {self.set}
@@ -76,7 +76,7 @@ impl ObservedStagedSet {
     }
 }
 
-#[cfg(any(target_os="linux",target_os="macos"))]
+#[cfg(any(target_os="linux",target_os="macos",target_os="windows"))]
 impl CompleteStagedSet {
     /// Consume the complete set, preserve original descriptors and their
     /// ownership locks, and observe topology/content on duplicated handles.
@@ -167,7 +167,7 @@ pub fn verify_complete_set(manifest:&PinnedModelManifest,mut staged:Vec<StagedAr
     Ok(CompleteStagedSet{plan_sha256:plan,total_bytes:manifest.total_bytes(),parts:staged})
 }
 
-#[cfg(all(test,any(target_os="linux",target_os="macos")))]
+#[cfg(all(test,any(target_os="linux",target_os="macos",target_os="windows")))]
 pub(super) fn synthetic_gguf(split:Option<u32>) -> Vec<u8> {
     fn u32b(v:&mut Vec<u8>,n:u32){v.extend(n.to_le_bytes());}
     fn u64b(v:&mut Vec<u8>,n:u64){v.extend(n.to_le_bytes());}
@@ -259,7 +259,7 @@ mod tests {
         let foreign=manifest("fixture/other");
         assert!(matches!(verify_complete_set(&m,staged(&f,&foreign),deadline(),&c),Err(CompleteSetError::WrongPlan)));
     }
-    #[cfg(any(target_os="linux",target_os="macos"))]
+    #[cfg(any(target_os="linux",target_os="macos",target_os="windows"))]
     #[test]
     fn publication_observation_reuses_shared_topology_and_retains_original_files() {
         let bytes=synthetic_gguf(None);

@@ -27,10 +27,6 @@ struct Member {
     before: Stamp,
 }
 
-pub(super) fn names(plan: &str) -> (String, String) {
-    (format!(".pending-{plan}"), format!("installed-{plan}"))
-}
-
 pub(super) fn part_name(index: usize, count: usize) -> String {
     if count == 1 {
         "model.gguf".into()
@@ -126,34 +122,12 @@ fn move_unique(from: &File, old: &str, to: &File, new: &str) -> Result<(), Owner
 }
 
 impl JournaledQuarantine {
-    fn namespace(&self, operation: FlockOperation) -> Result<File, BindingError> {
-        // A separate open file description prevents a shared owner from
-        // converting or dropping an outstanding lock on another thread.
-        let directory = open_child(&self.root.directory, ".")?.directory;
-        flock(&directory, operation).map_err(|_| OwnershipError::LockUnavailable)?;
-        Ok(directory)
-    }
-
-    pub(super) fn guard_fresh(&self, plan: &str) -> Result<File, BindingError> {
-        let lock = self.namespace(FlockOperation::NonBlockingLockShared)?;
-        let (source, target) = names(plan);
-        if present(&lock, &source)? || present(&lock, &target)? {
-            return Err(BindingError::RecoveryRequired);
-        }
-        Ok(lock)
-    }
-
     fn publication_db(&self, create: bool) -> Result<(PathBuf, Stat), BindingError> {
         let (path, exists) = self.checked_database(PUBLICATION, HELPERS, create)?;
         if !exists {
             return Err(BindingError::RecoveryRequired);
         }
-        let stat = statat(&self.root.directory, PUBLICATION, AtFlags::SYMLINK_NOFOLLOW)
-            .map_err(|_| BindingError::UnsafeJournal)?;
-        if !private_artifact(&stat, &private_directory(&self.root.directory)?, u64::MAX) {
-            return Err(BindingError::UnsafeJournal);
-        }
-        Ok((path, stat))
+        Ok((path, self.entry(PUBLICATION)?.ok_or(BindingError::UnsafeJournal)?))
     }
 
     /// Verify a previously installed set without reserving space for a
@@ -191,7 +165,7 @@ impl JournaledQuarantine {
             return Err(StageError::NotAuthorized.into());
         }
         check(deadline, cancel)?;
-        let root = self.namespace(FlockOperation::NonBlockingLockExclusive)?;
+        let root = self.root.lock_names(true)?;
         let plan = transfer.manifest.plan_sha256();
         let (pending, target) = names(&plan);
         let gathering = present(&root, &pending)?;

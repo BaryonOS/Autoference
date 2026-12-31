@@ -1,8 +1,9 @@
 //! The same quarantine on Windows. Exclusive sharing takes the place of the
 //! advisory Unix lock: while a stage is held, nobody else can open its content.
 use super::{File, OwnershipError};
-use crate::model_staging::windows_probe::{open_existing, open_directory, ProbeError, WindowsQuarantineProbe, READ_CONTROL};
-use autoference_windows_fs::{create_private_stage, private_volume_capacity, PrivateIdentity};
+use crate::model_staging::windows_probe::{open_existing, open_shared, open_directory, ProbeError, WindowsQuarantineProbe, READ_CONTROL};
+use autoference_windows_fs::{create_private_file, private_volume_capacity};
+pub(super) use autoference_windows_fs::PrivateIdentity as Identity;
 use crate::model_staging::StageError;
 use std::path::Path;
 
@@ -16,6 +17,10 @@ impl From<ProbeError> for OwnershipError {
         }
     }
 }
+
+const NAMES: &str = "model-names.lock";
+
+pub(super) fn same_inode(a: &Identity, b: &Identity) -> bool { a.same_object(b) }
 
 /// The fixed private folder below the app's own data folder. The held handles
 /// keep every folder above it from being renamed or removed.
@@ -41,7 +46,7 @@ impl PrivateQuarantine {
     pub(super) fn open_locked(&self, name: &str, create: bool, _maximum: u64) -> Result<File, OwnershipError> {
         let chain = self.probe.private_chain(&self.root)?;
         if create {
-            create_private_stage(&chain, &self.root, name).map_err(|_| OwnershipError::UnsafeArtifact)
+            create_private_file(&chain, &self.root, name).map_err(|_| OwnershipError::UnsafeArtifact)
         } else {
             Ok(open_existing(&self.probe.path().join(name))?)
         }
@@ -57,12 +62,62 @@ impl PrivateQuarantine {
         if capacity.covers(remaining, reserve) { Ok(()) } else { Err(StageError::InsufficientStorage.into()) }
     }
 
-    pub(super) fn observe(&self, name: &str, file: &File) -> Result<PrivateIdentity, OwnershipError> {
+    pub(super) fn check_space(&self, remaining: u64, reserve: u64) -> Result<(), OwnershipError> {
+        self.check_capacity(&self.root, remaining, reserve)
+    }
+
+    pub(super) fn path(&self) -> &Path { self.probe.path() }
+
+    /// The private file that a name leads to, if there is one.
+    pub(super) fn entry(&self, name: &str) -> Result<Option<Identity>, OwnershipError> {
+        match self.probe.observe_entry(&self.root, name) {
+            Ok(entry) => Ok(Some(entry)),
+            Err(ProbeError::Missing) => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    /// Anything with this name, also a folder.
+    pub(super) fn present(&self, name: &str) -> Result<bool, OwnershipError> {
+        match std::fs::symlink_metadata(self.path().join(name)) {
+            Ok(_) => Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(_) => Err(OwnershipError::Io),
+        }
+    }
+
+    /// Create an empty private file unless the name exists already.
+    pub(super) fn create(&self, name: &str) -> Result<(), OwnershipError> {
+        if self.present(name)? { return Ok(()); }
+        match self.open_locked(name, true, 0) {
+            Ok(file) => file.sync_all().map_err(|_| OwnershipError::Io),
+            // Someone else was first; the caller checks what is there now.
+            Err(_) if self.present(name)? => Ok(()),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// The held handles keep the path leading to this folder.
+    pub(super) fn is_at(&self, path: &Path) -> bool {
+        path == self.path() && self.probe.private_chain(&self.root).is_ok()
+    }
+
+    /// Hold every name in the folder, shared or alone. Windows cannot lock a
+    /// folder, so an empty private file beside the journal carries the lock.
+    pub(super) fn lock_names(&self, alone: bool) -> Result<File, OwnershipError> {
+        self.create(NAMES)?;
+        let file = open_shared(&self.path().join(NAMES))?;
+        self.validate(NAMES, &file, 0)?;
+        if alone { file.try_lock() } else { file.try_lock_shared() }.map_err(|_| OwnershipError::LockUnavailable)?;
+        Ok(file)
+    }
+
+    pub(super) fn observe(&self, name: &str, file: &File) -> Result<Identity, OwnershipError> {
         Ok(self.probe.validate_private_stage(&self.root, file, name, u64::MAX)?)
     }
 
     /// The name still leads to the observed file.
-    pub(super) fn entry_is(&self, name: &str, initial: &PrivateIdentity, maximum: u64) -> bool {
+    pub(super) fn entry_is(&self, name: &str, initial: &Identity, maximum: u64) -> bool {
         self.probe.observe_entry(&self.root, name)
             .is_ok_and(|entry| entry.same_object(initial) && entry.bytes() <= maximum)
     }

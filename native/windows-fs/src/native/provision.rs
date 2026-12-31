@@ -1,4 +1,4 @@
-use super::{check_private, observe_object, stage_name, private_descriptor_control, user_sid};
+use super::{check_private, observe_object, plain_name, private_descriptor_control, user_sid};
 use super::{DirectoryChainEvidence, InspectError, LocalAllocation, ObjectIdentity, ObjectKind};
 use std::ffi::c_void;
 use std::fs::{File, OpenOptions};
@@ -160,20 +160,20 @@ pub fn provision_private_quarantine(
     Ok(child)
 }
 
-/// Create one empty digest-named stage in the private folder, readable and
+/// Create one empty file in the private folder, readable and
 /// writable for this user only. An existing name is refused, never opened.
-pub fn create_private_stage(
+pub fn create_private_file(
     chain: &DirectoryChainEvidence,
     root: &File,
     leaf: &str,
 ) -> Result<File, InspectError> {
-    if !stage_name(leaf) {
+    if !plain_name(leaf) {
         return Err(InspectError::UnsafeObject);
     }
     let descriptor = private_creation_descriptor(&user_sid()?, "")?;
     let (file, _) = open_relative(root, leaf, RelativeOpen::NewStage(&descriptor))?
         .ok_or(InspectError::Unavailable)?;
-    super::inspect_private_stage_child(chain, root, &file, leaf)?;
+    super::inspect_private_child(chain, root, &file, leaf)?;
     Ok(file)
 }
 

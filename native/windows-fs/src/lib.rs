@@ -22,7 +22,7 @@ pub mod moves;
 mod native;
 #[cfg(windows)]
 pub use native::{
-    inspect_directory_chain, inspect_private, inspect_private_stage_child, private_volume_capacity,
-    create_private_folder, create_private_stage, private_folder, provision_private_quarantine, DirectoryChainEvidence, InspectError, ObjectKind, PrivateIdentity, PrivateJournalFiles,
+    inspect_directory_chain, inspect_private, inspect_private_child, private_volume_capacity,
+    create_private_folder, create_private_file, private_folder, provision_private_quarantine, DirectoryChainEvidence, InspectError, ObjectKind, PrivateIdentity, PrivateJournalFiles,
     PrivateVolumeCapacity, QUARANTINE_DIRECTORY,
 };

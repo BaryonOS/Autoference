@@ -2,7 +2,7 @@
 //! handles. Never write the source, persist its path or construct a Hub URL.
 use super::*;
 use journal::publication::Recovery;
-use publication::{names, open_child, part_name, present, PublicationStep};
+use publication::{open_child, part_name, present, PublicationStep};
 use rustix::fs::{fstatvfs, Dir};
 pub mod saved;
 
@@ -180,12 +180,11 @@ impl JournaledQuarantine {
     // Interruption can leave a synced private file before SQLite commits
     // its first schema. Never infer that a nonempty file is disposable.
     pub(super) fn uninitialized(&self, db: &Stat, sidecars: [&str; 3]) -> Result<bool, BindingError> {
-        if db.st_size != 0 {
+        if size(db) != 0 {
             return Ok(false);
         }
-        let directory = private_directory(&self.root.directory)?;
         for sidecar in sidecars {
-            if self.checked_leaf(sidecar, &directory)? {
+            if self.entry(sidecar)?.is_some() {
                 return Err(BindingError::UnsafeJournal);
             }
         }

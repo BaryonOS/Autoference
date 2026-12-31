@@ -2,9 +2,12 @@
 //! generation acquisition, every durable checkpoint and the final commit.
 use super::*;
 use autoference_storage::model_journal::{self as journal, Checkpoint, JournalError, JournalKey, Session, State};
+#[cfg(unix)]
 use rustix::{fs::{open,mkdirat}, io::Errno};
 use std::path::{Path, PathBuf};
+#[cfg(unix)]
 pub mod publication;
+#[cfg(unix)]
 pub mod local_copy;
 
 const ROOT: &str = "model-quarantine-v1";
@@ -48,9 +51,14 @@ pub struct JournaledQuarantine {
     path: PathBuf,
 }
 
+#[cfg(unix)]
 fn open_directory(path: &Path) -> Result<File, BindingError> {
     Ok(File::from(open(path, OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW
         | OFlags::CLOEXEC, Mode::empty()).map_err(|_|BindingError::UnsafeJournal)?))
+}
+/// The folder while parts are gathered, and the finished one.
+fn names(plan: &str) -> (String, String) {
+    (format!(".pending-{plan}"), format!("installed-{plan}"))
 }
 fn key(ticket: &ArtifactTicket) -> Result<JournalKey, JournalError> {
     JournalKey::new(ticket.plan_sha256().into(), ticket.spec().expected_sha256.clone(), ticket.spec().bytes)
@@ -67,9 +75,19 @@ fn mode(ticket: &ArtifactTicket, cp: &Checkpoint) -> Result<StagingMode, Binding
 }
 
 impl JournaledQuarantine {
+    #[cfg(windows)]
+    pub fn provision(parent: &Path) -> Result<Self, BindingError> {
+        let root = PrivateQuarantine::provision(parent)?;
+        let path = root.path().to_owned();
+        let owner = Self { root, path };
+        owner.journal_path(false)?;
+        Ok(owner)
+    }
+
     /// Provision one fixed child below a trusted, already private native app
     /// data directory. No renderer path and no chmod/repair of existing
     /// directories; reject symlinks, mismatched ownership or device boundaries.
+    #[cfg(unix)]
     pub fn provision(parent: &Path) -> Result<Self, BindingError> {
         if !parent.is_absolute() { return Err(BindingError::UnsafeJournal); }
         let parent_fd=open_directory(parent)?;
@@ -93,6 +111,13 @@ impl JournaledQuarantine {
         Ok(owner)
     }
 
+    /// The tests name the private folder itself, as on Unix.
+    #[cfg(all(test, windows))]
+    fn from_trusted_directory(path: &Path) -> Result<Self, BindingError> {
+        Self::provision(path.parent().ok_or(BindingError::UnsafeJournal)?)
+    }
+
+    #[cfg(unix)]
     pub fn from_trusted_directory(path: &Path) -> Result<Self, BindingError> {
         if !path.is_absolute() { return Err(BindingError::UnsafeJournal); }
         let root = PrivateQuarantine::from_directory(open_directory(path)?)?;
@@ -102,12 +127,19 @@ impl JournaledQuarantine {
         Ok(owner)
     }
 
-    fn checked_leaf(&self, name: &str, directory: &Stat) -> Result<bool, BindingError> {
-        match statat(&self.root.directory,name,AtFlags::SYMLINK_NOFOLLOW) {
-            Ok(stat) if private_artifact(&stat,directory,u64::MAX) => Ok(true),
-            Err(Errno::NOENT) => Ok(false),
-            _ => Err(BindingError::UnsafeJournal),
+    fn entry(&self, name: &str) -> Result<Option<Identity>, BindingError> {
+        self.root.entry(name).map_err(|_| BindingError::UnsafeJournal)
+    }
+
+    /// Keep others from putting a finished model in place meanwhile, and
+    /// refuse when that already happened or started for this plan.
+    fn guard_fresh(&self, plan: &str) -> Result<File, BindingError> {
+        let lock = self.root.lock_names(false)?;
+        let (pending, installed) = names(plan);
+        if self.root.present(&pending)? || self.root.present(&installed)? {
+            return Err(BindingError::RecoveryRequired);
         }
+        Ok(lock)
     }
 
     fn journal_path(&self, create: bool) -> Result<(PathBuf,bool), BindingError> {
@@ -115,44 +147,27 @@ impl JournaledQuarantine {
     }
 
     fn checked_database(&self, name:&str, sidecars:[&str;3], create:bool) -> Result<(PathBuf,bool), BindingError> {
-        let directory=private_directory(&self.root.directory)?;
-        let current=private_directory(&open_directory(&self.path)?)?;
-        if !same_inode(&directory,&current) { return Err(BindingError::UnsafeJournal); }
-        let mut exists=self.checked_leaf(name,&directory)?;
+        if !self.root.is_at(&self.path) { return Err(BindingError::UnsafeJournal); }
+        let mut exists=self.entry(name)?.is_some();
         for sidecar in sidecars {
-            if self.checked_leaf(sidecar,&directory)? && !exists {
+            if self.entry(sidecar)?.is_some() && !exists {
                 return Err(BindingError::UnsafeJournal);
             }
         }
         if create && !exists {
-            match openat(&self.root.directory,name,OFlags::RDWR | OFlags::CREATE |
-                OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,Mode::from_raw_mode(0o600)) {
-                Ok(fd) => {
-                    let file=File::from(fd);
-                    self.root.validate(name,&file,u64::MAX)?;
-                    file.sync_all().map_err(|_|BindingError::UnsafeJournal)?;
-                    fsync(&self.root.directory).map_err(|_|BindingError::UnsafeJournal)?;
-                }
-                Err(Errno::EXIST) => {},
-                Err(_) => return Err(BindingError::UnsafeJournal),
-            }
-            exists=self.checked_leaf(name,&directory)?;
+            self.root.create(name).map_err(|_|BindingError::UnsafeJournal)?;
+            exists=self.entry(name)?.is_some();
             if !exists { return Err(BindingError::UnsafeJournal); }
         }
         Ok((self.path.join(name),exists))
     }
 
-    fn database_identity(&self) -> Result<Stat, BindingError> {
-        let (_,exists)=self.journal_path(false)?;
-        if !exists { return Err(BindingError::UnsafeJournal); }
-        let stat=statat(&self.root.directory,DB,AtFlags::SYMLINK_NOFOLLOW)
-            .map_err(|_|BindingError::UnsafeJournal)?;
-        let directory=private_directory(&self.root.directory)?;
-        if !private_artifact(&stat,&directory,u64::MAX) { return Err(BindingError::UnsafeJournal); }
-        Ok(stat)
+    fn database_identity(&self) -> Result<Identity, BindingError> {
+        if !self.journal_path(false)?.1 { return Err(BindingError::UnsafeJournal); }
+        self.entry(DB)?.ok_or(BindingError::UnsafeJournal)
     }
 
-    fn verify_database(&self, expected: &Stat) -> Result<(), BindingError> {
+    fn verify_database(&self, expected: &Identity) -> Result<(), BindingError> {
         if !same_inode(expected,&self.database_identity()?) {
             return Err(BindingError::UnsafeJournal);
         }
@@ -165,7 +180,7 @@ impl JournaledQuarantine {
         -> Result<JournaledStage<'_>,BindingError> {
         check(deadline,cancel)?;
         self.journal_path(false)?;
-        quota::check_capacity(&self.root.directory,ticket.spec().bytes,ticket.reserve_bytes())?;
+        self.root.check_space(ticket.spec().bytes,ticket.reserve_bytes())?;
         let _namespace=self.guard_fresh(ticket.plan_sha256())?;
         let key=key(&ticket)?;
         let mut stage=self.root.acquire(ticket,StagingMode::Fresh)?;
@@ -211,7 +226,7 @@ impl JournaledQuarantine {
         let mut stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
         stage.observe_prefix(deadline,cancel)?;
         stage.file.sync_all().map_err(|_|StageError::Io)?;
-        fsync(&self.root.directory).map_err(|_|StageError::Io)?;
+        self.root.sync_names()?;
         let (path,_)=self.journal_path(true)?;
         let database=self.database_identity()?;
         check(deadline,cancel)?;
@@ -292,7 +307,7 @@ impl JournaledQuarantine {
         }
         check(deadline,cancel).map_err(binding)?;
         let reserve=transfer.reserve_bytes;
-        quota::check_capacity(&self.root.directory,0,reserve).map_err(VerifiedSetError::from)?;
+        self.root.check_space(0,reserve).map_err(VerifiedSetError::from)?;
         let mut database=if action_count.is_none() || self.journal_path(false).map_err(VerifiedSetError::from)?.1 {
             Some(self.database_identity().map_err(VerifiedSetError::from)?)
         } else {None};
@@ -334,7 +349,7 @@ impl JournaledQuarantine {
                 return Err(JournalError::Conflict.into());
             }
             self.verify_database(&database)?;
-            quota::check_capacity(&self.root.directory,0,reserve)?;
+            self.root.check_space(0,reserve)?;
             check(deadline,cancel)?;
             Ok(observed)
         };
@@ -361,7 +376,7 @@ impl JournaledQuarantine {
         };
         let spec=stage.ticket.spec().clone();
         check(deadline,cancel)?;
-        quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
+        self.root.check_space(0,stage.ticket.reserve_bytes())?;
         if repair {
             stage.file.sync_all().map_err(|_|StageError::Io)?;
         }
@@ -387,7 +402,7 @@ impl JournaledQuarantine {
         check(deadline,cancel)?;
         self.verify_database(&database)?;
         if repair {
-            quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
+            self.root.check_space(0,stage.ticket.reserve_bytes())?;
             let session=journal::resume_entry(&path,key,&entry,true)?;
             self.verify_database(&database)?;
             check(deadline,cancel)?;
@@ -398,7 +413,7 @@ impl JournaledQuarantine {
             }
         }
         self.verify_database(&database)?;
-        quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
+        self.root.check_space(0,stage.ticket.reserve_bytes())?;
         stage.root.validate(&stage.name,&stage.file,spec.bytes)?;
         if stamp(&stage.file)?!=before {return Err(StageError::Changed.into());}
         check(deadline,cancel)?;
@@ -429,7 +444,7 @@ pub struct PendingTailRecovery<'a> {
     stage: LockedStage<'a>,
     key: JournalKey,
     entry: journal::Entry,
-    database: Stat,
+    database: Identity,
     before: Stamp,
     restart: bool,
 }
@@ -492,7 +507,7 @@ pub struct JournaledStage<'a> {
     stage: LockedStage<'a>,
     session: Session,
     offset: u64,
-    database: Stat,
+    database: Identity,
 }
 impl JournaledStage<'_> {
     pub fn ticket(&self) -> &ArtifactTicket { &self.stage.ticket }
@@ -507,7 +522,7 @@ impl JournaledStage<'_> {
         self.session.ensure_current()?;
         let remaining=self.stage.ticket.spec().bytes.checked_sub(self.offset)
             .ok_or(StageError::ResumeMismatch)?;
-        quota::check_capacity(&self.stage.file,remaining,self.stage.ticket.reserve_bytes())?;
+        self.owner.root.check_capacity(&self.stage.file,remaining,self.stage.ticket.reserve_bytes())?;
         Ok(())
     }
 
@@ -570,9 +585,14 @@ impl JournaledStage<'_> {
 mod tests {
     use super::*;
     use super::super::tests::{Fixture,ticket,deadline,sha,serial_fixture};
-    use std::{fs,io::Cursor,os::unix::fs::{symlink,PermissionsExt}};
+    use std::{fs,io::Cursor};
+    #[cfg(unix)]
+    use std::os::unix::fs::{symlink,PermissionsExt};
+    #[cfg(unix)]
     mod process_contention;
+    #[cfg(unix)]
     mod publication_steps;
+    #[cfg(unix)]
     mod local_copy;
     fn entry(owner:&JournaledQuarantine) -> journal::Entry {
         journal::load(&owner.path.join(DB),&key(&ticket()).unwrap()).unwrap().unwrap()
@@ -702,6 +722,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn download_set_checks_every_decision_and_stops_before_the_next_request() {
         use crate::hub_artifacts::transfer::journaled::{download_set_with,PartAction::*,SetTransferError,TransferError};
@@ -802,9 +823,11 @@ mod tests {
         let _serial=serial_fixture();
         let f=Fixture::new();
         // Exercise a linked temporary-directory ancestor even on Linux.
-        let alias=f.parent.join("alias");
-        symlink(&f.parent,&alias).unwrap();
-        let q=JournaledQuarantine::from_trusted_directory(&alias.join("quarantine")).unwrap();
+        #[cfg(unix)]
+        let chosen={let alias=f.parent.join("alias"); symlink(&f.parent,&alias).unwrap(); alias.join("quarantine")};
+        #[cfg(windows)]
+        let chosen=f.root.clone();
+        let q=JournaledQuarantine::from_trusted_directory(&chosen).unwrap();
         let c=AtomicBool::new(false);
         let path=f.root.join(leaf(&ticket()));
         assert!(q.reopen_verified(ticket(),deadline(),&c).is_err());
@@ -874,6 +897,7 @@ mod tests {
         let s=q.resume(ticket(),deadline(),&c).unwrap();
         assert!(s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{}).is_ok());
     }
+    #[cfg(unix)]
     #[test]
     fn journal_and_sidecar_links_never_touch_external_bytes() {
         let _serial = serial_fixture();
@@ -889,6 +913,7 @@ mod tests {
         assert_eq!(fs::read(&external).unwrap(),b"external");
     }
 
+    #[cfg(unix)]
     #[test]
     fn provision_fixed_child_and_reject_symlink_or_existing_nonprivate_root() {
         let _serial = serial_fixture();

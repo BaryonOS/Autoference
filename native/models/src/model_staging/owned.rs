@@ -12,6 +12,8 @@ mod quota;
 mod windows;
 #[cfg(windows)]
 pub use windows::PrivateQuarantine;
+#[cfg(windows)]
+use windows::{same_inode, size, Identity};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OwnershipError {
@@ -57,6 +59,10 @@ fn private_artifact(stat: &Stat, directory: &Stat, maximum: u64) -> bool {
         && u64::try_from(stat.st_size).is_ok_and(|bytes| bytes <= maximum)
 }
 
+#[cfg(unix)]
+type Identity = Stat;
+#[cfg(unix)]
+fn size(identity: &Identity) -> u64 { u64::try_from(identity.st_size).unwrap_or(u64::MAX) }
 #[cfg(unix)]
 fn same_inode(a: &Stat, b: &Stat) -> bool {
     a.st_dev == b.st_dev && a.st_ino == b.st_ino
@@ -120,6 +126,62 @@ impl PrivateQuarantine {
 
     fn check_capacity(&self, file: &File, remaining: u64, reserve: u64) -> Result<(), OwnershipError> {
         Ok(quota::check_capacity(file, remaining, reserve)?)
+    }
+
+    fn check_space(&self, remaining: u64, reserve: u64) -> Result<(), OwnershipError> {
+        self.check_capacity(&self.directory, remaining, reserve)
+    }
+
+    /// The private file that a name leads to, if there is one.
+    fn entry(&self, name: &str) -> Result<Option<Identity>, OwnershipError> {
+        match statat(&self.directory, name, AtFlags::SYMLINK_NOFOLLOW) {
+            Ok(stat) if private_artifact(&stat, &private_directory(&self.directory)?, u64::MAX) => Ok(Some(stat)),
+            Err(rustix::io::Errno::NOENT) => Ok(None),
+            _ => Err(OwnershipError::UnsafeArtifact),
+        }
+    }
+
+    /// Anything with this name, also a folder.
+    fn present(&self, name: &str) -> Result<bool, OwnershipError> {
+        match statat(&self.directory, name, AtFlags::SYMLINK_NOFOLLOW) {
+            Ok(_) => Ok(true),
+            Err(rustix::io::Errno::NOENT) => Ok(false),
+            Err(_) => Err(OwnershipError::Io),
+        }
+    }
+
+    /// Create an empty private file unless the name exists already.
+    fn create(&self, name: &str) -> Result<(), OwnershipError> {
+        match openat(&self.directory, name, OFlags::RDWR | OFlags::CREATE | OFlags::EXCL
+            | OFlags::NOFOLLOW | OFlags::CLOEXEC, Mode::from_raw_mode(0o600)) {
+            Ok(fd) => {
+                let file = File::from(fd);
+                self.validate(name, &file, u64::MAX)?;
+                file.sync_all().map_err(|_| OwnershipError::Io)?;
+                self.sync_names()
+            }
+            Err(rustix::io::Errno::EXIST) => Ok(()),
+            Err(_) => Err(OwnershipError::Io),
+        }
+    }
+
+    /// The path still leads to the held folder.
+    fn is_at(&self, path: &std::path::Path) -> bool {
+        let Ok(current) = rustix::fs::open(path, OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW
+            | OFlags::CLOEXEC, Mode::empty()) else { return false; };
+        matches!((private_directory(&self.directory), private_directory(&File::from(current))),
+            (Ok(held), Ok(current)) if same_inode(&held, &current))
+    }
+
+    /// Hold every name in the folder, shared or alone. A separate open file
+    /// keeps a shared owner from converting or dropping another thread's lock.
+    fn lock_names(&self, alone: bool) -> Result<File, OwnershipError> {
+        let fd = openat(&self.directory, ".", OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC
+            | OFlags::NOFOLLOW, Mode::empty()).map_err(|_| OwnershipError::UnsafeDirectory)?;
+        let directory = Self::from_directory(File::from(fd))?.directory;
+        flock(&directory, if alone { FlockOperation::NonBlockingLockExclusive } else { FlockOperation::NonBlockingLockShared })
+            .map_err(|_| OwnershipError::LockUnavailable)?;
+        Ok(directory)
     }
 
     fn observe(&self, _name: &str, file: &File) -> Result<Stat, OwnershipError> {
@@ -285,10 +347,12 @@ impl LockedStage<'_> {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, io::Cursor, os::unix::fs::{symlink, DirBuilderExt, PermissionsExt}, path::PathBuf};
+    use std::{fs, io::Cursor, path::PathBuf};
+    #[cfg(unix)]
+    use std::os::unix::fs::{symlink, DirBuilderExt, PermissionsExt};
     use std::sync::atomic::AtomicU64;
     use std::time::Duration;
 
@@ -309,12 +373,26 @@ mod tests {
             let parent = std::env::temp_dir().join(format!("autoference-owned-stage-{}-{}-{}",
                 std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos(),
                 SEQ.fetch_add(1, Ordering::Relaxed)));
+            #[cfg(windows)]
+            let (parent, root) = {
+                autoference_windows_fs::create_private_folder(&parent).unwrap();
+                let parent = fs::canonicalize(parent).unwrap();
+                let root = parent.join(autoference_windows_fs::QUARANTINE_DIRECTORY);
+                drop(PrivateQuarantine::provision(&parent).unwrap());
+                (parent, root)
+            };
+            #[cfg(unix)]
             fs::DirBuilder::new().mode(0o700).create(&parent).unwrap();
+            #[cfg(unix)]
             let root = parent.join("quarantine");
+            #[cfg(unix)]
             fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
             Self { parent, root }
         }
         fn quarantine(&self) -> PrivateQuarantine {
+            #[cfg(windows)]
+            return PrivateQuarantine::provision(&self.parent).unwrap();
+            #[cfg(unix)]
             PrivateQuarantine::from_directory(File::open(&self.root).unwrap()).unwrap()
         }
     }
@@ -380,6 +458,7 @@ mod tests {
         assert_eq!(fs::read(fixture.root.join(leaf(&ticket()))).unwrap(), b"abcdef");
     }
 
+    #[cfg(unix)]
     #[test]
     fn fresh_does_not_replace_and_resume_does_not_follow_links() {
         let _serial = serial_fixture();
@@ -416,6 +495,7 @@ mod tests {
         assert_eq!(fs::read(fixture.root.join(leaf(&ticket()))).unwrap(), b"abcx");
     }
 
+    #[cfg(unix)]
     #[test]
     fn refuses_nonprivate_directory_and_nonprivate_file() {
         let _serial = serial_fixture();
@@ -432,5 +512,4 @@ mod tests {
     }
 }
 
-#[cfg(unix)]
 pub mod journaled;

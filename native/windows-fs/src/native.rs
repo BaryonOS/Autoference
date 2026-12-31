@@ -1,7 +1,7 @@
 //! Native Windows handle observation and fixed-child provisioning.
 //! Raw pointers and account identities stay within this boundary.
 mod provision;
-pub use provision::{create_private_folder, create_private_stage, private_folder, provision_private_quarantine, PrivateJournalFiles, QUARANTINE_DIRECTORY};
+pub use provision::{create_private_folder, create_private_file, private_folder, provision_private_quarantine, PrivateJournalFiles, QUARANTINE_DIRECTORY};
 
 use crate::policy::{private_acl,sid_at};
 use std::{ffi::c_void,fs::File,mem::size_of,os::windows::io::{AsRawHandle,FromRawHandle,OwnedHandle},
@@ -398,19 +398,20 @@ pub fn inspect_directory_chain(handles:&[File],components:&[&str])->Result<Direc
     Ok(DirectoryChainEvidence{last:previous,relative:expected})
 }
 
-fn stage_name(leaf:&str)->bool {
-    let digest=|value:&str| value.len()==64&&value.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b));
-    leaf.strip_suffix(".stage").and_then(|name|name.split_once('.')).is_some_and(|(plan,part)|digest(plan)&&digest(part))
+/// One name without a separator, stream or trailing dot. The callers compare
+/// the full path of the opened object as well.
+fn plain_name(leaf:&str)->bool {
+    !leaf.is_empty()&&!leaf.ends_with('.')&&leaf.bytes().all(|b|b.is_ascii_alphanumeric()||b"._-".contains(&b))
 }
 
-/// Bind an already opened digest-named stage to the exact private directory
+/// Bind an already opened private file to the exact private directory
 /// observed through the retained literal chain. No path or identifiers
 /// leave the helper. Neither opening flags, sharing, entry identity nor
 /// app-level selection are proven by this function: native acquisition must
 /// independently retain the lock and compare a no-follow entry observation.
-pub fn inspect_private_stage_child(chain:&DirectoryChainEvidence,root:&File,file:&File,leaf:&str)
+pub fn inspect_private_child(chain:&DirectoryChainEvidence,root:&File,file:&File,leaf:&str)
     ->Result<PrivateIdentity,InspectError> {
-    if !stage_name(leaf) {return Err(InspectError::UnsafeObject);}
+    if !plain_name(leaf) {return Err(InspectError::UnsafeObject);}
     let (parent,relative)=observe_object(root,ObjectKind::Directory)?;
     if !parent.same_object(&chain.last)||relative!=chain.relative {return Err(InspectError::UnsafeObject);}
     let user=user_sid()?;
