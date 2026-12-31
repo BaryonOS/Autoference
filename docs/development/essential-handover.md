@@ -2078,3 +2078,24 @@ the same path between app launches, and cleared the old record. The
 replacement stayed unchanged and required a fresh inspection. Chromium
 with synthetic IPC checked partial restoration, refusal and retry.
 No runtime or model was executed.
+
+## M04 private stage on Windows · 2026-12-31
+
+`PrivateQuarantine` and `LockedStage` now also work on Windows. The writing,
+hashing and checking code is the same as on Linux; `owned/windows.rs` holds
+what differs. A new stage is created relative to the held private folder,
+readable for its user only, and never replaces a name. While it is held nobody
+else can open its content. Resuming hashes the kept bytes first and never cuts
+them off. `moves::move_new` moves a file or folder without replacing anything.
+
+Tested on hosted Windows (run 52947754345): write, hold, resume, verify, wrong
+prefix, wrong content, second name. Not built on Windows: the journal,
+publication and recovery after an interruption. Nothing in the app calls this
+yet, and no model was downloaded.
+
+An update was also tried on hosted Windows with two trial packages: 0.1.0,
+0.1.1 over it, back, forward, over an open app, removal and a new installation.
+The choice, the trust and the copied files stayed each time, and a measurement
+worked after the update. Removing the app keeps these files. Until a model has
+been measured, a restart forgets its own context limit; the app then asks for a
+smaller size.
