@@ -11,7 +11,7 @@ use crate::saved_models::{self, ResultView};
 use serde_json::{json, Value};
 use std::fs::File;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 use tauri::{async_runtime::spawn_blocking, Manager};
 
@@ -124,7 +124,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
         // This can be known before reading the whole model.
         if stored.is_some() && saved_models::storage_budget(&app).is_none() { tell(ResultView::Unchecked)?; }
         let label = if copy { text.saving_copy } else { text.checking_gguf };
-        let (observation, estimate, result) = dialog::work(owner, label, text.cancel, |working| {
+        let (done, stopped) = dialog::work(owner, label, text.cancel, |working| {
             let stop = working.stop();
             if let (Some(saved), Some(files)) = (&stored, &sources) {
                 saved.check_selection(files, deadline, stop)
@@ -146,11 +146,12 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
                         accept: Some(text.repair), other: None, cancel: text.cancel }, Some(deadline)) == Answer::Accepted(0)
                 }));
             }
-            // A stop at the last moment still means that the person does not want this model.
-            if result.is_none() && stop.load(Ordering::Acquire) { return Err("cancelled"); }
             Ok((observation, estimate, result))
-        })?;
+        });
+        let (observation, estimate, result) = done?;
         if let Some(result) = result { tell(result)?; }
+        // A stop at the last moment still means that the person does not want this model now.
+        if stopped { return Err("cancelled"); }
         let estimate = estimate.filter(|m| m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
         let shortfall = estimate.as_ref().map_or(Value::Null, |m| {
             let (cache, peak) = Computer::THIS.shortfalls(m.cache_bytes, m.host_bytes);
@@ -172,13 +173,15 @@ pub async fn offer_runtime(window: tauri::WebviewWindow, language: &str) -> Repl
         let (folder, _) = super::runtime_folder(&app)?;
         let held = super::folder_id(&folder)?;
         let deadline = Instant::now() + Duration::from_secs(120);
-        let (offer, copy) = dialog::work(owner, text.checking_runtime, text.cancel, |working|
-            autoference_storage::runtime_trust::stage_offer(&path, &held.join("runtimes"), deadline, working.stop()))
-            .map_err(|error| match error {
-                RuntimeError::IDENTITY_CANCELLED => "cancelled",
-                RuntimeError::Closure(reason) => reason.code(),
-                _ => "unavailable",
-            })?;
+        let (done, stopped) = dialog::work(owner, text.checking_runtime, text.cancel, |working|
+            autoference_storage::runtime_trust::stage_offer(&path, &held.join("runtimes"), deadline, working.stop()));
+        let (offer, copy) = done.map_err(|error| match error {
+            RuntimeError::IDENTITY_CANCELLED => "cancelled",
+            RuntimeError::Closure(reason) => reason.code(),
+            _ => "unavailable",
+        })?;
+        // Dropping the copy removes its folder.
+        if stopped { return Err("cancelled"); }
         app.state::<super::PendingTrust>().publish(super::RuntimeOffer { from: held, _pinned: folder, offer, copy })
     }).await
 }

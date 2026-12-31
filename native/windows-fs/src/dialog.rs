@@ -162,8 +162,9 @@ impl Working {
 
 /// Run `job` on another thread behind a window with only a Cancel button. The
 /// window closes when the job ends. Cancel, or a window that cannot open, asks
-/// the job to stop; its result is still returned. Blocks.
-pub fn work<T: Send>(owner: isize, title: &str, cancel: &str, job: impl FnOnce(&Working) -> T + Send) -> T {
+/// the job to stop. Returns its result and whether it was asked to stop, which
+/// can be after its last step. Blocks.
+pub fn work<T: Send>(owner: isize, title: &str, cancel: &str, job: impl FnOnce(&Working) -> T + Send) -> (T, bool) {
     let working = Working { stop: AtomicBool::new(false), done: AtomicBool::new(false), window: AtomicIsize::new(0) };
     struct Done<'a>(&'a AtomicBool);
     impl Drop for Done<'_> {
@@ -177,7 +178,8 @@ pub fn work<T: Send>(owner: isize, title: &str, cancel: &str, job: impl FnOnce(&
         });
         let question = Question { title, message: title, rows: &[], accept: None, other: None, cancel };
         if show(owner, &question, None, Some(&working)) != Answer::Other { working.stop.store(true, Ordering::Release); }
-        job.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+        let result = job.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        (result, working.stop.load(Ordering::Acquire))
     })
 }
 
@@ -209,6 +211,9 @@ unsafe extern "system" fn answer(window: HWND, message: u32, w: WPARAM, l: LPARA
                 let (id, event) = (w as u16, (w >> 16) as u32);
                 let chosen = id == IDOK as u16 || (id == LIST && event == LBN_DBLCLK);
                 if !chosen && id != OTHER && id != IDCANCEL as u16 { return 0; }
+                // Before the window goes, so that the work never sees a closed window without a stop.
+                let work = GetWindowLongPtrW(window, GWLP_USERDATA) as *const Working;
+                if !work.is_null() { (*work).stop.store(true, Ordering::Release); }
                 let row = SendMessageW(GetDlgItem(window, LIST.into()), LB_GETCURSEL, 0, 0).max(0);
                 EndDialog(window, if chosen { row + 3 } else if id == OTHER { 2 } else { 1 });
                 1
@@ -298,21 +303,36 @@ mod tests {
         assert_eq!(work(0, "Work that ends", "Cancel", |working| {
             std::thread::sleep(std::time::Duration::from_millis(300));
             working.stop().load(Ordering::Acquire)
-        }), false);
-        // Cancel reaches the work, and the work can own a question.
+        }), (false, false));
+        // The work ends at once, perhaps before there is a window.
+        assert_eq!(work(0, "Short work", "Cancel", |_| 7), (7, false));
         let until = Instant::now() + std::time::Duration::from_secs(60);
+        // The work asks a question of its own. It opens, because it stays until its limit.
+        let short = std::time::Duration::from_millis(200);
+        let (asked, stopped) = work(0, "Work that asks", "Cancel", |working| {
+            while working.owner(0) == 0 { assert!(Instant::now() < until); std::thread::yield_now(); }
+            let begin = Instant::now();
+            let answer = ask_until(working.owner(0), &Question { title: "Asked", message: "", rows: &[], accept: Some("Go on"), other: None, cancel: "Cancel" }, Some(begin + short));
+            (answer, begin.elapsed() >= short)
+        });
+        assert_eq!((asked, stopped), ((Answer::Cancelled, true), false));
+        // Cancel after the last step of the work still counts.
+        assert_eq!(work(0, "Late cancel", "Cancel", |working| {
+            while working.owner(0) == 0 { assert!(Instant::now() < until); std::thread::yield_now(); }
+            // SAFETY: the message carries only a number.
+            unsafe { PostMessageW(working.owner(0) as HWND, WM_COMMAND, IDCANCEL as usize, 0); }
+        }), ((), true));
+        // Cancel reaches the work.
         assert!(work(0, "Work that is stopped", "Cancel", |working| {
             while working.owner(0) == 0 { assert!(Instant::now() < until); std::thread::yield_now(); }
             // SAFETY: the message carries only a number.
             unsafe { PostMessageW(working.owner(0) as HWND, WM_COMMAND, IDCANCEL as usize, 0); }
             while !working.stop().load(Ordering::Acquire) { assert!(Instant::now() < until); std::thread::yield_now(); }
-            true
-        }));
+        }).1);
         // Without a window nobody can cancel, so the work is asked to stop.
         assert!(work(1, "No owner", "Cancel", |working| {
             while !working.stop().load(Ordering::Acquire) { assert!(Instant::now() < until); std::thread::yield_now(); }
-            true
-        }));
+        }).1);
     }
 
     #[test]
