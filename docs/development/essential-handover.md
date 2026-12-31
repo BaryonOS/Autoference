@@ -1,5 +1,12 @@
 # Essential application — persistent development handover
 
+## P02.1 Rules for signed releases, proposed · 2026-12-31
+
+[Proposed rules](../architecture/essential-release-contract.md) say what the app
+will check about a downloaded version, which keys it knows, and what happens
+with an older one. Nothing is built: first an independent reading, then the
+owner chooses who keeps the keys. The verifier itself is on main (#589).
+
 ## O04.3 First use on Windows, whole walk · 2026-12-31
 
 The Windows package was used as a person would on a hosted computer with
