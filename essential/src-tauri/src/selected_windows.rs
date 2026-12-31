@@ -116,13 +116,13 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
             ObservationError::Topology => "split",
             _ => "invalid",
         };
-        let tell = |result| {
-            let (title, message) = saved_models::outcome(text, result, false);
+        let tell = |result, stopped| {
+            let (title, message) = saved_models::outcome(text, result, stopped);
             dialog::ask(owner, &Question { title, message: &message, rows: &[], accept: None, other: None, cancel: text.close });
             saved_models::inspection_status(Some(result), false)
         };
         // This can be known before reading the whole model.
-        if stored.is_some() && saved_models::storage_budget(&app).is_none() { tell(ResultView::Unchecked)?; }
+        if stored.is_some() && saved_models::storage_budget(&app).is_none() { tell(ResultView::Unchecked, false)?; }
         let label = if copy { text.saving_copy } else { text.checking_gguf };
         let (done, stopped) = dialog::work(owner, label, text.cancel, |working| -> Result<_, &'static str> {
             let stop = working.stop();
@@ -148,8 +148,9 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
             }
             Ok((observation, estimate, result))
         });
+        if stopped && done.is_err() { return Err("cancelled"); }
         let (observation, estimate, result) = done?;
-        if let Some(result) = result { tell(result)?; }
+        if let Some(result) = result { tell(result, stopped)?; }
         // A stop at the last moment still means that the person does not want this model now.
         if stopped { return Err("cancelled"); }
         let estimate = estimate.filter(|m| m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
@@ -175,13 +176,13 @@ pub async fn offer_runtime(window: tauri::WebviewWindow, language: &str) -> Repl
         let deadline = Instant::now() + Duration::from_secs(120);
         let (done, stopped) = dialog::work(owner, text.checking_runtime, text.cancel, |working|
             autoference_storage::runtime_trust::stage_offer(&path, &held.join("runtimes"), deadline, working.stop()));
+        // Dropping a copy that was made removes its folder.
+        if stopped { return Err("cancelled"); }
         let (offer, copy) = done.map_err(|error| match error {
             RuntimeError::IDENTITY_CANCELLED => "cancelled",
             RuntimeError::Closure(reason) => reason.code(),
             _ => "unavailable",
         })?;
-        // Dropping the copy removes its folder.
-        if stopped { return Err("cancelled"); }
         app.state::<super::PendingTrust>().publish(super::RuntimeOffer { from: held, _pinned: folder, offer, copy })
     }).await
 }
