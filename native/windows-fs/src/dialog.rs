@@ -19,8 +19,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 fn wide(text: &str) -> Vec<u16> {
-    // An inner end mark would cut the text short, never run past it.
-    text.encode_utf16().chain([0]).collect()
+    // An inner end mark would shift every field after it in the window's description.
+    text.encode_utf16().filter(|unit| *unit != 0).chain([0]).collect()
 }
 
 /// The pattern as its own name, with the double end mark this list needs.
@@ -179,7 +179,7 @@ pub fn ask(owner: isize, question: &Question) -> Answer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, PostMessageW, LB_GETCOUNT};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, PostMessageW, LB_GETCOUNT, WM_CLOSE};
 
     #[test]
     fn the_list_of_patterns_ends_twice() {
@@ -187,9 +187,9 @@ mod tests {
         assert_eq!(text, "*.gguf\0*.gguf\0\0");
     }
 
-    /// Open the window, choose `row` if there is one, and press `button`.
-    fn pressed(rows: &[String], button: u16, row: usize) -> Answer {
-        let title = format!("Autoference question {} {button} {row}", std::process::id());
+    /// Open the window, choose `row` if there is one, and send `message`.
+    fn sent(rows: &[String], message: u32, button: u16, row: usize, other: Option<&str>) -> Answer {
+        let title = format!("Autoference question {} {message} {button} {row}", std::process::id());
         std::thread::scope(|threads| {
             threads.spawn(|| {
                 let name = wide(&title);
@@ -202,17 +202,23 @@ mod tests {
                         let window = FindWindowW(null(), name.as_ptr());
                         if window.is_null() { continue; }
                         let list = GetDlgItem(window, LIST.into());
-                        if rows.is_empty() { assert!(list.is_null()); }
-                        else if SendMessageW(list, LB_GETCOUNT, 0, 0) != rows.len() as isize { continue; }
+                        if rows.is_empty() {
+                            // A wrong list ends the question, so that the test fails instead of waiting.
+                            if !list.is_null() { PostMessageW(window, WM_CLOSE, 0, 0); return; }
+                        } else if SendMessageW(list, LB_GETCOUNT, 0, 0) != rows.len() as isize { continue; }
                         else { SendMessageW(list, LB_SETCURSEL, row, 0); }
-                        PostMessageW(window, WM_COMMAND, button.into(), 0);
+                        PostMessageW(window, message, button.into(), 0);
                         return;
                     }
                 }
             });
-            ask(0, &Question { title: &title, message: "First line\nSecond & last", rows,
-                accept: Some("Go on"), other: Some("Something else"), cancel: "Cancel" })
+            ask(0, &Question { title: &title, message: "First line\nSecond & l\0ast", rows,
+                accept: other.map(|_| "Go on"), other, cancel: "Cancel" })
         })
+    }
+
+    fn pressed(rows: &[String], button: u16, row: usize) -> Answer {
+        sent(rows, WM_COMMAND, button, row, Some("Something else"))
     }
 
     #[test]
@@ -222,5 +228,10 @@ mod tests {
         assert_eq!(pressed(&rows, OTHER, 1), Answer::Other);
         assert_eq!(pressed(&[], IDOK as u16, 0), Answer::Accepted(0));
         assert_eq!(pressed(&[], IDCANCEL as u16, 0), Answer::Cancelled);
+        assert_eq!(sent(&[], WM_CLOSE, 0, 0, Some("Something else")), Answer::Cancelled);
+        assert_eq!(sent(&[], WM_CLOSE, 0, 1, None), Answer::Cancelled);
+        assert_eq!(sent(&[], WM_COMMAND, IDCANCEL as u16, 1, None), Answer::Cancelled);
+        // A window without an owner that exists cannot open.
+        assert_eq!(ask(1, &Question { title: "No owner", message: "", rows: &[], accept: Some("Go on"), other: None, cancel: "Cancel" }), Answer::Cancelled);
     }
 }

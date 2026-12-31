@@ -6,7 +6,7 @@ use autoference_models::model_staging::{
     complete_set::ObserveSetError,
     owned::{
         journaled::{
-            local_copy::{copy_local_with_repair, prepare_local_store, saved::{saved_copies, SavedCopyPage}, CopyOutcome},
+            local_copy::{copy_local_with_repair, prepare_local_store, saved::{saved_copies, SavedCopy, SavedCopyPage}, CopyOutcome},
             BindingError, VerifiedSetError,
         },
         OwnershipError,
@@ -23,6 +23,8 @@ pub(crate) enum ResultView {
     Saved,
     Reused,
     Budget,
+    /// The storage budget did not allow checking a saved copy; nothing is known about the copy.
+    Unchecked,
     Declined,
     Cancelled,
     TimedOut,
@@ -130,9 +132,30 @@ pub(crate) fn save(
     }
 }
 
+/// Compare a saved copy with its record. A missing or too small budget is not a damaged copy.
+pub(crate) fn check_saved(app: &tauri::AppHandle, saved: &SavedCopy, files: &[std::fs::File], digests: &[String],
+    deadline: Instant, cancel: &AtomicBool) -> Result<Option<ResultView>, ObservationError> {
+    let Some(budget) = storage_budget(app) else { return Ok(Some(ResultView::Unchecked)) };
+    saved.verify(files, digests, budget, true, deadline, cancel).map_or_else(check_failure, |()| Ok(None))
+}
+
+fn check_failure(error: VerifiedSetError) -> Result<Option<ResultView>, ObservationError> {
+    match error {
+        VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
+            StageError::InsufficientStorage | StageError::StorageUnknown,
+        ))) | VerifiedSetError::Observation(ObserveSetError::Staging(
+            StageError::InsufficientStorage | StageError::StorageUnknown,
+        )) => Ok(Some(ResultView::Unchecked)),
+        // Another program, such as a virus scanner, has a part open. The text for a
+        // deadline says to try again later.
+        VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::LockUnavailable)) => Err(ObservationError::Deadline),
+        error => Err(verified_observation_error(error)),
+    }
+}
+
 pub(crate) fn inspection_status(saved: Option<ResultView>, expired: bool) -> Result<(), &'static str> {
     match saved {
-        Some(ResultView::Cancelled) => Err("cancelled"),
+        Some(ResultView::Cancelled | ResultView::Unchecked) => Err("cancelled"),
         Some(ResultView::TimedOut) => Err("timeout"),
         _ if expired => Err("timeout"),
         _ => Ok(()),
@@ -146,7 +169,7 @@ pub(crate) fn outcome(text: &'static Texts, result: ResultView, details_withheld
         Declined => (text.declined_title, text.declined_message),
         Saved => (text.saved_title, text.saved_message),
         Reused => (text.reused_title, text.reused_message),
-        Budget => (text.budget_title, text.budget_message),
+        Budget | Unchecked => (text.budget_title, text.budget_message),
         Cancelled => (text.cancelled_title, text.cancelled_message),
         TimedOut => (text.timed_out_title, text.timed_out_message),
         Unavailable => (text.unavailable_title, text.unavailable_message),
@@ -172,6 +195,18 @@ mod tests {
         assert_eq!(inspection_status(None, true), Err("timeout"));
         assert_eq!(inspection_status(None, false), Ok(()));
         assert_eq!(inspection_status(Some(ResultView::Cancelled), true), Err("cancelled"));
+    }
+
+    #[test]
+    fn a_saved_copy_is_not_called_damaged_for_a_budget_or_another_program() {
+        for stage in [StageError::InsufficientStorage, StageError::StorageUnknown] {
+            for error in [VerifiedSetError::from(stage), VerifiedSetError::Observation(ObserveSetError::Staging(stage))] {
+                assert_eq!(check_failure(error), Ok(Some(ResultView::Unchecked)));
+            }
+        }
+        assert_eq!(check_failure(OwnershipError::LockUnavailable.into()), Err(ObservationError::Deadline));
+        assert_eq!(check_failure(StageError::Changed.into()), Err(ObservationError::InvalidSelection));
+        assert_eq!(inspection_status(Some(ResultView::Unchecked), false), Err("cancelled"));
     }
 
     #[test]

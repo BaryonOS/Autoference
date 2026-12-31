@@ -2178,7 +2178,11 @@ saving share `saved_models.rs` with Linux; only the windows differ.
   except where there is a list. A window that cannot open counts as Cancel.
 - Recording a moved copy now opens its parts only for reading. A person can
   choose those very files after a stop between the move and the record.
-- If another program holds a part, the page says to try again later.
+- If another program holds a part of a saved copy, the page says to try again
+  later. While saving, the window says that the copy could not be confirmed.
+- A saved copy that cannot be checked for lack of storage budget is no longer
+  called damaged, on Linux too: the window about the budget appears instead.
+- If the list of saved copies cannot be read, a window says so first.
 
 A walk through the installed development package on a hosted Windows computer,
 with a small generated model, showed: no storage budget (refused, nothing
@@ -2187,6 +2191,7 @@ changed byte (refused), and Cancel. Not shown: a real model, a screen reader, a
 person's Windows computer.
 
 Known limits: a running check or copy has no Cancel button on Windows; closing
-the app stops it, and saving the same model again continues it. The list tells
+the app stops it, and saving the same model again continues it. The question
+about a repair counts in the 30 minutes. The list tells
 copies apart only by number and size, as on Linux. The file window still takes
 one file, so a model in several files cannot be chosen.

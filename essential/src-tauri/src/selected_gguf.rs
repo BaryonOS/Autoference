@@ -412,15 +412,13 @@ async fn choose(
             selection.observe_with_memory_at(DEFAULT_CONTEXT, deadline, &token)?
         };
         let matched = !supplied || observation.identity.shard_sha256 == expected;
-        if let Some(saved) = stored {
-            saved.verify(sources.as_deref().ok_or(ObservationError::InvalidSelection)?,
-                &observation.identity.shard_sha256,
-                local_copy::storage_budget(&app).ok_or(ObservationError::InvalidSelection)?,
-                true, deadline, &token)
-                .map_err(local_copy::verified_observation_error)?;
-        }
-        let saved = sources.zip(repair).filter(|_| matched).map(|(files, approve)|
-            local_copy::save(app, files, &observation.identity.shard_sha256, deadline, &token, approve));
+        let unchecked = match &stored {
+            Some(saved) => local_copy::check_saved(&app, saved, sources.as_deref().ok_or(ObservationError::InvalidSelection)?,
+                &observation.identity.shard_sha256, deadline, &token)?,
+            None => None,
+        };
+        let saved = unchecked.or_else(|| sources.zip(repair).filter(|_| matched).map(|(files, approve)|
+            local_copy::save(app, files, &observation.identity.shard_sha256, deadline, &token, approve)));
         let estimate = estimate.filter(|m| matched && m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
         let details = match learning {
             Some((scope, database)) if matched => {

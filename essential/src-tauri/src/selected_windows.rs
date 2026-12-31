@@ -6,7 +6,7 @@ use autoference_core::local_model::{AuthorizedLocalSelection, ObservationError};
 use autoference_core::runtime::{RuntimeError, DEFAULT_CONTEXT};
 use autoference_storage::reference_run::Computer;
 use autoference_windows_fs::{dialog::{self, Answer, Question}, program::path_of};
-use autoference_models::model_staging::owned::{journaled::{local_copy::saved::SavedCopy, BindingError, VerifiedSetError}, OwnershipError};
+use autoference_models::model_staging::owned::{journaled::local_copy::saved::SavedCopy};
 use crate::saved_models::{self, ResultView};
 use serde_json::{json, Value};
 use std::fs::File;
@@ -38,11 +38,15 @@ fn pick(owner: isize, title: &str, pattern: &str) -> Result<PathBuf, &'static st
 
 /// Offer the saved copies before a file. `None` means that the person wants a file.
 fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> Result<Option<SavedCopy>, &'static str> {
-    let (deadline, never) = (Instant::now() + Duration::from_secs(10), AtomicBool::new(false));
     let (mut copies, mut after) = (Vec::new(), None);
     loop {
-        // A library that cannot be read must not keep the person from a file.
-        let Ok(page) = saved_models::saved_page(app, deadline, &never, after.as_deref()) else { break };
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let Ok(page) = saved_models::saved_page(app, deadline, &AtomicBool::new(false), after.as_deref()) else {
+            // Say so, but do not keep the person from the other copies or a file.
+            dialog::ask(owner, &Question { title: text.saved_copies, message: text.unavailable_message, rows: &[],
+                accept: None, other: None, cancel: text.close });
+            break;
+        };
         copies.extend(page.copies);
         after = page.next_after;
         if after.is_none() { break; }
@@ -104,18 +108,25 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
             ObservationError::Topology => "split",
             _ => "invalid",
         };
+        let tell = |result| {
+            let (title, message) = saved_models::outcome(text, result, false);
+            dialog::ask(owner, &Question { title, message: &message, rows: &[], accept: None, other: None, cancel: text.close });
+            saved_models::inspection_status(Some(result), false)
+        };
+        if let (Some(saved), Some(files)) = (&stored, &sources) {
+            // Both can be known before reading the whole model.
+            if saved_models::storage_budget(&app).is_none() { tell(ResultView::Unchecked)?; }
+            saved.check_selection(files, deadline, &never)
+                .map_err(|error| refused(saved_models::binding_observation_error(error)))?;
+        }
         let (observation, estimate) = AuthorizedLocalSelection::from_open_files(true, files, bytes)
             .and_then(|selection| selection.observe_with_memory_at(DEFAULT_CONTEXT, deadline, &never))
             .map_err(refused)?;
         let digests = &observation.identity.shard_sha256;
         if let (Some(saved), Some(files)) = (&stored, &sources) {
-            let budget = saved_models::storage_budget(&app).ok_or("invalid")?;
-            saved.verify(files, digests, budget, true, deadline, &never)
-                .map_err(|error| match error {
-                    // Another program, such as a virus scanner, has a part open: try again later.
-                    VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::LockUnavailable)) => "timeout",
-                    error => refused(saved_models::verified_observation_error(error)),
-                })?;
+            if let Some(result) = saved_models::check_saved(&app, saved, files, digests, deadline, &never).map_err(refused)? {
+                tell(result)?;
+            }
         }
         if let (true, Some(files)) = (copy, sources) {
             let result = saved_models::save(app.clone(), files, digests, deadline, &never, |part, keep, tail| {
@@ -124,9 +135,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
                 dialog::ask(owner, &Question { title: text.repair_title, message: &question, rows: &[],
                     accept: Some(text.repair), other: None, cancel: text.cancel }) == Answer::Accepted(0)
             });
-            let (title, message) = saved_models::outcome(text, result, false);
-            dialog::ask(owner, &Question { title, message: &message, rows: &[], accept: None, other: None, cancel: text.close });
-            saved_models::inspection_status(Some(result), false)?;
+            tell(result)?;
         }
         let estimate = estimate.filter(|m| m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
         let shortfall = estimate.as_ref().map_or(Value::Null, |m| {
