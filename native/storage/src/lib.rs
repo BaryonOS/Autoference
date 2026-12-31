@@ -161,20 +161,22 @@ fn open_existing_private(path: &Path) -> Result<Connection, StoreError> {
 /// SQLite answers without reading the tables, because it can call a table that it does not
 /// know damage. So every new format of a file must raise its `user_version`; all are at 1 now.
 /// Not read from the file itself: closing that would drop the locks of this process on it.
-pub fn newer_format(path: &Path) -> bool {
-    let number = |conn: &Connection, name| conn.pragma_query_value(None, name, |row| row.get::<_, i64>(0));
-    open_read_only(path).ok().flatten().is_some_and(|conn| {
-        // `AU` and `AF` start every application id here; the preferences have none.
-        number(&conn, "application_id").is_ok_and(|id| id == 0 || matches!(id >> 16, 0x4155 | 0x4146))
-            && number(&conn, "user_version").is_ok_and(|version| version > 1)
-    })
+pub fn newer_format(path: &Path) -> bool { reads_as_newer(path) == Ok(true) }
+
+fn reads_as_newer(path: &Path) -> Result<bool, StoreError> {
+    let Some(conn) = open_read_only(path).map_err(|()| StoreError::Unavailable)? else { return Ok(false) };
+    let number = |name| conn.pragma_query_value(None, name, |row| row.get::<_, i64>(0));
+    // `AU` and `AF` start every application id here; the preferences have none.
+    let id = number("application_id")?;
+    Ok((id == 0 || matches!(id >> 16, 0x4155 | 0x4146)) && number("user_version")? > 1)
 }
 
 /// Remove a database together with its helpers; the helpers first, because
-/// `checked_database` refuses them without it. One of a newer build stays.
+/// `checked_database` refuses them without it. One of a newer build stays,
+/// and so does one that cannot tell now, such as while another program holds it.
 fn remove_private(path: &Path) -> Result<(), ()> {
     if !checked_database(path)? { return Ok(()); }
-    if newer_format(path) { return Err(()); }
+    if !matches!(reads_as_newer(path), Ok(false) | Err(StoreError::Damaged)) { return Err(()); }
     for suffix in ["-wal", "-shm", "-journal", ""] {
         let mut file = path.as_os_str().to_os_string();
         file.push(suffix);

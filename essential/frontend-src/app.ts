@@ -1945,13 +1945,13 @@ function paintParticipation(): void {
 function paintRecords(): void {
   const records = research?.records, unreadable = records?.state === "attempt-unreadable";
   element("records-unread").hidden = !unreadable && records?.state !== "unavailable";
-  put("records-unread", unreadable ? "research_record_unread" : "research_records_repair");
+  put("records-unread", unreadable ? "research_record_unread" : records?.newer ? "newer_data" : "research_records_repair");
   setHidden("records-delete-unread", !unreadable, "records-title");
   for (const name of outcomes) showParts(element("count-" + name), [amount(records?.[name])]);
   const none = records?.state === "ready" && !attempts.length && outcomes.every(name => records[name] === 0);
   element("records-none").hidden = !none;
   setHidden("records-json-toggle", none || records?.state === "unavailable", "records-title");
-  setHidden("records-delete-all", none, "records-title");
+  setHidden("records-delete-all", none || records?.newer === true, "records-title");
   setHidden("records-more", !attemptsNext, "records-title");
   const painted = JSON.stringify([language, attempts]);
   if (painted === attemptsPainted) return;

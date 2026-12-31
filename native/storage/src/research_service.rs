@@ -1958,13 +1958,18 @@ mod tests {
         let writer = Connection::open(&service.choices).unwrap();
         writer.execute_batch("PRAGMA journal_mode=DELETE; PRAGMA application_id=0; BEGIN IMMEDIATE;").unwrap();
         assert!(crate::newer_format(&service.choices));
+        // While its number cannot be read, it stays as well.
+        let holder = Connection::open(&service.records).unwrap();
+        holder.execute_batch("PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE;").unwrap();
+        assert_eq!(crate::remove_private(&service.records), Err(()));
+        drop(holder);
+        assert_eq!(crate::remove_private(&service.records), Ok(()));
         #[cfg(target_os = "linux")]
         {
-            let database = service.choices.to_str().unwrap();
-            let other = std::process::Command::new("python3").args(["-c",
-                "import sqlite3,sys\ntry: sqlite3.connect(sys.argv[1], timeout=0).execute('BEGIN IMMEDIATE')\nexcept sqlite3.OperationalError: print('locked')",
-                database]).output().unwrap();
-            assert_eq!(other.stdout, b"locked\n", "another process got the lock");
+            use std::os::unix::fs::MetadataExt;
+            let file = format!(":{} ", std::fs::metadata(&service.choices).unwrap().ino());
+            let locks = std::fs::read_to_string("/proc/locks").unwrap();
+            assert!(locks.lines().any(|line| line.contains(" WRITE ") && line.contains(&file)), "the lock is gone");
         }
     }
 

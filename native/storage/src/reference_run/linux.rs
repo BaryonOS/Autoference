@@ -669,6 +669,17 @@ mod tests {
         }
     }
 
+    /// A program that another test starts keeps a copy of a dropped lock until it has replaced itself.
+    fn once_free<T>(take: impl Fn() -> Result<T, &'static str>) -> Result<T, &'static str> {
+        let begin = Instant::now();
+        loop {
+            match take() {
+                Err("reference_busy") if begin.elapsed() < Duration::from_secs(10) => std::thread::sleep(Duration::from_millis(1)),
+                taken => return taken,
+            }
+        }
+    }
+
     #[test]
     fn an_interrupted_run_is_cleared_only_when_it_has_certainly_ended() {
         let folder = std::env::temp_dir().join(format!("reference-recovery-{}", std::process::id()));
@@ -684,15 +695,15 @@ mod tests {
         assert_eq!(lock(&folder).err(), Some("reference_busy"));
         assert_eq!(recovery_lock(&folder, &held, false).err(), Some("reference_busy"));
         drop(alone);
-        recovery_lock(&folder, &held, false).unwrap();
-        assert!(recovery_lock(&folder, &held, true).is_err());
-        lock(&folder).unwrap();
+        once_free(|| recovery_lock(&folder, &held, false)).unwrap();
+        assert!(once_free(|| recovery_lock(&folder, &held, true)).is_err());
+        once_free(|| lock(&folder)).unwrap();
         // Ended before the journal had any content.
         std::fs::write(folder.join(JOURNAL_FILE), b"").unwrap();
         // A missing note cannot prove cleanup of a pending intent.
         interrupt();
         assert_eq!(open_journal(&folder).err(), Some("reference_recovery_required"));
-        assert_eq!(recovery_lock(&folder, &held, true).err(), Some("reference_recovery_required"));
+        assert_eq!(once_free(|| recovery_lock(&folder, &held, true)).err(), Some("reference_recovery_required"));
         let marker = folder.join(LAST_RUN_FILE);
         std::os::unix::fs::symlink(&marker, &marker).unwrap();
         assert!(last_run(&folder).is_err());
@@ -707,19 +718,19 @@ mod tests {
         note_run(&folder, &folder).unwrap();
         assert_eq!(open_journal(&folder).err(), Some("reference_recovery_required"));
         assert_eq!(open_journal(&folder).err(), Some("reference_recovery_required"));
-        assert_eq!(recovery_lock(&folder, &held, true).err(), Some("reference_recovery_required"));
+        assert_eq!(once_free(|| recovery_lock(&folder, &held, true)).err(), Some("reference_recovery_required"));
         std::fs::write(folder.join(LAST_RUN_FILE), format!("damaged\n{}", folder.display())).unwrap();
-        assert_eq!(recovery_lock(&folder, &held, true).err(), Some("reference_recovery_required"));
+        assert_eq!(once_free(|| recovery_lock(&folder, &held, true)).err(), Some("reference_recovery_required"));
         // The computer restarted.
         std::fs::write(folder.join(LAST_RUN_FILE), previous).unwrap();
-        let recovered = recovery_lock(&folder, &held, true).unwrap();
+        let recovered = once_free(|| recovery_lock(&folder, &held, true)).unwrap();
         assert_eq!(lock(&folder).err(), Some("reference_busy"));
         drop(recovered);
         open_journal(&folder).unwrap();
         // A missing path outside the cgroup hierarchy proves nothing.
         interrupt();
         note_run(&folder, &folder.join("gone.scope")).unwrap();
-        assert_eq!(recovery_lock(&folder, &held, true).err(), Some("reference_recovery_required"));
+        assert_eq!(once_free(|| recovery_lock(&folder, &held, true)).err(), Some("reference_recovery_required"));
         assert_eq!(open_journal(&folder).err(), Some("reference_recovery_required"));
         std::fs::write(folder.join(LAST_RUN_FILE), previous).unwrap();
         open_journal(&folder).unwrap();

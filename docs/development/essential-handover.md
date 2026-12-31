@@ -2123,7 +2123,7 @@ that the older SQLite does not know, SQLite calls the file corrupt, and switchin
 tests off or deleting all records then removed it. `newer_format` asks SQLite only for
 the number, which works without knowing the tables, and `remove_private` now keeps such
 a file. The app shows one line about
-it on every page and offers no deletion on the page about tests. The first release needs
+it on every page and offers no deletion of such records or choices. The first release needs
 this, because an old version cannot learn it later. Therefore every new format of a file
 must raise its `user_version`, also when only a table is added.
 
