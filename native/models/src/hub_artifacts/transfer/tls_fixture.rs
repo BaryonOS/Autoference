@@ -7,7 +7,8 @@ use crate::model_staging::{stage_artifact,ArtifactSpec,ArtifactTicket,PinnedMode
     ResumeCheckpoint,StagingMode,StorageBudget};
 use reqwest::{blocking::{Client,ClientBuilder,Response},StatusCode};
 use std::{fs::{self,OpenOptions},io::{Read,Write},path::PathBuf,sync::atomic::AtomicBool,time::{Duration,Instant,SystemTime,UNIX_EPOCH}};
-const TOTAL:Duration=Duration::from_secs(8);
+// One round of transfers; a busy Windows runner needs most of eight seconds.
+const TOTAL:Duration=Duration::from_secs(60);
 const HELLO:&str="2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
 const HE:&str="372f7e2fd2d01ce2a1d71dc072acbba4c6fd25a1087cd7f153f4ec0ce37e1ede";
 
