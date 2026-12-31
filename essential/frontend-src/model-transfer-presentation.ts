@@ -7,7 +7,7 @@ const text = {
     verified_bytes: "The journal records verified artifact bytes. Installation and current file integrity are not established.",
     discarded: "The staging record was discarded. Files may still remain; no deletion is established.",
     missing: "No staging record for this artifact. Transfer and file state are unknown.",
-    authorization_required: "Fresh native authorization is required to inspect recovery.",
+    authorization_required: "Fresh native authorisation is required to inspect recovery.",
     changed: "Staging state changed. Fresh native status is needed.",
     unavailable: "Staging status is unavailable or invalid.",
     durable: "Durable staged artifact bytes",

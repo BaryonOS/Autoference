@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Apprendre ensemble. Optimiser individuellement.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analysez la dernière session Autoference locale terminée. Aucun modèle n'est chargé, aucune expérience n'est lancée et aucune donnée n'est transmise.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Un exécutable trouvé ne prouve ni le bon état de l'installation, ni la compatibilité, ni la possibilité de le gérer, ni la prise en charge de l'optimisation. Rien n'est exécuté ni modifié.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Vous aider à choisir une IA locale et à l'optimiser en toute sécurité est le premier bénéfice visé. La recherche plus large étudie le matériel et les logiciels au moyen de tests générés et contrôlés, et non votre activité personnelle.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "La recherche validée peut, à terme, nourrir l'adaptation native à l'échelle du système de BaryonOS. Sur les autres systèmes d'exploitation, Autoference se limite à l'optimisation de l'IA locale et à des expériences autorisées, bornées et réversibles, sans réglage continu à l'échelle du système. Ces bénéfices futurs n'ont pas été établis.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "L'application officielle Autoference est destinée aux participants au programme de recherche, mais rien dans l'application ne vous oblige à rejoindre ce programme. Rejoindre le programme, autoriser les tests et partager les résultats sont trois choix distincts. Au sein du programme, la contribution est mutuelle : les participants apportent des résultats de recherche et peuvent utiliser les connaissances constituées à partir de ces résultats. Vous décidez si les résultats sont envoyés automatiquement, contribution par contribution ou pas du tout ; cela ne change pas ce que l'application peut faire. Vous pouvez quitter le programme de recherche sans perdre de fonctionnalités, de résultats ni les optimisations locales dont vous disposez déjà. Cette version conserve les fiches de test sur cet appareil et n'envoie pas de données de recherche. Les conditions complètes du programme ne sont pas encore définitives. Les droits MIT existants et les ressources locales restent inchangés.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Index des profils non initialisé",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Enregistrer les préférences n'installe aucun modèle, n'autorise aucune recherche et ne démarre aucune inférence.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1570,7 +1570,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Le runtime n'a pas renvoyé de tokenisation utilisable du prompt de test. Rien n'a été mesuré.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1720,7 +1720,7 @@
     },
     "location_runtime_error": {
       "text": "Choisissez un fichier de runtime local ordinaire, sans liens et portant un nom reconnu, par exemple llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2135,7 +2135,7 @@
     },
     "invalid_response": {
       "text": "Réponse de métadonnées non reconnue",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

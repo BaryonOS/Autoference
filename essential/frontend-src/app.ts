@@ -1082,7 +1082,10 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
     const speeds = parseSpeeds(value.speeds);
     lastMeasurement = speeds ? keptSpeeds(speeds) : [];
   } catch (reason) {
-    if (turn === rememberedTurn && !forget) runtimeSelected = false;
+    if (turn === rememberedTurn && !forget) {
+      runtimeSelected = false;
+      lastMeasurement = [];
+    }
     if (reload && turn === rememberedTurn && chosen === reload) {
       chosen = changedChoice(reload, "invalid");
       chosenFailure = "settings_unreadable";
@@ -1231,7 +1234,7 @@ async function runReference(mode: "reference" | "compare" | "cold"): Promise<voi
           !Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || done < 0 || done > planned || (planned < 1 && !waiting)) return;
       const parts: ReferencePart[] = planned < 1 ? [] : [{key: compare || cold ? "compare_running" : "reference_running"}, {done, planned}];
       const elapsed = performance.now() - started;
-      if (done !== lastDone) { lastDone = done; completedAt = elapsed; }
+      if (done !== lastDone || waiting) { lastDone = done; completedAt = elapsed; }
       const estimate = compare && !waiting ? remainingSeconds(done, planned, completedAt, budget) : null;
       if (waiting) parts.push({key: "compare_waiting"});
       if (estimate !== null) {

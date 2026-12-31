@@ -915,6 +915,7 @@ def probe_cold_rates(page, url):
       }
       if (command === "remembered_choice" && args.forget === false) {
         window.__fixture.calls.push(command);
+        if (window.__fixture.speeds === "refused") throw "unavailable";
         return {schema:"essential-remembered-choice-v1", names:[], speeds:window.__fixture.speeds};
       }
       if (command === "reference_time_limits") {
@@ -994,11 +995,18 @@ def probe_cold_rates(page, url):
     expect(state).to_contain_text("Time to choose, as an estimate")
     context.select_option("4096")
     expect(state).to_be_empty()
-    # The last single measurement returns after a refresh or restart, and leaves when it is forgotten.
+    # The last single measurement returns after a refresh or restart, and leaves when
+    # the saved choice cannot be read or no longer has it.
     page.evaluate("""window.__fixture.speeds = {context:8192, isolation_weaker:true, generation:[21,22], prefill:[301,302]}""")
     page.locator("#refresh").click()
     expect(state).to_contain_text("Last measurement Context size in tokens 8,192 CPU sets were not available")
     expect(state).to_contain_text("Prompt processing 301 – 302 Generation 21 – 22")
+    page.evaluate("[window.__kept, window.__fixture.speeds] = [window.__fixture.speeds, 'refused']")
+    page.locator("#refresh").click()
+    expect(state).to_be_empty()
+    page.evaluate("window.__fixture.speeds = window.__kept")
+    page.locator("#refresh").click()
+    expect(state).to_contain_text("Generation 21 – 22")
     page.evaluate("window.__fixture.speeds = null")
     page.locator("#refresh").click()
     expect(state).to_be_empty()

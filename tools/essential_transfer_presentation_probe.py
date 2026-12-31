@@ -49,7 +49,7 @@ def probe(page, url, output):
     expect(status).to_contain_text("Files may still remain")
     expect(record.locator("dd")).to_have_count(0)
     for state, expected in (("missing", "unknown"), ("changed", "Fresh native status"),
-                            ("authorization_required", "Fresh native authorization")):
+                            ("authorization_required", "Fresh native authorisation")):
         render({"state": state})
         expect(status).to_contain_text(expected)
         expect(record.get_by_role("progressbar")).to_have_count(0)

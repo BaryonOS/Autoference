@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Mokytis kartu. Optimizuoti individualiai.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analizuokite naujausią užbaigtą vietinį „Autoference“ seansą. Neįkeliamas joks modelis, nepradedamas joks eksperimentas ir neperduodami jokie duomenys.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Rastas vykdomasis failas neįrodo diegimo tvarkingumo, suderinamumo, valdomumo ar optimizavimo palaikymo. Nieko nevykdoma ir nekeičiama.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Pirmoji numatyta nauda yra padėti jums pasirinkti ir saugiai optimizuoti vietinį DI. Platesnis tyrimas nagrinėja aparatinę ir programinę įrangą naudodamas kontroliuojamus sugeneruotus bandymus, o ne jūsų asmeninę veiklą.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Validavimą praėję tyrimai ilgainiui gali prisidėti prie „BaryonOS“ savojo visos sistemos pritaikymo. Kitose operacinėse sistemose „Autoference“ apsiriboja vietinio DI optimizavimu ir leistais, ribotais, grįžtamais eksperimentais, o ne nuolatiniu visos sistemos derinimu. Ši būsima nauda nėra įrodyta.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Oficiali „Autoference“ programa skirta tyrimų programos dalyviams, tačiau niekas „Autoference“ programoje neįpareigoja jūsų įstoti į tyrimų programą. Įstojimas, leidimas atlikti bandymus ir dalijimasis rezultatais yra trys atskiri pasirinkimai. Tyrimų programoje prisidedama abipusiai: dalyviai teikia tyrimų rezultatus ir gali naudotis iš šių rezultatų sukauptomis žiniomis. Jūs sprendžiate, ar rezultatai siunčiami automatiškai, atskirai kiekvienam indėliui, ar visai nesiunčiami; tai nekeičia to, ką gali „Autoference“ programa. Galite išstoti iš tyrimų programos neprarasdami nei funkcijų, nei rezultatų, nei vietinių optimizavimų, kuriuos jau turite. Ši versija saugo bandymų įrašus šiame įrenginyje ir nesiunčia tyrimų duomenų. Išsamios tyrimų programos sąlygos dar nėra galutinės. Esamos MIT licencijos teisės ir vietiniai ištekliai nesikeičia.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Profilių indeksas neinicijuotas",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Pageidavimų įrašymas neįdiegia modelio, nesuteikia leidimo tyrimams ir nepaleidžia inferencijos.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1570,7 +1570,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Vykdyklė negrąžino tinkamo naudoti bandomojo raginimo skaidymo į žetonus. Nieko neišmatuota.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1720,7 +1720,7 @@
     },
     "location_runtime_error": {
       "text": "Pasirinkite įprastą vietinį vykdyklės failą be nuorodų ir su atpažįstamu vardu, pavyzdžiui, llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2135,7 +2135,7 @@
     },
     "invalid_response": {
       "text": "Neatpažintas metaduomenų atsakymas",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

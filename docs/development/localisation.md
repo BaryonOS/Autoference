@@ -83,6 +83,8 @@ A new or changed English message that is not `critical` makes every language inc
 
 A message that falls back to English is marked as English, so that a screen reader pronounces it correctly. In scripts, write messages that may be `critical` with `show()` or `showParts()`, which set the mark; `t()` returns plain text without it. Text that comes from the native application is not marked yet.
 
+When only the spelling of the English changes, the translations and their status stay valid: renew the source hash and the pins without a new assessment.
+
 ## What users see
 
 A message is shown in the chosen language only when its translation is current. A `critical` message also needs the status `ai-verified` or `human-reviewed`. Without it the application shows that one message in English. The chat view is an exception: when one of its messages is missing, the whole view is in English.
