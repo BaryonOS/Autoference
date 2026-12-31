@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Inspecția modelului este în curs. Durează cel mult 5 minute.",
-      "source": "69a2ddc3",
+      "text": "Inspecția modelului este în curs. Durează cel mult 30 de minute.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

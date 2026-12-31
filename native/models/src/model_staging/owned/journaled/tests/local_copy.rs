@@ -579,6 +579,27 @@ fn pending(f: &Fixture, files: &[File], digests: &[String]) -> (JournaledQuarant
     (q, stage, id)
 }
 
+#[test]
+fn a_first_save_without_enough_budget_leaves_an_empty_list() {
+    use super::super::local_copy::{prepare_local_store, saved::saved_copies};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    // The temporary folder of macOS lies behind a link, which the library refuses.
+    #[cfg(unix)]
+    let app = f.parent.canonicalize().unwrap().join("refused-app");
+    #[cfg(windows)]
+    let app = f.parent.join("refused-app");
+    let store = prepare_local_store(&app, true).unwrap();
+    let bytes = complete_set::synthetic_gguf(None);
+    let path = f.parent.join("selected");
+    fs::write(&path, &bytes).unwrap();
+    let c = AtomicBool::new(false);
+    assert_eq!(copy_local(&store, vec![File::open(&path).unwrap()], &[sha(&bytes)], 1, true, deadline(), &c),
+        Err(StageError::InsufficientStorage.into()));
+    let page = saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert!(page.copies.is_empty() && page.next_after.is_none());
+}
+
 #[cfg(windows)]
 #[test]
 fn the_private_library_is_made_once_and_used_again() {
@@ -667,4 +688,37 @@ fn a_saved_copy_is_offered_and_checked_while_its_files_are_open() {
     assert_eq!((first.copies.len(), first.next_after.is_some()), (127, true));
     let second = saved_copies(&app, true, deadline(), &c, first.next_after.as_deref()).unwrap();
     assert_eq!((second.copies.len(), second.next_after.is_none()), (3, true));
+}
+
+/// The copy stopped after the move and before the record, and the person then
+/// chooses the moved files themselves. They stay open while they are recorded.
+#[test]
+fn a_moved_copy_is_recorded_while_its_own_files_are_chosen() {
+    use super::super::{local_copy::manifest, publication::{part_name, PublicationStep}};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let c = AtomicBool::new(false);
+    let (parts, _) = split_fixture();
+    let digests = parts.iter().map(|b| sha(b)).collect::<Vec<_>>();
+    let originals = [f.parent.join("original"), f.parent.join("second")];
+    for (p, bytes) in originals.iter().zip(&parts) { fs::write(p, bytes).unwrap(); }
+    let open = |paths: &[PathBuf]| paths.iter().map(|p| File::open(p).unwrap()).collect::<Vec<_>>();
+    let set = manifest(&open(&originals), &digests).unwrap();
+    let approved = || set.clone().authorize(true, StorageBudget {
+        free_bytes: Some(1024), reserve_bytes: 0, authorized_additional_bytes: 1024,
+    }).unwrap();
+    let q = JournaledQuarantine::provision(&f.root).unwrap();
+    for (ticket, data) in approved().into_tickets().into_iter().zip(&parts) {
+        q.begin(ticket, deadline(), &c).unwrap()
+            .stage(&mut std::io::Cursor::new(data), deadline(), &c, |_, _| {}).unwrap();
+    }
+    for step in [PublicationStep::Prepare, PublicationStep::Rename] {
+        q.publication_step(approved(), step, true, deadline(), &c).unwrap();
+    }
+    let installed = q.path.join(format!("installed-{}", set.plan_sha256()));
+    let moved = [installed.join(part_name(0, 2)), installed.join(part_name(1, 2))];
+    let chosen = open(&moved);
+    drop(q);
+    assert_eq!(copy_local(&f.root, open(&moved), &digests, 1024, true, deadline(), &c), Ok(Saved));
+    drop(chosen);
 }

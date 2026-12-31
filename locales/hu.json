@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "A modell ellenőrzése folyamatban. Legfeljebb 5 percig tart.",
-      "source": "69a2ddc3",
+      "text": "A modell ellenőrzése folyamatban. Legfeljebb 30 percig tart.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

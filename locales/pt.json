@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Inspeção do modelo em curso. Demora no máximo 5 minutos.",
-      "source": "69a2ddc3",
+      "text": "Inspeção do modelo em curso. Demora no máximo 30 minutos.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

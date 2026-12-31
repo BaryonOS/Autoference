@@ -84,6 +84,12 @@ pub fn saved_copies(
     if after.is_some_and(|cursor| !lower_hex(cursor, 64)) {
         return Err(StageError::InvalidManifest.into());
     }
+    // A first save that was refused for lack of budget leaves the library without this folder.
+    let store = app.join("local-models-v1");
+    if std::fs::symlink_metadata(&store).is_ok_and(|found| found.is_dir())
+        && std::fs::symlink_metadata(store.join(ROOT)).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound) {
+        return Ok(SavedCopyPage::default());
+    }
     let (_, root) = library(app)?;
     let path = place(app, &root);
     let root = Arc::new(root);

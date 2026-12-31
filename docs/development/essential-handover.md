@@ -2164,5 +2164,41 @@ offering saved copies again now use the shared code on Windows too.
   the parts closed to writers from this check until loading is done.
 
 Windows and Linux run the same copy tests. Windows has its own test for the
-private folder and for a saved model whose files are open. The app has no
-Windows screen for this yet.
+private folder and for a saved model whose files are open.
+
+## M04 saving and choosing a copy in the Windows app · 2026-12-31
+
+"Choose GGUF file" first lists the saved copies, if there are any; one button
+goes on to the file window. The question before the check has a third button,
+"Keep a copy…". Saving asks once more and tells how it ended. Checking and
+saving share `saved_models.rs` with Linux; only the windows differ.
+
+- `dialog::ask` makes the question window: a text, a list of any length and up
+  to three buttons in the language of the app. Cancel is the standard button,
+  except where there is a list. A window that cannot open counts as Cancel.
+- Recording a moved copy now opens its parts only for reading. A person can
+  choose those very files after a stop between the move and the record.
+- If another program holds a part of a saved copy, the page says to try again
+  later. While saving, the window says that the copy could not be confirmed.
+- A saved copy that cannot be checked for lack of storage budget is no longer
+  called damaged, on Linux too: the window about the budget appears instead.
+- If the list of saved copies cannot be read, a window says so first.
+
+A walk through the installed development package on a hosted Windows computer,
+with a small generated model, showed: no storage budget (refused, nothing
+made), saving, choosing the saved copy, no second copy of the same model, one
+changed byte (refused), and Cancel. Not shown: a real model, a screen reader, a
+person's Windows computer.
+
+One real transfer ran on a hosted Windows computer (run 52989761455, on a trial
+branch, with the owner's approval): a public model of 639,446,688 bytes. It was
+cancelled after about 200 MB, went on from the saved 201,333,641 bytes, matched
+its pinned SHA-256, was published and was recorded, in 236 seconds. Nothing was
+kept. It called the transfer code directly; the app has no download screen on
+Windows, and the model was not started.
+
+Known limits: a running check or copy has no Cancel button on Windows; closing
+the app stops it, and saving the same model again continues it. The question
+about a repair counts in the 30 minutes. The list tells
+copies apart only by number and size, as on Linux. The file window still takes
+one file, so a model in several files cannot be chosen.

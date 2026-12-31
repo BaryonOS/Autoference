@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Modellprüfung läuft. Sie dauert höchstens 5 Minuten.",
-      "source": "69a2ddc3",
+      "text": "Modellprüfung läuft. Sie dauert höchstens 30 Minuten.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

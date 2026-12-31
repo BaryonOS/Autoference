@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Inspection du modèle en cours. Elle prend 5 minutes au maximum.",
-      "source": "69a2ddc3",
+      "text": "Inspection du modèle en cours. Elle prend 30 minutes au maximum.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Ispezione del modello in corso. Richiede al massimo 5 minuti.",
-      "source": "69a2ddc3",
+      "text": "Ispezione del modello in corso. Richiede al massimo 30 minuti.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {

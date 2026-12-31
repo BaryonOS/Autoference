@@ -1769,8 +1769,8 @@
       "status": "ai-verified"
     },
     "gguf_pending_windows": {
-      "text": "Pregled modela poteka. Traja največ 5 minut.",
-      "source": "69a2ddc3",
+      "text": "Pregled modela poteka. Traja največ 30 minut.",
+      "source": "27be12cc",
       "status": "ai-verified"
     },
     "gguf_checked": {
