@@ -82,9 +82,9 @@ $server = (Get-ChildItem "$env:RUNNER_TEMP/official" -Recurse -Filter llama-serv
 $model = Join-Path $env:RUNNER_TEMP 'tiny.gguf'
 function Close-App { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue; Start-Sleep 3 }
 try {
-  Open-App; Press 'Local AI'; Press 'Copy and review a runtime'; Choose $server
+  Open-App; Press 'Local AI'; Look '0-old'; Press 'Run reference measurement'; Look '0-nothing-chosen'; Press 'Copy and review a runtime'; Choose $server
   foreach ($n in 1..60) { if (Has 'Trust this copy') { break }; Start-Sleep 1 }
-  Press 'Trust this copy'; Start-Sleep 4
+  Look '0-review'; Press 'Trust this copy'; Start-Sleep 6; Look '0-trusted'
   Press 'Choose GGUF file'; Choose $model; Confirm; Start-Sleep 5; Look '1-old-chosen'; Close-App; Kept 'old'
   Run-Msi $new '/i'; Open-App; Press 'Local AI'; Look '2-new'
   Press 'Run reference measurement'; Until-Stopped 200; Look '3-new-measured'; Close-App; Kept 'new'
