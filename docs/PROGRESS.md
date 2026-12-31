@@ -2,10 +2,10 @@
 
 ![Fixed acceptance progress](assets/progress.svg)
 
-**Current score: 18/100 (18%).**
+**Current score: 17/100 (17%).**
 
-Assessment: 2026-12-17 at source commit [3196f5f4](https://github.com/BaryonOS/Autoference/commit/3196f5f4e1e1fe5bd8a2d8bb9bd31bd36f51b894).
-Rubric v2 is unchanged. Track S reconciliation only: S01.1 and S02.1 are proposed done on merged threat inventory and verified language/dependency controls (#61, #66, #70, #77, #94, #109). Historical failed Rust group report uploads remain recorded; corrected nine-context protection and #94 and #109 exact protected groups succeeded. All S gates remain open, including independent security/privacy/rights reviews and release disposition of the chrono INFO notice (#73). S01.2/S01.3 preparatory slices do not establish full task completion; C02.1/W01.1 remain open. No score, weight or other-track state change; prior F reconciliation remains intact. Track R task-only reconciliation: R01.1, R01.2 and R02.1 are proposed done on already merged, source-bound software/fixture assessments (#56, #64, #83, #89, #114). Earlier Rust CodeQL merge-group SARIF upload failures are preserved and reconciled with later successful protected scans on unchanged implementations. All R gates stay open pending separate reviewed acceptance; R02.2, R03.1 formal merge-evidence assessment, R04.1 and R06.1 remain open in the register. No score, weight or other-track state change. Track L task-only reconciliation: L03.1 proposed done on merged offline participation lifecycle and read-only incumbent preservation (#74, #116, #136), with S01.1 done. Actual protected #116 Linux job ran all three core lifecycle tests and the engine-generated SQLite regression, including preserved incumbent bytes. Retain the earlier #74 Rust SARIF failure and #136 initial shared-inventory failure. No operational authorization, legal approval, UI-rendering claim, gate acceptance, score, weight or other-track state change; L03.2 and other prerequisite-blocked work remain open. Track R task-only follow-up: R03.1 proposed done on merged #114 and the protected integration assessment delivered with #141. Verified unchanged stream codec and fake loopback fixture blobs at current main; exact head and merge group workflows passed, including named seven codec and two finite loopback regressions. R04.1 becomes eligible; actual guard-backed execution R03.2 remains blocked on R02.3. No physical, production, measured performance, gate, score, weight or other-track acceptance change. Track U task-only reconciliation: U02.1 proposed done on merged guided onboarding (#62, #99), with U01.1 and H01.1 done and the merged native WebView assessment. Actual isolated Linux WebView keyboard/AT-SPI roles, explicit native SQLite save, Dutch preferences and language after normal restart, responsive Chromium screenshots and no execution or permission from preferences satisfy the scoped criterion. Retain the historical #62 Rust group SARIF upload failure, with #99 all-green protected group evidence. No human usability or assistive-technology review, cross-platform runtime, physical or production claim; U02.2, U02.3, U03 and U04 remain open. No gate acceptance, score, weight or other-track state change. Track O task-only follow-up: O07.1 is proposed done on the protected #55 integration. Both prerequisites are done. The subsequent shared interval refactor preserves the tested selector rules; all six selector regressions passed on inspected main. O07 stays open. Gate status, score and weights are unchanged. Batch task-only reconciliation on 2026-12-17 against main 31dcc4e: M06.1, W01.1, W05.1 and W05.2 are recorded done on their owners' merged done proposals. Each acceptance clause maps to named fixture tests that still exist and pass at that commit, including the exact-main three-platform merge-group native run. S01.3 stays open because the owner's later assessments are in progress. Every gate keeps its status; R01 still awaits a reviewed formal acceptance decision. Software/fixture evidence only; no physical, independent-review, production, score or weight change. Owner-designated reconciliation on 2026-12-17 against main 3196f5f: gate R01 is accepted after the project owner approved putting it to formal acceptance and reviewed this decision. Both tasks were done; a separate AI verifier re-ran every acceptance clause on that main (637 native tests passed) and confirmed the earlier rejection is closed: the supervisor role refuses while inference is off. Software/fixture evidence only; no physical, real-runtime or human review claim. Inference stays disabled. Weights and rubric are unchanged; the score rises only by R01's fixed points. Owner-designated reconciliation on 2026-12-17 against main 3196f5f: H05.1 is recorded done on its owner's merged done proposal (#372), and gate H05 is accepted after the project owner approved putting it to formal acceptance and reviewed this decision. A separate AI verifier mapped every H05.1 clause to a passing test. Software/fixture evidence only; directory and symlink discovery is Linux-only; the desktop crate's unit tests and the frontend stale-state handling are not run in CI; no physical, live service or human review claim. Weights and rubric are unchanged; the score rises only by H05's fixed points. Owner-directed reconciliation on 2026-12-17 against main 209758a: O02.2 is recorded done after its verifier gaps were closed (#371, #377), and gate O02 is put to formal acceptance after the project owner approved putting it forward; this PR is the decision for the owner to review. A separate AI verifier mapped every O02 clause to a passing test and caught four mutations. Software/fixture evidence only; the selected lookup has no production caller yet (O04.3); the no-execution guard is a source scan; end-to-end tests are Linux-only; no physical, live or human review claim. Weights and rubric are unchanged; the score rises only by O02's fixed points.
+Assessment: 2026-12-31 at source commit [de46e23b](https://github.com/BaryonOS/Autoference/commit/de46e23bcf649ced829d4f4f4722295ceae60508).
+Rubric v2 and all weights are unchanged. Every open task and gate was compared with the evidence on main. The score falls from 18 to 17: gate R01 is reopened. Its acceptance says that production launch remains disabled until R02, but the application starts a local model on Linux since #423 and on Windows x86-64 since #456, while R02 is open. The maintainer authorised that launch within limits; the authorisation does not meet the unchanged acceptance text. The lifecycle tests of R01.2 still pass, so its task record stays done; the gate can be accepted again when R02 is accepted. Five tasks are done: H02.1, R06.1, O03.2, L01.1 and S01.3. They complete no gate and add no points. Twelve tasks with finished prerequisites are recorded as in progress. No physical, independent-review or production gate is claimed. Twelve tests that need a delegated cgroup return early in hosted CI, so their hosted pass is no evidence. Earlier reconciliations remain in the history of this file and in the append-only assessments.
 
 Fixed 100 weighted acceptance points for Autoference as the general-purpose autonomous distributed hardware/software optimization research platform, its immediately useful native Essential AI application, collective empirical knowledge lifecycle, multi-domain workload and adaptive-policy research, and a verified portable BaryonOS consumer interface/reference harness. Actual native BaryonOS integration, OS policy enforcement and per-device OS validation belong to the separate BaryonOS project and are explicitly not claimed by 100/100 here. No elapsed-effort percentage, universal hardware guarantee or security score. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.
 
@@ -14,17 +14,17 @@ Accepted gates receive their full fixed weight; open gates receive zero. Impleme
 | Track | Accepted | Weight | Gates accepted | Tasks done |
 |---|---:|---:|---:|---:|
 | F — Foundation, contracts and integration | 6 | 6 | 4/4 | 6/6 |
-| H — Hardware and resource characterization | 3 | 10 | 2/5 | 2/8 |
+| H — Hardware and resource characterization | 3 | 10 | 2/5 | 3/8 |
 | M — Model advice and model management | 3 | 8 | 3/6 | 4/10 |
-| R — Native runtime, inference and independent safety | 1 | 10 | 1/6 | 4/14 |
-| O — Shared scientific optimization and inference validation | 2 | 12 | 2/7 | 4/17 |
+| R — Native runtime, inference and independent safety | 0 | 10 | 0/6 | 5/14 |
+| O — Shared scientific optimization and inference validation | 2 | 12 | 2/7 | 5/17 |
 | C — Collective infrastructure and machine learning | 1 | 14 | 1/7 | 1/21 |
-| L — Collective application integration | 0 | 6 | 0/4 | 1/11 |
+| L — Collective application integration | 0 | 6 | 0/4 | 2/11 |
 | U — Orbitaal, onboarding and user experience | 1 | 5 | 1/4 | 2/9 |
-| S — Security, privacy and governance | 0 | 7 | 0/4 | 2/11 |
+| S — Security, privacy and governance | 0 | 7 | 0/4 | 3/11 |
 | P — Platform support, packages and maintainable releases | 1 | 4 | 1/4 | 1/19 |
 | W — General research engine, generated workloads and adaptive policy | 0 | 18 | 0/8 | 3/23 |
-| **Total** | **18** | **100** | **15/59** | **30/149** |
+| **Total** | **17** | **100** | **14/59** | **35/149** |
 
 ## Active and eligible next tasks
 
@@ -32,23 +32,19 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 
 | ID | Track | Mode | State | Task |
 |---|---|---|---|---|
-| H02.1 | H | code | ready | CPU and memory topology |
-| H02.2 | H | code | ready | Accelerator topology and runtime capability mapping |
-| M04.1 | M | code | ready | Private file ownership and journal binding |
-| R04.1 | R | code | ready | Single local task controller and resource scheduling |
-| R06.1 | R | code | ready | External runtime ownership and adapter boundaries |
-| O03.1 | O | code | ready | Native benchmark protocol and measurement parity |
-| O03.2 | O | code | ready | Quality and numerical non-inferiority protocol |
-| C02.1 | C | code | ready | Domain-neutral empirical envelope and inference extension |
-| L01.1 | L | code | ready | Native verified fixture client and trust boundary |
-| S01.3 | S | code | ready | General workload and adaptive-controller trust model |
-| P02.1 | P | code | ready | Reproducible release and installation pipeline |
-| P03.1 | P | code | ready | Windows native safety and lifecycle adapter |
+| H02.2 | H | code | in progress | Accelerator topology and runtime capability mapping |
+| M04.1 | M | code | in progress | Private file ownership and journal binding |
+| R04.1 | R | code | in progress | Single local task controller and resource scheduling |
+| O03.1 | O | code | in progress | Native benchmark protocol and measurement parity |
+| C02.1 | C | code | in progress | Domain-neutral empirical envelope and inference extension |
+| L01.2 | L | code | in progress | Local cache, exact lookup and cold-start fallback |
+| P02.1 | P | code | in progress | Reproducible release and installation pipeline |
+| P03.1 | P | code | in progress | Windows native safety and lifecycle adapter |
+| P03.7 | P | code | in progress | Linux ARM64 adapter and package |
+| W04.1 | W | code | in progress | Common experiment identity and metric contracts |
+| W05.3 | W | code | in progress | Storage, networking, IPC and idle/background scenarios |
+| W07.1 | W | code | in progress | Parameter applicability and controlled study design |
 | P03.4 | P | code | ready | macOS native safety and lifecycle adapter |
-| P03.7 | P | code | ready | Linux ARM64 adapter and package |
-| W04.1 | W | code | ready | Common experiment identity and metric contracts |
-| W05.3 | W | code | ready | Storage, networking, IPC and idle/background scenarios |
-| W07.1 | W | code | ready | Parameter applicability and controlled study design |
 
 ## Fixed acceptance register
 
@@ -69,7 +65,7 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 | M04 | Actual model transfer and durable recovery | 2 | open |
 | M05 | Owned model lifecycle and reuse | 1 | open |
 | M06 | Usable evidence-based model advisor | 2 | open |
-| R01 | Native runtime contract and verified executable lifecycle | 1 | accepted |
+| R01 | Native runtime contract and verified executable lifecycle | 1 | open |
 | R02 | Independent native supervisor and enforcement | 3 | open |
 | R03 | Native inference and measurement interface | 2 | open |
 | R04 | Session lifecycle, resource policy and recovery | 1 | open |
@@ -125,7 +121,6 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 - M01: https://github.com/BaryonOS/Autoference/pull/32 https://github.com/BaryonOS/Autoference/pull/39 https://github.com/BaryonOS/Autoference/pull/41 https://github.com/BaryonOS/Autoference/actions/runs/48154113585
 - M02: https://github.com/BaryonOS/Autoference/pull/43 https://github.com/BaryonOS/Autoference/pull/44 https://github.com/BaryonOS/Autoference/actions/runs/48152009499
 - M03: https://github.com/BaryonOS/Autoference/pull/44 https://github.com/BaryonOS/Autoference/pull/45 https://github.com/BaryonOS/Autoference/actions/runs/48154113585
-- R01: https://github.com/BaryonOS/Autoference/pull/368 https://github.com/BaryonOS/Autoference/actions/runs/50160197574 docs/progress/assessments/2026-12-17-R01.2-gate-independent-verification.json
 - O01: https://github.com/BaryonOS/Autoference/actions/runs/48154113517 https://github.com/BaryonOS/Autoference/blob/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3/research/provenance/import-verification.md
 - O02: https://github.com/BaryonOS/Autoference/pull/377 docs/progress/assessments/2026-12-17-O02.2-gate-independent-verification.json
 - C01: https://github.com/BaryonOS/Autoference/pull/33 https://github.com/BaryonOS/Autoference/actions/runs/48145651508 https://github.com/BaryonOS/Autoference/actions/runs/48145651130

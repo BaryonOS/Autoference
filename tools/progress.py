@@ -179,6 +179,12 @@ def assessments(data, root=ROOT):
         require(row["status"] != "done" or bool(row["evidence"]), "Done assessment requires evidence")
 
 
+def age_warning(data, today):
+    """Return an advisory line when the register is over two weeks old; never a gate."""
+    days = (today - datetime.date.fromisoformat(data["assessment_date"])).days
+    return f"::warning title=Progress register (advisory)::The register is {days} days old; reassess the open gates." if days > 14 else ""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -194,6 +200,8 @@ def main():
             path.write_text(content, encoding="utf-8")
         else:
             require(path.read_text(encoding="utf-8") == content, "Stale generated view: " + name)
+    if warning := age_warning(data, datetime.date.today()):
+        print(warning)
     print("Validated fixed acceptance register, task graph, assessments and generated views.")
 
 

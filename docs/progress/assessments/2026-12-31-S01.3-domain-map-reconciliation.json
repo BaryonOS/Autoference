@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-31",
+  "task": "S01.3",
+  "source_commit": "de46e23bcf649ced829d4f4f4722295ceae60508",
+  "status": "done",
+  "summary": "Register reconciliation. The threat model maps all 16 domains and 21 registered workloads, and a test compares the map with the registry on main. The map states required enforcement, not proof that it exists. Independent review remains S02.3.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/186",
+    "https://github.com/BaryonOS/Autoference/pull/252",
+    "docs/architecture/security-general-workload-trust-model.md",
+    "docs/architecture/security-workload-review-inventory.json",
+    "https://github.com/BaryonOS/Autoference/actions/runs/52938378344"
+  ]
+}

@@ -1,5 +1,6 @@
 """Regression checks for the fixed acceptance rubric and generated progress."""
 import copy
+import datetime
 import json
 import unittest
 from tools import progress
@@ -13,6 +14,11 @@ class ProgressTests(unittest.TestCase):
         progress.assessments(self.data)
         for name, value in progress.views(self.data).items():
             self.assertEqual((progress.ROOT / name).read_text(encoding="utf-8"), value, name)
+
+    def test_old_register_warns_and_fresh_register_does_not(self):
+        day = datetime.date
+        self.assertEqual("", progress.age_warning({"assessment_date": "2026-12-01"}, day(2026, 12, 15)))
+        self.assertIn("15 days old", progress.age_warning({"assessment_date": "2026-12-01"}, day(2026, 12, 16)))
 
     def test_fixed_denominator(self):
         changed = copy.deepcopy(self.data)

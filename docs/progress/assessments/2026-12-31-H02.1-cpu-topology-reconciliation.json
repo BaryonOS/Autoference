@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-31",
+  "task": "H02.1",
+  "source_commit": "de46e23bcf649ced829d4f4f4722295ceae60508",
+  "status": "done",
+  "summary": "Register reconciliation. Fixtures for homogeneous, heterogeneous and NUMA processors and the exclusion of serial numbers pass on main. Physical evidence is one Linux host, observed on 17 December with eight reported and two unknown facts; its log is private. The topology source changed later (#471, #488) and was not run again on hardware. Physical validation of the Windows source stays open outside this acceptance text.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/379",
+    "https://github.com/BaryonOS/Autoference/pull/471",
+    "https://github.com/BaryonOS/Autoference/pull/488",
+    "docs/progress/assessments/2026-12-17-H02.1-physical-reported-vs-unknown.json",
+    "docs/progress/assessments/2026-12-17-H02.1-fixtures-identifier-exclusion.json",
+    "https://github.com/BaryonOS/Autoference/actions/runs/52938378344"
+  ]
+}
