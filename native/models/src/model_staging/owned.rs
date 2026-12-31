@@ -539,6 +539,14 @@ mod tests {
         let away = fixture.root.join("away");
         #[cfg(unix)]
         {
+            let part = fixture.root.join("part");
+            fs::write(&part, b"abc").unwrap();
+            fs::set_permissions(&part, fs::Permissions::from_mode(0o600)).unwrap();
+            let seen = fstat(&File::open(&part).unwrap()).unwrap();
+            assert!(root.entry_is("part", &seen, 3));
+            fs::rename(&part, fixture.root.join("old")).unwrap();
+            fs::copy(fixture.root.join("old"), &part).unwrap();
+            assert!(!root.entry_is("part", &seen, 3));
             fs::rename(fixture.root.join("held"), &away).unwrap();
             folder(&fixture.root.join("held"));
             assert!(root.is_child("held", &held).is_err());
