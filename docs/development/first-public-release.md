@@ -23,7 +23,7 @@ terms and privacy notice (S03.2), or a new decision by the maintainer.
 | Update and return | No updater, and no network path for one. A person installs a newer package. Tried on hosted Windows with two trial packages, also over an open app: the choice, the trust and the copied files stayed, and a measurement worked after the update. No data format has changed yet; the app says so when a newer version wrote data that it cannot use, and leaves that data alone | Installing the next version over this one, and this one over the next, keeps choices, trust and measurements, or refuses with a clear reason |
 | Removal | Debian package only: installed and removed on a clean Ubuntu system; keeping other files is tested in isolation with made-up files. Windows: the package was removed on a hosted computer and the app's own files stayed. Its uninstaller has no step for them. The [text for users](public-test-version.md#what-users-must-know) names the folders that stay | Removing the package on Windows and Linux leaves the person's own files and says what stays |
 | Licence texts | Each package carries the texts of everything that is compiled into the app; the build stops when one is missing | The texts are in the packages of all three systems, and a person can find them |
-| Visual C++ runtime in the Windows program | Linked in; we did not find that form on Microsoft's list. [Choices and costs](#visual-c-runtime) | A legal answer, or a build with the separate files that are on the list |
+| Visual C++ runtime in the Windows package | Two separate files from [Microsoft's list](#visual-c-runtime), beside the program | A legal answer whether our licence meets Microsoft's conditions |
 | Accessibility and languages | 24 languages, checked by a model | A person has used the app with a screen reader (U04.2) |
 
 An automatic updater is a new network path and a new trust boundary. It is not
@@ -98,10 +98,10 @@ A [trial](https://github.com/BaryonOS/Autoference/actions/runs/53042082216) buil
 
 | Choice | On Microsoft's list | Windows package | For the person | For us |
 |---|---|---|---|---|
-| Linked in, as now | not found | 6,467,584 bytes | nothing to do | a legal answer first |
+| Linked in, as before | not found | 6,467,584 bytes | nothing to do | a legal answer about this form first |
 | Two separate files beside the program: `vcruntime140.dll`, `vcruntime140_1.dll` | yes, folder `VC\redist` | 6,557,696 bytes, 90 KB more | nothing to do | a build step that copies them from the compiler; when Microsoft repairs them, a new version of the app, as for the linked form |
 | The runtime from the system | not needed | 6,447,104 bytes | without it the app does not start; then a separate installation of 18.9 MB, with administrator rights | an explanation on the download page, or a check in the installer |
 
-In the trial the app started from the unpacked package and loaded both files from its own folder. It was not tried on a computer without the runtime.
+On a hosted Windows whose own copies of the runtime were [set aside](https://github.com/BaryonOS/Autoference/actions/runs/53043743860), the app opened its window and loaded both files from its own folder. Without the two files no window came. A Windows on which the runtime was never installed was not tried.
 
-**Advice:** the two separate files. That removes the question about the linked form for almost no cost. The conditions of section 8 still apply to them, so whether our own licence is enough for those stays a legal question.
+**Chosen:** the two separate files. That removes the question about the linked form for almost no cost. The conditions of section 8 still apply to them, so whether our own licence is enough for those stays a legal question. The package installs for the whole computer, by default in Program Files, where an ordinary user can change neither the program nor these files. A person who chooses another folder in the installer has to look after that. Each build writes down their version and hash. The package check compares both files, starts the program and refuses when it loads the runtime from elsewhere.

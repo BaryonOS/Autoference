@@ -50,6 +50,12 @@ BINARY = re.compile(r"(?i)\.(?:a|dll|dylib|exe|lib|o|obj|so(?:\.\d+)*)$")
 KNOWN = frozenset({"0BSD", "Apache-2.0", "BSD-3-Clause", "CC0-1.0", "ISC", "LLVM-exception",
                    "MIT", "MIT-0", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib"})
 CODE = frozenset({".c", ".cc", ".cpp", ".h", ".html", ".js", ".json", ".py", ".rs", ".sh", ".toml", ".yml"})
+# Stands beside the program in the Windows package: tauri.package-windows.conf.json.
+WINDOWS = """Microsoft Visual C++ runtime: vcruntime140.dll and vcruntime140_1.dll
+  Copyright (c) Microsoft Corporation. All rights reserved. Not open source.
+  Unchanged from the redistributable files of Visual Studio 2026.
+  Terms: https://visualstudio.microsoft.com/license-terms/
+  List: https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution"""
 TEXT = re.compile(r"(?i)(licen[sc]e|copying|copyright|notice|unlicense|third.?party)")
 TERMS = re.compile(r"(?i)licen[sc]e|permission|redistribut")
 # Some files carry the licence of other people's work only as a comment.
@@ -180,6 +186,8 @@ def main() -> int:
         rust = Path(run("rustc", "--print", "sysroot")) / "share/doc/rust/COPYRIGHT-library.html"
         packages = compiled_in(metadata)
         text = document(packages, plain(rust.read_text("utf-8")), version.splitlines()[0])
+        if target.endswith("-windows-msvc"):
+            text += f"\n{'=' * 78}\n{WINDOWS}\n"
     except (Refused, OSError, subprocess.CalledProcessError) as error:
         print(f"Licence texts refused: {error}", file=sys.stderr)
         return 1
