@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Licențe",
+      "source": "c00fc4b3",
+      "status": "machine-translated"
+    },
+    "licences_files": {
+      "text": "Textele licențelor pentru Autoference și pentru software-ul inclus se află în aceste fișiere:",
+      "source": "61c1dfa5",
+      "status": "machine-translated"
+    },
     "language_saved": {
       "text": "Limba aplicației a fost salvată pe acest dispozitiv.",
       "source": "6ad45bc4",

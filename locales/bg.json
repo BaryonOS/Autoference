@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Лицензи",
+      "source": "c00fc4b3",
+      "status": "machine-translated"
+    },
+    "licences_files": {
+      "text": "Текстовете на лицензите на Autoference и на включения в него софтуер са в тези файлове:",
+      "source": "61c1dfa5",
+      "status": "machine-translated"
+    },
     "language_saved": {
       "text": "Езикът на приложението е запазен на това устройство.",
       "source": "6ad45bc4",

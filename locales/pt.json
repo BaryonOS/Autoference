@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Licenças",
+      "source": "c00fc4b3",
+      "status": "machine-translated"
+    },
+    "licences_files": {
+      "text": "Os textos das licenças do Autoference e do software nele incluído encontram-se nestes ficheiros:",
+      "source": "61c1dfa5",
+      "status": "machine-translated"
+    },
     "language_saved": {
       "text": "Idioma da app guardado neste dispositivo.",
       "source": "6ad45bc4",

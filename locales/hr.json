@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Licencije",
+      "source": "c00fc4b3",
+      "status": "machine-translated"
+    },
+    "licences_files": {
+      "text": "Tekstovi licencija za Autoference i softver koji sadrži nalaze se u ovim datotekama:",
+      "source": "61c1dfa5",
+      "status": "machine-translated"
+    },
     "language_saved": {
       "text": "Jezik aplikacije spremljen je na ovom uređaju.",
       "source": "6ad45bc4",

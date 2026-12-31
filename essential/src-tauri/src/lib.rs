@@ -563,6 +563,9 @@ fn discovery(value: DiscoveryState) -> &'static str {
 #[tauri::command]
 async fn application_status(app: tauri::AppHandle) -> Value {
     let status = NativeStatus::current();
+    let licences: Vec<_> = app.path().resource_dir().into_iter()
+        .flat_map(|folder| ["LICENCE.txt", "THIRD-PARTY-LICENCES.txt"].map(|name| folder.join(name)))
+        .filter(|file| file.is_file()).collect();
     let newer_data = tauri::async_runtime::spawn_blocking(move || newer_data(&app)).await.unwrap_or_default();
     json!({
         "schema": "essential-status-v1",
@@ -585,6 +588,7 @@ async fn application_status(app: tauri::AppHandle) -> Value {
         "research_transmission_enabled": status.research_transmission_enabled,
         "inference_enabled": status.inference_enabled,
         "newer_data": newer_data,
+        "licences": licences,
     })
 }
 

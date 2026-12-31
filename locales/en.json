@@ -226,6 +226,12 @@
       "text": "Most translations were made by AI models, and every one was checked by another model of the same family. No person has reviewed them.",
       "context": "One central explanation under that heading; it must stay true for every language"
     },
+    "licences": {
+      "text": "Licences"
+    },
+    "licences_files": {
+      "text": "The licence texts of Autoference and of the software in it are in these files:"
+    },
     "language_saved": {
       "text": "App language saved on this device."
     },

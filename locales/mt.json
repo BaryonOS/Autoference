@@ -343,6 +343,16 @@
       "source": "5ca0ceaf",
       "status": "ai-verified"
     },
+    "licences": {
+      "text": "Liċenzji",
+      "source": "c00fc4b3",
+      "status": "machine-translated"
+    },
+    "licences_files": {
+      "text": "It-testi tal-liċenzji ta’ Autoference u tas-softwer li fih jinsabu f’dawn il-fajls:",
+      "source": "61c1dfa5",
+      "status": "machine-translated"
+    },
     "language_saved": {
       "text": "Il-lingwa tal-app ġiet issejvjata fuq dan l-apparat.",
       "source": "6ad45bc4",
