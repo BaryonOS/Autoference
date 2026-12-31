@@ -119,7 +119,7 @@ def archive_app(root: Path, app: Path, destination: Path) -> None:
 def readme(platform: str, source_commit: str, target: str, package_version: str) -> str:
     usage = {
         "Linux": "Open the .deb with the distribution's package installer. The build targets Ubuntu 24.04 x86-64 and requires its WebKitGTK 4.1 desktop dependencies.",
-        "Windows": "Use the .msi for installation. The .exe is also supplied as a development executable; Windows WebView2 and other platform runtime dependencies must be available.",
+        "Windows": "Use the .msi for installation. The application is unsigned; Windows WebView2 must be available.",
         "macOS": "Extract the .app.tar.gz archive to preserve executable permissions. The application is unsigned and is not notarized. macOS may prevent it from opening.",
     }[platform]
     return (
@@ -131,13 +131,14 @@ def readme(platform: str, source_commit: str, target: str, package_version: str)
         "CPU/RAM/GPU and runtime/cache inventory, explicit local-service model metadata inspection, "
         "read-only research inventory and native learning/evaluation over a completed local research "
         "session. Model shortlists are unverified hypotheses.\n\n"
-        "On Linux this test version runs a local model only when the person starts a "
-        "measurement, with the model and the runtime they chose and trusted. On Windows and macOS "
+        "On Linux and Windows x86-64 this test version runs a local model only when the person starts a "
+        "measurement, with the model and the runtime they chose and trusted. On macOS "
         "it starts no model. It does not install models, change other programs or transmit "
         "research contributions. Internal contracts and software "
         "fixtures do not establish those operational capabilities. No Python runtime is required "
         "by the installed application.\n\n"
-        "Linux package verification includes an extracted-application window probe. Windows and "
+        "Linux package verification includes an extracted-application window probe, and "
+        "Windows verification a start of the unpacked program, not its installation. "
         "macOS verification covers package structure only, not installation or startup. "
         "No physical inference, safety qualification, reproducible release, production signing "
         "or universal platform support is claimed.\n\n"
@@ -170,8 +171,8 @@ def build_bundle(root: Path, output: Path, platform: str, source_commit: str, ta
     if platform == "Linux":
         sources = [one_output(root, root / RELEASE / "bundle/deb", "*.deb")]
     elif platform == "Windows":
-        sources = [one_output(root, root / RELEASE / "bundle/msi", "*.msi"),
-                   root / RELEASE / "autoference-essential.exe"]
+        # Not the program alone: it does not start without the runtime files in the package.
+        sources = [one_output(root, root / RELEASE / "bundle/msi", "*.msi")]
     else:
         sources = [one_output(root, root / RELEASE / "bundle/macos", "*.app")]
     for source in sources:

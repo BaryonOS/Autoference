@@ -13,7 +13,7 @@ or signed release.
 | Platform | Download contents | Existing verification |
 | --- | --- | --- |
 | Linux | Debian package | Ubuntu 24.04 x86-64 build, extracted executable window probe and isolated package removal checks |
-| Windows | MSI installer and executable | Native runner build and package file inspection; installation/startup unverified |
+| Windows | MSI installer | Native runner build, package file inspection and a start of the unpacked program; installation unverified |
 | macOS | Application bundle in `.app.tar.gz`, preserving executable permissions | Native runner build and bundle structure; installation/startup unverified |
 
 Each download contains `SOURCE_COMMIT.txt`, `development-build.json`,
@@ -78,7 +78,15 @@ python3 ../tools/essential_package_licences.py
 npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --bundles deb -- --locked
 ```
 
-Use `msi` on Windows and `app` on macOS. Run the existing applicable package
+Use `app` on macOS. On Windows, first run `./windows-runtime.ps1` in PowerShell. It needs
+Visual Studio 2026. Then build with a second settings file; without it the package
+links the Visual C++ runtime into the program, a form that we do not distribute:
+
+```sh
+npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --config src-tauri/tauri.package-windows.conf.json --bundles msi -- --locked
+```
+
+Run the existing applicable package
 verification before distributing an output. From the repository root, collect a
 Linux package into a new directory outside the source checkout:
 

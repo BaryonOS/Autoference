@@ -86,16 +86,7 @@ jobs:
       - name: Take the Visual C++ runtime files that Microsoft lets us distribute
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
-          $from = @(Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object { [version]$_.Parent.Parent.Name })[-1]
-          $to = New-Item -ItemType Directory essential/src-tauri/gen/vcruntime
-          foreach ($name in 'vcruntime140.dll', 'vcruntime140_1.dll') {
-            $file = Copy-Item (Join-Path $from $name) $to -PassThru
-            $signature = Get-AuthenticodeSignature $file
-            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "$name is not signed by Microsoft" }
-            "$name $($file.VersionInfo.FileVersion) $($file.Length) bytes SHA-256 $((Get-FileHash $file).Hash.ToLower())"
-          }
+        run: ./essential/windows-runtime.ps1
       - name: Build unsigned native development package
         working-directory: essential
         shell: bash
@@ -347,12 +338,18 @@ jobs:
           python tools/essential_package_licences.py --packaged $contents
           if ($LASTEXITCODE -ne 0) { throw "Licence texts missing from the MSI" }
           # Beside the program lies code that it loads, so the package must install for the whole computer.
+          # And an older package must also replace newer runtime files: "a" in REINSTALLMODE. Otherwise they go missing.
           $installer = New-Object -ComObject WindowsInstaller.Installer
           $database = $installer.OpenDatabase($files[0].FullName, 0)
-          $view = $database.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property`` = 'ALLUSERS'")
-          $view.Execute()
-          if ($view.Fetch().StringData(1) -ne '1') { throw "The MSI does not install for the whole computer" }
-          $view.Close()
+          foreach ($rule in @('ALLUSERS', '^1$'), @('REINSTALLMODE', 'a')) {
+            $view = $database.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property`` = '$($rule[0])'")
+            $view.Execute()
+            $row = $view.Fetch()
+            $value = if ($row) { $row.StringData(1) } else { '' }
+            $view.Close()
+            "$($rule[0]) = $value"
+            if ($value -notmatch $rule[1]) { throw "The MSI has another $($rule[0]) than the check expects" }
+          }
           # The app must find the runtime beside itself, and need no other part of it.
           $app = @(Get-ChildItem $contents -Recurse -Filter autoference-essential.exe)
           if ($app.Count -ne 1) { throw "Expected one program in the MSI" }
@@ -370,7 +367,7 @@ jobs:
           $loaded = @($run.Modules | Where-Object ModuleName -match '^vcruntime')
           Stop-Process -Id $run.Id
           $loaded | ForEach-Object { "Loaded $($_.FileName)" }
-          if (@($loaded | Where-Object { $_.FileName.StartsWith($app[0].DirectoryName) }).Count -lt 2) { throw "The program loaded another runtime" }
+          if ($loaded.Count -ne 2 -or @($loaded | Where-Object { $_.FileName.StartsWith($app[0].DirectoryName) }).Count -ne 2) { throw "The program loaded another runtime" }
       - name: Inspect macOS application bundle
         if: runner.os == 'macOS'
         shell: bash

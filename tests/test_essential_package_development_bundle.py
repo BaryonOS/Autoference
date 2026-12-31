@@ -82,14 +82,14 @@ class EssentialDevelopmentBundleTests(TestCase):
         for path in self.output.iterdir():
             self.assertEqual(path.read_bytes(), (other / path.name).read_bytes())
 
-    def test_windows_requires_both_msi_and_executable(self):
-        self.artifact("bundle/msi/Autoference Essential_0.1.0_x64_en-US.msi")
+    def test_windows_requires_the_msi_and_leaves_the_program_out(self):
+        self.artifact("autoference-essential.exe", b"synthetic executable")
         with self.assertRaisesRegex(ValueError, "Missing required build output"):
             self.build(platform="Windows")
         self.assertFalse(self.output.exists())
-        self.artifact("autoference-essential.exe", b"synthetic executable")
+        self.artifact("bundle/msi/Autoference Essential_0.1.0_x64_en-US.msi")
         receipt = self.build(platform="Windows")
-        self.assertEqual(len(receipt["artifacts"]), 2)
+        self.assertEqual(len(receipt["artifacts"]), 1)
         self.assertEqual(receipt["platform"], "Windows")
 
     @skipIf(os.name == "nt", "Unix executable permissions are required")
