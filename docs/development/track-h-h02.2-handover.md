@@ -102,11 +102,13 @@ The v2 measurement identity stays as it is:
 - The older Python list skips a card whose vendor cannot be read, so there a
   failed reading can look like a missing card.
 
-In each of these cases results are split, never joined with the wrong hardware.
+Such a run is split from runs where the card was read fully. It can still be
+joined with runs where a card was really absent, because both have the same list.
 
 Why: joining results from different hardware cannot be undone later, while a
-wrong split only costs a new measurement. Changing the rule would also need a new version
-of the identity, because stored v2 values must stay reproducible.
+wrong split only costs a new measurement. Changing the rule
+would also need a new version of the identity, because stored v2 values must
+stay reproducible.
 
 The reported card list of a native Linux session has fed this identity since
 [#538](https://github.com/BaryonOS/Autoference/pull/538). The 18 December map
