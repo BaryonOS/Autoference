@@ -41,6 +41,7 @@ What is established about `aws-lc-rs` 1.20.0, from its source and [documentation
 - `signature::ML_DSA_65` is in the stable interface. The copy under `unstable` has been marked as old since 1.18.0.
 - The call that takes an ML-DSA *context* (`PqdsaVerifier::verify_with_context`) still needs the feature `unstable`. It is not used. The domain in front of the message separates purposes instead, and a signature that was made with a context is refused.
 - This build uses the ordinary library, not the FIPS module. **It is not covered by a FIPS validation**, and none is claimed. The separate FIPS package needs CMake and Go to build.
+- `.cargo/config.toml` lets the build take the locked source, also when another AWS-LC is installed. It works for a build that starts inside this repository.
 - It needs a C compiler, as the bundled SQLite already does. On Windows for x86-64 it needs the assembler NASM or else uses the 26 assembled object files in the package. The hosted Windows computers have no NASM, so these files are used there. The makers say that their checks rebuild and compare them; we did not repeat that.
 - It is a second cryptographic library. The catalogue and model downloads use the TLS of the system (OpenSSL on Linux, Schannel on Windows, Security framework on macOS). It does not replace that, and the Ed25519 fixtures keep using OpenSSL on Linux.
 

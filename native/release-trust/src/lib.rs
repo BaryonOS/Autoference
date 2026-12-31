@@ -13,9 +13,13 @@ pub struct Refused;
 /// Signed are the bytes of `domain`, one NUL and `message`, with an empty context. The domain
 /// says what a signature is for, so that one for another purpose is refused.
 pub fn verify(public_key: &[u8], domain: &str, message: &[u8], signature: &[u8]) -> Result<(), Refused> {
+    verify_bytes(public_key, &signed_bytes(domain, message)?, signature)
+}
+
+fn signed_bytes(domain: &str, message: &[u8]) -> Result<Vec<u8>, Refused> {
     // With a NUL in it, another domain and message could give the same bytes.
     if domain.is_empty() || domain.contains('\0') { return Err(Refused); }
-    verify_bytes(public_key, &[domain.as_bytes(), b"\0", message].concat(), signature)
+    Ok([domain.as_bytes(), b"\0", message].concat())
 }
 
 fn verify_bytes(public_key: &[u8], signed: &[u8], signature: &[u8]) -> Result<(), Refused> {
@@ -52,17 +56,20 @@ mod tests {
 
     const DOMAIN: &str = "autoference:essential:release-test:mldsa65:v1";
 
-    /// The public key, the signed manifest and its signature, made with another library.
-    fn release() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
-        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../contracts/tests/fixtures/");
-        let read = |name: &str| -> Value { serde_json::from_slice(&std::fs::read(format!("{folder}{name}")).unwrap()).unwrap() };
-        let (own, manifest) = (read("release-test-mldsa65-v1.json"), read("release-test-v1.json"));
-        let message = manifest["manifest"].as_str().unwrap().as_bytes().to_vec();
-        (key(own["public_key_pem"].as_str().unwrap()), message, bytes(&own["signature_hex"]))
+    fn read(name: &str) -> Value {
+        serde_json::from_slice(&std::fs::read(format!(concat!(env!("CARGO_MANIFEST_DIR"), "/../contracts/tests/fixtures/{}"), name)).unwrap()).unwrap()
     }
 
-    /// The key without the header of its PEM form.
-    fn key(pem: &str) -> Vec<u8> {
+    /// The public key, the signed manifest and its signature, made with another library.
+    fn release() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
+        let (own, manifest) = (read("release-test-mldsa65-v1.json"), read("release-test-v1.json"));
+        let message = manifest["manifest"].as_str().unwrap().as_bytes().to_vec();
+        let key = der(own["public_key_pem"].as_str().unwrap());
+        (key[key.len() - PUBLIC_KEY_BYTES..].to_vec(), message, bytes(&own["signature_hex"]))
+    }
+
+    /// The key with its header, as other programs write it.
+    fn der(pem: &str) -> Vec<u8> {
         const SET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
         let (mut held, mut bits, mut der) = (0u32, 0, vec![]);
         for sign in pem.lines().filter(|line| !line.starts_with('-')).flat_map(str::bytes).filter(|sign| *sign != b'=') {
@@ -70,7 +77,7 @@ mod tests {
             bits += 6;
             if bits >= 8 { bits -= 8; der.push((held >> bits) as u8); held &= (1 << bits) - 1; }
         }
-        der.split_off(der.len() - PUBLIC_KEY_BYTES)
+        der
     }
 
     #[test]
@@ -84,15 +91,22 @@ mod tests {
         for domain in ["", "autoference:essential:release-test:v1", "autoference:essential:release-test:mldsa65:v2", "autoference:essential:release-test:mldsa65:v1\0"] {
             assert_eq!(verify(&key, domain, &message, &signature), Err(Refused), "{domain:?}");
         }
-        // The same signed bytes, divided in another way.
-        let (start, rest) = DOMAIN.split_at(11);
-        assert_eq!(verify(&key, start, &[rest.as_bytes(), b"\0", &message].concat(), &signature), Err(Refused));
-        assert_eq!(verify(&key, &format!("{DOMAIN}\0{}", std::str::from_utf8(&message[..1]).unwrap()), &message[1..], &signature), Err(Refused));
+    }
+
+    #[test]
+    fn one_domain_and_message_give_the_signed_bytes() {
+        assert_eq!(signed_bytes("a", b"b\0c"), Ok(b"a\0b\0c".to_vec()));
+        assert_eq!(signed_bytes("a\0b", b"c"), Err(Refused));
+        assert_eq!(signed_bytes("", b"c"), Err(Refused));
     }
 
     #[test]
     fn every_other_length_is_refused() {
         let (key, message, signature) = release();
+        // The library takes this form of the same key.
+        let with_header = der(read("release-test-mldsa65-v1.json")["public_key_pem"].as_str().unwrap());
+        assert!(with_header.ends_with(&key) && with_header.len() == PUBLIC_KEY_BYTES + 22);
+        assert_eq!(verify(&with_header, DOMAIN, &message, &signature), Err(Refused));
         for (part, whole) in [("key", &key), ("signature", &signature), ("message", &message)] {
             let longer = |by: usize| [&whole[..], &vec![0; by]].concat();
             for other in [vec![], whole[1..].to_vec(), whole[..whole.len() - 1].to_vec(), longer(1), longer(22), whole.repeat(2)] {
