@@ -79,6 +79,9 @@ and the package installer of the system does not check it.
 - It changes no other program. You copy the options yourself.
 - Autoference can also run its own made-up tests. They are off until you allow and start them. Their records stay on this computer, and you can delete them.
 - If a group can change your home folder, Autoference does not keep its copy of the AI software there. Choose another folder, or use temporary storage, which is lost when you sign out or restart.
-- Your settings and test records are kept in your home folder, also after you remove the package.
+- Removing the package leaves everything that Autoference saved: your settings, test records, its copy of the AI software and saved copies of models, which can be many gigabytes. To delete these too, first remove the package and then delete these folders:
+  - Linux: `~/.config/org.baryonos.autoference`, `~/.local/share/org.baryonos.autoference`, `~/.local/share/org.baryonos.autoference.models` and `~/.local/share/autoference`. If you chose another folder for the AI software, delete only the folder `autoference` in it.
+  - Windows: `%APPDATA%\org.baryonos.autoference`, `%LOCALAPPDATA%\org.baryonos.autoference`, `%LOCALAPPDATA%\org.baryonos.autoference.models` and `%LOCALAPPDATA%\Autoference`.
+- You can install an older version over a newer one. If the newer version saved data in a form that the older one does not know, the older one says so and leaves that data unchanged.
 - The texts in languages other than English were checked by a model and not by a person.
 - Autoference is a research project that lives from what participants contribute. In this version nothing is sent, also when you join. Contributing results is not possible yet.

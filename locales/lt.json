@@ -48,6 +48,16 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Naujesnė „Autoference“ versija čia įrašė duomenų. Ši versija negali jų naudoti ir palieka juos nepakeistus. Norėdami juos naudoti arba ištrinti, vėl įdiekite naujesnę versiją.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Jei norite viską ištrinti patys, uždarykite „Autoference“ ir ištrinkite šiuos aplankus:",
+      "source": "0d91e29a",
+      "status": "ai-verified"
+    },
     "boundary_model": {
       "text": "Modelį šiame kompiuteryje ji paleidžia tik tada, kai pradedate matavimą.",
       "source": "a035ac99",

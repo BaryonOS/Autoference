@@ -37,6 +37,12 @@
       "context": "Notice on the first view",
       "critical": true
     },
+    "newer_data": {
+      "text": "A newer version of Autoference saved data here. This version cannot use that data and leaves it unchanged. Install the newer version again to use or delete it."
+    },
+    "newer_data_folders": {
+      "text": "To delete everything yourself instead, close Autoference and delete these folders:"
+    },
     "boundary_model": {
       "text": "It runs a model on this computer only when you start a measurement.",
       "context": "Follows the notice on the first view, only where measuring is possible",

@@ -48,6 +48,16 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Az Autoference egy újabb verziója adatokat mentett ide. Ez a verzió nem tudja használni ezeket az adatokat, és változatlanul hagyja őket. A használatukhoz vagy törlésükhöz telepítse újra az újabb verziót.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Ha inkább saját maga szeretne mindent törölni, zárja be az Autoference alkalmazást, és törölje ezeket a mappákat:",
+      "source": "0d91e29a",
+      "status": "ai-verified"
+    },
     "boundary_model": {
       "text": "Csak akkor futtat modellt ezen a számítógépen, amikor Ön mérést indít.",
       "source": "a035ac99",

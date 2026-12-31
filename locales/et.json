@@ -48,6 +48,16 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Autoference'i uuem versioon on siia andmeid salvestanud. See versioon ei saa neid andmeid kasutada ja jätab need muutmata. Nende kasutamiseks või kustutamiseks installi uuem versioon uuesti.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Kui soovid selle asemel kõik ise kustutada, sulge Autoference ja kustuta need kaustad:",
+      "source": "0d91e29a",
+      "status": "ai-verified"
+    },
     "boundary_model": {
       "text": "See käitab selles arvutis mudelit ainult siis, kui alustad mõõtmist.",
       "source": "a035ac99",

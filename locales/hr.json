@@ -48,6 +48,16 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Novija verzija aplikacije Autoference spremila je podatke ovdje. Ova verzija ne može upotrijebiti te podatke i ostavlja ih nepromijenjenima. Da biste ih upotrijebili ili izbrisali, ponovno instalirajte noviju verziju.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Ako umjesto toga želite sami sve izbrisati, zatvorite Autoference i izbrišite ove mape:",
+      "source": "0d91e29a",
+      "status": "ai-verified"
+    },
     "boundary_model": {
       "text": "Pokreće model na ovom računalu samo kada pokrenete mjerenje.",
       "source": "a035ac99",

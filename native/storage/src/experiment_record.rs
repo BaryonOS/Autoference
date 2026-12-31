@@ -1060,12 +1060,12 @@ pub(crate) mod tests {
         let dir = Dir::new();
         drop(open(&dir.file()));
         let conn = Connection::open_with_flags(dir.file(), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
-        assert_eq!(ExperimentStore::open(conn).err(), Some(StoreError::Unavailable));
+        assert_eq!(ExperimentStore::open(conn).err(), Some(StoreError::Damaged));
 
         let older = dir.0.join("measurements");
         drop(MeasurementStore::open(Connection::open(&older).unwrap()).unwrap());
         let conn = Connection::open_with_flags(older, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
-        assert_eq!(MeasurementStore::open(conn).err(), Some(StoreError::Unavailable));
+        assert_eq!(MeasurementStore::open(conn).err(), Some(StoreError::Damaged));
     }
 
     #[test]

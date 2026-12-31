@@ -2116,6 +2116,19 @@ worked after the update. Removing the app keeps these files. Until a model has
 been measured, a restart forgets its own context limit; the app then asks for a
 smaller size.
 
+An older version over a newer one (31 December 2026): no database has a second format
+yet, so this is tested with a changed number only. Every store refuses a higher
+`user_version` and writes nothing. One case went wrong: when the newer tables use words
+that the older SQLite does not know, SQLite calls the file corrupt, and switching the
+tests off or deleting all records then removed it. `newer_format` asks SQLite only for
+the number, which works without knowing the tables, and `remove_private` now keeps such
+a file. The app says so on every page, names its folders for a person who wants to
+delete everything by hand, and offers no deletion of such records or choices. A
+damaged file that is not newer can now always be replaced, whatever SQLite says about
+it, unless it cannot be written at that moment. The first release needs this, because an old
+version cannot learn it later. Therefore every new format of a file must raise its
+`user_version`, also when only a table is added.
+
 ## M04 journal, publication and transfer on Windows · 2026-12-31
 
 The journal, the steps that put a finished model in place, and the authorised

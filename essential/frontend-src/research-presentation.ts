@@ -13,14 +13,14 @@ export interface ResearchState {
   /** Why not, when it is not the system. */
   unavailable?: "memory" | "readings";
   sharing_open: false;
-  choices: {readable: boolean; joined?: boolean; sharing?: string; tests: Tests & {allowed?: boolean}};
+  choices: {readable: boolean; newer?: boolean; joined?: boolean; sharing?: string; tests: Tests & {allowed?: boolean}};
   limits: Record<Limit, [number, number]>;
   levels?: ({name: string} & Limits)[];
   session: {state: "idle"} | {state: "running"; stopping: boolean; max_tests: number;
     test?: number; kind?: string; reason?: {key: string; value?: number}};
   today: {allowed_ms?: number; used_ms?: number};
   kinds: {kind: string; memory_bytes?: number; processor_limited?: boolean}[];
-  records: {state: "ready" | "unavailable" | "attempt-unreadable"; attempt?: AttemptId}
+  records: {state: "ready" | "unavailable" | "attempt-unreadable"; newer?: boolean; attempt?: AttemptId}
     & Partial<Record<typeof outcomes[number], number>>;
   last?: {end: string; tests: number; saved?: boolean};
 }
@@ -52,7 +52,7 @@ export function parseResearchState(value: unknown): ResearchState | null {
       !maybe(value.unavailable, why => why === "memory" || why === "readings") ||
       value.sharing_open !== false) return null;
   const {choices, limits, levels, session, today, kinds, records, last} = value;
-  if (!record(choices) || !flag(choices.readable) || !maybe(choices.joined, flag) ||
+  if (!record(choices) || !flag(choices.readable) || !maybe(choices.newer, flag) || !maybe(choices.joined, flag) ||
       !maybe(choices.sharing, way => sharingWays.includes(way as SharingWay))) return null;
   const tests = choices.tests;
   if (!record(tests) || !maybe(tests.allowed, flag) || !Array.isArray(tests.kinds) || !tests.kinds.every(text) ||
@@ -69,7 +69,7 @@ export function parseResearchState(value: unknown): ResearchState | null {
   if (!record(today) || !maybe(today.allowed_ms, count) || !maybe(today.used_ms, count) ||
       !Array.isArray(kinds) || !kinds.every(kind => record(kind) && text(kind.kind) &&
         maybe(kind.memory_bytes, count) && maybe(kind.processor_limited, flag))) return null;
-  if (!record(records) || !["ready", "unavailable", "attempt-unreadable"].includes(String(records.state)) ||
+  if (!record(records) || !maybe(records.newer, flag) || !["ready", "unavailable", "attempt-unreadable"].includes(String(records.state)) ||
       !outcomes.every(name => maybe(records[name], count)) ||
       records.state === "attempt-unreadable" && !attemptId(records.attempt)) return null;
   if (!maybe(last, end => record(end) && text(end.end) && count(end.tests) && maybe(end.saved, flag))) return null;
@@ -151,7 +151,7 @@ export function topLine(state: ResearchState | null, failed: boolean): {key: str
 
 export type Action = "start" | "choose" | "reset" | "limits" | "retry" | "delete-attempt" | "delete-everything";
 export interface Work { heading: string; lead: string; note?: string; action?: Action; orDelete?: true }
-/** The first block of Now: the test that runs, or what a person can do instead. */
+/** The first block of Now: the test that runs, or what a person can do instead. Data of a newer version is not offered for deletion. */
 export function workView(state: ResearchState | null, failed: boolean): Work {
   const key = (name: string) => "research_" + name;
   if (!state) return failed ? {heading: key("state_unread"), lead: key("unread_lead"), action: "retry"}
@@ -160,11 +160,13 @@ export function workView(state: ResearchState | null, failed: boolean): Work {
     lead: state.session.test === undefined ? key("state_loading") : questionKey(state.session.kind)};
   if (!state.available) return {heading: key(unavailableHeading(state)),
     lead: linuxOnly(state) ? key("linux_only_lead") : unavailableKey(state)};
+  if (state.choices.newer) return {heading: key("state_off"), lead: "newer_data"};
   if (!state.choices.readable) return {heading: key("state_off"), lead: key("choices_unread"), action: "reset"};
   const tests = state.choices.tests;
   const selected = state.kinds.filter(kind => tests.kinds.includes(kind.kind) && !kind.processor_limited);
   const action = !selected.length ? "choose" :
     selected.some(kind => (kind.memory_bytes ?? 0) <= tests.memory_ceiling_bytes) ? "start" : "limits";
+  if (state.records.newer) return {heading: key("next"), lead: "newer_data"};
   if (state.records.state === "unavailable")
     return {heading: key("next"), lead: key("records_repair"),
       ...(testsOn(state) && leftToday(state) !== 0 ? {action, orDelete: true} : {action: "delete-everything"})};

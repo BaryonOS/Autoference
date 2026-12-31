@@ -48,6 +48,16 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Uma versão mais recente do Autoference guardou dados aqui. Esta versão não consegue usar esses dados e deixa-os inalterados. Para os usar ou eliminar, instale novamente a versão mais recente.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Se, em vez disso, quiser eliminar tudo por si, feche o Autoference e elimine estas pastas:",
+      "source": "0d91e29a",
+      "status": "ai-verified"
+    },
     "boundary_model": {
       "text": "Só executa um modelo neste computador quando inicia uma medição.",
       "source": "a035ac99",

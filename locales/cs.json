@@ -48,6 +48,16 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Data zde uložila novější verze aplikace Autoference. Tato verze je nemůže použít a ponechává je beze změny. Chcete-li je použít nebo smazat, nainstalujte znovu novější verzi.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Chcete-li místo toho vše smazat sami, zavřete Autoference a smažte tyto složky:",
+      "source": "0d91e29a",
+      "status": "ai-verified"
+    },
     "boundary_model": {
       "text": "Model na tomto počítači spustí, jen když zahájíte měření.",
       "source": "a035ac99",

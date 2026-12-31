@@ -341,6 +341,7 @@ impl ResearchService {
         let mut chosen = json!({ "readable": readable, "tests": { "kinds": kinds,
             "minutes_per_day": tests.minutes_per_day, "memory_ceiling_bytes": tests.memory_ceiling_bytes,
             "memory_free_bytes": tests.memory_free_bytes } });
+        if !readable && crate::newer_format(&self.choices) { chosen["newer"] = true.into(); }
         if let Some(joined) = joined { chosen["joined"] = joined.into(); }
         if let Some(allowed) = tests_allowed { chosen["tests"]["allowed"] = allowed.into(); }
         // Closed: another choice that a later build stored does not hold here.
@@ -363,6 +364,8 @@ impl ResearchService {
                     records["attempt"] = json!({ "session": session, "number": number });
                 }
             }
+        } else if crate::newer_format(&self.records) {
+            records["newer"] = true.into();
         }
         let mut kinds = vec![];
         for (index, of) in reviewed::KINDS.into_iter().enumerate() {
@@ -452,8 +455,7 @@ impl ResearchService {
         let mut state = lock(&self.state);
         if let Some(running) = &state.running { running.shared.revoke(); }
         choices::refuse(&self.choices).or_else(|error| {
-            // Only what is no database at all; one of a later build may be fine.
-            if error != StoreError::Damaged { return Err(error); }
+            if !error.stays() { return Err(error); }
             crate::remove_private(&self.choices).map_err(|()| StoreError::Unavailable)?;
             choices::refuse(&self.choices)
         }).map_err(|_| "choices_unavailable")?;
@@ -693,7 +695,7 @@ impl ResearchService {
             .map_err(|refusal| if refusal == "session_unavailable" { "records_unavailable" } else { refusal })?;
         let removed = match self.remove(what) {
             // The way out for the person; how many there were cannot be known.
-            Err(StoreError::Damaged) if what == Deletion::Everything => {
+            Err(error) if what == Deletion::Everything && error.stays() => {
                 crate::remove_private(&self.records).map_err(|()| "records_unavailable")?;
                 0
             }
@@ -1918,8 +1920,10 @@ mod tests {
     }
 
     #[test]
-    fn a_newer_or_unknown_file_is_never_replaced() {
-        for change in ["PRAGMA user_version=2", "CREATE TABLE unrelated(value)"] {
+    fn a_newer_file_is_never_replaced() {
+        // The last one stands for words in a table that this SQLite does not know: it says "corrupt".
+        for change in ["PRAGMA user_version=2", "PRAGMA user_version=2; CREATE TABLE unrelated(value)",
+            "PRAGMA user_version=2; PRAGMA writable_schema=ON; UPDATE sqlite_schema SET sql='CREATE TABLE later('"] {
             let dir = Dir::new();
             let service = service(&dir);
             service.allow_tests(tests(&[CPU], 7)).unwrap();
@@ -1933,6 +1937,86 @@ mod tests {
             assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
             assert_eq!(service.start_with(finished), Err("choices_unavailable"));
             assert!(files() == before, "{change}");
+            let state = service.state();
+            assert_eq!([&state["choices"], &state["records"]].map(|part| part["newer"] == true), [true; 2], "{change}");
+        }
+    }
+
+    #[test]
+    fn a_whole_file_without_write_access_stays() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        record(&service, &[Some(1)]);
+        let files = [&service.choices, &service.records];
+        let whole = files.map(|path| std::fs::read(path).unwrap());
+        #[cfg(windows)]
+        let held = files.map(|path| {
+            use std::os::windows::fs::OpenOptionsExt;
+            // As a program that lets others only read.
+            std::fs::OpenOptions::new().read(true).share_mode(1).open(path).unwrap()
+        });
+        #[cfg(unix)]
+        for path in files {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o400)).unwrap();
+        }
+        assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
+        assert_eq!(service.delete(Deletion::Everything), Err("records_unavailable"));
+        #[cfg(windows)]
+        drop(held);
+        assert!(files.map(|path| std::fs::read(path).unwrap()) == whole);
+    }
+
+    #[test]
+    fn a_damaged_file_can_always_be_replaced() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        record(&service, &[Some(1)]);
+        let whole = [&service.choices, &service.records].map(|path| std::fs::read(path).unwrap());
+        let mut stuck = vec![];
+        for (at, value) in (0..112).flat_map(|at| [0, 5, 255].map(|value| (at, value))) {
+            for (path, bytes) in [&service.choices, &service.records].into_iter().zip(&whole) {
+                let mut bytes = bytes.clone();
+                bytes[at] = value;
+                std::fs::write(path, bytes).unwrap();
+            }
+            for (path, replaced) in [(&service.choices, service.refuse_tests().is_ok()),
+                (&service.records, service.delete(Deletion::Everything).is_ok())] {
+                if !replaced && !crate::newer_format(path) { stuck.push((at, value, path == &service.records)); }
+            }
+        }
+        assert_eq!(stuck, [], "byte, value, records");
+    }
+
+    #[test]
+    fn a_newer_version_is_seen_beside_a_log_and_keeps_a_lock() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        assert!(!crate::newer_format(&service.choices));
+        // The new number is only in the log yet, as after a crash.
+        let later = Connection::open(&service.choices).unwrap();
+        later.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; PRAGMA user_version=2;").unwrap();
+        assert_eq!(std::fs::read(&service.choices).unwrap()[63], 1);
+        assert!(crate::newer_format(&service.choices));
+        drop(later);
+        let writer = Connection::open(&service.choices).unwrap();
+        writer.execute_batch("PRAGMA journal_mode=DELETE; PRAGMA application_id=0; BEGIN IMMEDIATE;").unwrap();
+        assert!(crate::newer_format(&service.choices));
+        // While its number cannot be read, it stays as well.
+        let holder = Connection::open(&service.records).unwrap();
+        holder.execute_batch("PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE;").unwrap();
+        assert_eq!(crate::remove_private(&service.records), Err(()));
+        drop(holder);
+        assert_eq!(crate::remove_private(&service.records), Ok(()));
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let file = format!(":{} ", std::fs::metadata(&service.choices).unwrap().ino());
+            let locks = std::fs::read_to_string("/proc/locks").unwrap();
+            assert!(locks.lines().any(|line| line.contains(" WRITE ") && line.contains(&file)), "the lock is gone");
         }
     }
 

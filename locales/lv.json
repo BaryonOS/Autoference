@@ -48,6 +48,16 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "Jaunāka Autoference versija šeit ir saglabājusi datus. Šī versija nevar tos izmantot un atstāj tos nemainītus. Lai tos izmantotu vai dzēstu, vēlreiz instalējiet jaunāko versiju.",
+      "source": "5ecec5af",
+      "status": "ai-verified"
+    },
+    "newer_data_folders": {
+      "text": "Ja tā vietā vēlaties visu izdzēst paši, aizveriet Autoference un izdzēsiet šīs mapes:",
+      "source": "0d91e29a",
+      "status": "ai-verified"
+    },
     "boundary_model": {
       "text": "Tā šajā datorā palaiž modeli tikai tad, kad jūs sākat mērījumu.",
       "source": "a035ac99",

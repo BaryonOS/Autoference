@@ -18,6 +18,8 @@ interface Status {
   development_mode: true;
   research_transmission_enabled: false;
   inference_enabled: boolean;
+  /** The folders of the app when a newer version saved data there; else empty. */
+  newer_data: string[];
 }
 type KnowledgeState = "missing" | "not_initialized" | "unsupported_schema" | "unavailable" | "empty" | "stored_unverified";
 interface Knowledge {
@@ -1867,7 +1869,8 @@ function paintNow(): void {
 }
 function paintParticipation(): void {
   const readable = research?.choices.readable === true, joined = readable && research?.choices.joined === true;
-  setHidden("choices-reset", research?.choices.readable !== false, "participation-title");
+  // Starting again is refused for the data of a newer version.
+  setHidden("choices-reset", research?.choices.readable !== false || research.choices.newer === true, "participation-title");
   element("choices-unread").hidden = research?.choices.readable !== false;
   put("membership-title", joined ? "research_member" : "research_together");
   put("membership-lead", joined ? "research_member_lead" : "research_together_lead");
@@ -1943,13 +1946,13 @@ function paintParticipation(): void {
 function paintRecords(): void {
   const records = research?.records, unreadable = records?.state === "attempt-unreadable";
   element("records-unread").hidden = !unreadable && records?.state !== "unavailable";
-  put("records-unread", unreadable ? "research_record_unread" : "research_records_repair");
+  put("records-unread", unreadable ? "research_record_unread" : records?.newer ? "newer_data" : "research_records_repair");
   setHidden("records-delete-unread", !unreadable, "records-title");
   for (const name of outcomes) showParts(element("count-" + name), [amount(records?.[name])]);
   const none = records?.state === "ready" && !attempts.length && outcomes.every(name => records[name] === 0);
   element("records-none").hidden = !none;
   setHidden("records-json-toggle", none || records?.state === "unavailable", "records-title");
-  setHidden("records-delete-all", none, "records-title");
+  setHidden("records-delete-all", none || records?.newer === true, "records-title");
   setHidden("records-more", !attemptsNext, "records-title");
   const painted = JSON.stringify([language, attempts]);
   if (painted === attemptsPainted) return;
@@ -2024,6 +2027,19 @@ function paint(): void {
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(node => show(node, node.dataset.i18n ?? "unknown"));
   element("navigation").setAttribute("aria-label", t("navigation_label"));
   show(element("bridge"), connection);
+  // Without a status, during a refresh, the line stays as it is.
+  if (status) {
+    const folders = element("newer-data-folders");
+    if (JSON.stringify([...folders.children].map(item => item.textContent)) !== JSON.stringify(status.newer_data))
+      folders.replaceChildren(...status.newer_data.map(folder => {
+        const item = document.createElement("li");
+        item.textContent = folder;
+        return item;
+      }));
+    put("newer-data-line", "newer_data");
+    put("newer-data-delete", "newer_data_folders");
+    element("newer-data").hidden = !status.newer_data.length;
+  }
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
   element("threads").textContent = inventoryCount(status?.available_parallelism, format, 1) ?? t("unknown");
   show(element("knowledge-state"), knowledge?.state === "missing" ? "knowledge_missing" : knowledge?.state ?? "unknown");
@@ -2085,7 +2101,7 @@ async function refresh(): Promise<void> {
     const interrupted = retryRecovery ?? (!referenceBusy ? runInWindow() : null);
     if (interrupted) void recoverReference(bridge, interrupted);
     const s = await bridge.invoke<Status>("application_status");
-    if (s.schema !== "essential-status-v1" || typeof s.inference_enabled !== "boolean" ||
+    if (s.schema !== "essential-status-v1" || typeof s.inference_enabled !== "boolean" || !Array.isArray(s.newer_data) || !s.newer_data.every(folder => typeof folder === "string") ||
         s.research_transmission_enabled !== false || s.development_mode !== true) throw new Error("Unexpected native status");
     status = s;
     const readInventory = async <T>(command: string, valid: (value: T) => boolean): Promise<T | null> => {

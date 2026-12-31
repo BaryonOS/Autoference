@@ -48,6 +48,16 @@
       "source": "3468e501",
       "status": "ai-verified"
     },
+    "newer_data": {
+      "text": "En nyare version av Autoference har sparat data här. Den här versionen kan inte använda dessa data och lämnar dem oförändrade. Installera den nyare versionen igen för att använda eller radera dem.",
+      "source": "5ecec5af",
+      "status": "machine-translated"
+    },
+    "newer_data_folders": {
+      "text": "Om du i stället själv vill radera allt, stäng Autoference och radera de här mapparna:",
+      "source": "0d91e29a",
+      "status": "machine-translated"
+    },
     "boundary_model": {
       "text": "Den kör en modell på den här datorn bara när du startar en mätning.",
       "source": "a035ac99",

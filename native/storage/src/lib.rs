@@ -152,15 +152,34 @@ fn open_private(path: &Path) -> Result<Connection, StoreError> {
 fn open_existing_private(path: &Path) -> Result<Connection, StoreError> {
     let conn = Connection::open_with_flags(path,
         OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
+    // SQLite opens a file without write access for reading only, also while another program
+    // holds it on Windows. That passes, and says nothing about damage.
+    if conn.is_readonly("main")? { return Err(StoreError::Unavailable); }
     conn.busy_timeout(Duration::from_millis(250))?;
     conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;")?;
     Ok(conn)
 }
 
+/// Whether a newer build of this application wrote the database. Asks only for numbers that
+/// SQLite answers without reading the tables, because it can call a table that it does not
+/// know damage. So every new format of a file must raise its `user_version`; all are at 1 now.
+/// Not read from the file itself: closing that would drop the locks of this process on it.
+pub fn newer_format(path: &Path) -> bool { reads_as_newer(path) == Ok(true) }
+
+fn reads_as_newer(path: &Path) -> Result<bool, StoreError> {
+    let Some(conn) = open_read_only(path).map_err(|()| StoreError::Unavailable)? else { return Ok(false) };
+    let number = |name| conn.pragma_query_value(None, name, |row| row.get::<_, i64>(0));
+    // `AU` and `AF` start every application id here; the preferences have none.
+    let id = number("application_id")?;
+    Ok((id == 0 || matches!(id >> 16, 0x4155 | 0x4146)) && number("user_version")? > 1)
+}
+
 /// Remove a database together with its helpers; the helpers first, because
-/// `checked_database` refuses them without it.
+/// `checked_database` refuses them without it. One of a newer build stays,
+/// and so does one that cannot tell now, such as while another program holds it.
 fn remove_private(path: &Path) -> Result<(), ()> {
     if !checked_database(path)? { return Ok(()); }
+    if !matches!(reads_as_newer(path), Ok(false) | Err(StoreError::Damaged)) { return Err(()); }
     for suffix in ["-wal", "-shm", "-journal", ""] {
         let mut file = path.as_os_str().to_os_string();
         file.push(suffix);
