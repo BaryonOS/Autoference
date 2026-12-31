@@ -1089,6 +1089,7 @@ async function loadChoice(bridge: NonNullable<Window["__TAURI__"]>["core"], forg
     if (turn === rememberedTurn && !forget) {
       runtimeSelected = false;
       lastMeasurement = [];
+      lastContext = null;
     }
     if (reload && turn === rememberedTurn && chosen === reload) {
       chosen = changedChoice(reload, "invalid");
