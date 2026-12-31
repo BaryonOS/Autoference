@@ -3794,9 +3794,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Testet die Standardeinstellung und eine Alternative mit neuen Eingaben und Qualitätsprüfungen. Speichert den Testverlauf einschließlich Hardwaredetails lokal. Nichts wird übernommen oder gesendet.",
+      "text": "Testet die Standardeinstellung und eine Alternative mit neuen Test-Prompts und Qualitätsprüfungen. Speichert den Testverlauf einschließlich Hardwaredetails lokal. Nichts wird übernommen oder gesendet.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Standardeinstellung (Token/s)",

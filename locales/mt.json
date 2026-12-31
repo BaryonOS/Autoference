@@ -3796,7 +3796,7 @@
     "cold_note": {
       "text": "Jittestja s-setting standard u alternattiva waħda bi prompts ġodda u kontrolli tal-kwalità. Isalva l-istorja tat-testijiet lokalment, inklużi d-dettalji tal-ħardwer. Ma jiġi applikat jew mibgħut xejn.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Setting standard (tokens/s)",

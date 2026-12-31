@@ -3794,9 +3794,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Otestuje výchozí nastavení a jednu alternativu s novými zadáními a kontrolami kvality. Uloží historii testů místně včetně údajů o hardwaru. Nic se nepoužije ani neodešle.",
+      "text": "Otestuje výchozí nastavení a jednu alternativu s novými testovacími prompty a kontrolami kvality. Uloží historii testů místně včetně údajů o hardwaru. Žádné nastavení se nezmění a nic se neodešle.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Výchozí nastavení (tokeny/s)",

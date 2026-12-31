@@ -3794,9 +3794,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Otestuje predvolené nastavenie a jednu alternatívu s novými zadaniami a kontrolami kvality. Uloží históriu testov lokálne vrátane údajov o hardvéri. Nič sa nepoužije ani neodošle.",
+      "text": "Otestuje predvolené nastavenie a jednu alternatívu s novými testovacími promptmi a kontrolami kvality. Uloží históriu testov lokálne vrátane údajov o hardvéri. Žiadne nastavenie sa nezmení a nič sa neodošle.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Predvolené nastavenie (tokeny/s)",
