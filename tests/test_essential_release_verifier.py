@@ -1,14 +1,19 @@
 """The release check only verifies, with the stable interface: docs/architecture/essential-release-trust.md."""
 
 import re
-import tomllib
 import unittest
 from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:  # Python 3.10
+    tomllib = None
 
 ROOT = Path(__file__).resolve().parents[1]
 CRATE = ROOT / "native/release-trust"
 
 
+@unittest.skipUnless(tomllib, "Reading the manifests needs Python 3.11 or later")
 class ReleaseVerifier(unittest.TestCase):
     def test_the_library_is_locked_without_experimental_parts(self) -> None:
         manifest = tomllib.loads((CRATE / "Cargo.toml").read_text("utf-8"))
