@@ -120,6 +120,15 @@ try {
   Press 'Choose GGUF file'; Answer 'Saved copies' 'Continue' '17-list-changed'
   Answer 'Confirm model inspection' 'Inspect' '18-check-changed'
   Start-Sleep 4; Look '19-changed'
+  # Saving the good original again repairs the damaged copy, after one more yes.
+  Press 'Choose GGUF file'; Answer 'Saved copies' 'Choose a local GGUF file' '40-list'; Choose $model
+  Answer 'Confirm model inspection' 'Keep a copy…' '41-check'
+  Answer 'Confirm local copy' 'Save copy' '42-copy'
+  Answer 'Repair interrupted copy' 'Repair' '43-repair'
+  Answer 'Local copy saved' 'Close' '44-repaired'
+  Press 'Choose GGUF file'; Answer 'Saved copies' 'Continue' '45-list-repaired'
+  Answer 'Confirm model inspection' 'Inspect' '46-check-repaired'
+  Start-Sleep 4; Look '47-repaired-chosen'; Library 'repaired'
   Press 'Choose GGUF file'; Answer 'Saved copies' 'Cancel' '20-cancel'; Look '21-cancelled'
 } catch { "STOPPED: $_"; Look 'stopped' }
 Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
