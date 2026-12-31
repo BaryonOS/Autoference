@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-31",
+  "task": "R06.1",
+  "source_commit": "de46e23bcf649ced829d4f4f4722295ceae60508",
+  "status": "done",
+  "summary": "Register reconciliation. Tests on Linux, Windows and macOS refuse remote or proxied and unsupported execution, unknown options and changes to external processes. The earlier blockers R01.1 and H05.1 are done. The service choice in the application is Linux only and its unit test does not run in hosted CI. R06.2 stays open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/89",
+    "https://github.com/BaryonOS/Autoference/pull/311",
+    "https://github.com/BaryonOS/Autoference/pull/372",
+    "https://github.com/BaryonOS/Autoference/pull/376",
+    "native/core/src/runtime/external.rs",
+    "essential/src-tauri/src/selected_service.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/52938378344"
+  ]
+}
