@@ -30,7 +30,7 @@ jobs:
           [ -z "${{ matrix.prebuilt }}" ] || { d=$(dirname "$(command -v nasm)" 2>/dev/null); export PATH=$(echo "$PATH" | tr ':' '\n' | grep -vxF "$d" | paste -sd:); command -v nasm || echo "TRIAL nasm hidden"; }
           cargo fetch --locked --manifest-path native/Cargo.toml
           s=$(date +%s); cargo build -vv --release --locked --manifest-path native/Cargo.toml -p autoference-release-trust > build.log 2>&1 || { tail -30 build.log; exit 1; }; echo "TRIAL seconds $(( $(date +%s) - s ))"
-          grep -ciE "nasm(\.exe)?\"? .*-f win64|nasm.*\.asm" build.log | sed 's/^/TRIAL nasm lines /'
-          grep -iE "nasm" build.log | cut -c1-220 | head -8
-          find native/target essential/target -path '*aws-lc-sys*' -name '*.obj' 2>/dev/null | grep -i "prebuilt\|asm" | head -4
-          cargo test --release --locked --manifest-path native/Cargo.toml -p autoference-release-trust 2>&1 | grep "test result" | head -1
+          ls native/target/release/build/aws-lc-sys-*/out | grep -iE "\.(obj|asm)$|prebuilt" | head -4 || true
+          for f in $(find native/target/release/build -name 'aesni-x86_64*.obj' | head -2); do echo "TRIAL object $f $(sha256sum < "$f" | cut -c1-16)"; done
+          p=$(find ~/.cargo/registry/src -path '*prebuilt-nasm/aesni-x86_64.obj' | head -1); echo "TRIAL shipped $(sha256sum < "$p" | cut -c1-16)"
+          cargo test --release --locked --manifest-path native/Cargo.toml -p autoference-release-trust 2>&1 | grep "test result" | sed "s/^/TRIAL /" | head -1
