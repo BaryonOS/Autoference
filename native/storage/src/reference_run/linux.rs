@@ -285,7 +285,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     {
         return Ok(json!({"cold_v1":request["cold_v1"],"cancelled":true}));
     }
-    let (observation, placement, manifest) = run.map_err(run_code)?;
+    let (observation, placement, manifest) = run.map_err(|error| refused_run(inputs.card, error))?;
     let placement = match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" };
     if cold.is_some() {
         return Ok(json!({"cold_v1":request["cold_v1"], "placement":placement, "measurement":manifest}));
@@ -492,6 +492,15 @@ fn host_refusal(error: &CpuRunError) -> Option<&HostResourceError> {
         CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(host)))
         | CpuMonitorError::RefusedReport(CpuPlanWatchError::Watch(CpuWatchError::Host(host)), _) => Some(host),
         _ => None,
+    }
+}
+
+/// A run on the card also uses host memory, so a shortage there leaves the card out
+/// of a comparison and does not repeat it.
+fn refused_run(card: bool, error: CpuRunError) -> &'static str {
+    match host_refusal(&error) {
+        Some(HostResourceError::Safety(SafetyRefusal::RamReserve)) if card => "reference_memory_insufficient",
+        _ => run_code(error),
     }
 }
 
@@ -726,7 +735,9 @@ mod tests {
             HostResourceError::Safety(safety))));
         let stream = |safety| CpuRunError::Completion(CompletionError::Stream(GuardedStreamError::Caller(refused(safety))));
         assert_eq!(run_code(stream(SafetyRefusal::SwapActivity)), "reference_computer_busy");
-        assert_eq!(run_code(stream(SafetyRefusal::RamReserve)), "reference_computer_busy");
+        assert_eq!(refused_run(false, stream(SafetyRefusal::RamReserve)), "reference_computer_busy");
+        assert_eq!(refused_run(true, stream(SafetyRefusal::RamReserve)), "reference_memory_insufficient");
+        assert_eq!(refused_run(true, stream(SafetyRefusal::SwapActivity)), "reference_computer_busy");
         assert_eq!(run_code(CpuRunError::Monitor(refused(SafetyRefusal::IoPressure))), "reference_computer_busy");
         assert_eq!(run_code(CpuRunError::Ready(ReadyError::Owned(Ownership::Monitor(refused(SafetyRefusal::CpuTemperature))))),
             "reference_too_warm");
