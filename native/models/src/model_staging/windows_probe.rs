@@ -11,7 +11,7 @@ use std::time::Instant;
 
 // Stable Win32 OpenOptions flags. No new dependency and no unsafe code.
 const FILE_READ_ATTRIBUTES:u32=0x80;
-const READ_CONTROL:u32=0x0002_0000;
+pub(super) const READ_CONTROL:u32=0x0002_0000;
 const FILE_LIST_DIRECTORY:u32=0x1;
 const FILE_ADD_SUBDIRECTORY:u32=0x4;
 const FILE_SHARE_READ:u32=0x1;
@@ -31,6 +31,8 @@ pub enum ProbeError {
     UnsafeStage,
     UnsafeJournal,
     Missing,
+    /// Another program has it open.
+    Busy,
     Unavailable,
 }
 
@@ -77,7 +79,7 @@ fn reparse(meta:&Metadata)->bool {meta.file_attributes()&FILE_ATTRIBUTE_REPARSE_
 fn ordinary_directory(file:&File)->bool {
     file.metadata().is_ok_and(|meta|meta.is_dir()&&!reparse(&meta))
 }
-fn open_directory(path:&Path,additional_access:u32)->Result<File,ProbeError> {
+pub(super) fn open_directory(path:&Path,additional_access:u32)->Result<File,ProbeError> {
     // Metadata-only access does not participate in Windows share-access
     // accounting. Request directory-list read access (without enumerating)
     // so the no-delete share policy actually participates.
@@ -146,7 +148,9 @@ impl WindowsQuarantineProbe {
         else {Err(ProbeError::UnsafeDirectory)}
     }
 
-    fn private_chain(&self,root:&File)->Result<autoference_windows_fs::DirectoryChainEvidence,ProbeError> {
+    pub(super) fn path(&self)->&Path {&self.path}
+
+    pub(super) fn private_chain(&self,root:&File)->Result<autoference_windows_fs::DirectoryChainEvidence,ProbeError> {
         use autoference_windows_fs::{inspect_directory_chain,inspect_private,ObjectKind};
         self.check_directories()?;
         // The literal drive-rooted path was validated by path_chain().
@@ -159,19 +163,13 @@ impl WindowsQuarantineProbe {
         Ok(chain)
     }
 
-    fn validate_private_stage(&self,root:&File,file:&File,leaf:&str,maximum:u64)
+    pub(super) fn validate_private_stage(&self,root:&File,file:&File,leaf:&str,maximum:u64)
         ->Result<autoference_windows_fs::PrivateIdentity,ProbeError> {
         use autoference_windows_fs::inspect_private_stage_child;
         let chain=self.private_chain(root)?;
         let before=inspect_private_stage_child(&chain,root,file,leaf).map_err(|_|ProbeError::UnsafeStage)?;
         if before.bytes()>maximum {return Err(ProbeError::UnsafeStage);}
-        // Metadata and READ_CONTROL access do not conflict with the retained
-        // exclusive data-sharing lock. Request no file data or write access.
-        let entry=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|READ_CONTROL)
-            .share_mode(FILE_SHARE_READ|FILE_SHARE_WRITE)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
-            .open(self.path.join(leaf)).map_err(|_|ProbeError::UnsafeStage)?;
-        let current=inspect_private_stage_child(&chain,root,&entry,leaf).map_err(|_|ProbeError::UnsafeStage)?;
+        let current=self.observe_entry(root,leaf)?;
         let after_chain=self.private_chain(root)?;
         let after=inspect_private_stage_child(&after_chain,root,file,leaf).map_err(|_|ProbeError::UnsafeStage)?;
         if !before.same_object(&current)||!before.same_object(&after)||
@@ -179,6 +177,19 @@ impl WindowsQuarantineProbe {
             return Err(ProbeError::UnsafeStage);
         }
         Ok(after)
+    }
+
+    /// What the name leads to now. Metadata and READ_CONTROL access do not
+    /// conflict with the retained exclusive data-sharing lock. Request no
+    /// file data or write access.
+    pub(super) fn observe_entry(&self,root:&File,leaf:&str)
+        ->Result<autoference_windows_fs::PrivateIdentity,ProbeError> {
+        let chain=self.private_chain(root)?;
+        let entry=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|READ_CONTROL)
+            .share_mode(FILE_SHARE_READ|FILE_SHARE_WRITE)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
+            .open(self.path.join(leaf)).map_err(|_|ProbeError::UnsafeStage)?;
+        autoference_windows_fs::inspect_private_stage_child(&chain,root,&entry,leaf).map_err(|_|ProbeError::UnsafeStage)
     }
 
     /// Bind exclusive observation to the exact retained chain, private
@@ -201,11 +212,7 @@ impl WindowsQuarantineProbe {
         let root=open_directory(&self.path,READ_CONTROL)?;
         self.private_chain(&root)?;
         let leaf=stage_leaf(&ticket);
-        let file=OpenOptions::new().read(true).write(true).share_mode(0)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
-            .open(self.path.join(&leaf)).map_err(|e|if e.kind()==ErrorKind::NotFound {
-                ProbeError::Missing
-            } else {ProbeError::Unavailable})?;
+        let file=open_existing(&self.path.join(&leaf))?;
         let identity=self.validate_private_stage(&root,&file,&leaf,ticket.spec().bytes)?;
         Ok(WindowsLockedStage{owner:self,root,file,ticket,identity})
     }
@@ -229,6 +236,17 @@ impl WindowsQuarantineProbe {
         self.check_directories()?;
         Ok(ExclusiveStageProbe{_root:self,_file:f,observed_bytes:meta.len()})
     }
+}
+
+/// Open for reading and writing while nobody else has the content open.
+pub(super) fn open_existing(path:&Path)->Result<File,ProbeError> {
+    OpenOptions::new().read(true).write(true).share_mode(0)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path).map_err(|e|match e.raw_os_error() {
+            _ if e.kind()==ErrorKind::NotFound => ProbeError::Missing,
+            Some(ERROR_SHARING_VIOLATION|ERROR_LOCK_VIOLATION) => ProbeError::Busy,
+            _ => ProbeError::Unavailable,
+        })
 }
 
 /// Native exclusive existing-stage acquisition, not a byte writer or a
@@ -360,13 +378,13 @@ impl ExclusiveStageProbe<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::model_staging::{ArtifactSpec,PinnedModelManifest,StorageBudget};
     use std::{fs,os::windows::fs::{symlink_dir,symlink_file},time::{SystemTime,UNIX_EPOCH}};
-    struct Fixture(PathBuf);
+    pub(in crate::model_staging) struct Fixture(pub(in crate::model_staging) PathBuf);
     impl Fixture {
-        fn new()->Self {
+        pub(in crate::model_staging) fn new()->Self {
             Self::at_tick(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos())
         }
         fn at_tick(tick:u128)->Self {
@@ -440,7 +458,7 @@ mod tests {
     // documented Windows utilities, not a production ACL mutation interface.
     // Capture their output so account names and SIDs never enter CI logs.
     // No recursion, wildcards in filenames, or access to existing user assets.
-    fn private_fixture_acl(path:&Path) {
+    pub(in crate::model_staging) fn private_fixture_acl(path:&Path) {
         use std::process::Command;
         let system=PathBuf::from(std::env::var_os("SystemRoot").expect("Windows system directory"))
             .join("System32");

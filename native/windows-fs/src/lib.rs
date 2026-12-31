@@ -17,10 +17,12 @@ pub mod readings;
 #[cfg(windows)]
 pub mod job;
 #[cfg(windows)]
+pub mod moves;
+#[cfg(windows)]
 mod native;
 #[cfg(windows)]
 pub use native::{
     inspect_directory_chain, inspect_private, inspect_private_stage_child, private_volume_capacity,
-    create_private_folder, private_folder, provision_private_quarantine, DirectoryChainEvidence, InspectError, ObjectKind, PrivateIdentity, PrivateJournalFiles,
+    create_private_folder, create_private_stage, private_folder, provision_private_quarantine, DirectoryChainEvidence, InspectError, ObjectKind, PrivateIdentity, PrivateJournalFiles,
     PrivateVolumeCapacity, QUARANTINE_DIRECTORY,
 };

@@ -1,4 +1,4 @@
-use super::{check_private, observe_object, private_descriptor_control, user_sid};
+use super::{check_private, observe_object, stage_name, private_descriptor_control, user_sid};
 use super::{DirectoryChainEvidence, InspectError, LocalAllocation, ObjectIdentity, ObjectKind};
 use std::ffi::c_void;
 use std::fs::{File, OpenOptions};
@@ -20,7 +20,7 @@ use windows_sys::Win32::{
         SE_DACL_PROTECTED,
     },
     Storage::FileSystem::{
-        FILE_ATTRIBUTE_NORMAL, FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_READ_DATA,
+        FILE_ATTRIBUTE_NORMAL, FILE_FLAG_BACKUP_SEMANTICS, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_READ_DATA,
         FILE_SHARE_READ, FILE_SHARE_WRITE, READ_CONTROL, SYNCHRONIZE,
     },
 };
@@ -30,6 +30,7 @@ pub const QUARANTINE_DIRECTORY: &str = "model-quarantine-v1";
 // Native file-create constants from the Windows SDK's ntifs.h. The pinned
 // binding gates NtCreateFile and its layouts on additional WDK features.
 const FILE_OPEN: u32 = 1;
+const FILE_CREATE: u32 = 2;
 const FILE_OPEN_IF: u32 = 3;
 const FILE_DIRECTORY_FILE: u32 = 0x0000_0001;
 const FILE_SYNCHRONOUS_IO_NONALERT: u32 = 0x0000_0020;
@@ -90,9 +91,10 @@ pub(super) fn sid_text(user: &[u8]) -> Result<String, InspectError> {
     Ok(sid)
 }
 
-fn private_creation_descriptor(user: &[u8]) -> Result<LocalAllocation, InspectError> {
+/// `inherit` is OICI for a folder and empty for a file.
+fn private_creation_descriptor(user: &[u8], inherit: &str) -> Result<LocalAllocation, InspectError> {
     let sid = sid_text(user)?;
-    let sddl: Vec<u16> = format!("O:{sid}D:P(A;OICI;FA;;;{sid})")
+    let sddl: Vec<u16> = format!("O:{sid}D:P(A;{inherit};FA;;;{sid})")
         .encode_utf16()
         .chain([0])
         .collect();
@@ -134,7 +136,7 @@ pub fn provision_private_quarantine(
     }
     let user = user_sid()?;
     check_protected_directory(parent, &user)?;
-    let descriptor = private_creation_descriptor(&user)?;
+    let descriptor = private_creation_descriptor(&user, "OICI")?;
 
     let (child, _) = open_relative(
         parent,
@@ -156,6 +158,23 @@ pub fn provision_private_quarantine(
     check_protected_directory(parent, &user)?;
     check_protected_directory(&child, &user)?;
     Ok(child)
+}
+
+/// Create one empty digest-named stage in the private folder, readable and
+/// writable for this user only. An existing name is refused, never opened.
+pub fn create_private_stage(
+    chain: &DirectoryChainEvidence,
+    root: &File,
+    leaf: &str,
+) -> Result<File, InspectError> {
+    if !stage_name(leaf) {
+        return Err(InspectError::UnsafeObject);
+    }
+    let descriptor = private_creation_descriptor(&user_sid()?, "")?;
+    let (file, _) = open_relative(root, leaf, RelativeOpen::NewStage(&descriptor))?
+        .ok_or(InspectError::Unavailable)?;
+    super::inspect_private_stage_child(chain, root, &file, leaf)?;
+    Ok(file)
 }
 
 /// Open or create Autoference's own folder at `path`, whose parent exists.
@@ -202,7 +221,7 @@ fn private_folder_impl(
     // A local NTFS folder, before anything is created in it.
     let (parent_id, parent_relative) = observe_object(&parent, ObjectKind::Directory)?;
     let user = user_sid()?;
-    let descriptor = private_creation_descriptor(&user)?;
+    let descriptor = private_creation_descriptor(&user, "OICI")?;
     let (folder, created) = open_relative(&parent, name, RelativeOpen::PrivateDirectory(&descriptor))?
         .ok_or(InspectError::Unavailable)?;
     if require_new && !created {
@@ -243,6 +262,7 @@ fn failed_private_check_removes_only_a_fresh_folder() {
 enum RelativeOpen<'a> {
     PrivateDirectory(&'a LocalAllocation),
     JournalMember,
+    NewStage(&'a LocalAllocation),
 }
 
 /// The second return value reports creation by this call, including open-or-create.
@@ -268,6 +288,14 @@ fn open_relative(
             FILE_OPEN,
             FILE_NON_DIRECTORY_FILE,
             null(),
+        ),
+        // Nobody else can open the content while this handle lives.
+        RelativeOpen::NewStage(descriptor) => (
+            FILE_GENERIC_READ | FILE_GENERIC_WRITE,
+            0,
+            FILE_CREATE,
+            FILE_NON_DIRECTORY_FILE,
+            descriptor.0.cast_const(),
         ),
     };
     let mut leaf: Vec<u16> = name.encode_utf16().collect();
@@ -331,7 +359,7 @@ fn open_relative(
     let child = File::from(unsafe { OwnedHandle::from_raw_handle(handle) });
     let created = match io_status.information {
         FILE_OPENED => false,
-        FILE_CREATED if disposition == FILE_OPEN_IF => true,
+        FILE_CREATED if disposition != FILE_OPEN => true,
         _ => return Err(InspectError::UnsafeObject),
     };
     Ok(Some((child, created)))
