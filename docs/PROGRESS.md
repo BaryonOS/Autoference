@@ -15,7 +15,7 @@ Accepted gates receive their full fixed weight; open gates receive zero. Impleme
 |---|---:|---:|---:|---:|
 | F — Foundation, contracts and integration | 6 | 6 | 4/4 | 6/6 |
 | H — Hardware and resource characterization | 3 | 10 | 2/5 | 3/8 |
-| M — Model advice and model management | 3 | 8 | 3/6 | 4/10 |
+| M — Model advice and model management | 3 | 8 | 3/6 | 7/10 |
 | R — Native runtime, inference and independent safety | 0 | 10 | 0/6 | 5/14 |
 | O — Shared scientific optimization and inference validation | 2 | 12 | 2/7 | 5/17 |
 | C — Collective infrastructure and machine learning | 1 | 14 | 1/7 | 1/21 |
@@ -24,7 +24,7 @@ Accepted gates receive their full fixed weight; open gates receive zero. Impleme
 | S — Security, privacy and governance | 0 | 7 | 0/4 | 3/11 |
 | P — Platform support, packages and maintainable releases | 1 | 4 | 1/4 | 1/19 |
 | W — General research engine, generated workloads and adaptive policy | 0 | 18 | 0/8 | 3/23 |
-| **Total** | **17** | **100** | **14/59** | **35/149** |
+| **Total** | **17** | **100** | **14/59** | **38/149** |
 
 ## Active and eligible next tasks
 
@@ -33,7 +33,6 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 | ID | Track | Mode | State | Task |
 |---|---|---|---|---|
 | H02.2 | H | code | in progress | Accelerator topology and runtime capability mapping |
-| M04.1 | M | code | in progress | Private file ownership and journal binding |
 | R04.1 | R | code | in progress | Single local task controller and resource scheduling |
 | O03.1 | O | code | in progress | Native benchmark protocol and measurement parity |
 | C02.1 | C | code | in progress | Domain-neutral empirical envelope and inference extension |
@@ -44,6 +43,8 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 | W04.1 | W | code | in progress | Common experiment identity and metric contracts |
 | W05.3 | W | code | in progress | Storage, networking, IPC and idle/background scenarios |
 | W07.1 | W | code | in progress | Parameter applicability and controlled study design |
+| M05.1 | M | code | ready | Reuse, import, placement and removal |
+| U02.2 | U | code | ready | Model choice, transfer and recovery UI |
 | P03.4 | P | code | ready | macOS native safety and lifecycle adapter |
 
 ## Fixed acceptance register

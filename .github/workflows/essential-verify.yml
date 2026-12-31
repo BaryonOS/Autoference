@@ -58,6 +58,8 @@ jobs:
           cargo test --locked --manifest-path native/Cargo.toml -p autoference-storage reads_engine_contract_without_mutation -- --ignored
       - name: Tauri compile check (no inference or packages)
         run: cargo check --locked --manifest-path essential/src-tauri/Cargo.toml
+      - name: Tests of the application itself
+        run: cargo test --locked --manifest-path essential/src-tauri/Cargo.toml --lib
       - name: Target dependency and feature evidence
         shell: bash
         run: |
