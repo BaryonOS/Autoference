@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEST_MODULE = re.compile(r"^#\[cfg\((?:all\()?test\b[^\n]*\]\s*(?:#\[[^\n]*\]\s*)*(?:pub(?:\(\w+\))? )?mod \w+ \{.*?^\}", re.M | re.S)
+TEST_MODULE = re.compile(r"^#\[cfg\((?:all\()?test\b[^\n]*\n(?:pub(?:\(\w+\))? )?mod \w+ \{.*?^\}", re.M | re.S)
 FOLDERS = ("native/storage/src", "native/models/src", "essential/src-tauri/src")
 
 
