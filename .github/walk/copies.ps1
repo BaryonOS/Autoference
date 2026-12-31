@@ -82,7 +82,7 @@ try {
   Answer 'Check model storage' 'Close' '3-no-budget'
   Look '4-after-no-budget'; Library 'without a budget'
   Press 'Your needs'; Start-Sleep 2
-  $boxes = Elements | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.ComboBox' -and -not $_.Current.IsOffscreen }
+  $boxes = Elements | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.ComboBox' -and $_.Current.Name -ne 'App language' }
   "boxes=$(@($boxes).Count)"
   foreach ($box in $boxes) { $box.SetFocus(); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait('{DOWN}'); Start-Sleep -Milliseconds 300 }
   Press 'Save preferences'; Look '5-needs'
