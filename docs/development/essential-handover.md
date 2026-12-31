@@ -2139,6 +2139,27 @@ never recorded, but its folder stays until a person removes it.
 The tests of the connection run on Windows against a local server: an unknown
 certificate, a wrong name, redirects, short and stalled answers, and resuming.
 
-Not done: the local copy on Windows, a test that kills the process inside a
-move, power loss, and a transfer of a real model. The app does not call the
-Windows code yet.
+Not done: a test that kills the process inside a move, power loss, and a
+transfer of a real model. The app does not call the Windows code yet.
+
+## M04 private copy and saved models on Windows · 2026-12-31
+
+Copying a chosen model into the private library, continuing a broken copy, and
+offering saved copies again now use the shared code on Windows too.
+
+- The library is `local-models-v1` in a private folder of the app. Looking for
+  saved copies makes nothing.
+- One program at a time saves or checks a whole model. Windows cannot lock a
+  folder, so `model-copy.lock` in the quarantine holds that lock.
+- The step that only inspects opens the parts for reading and lets others read
+  them, because the chosen files are the same files and are still open. A
+  program that has a part open for writing makes the check refuse, and none can
+  start to write while a part is held.
+- The list is a preview. It notes the identity, size and time of each part. On
+  Windows that is the time of the last write, which a program can set back.
+  `verify` therefore hashes every part and compares it with the record; the
+  folder name and the list alone never count as proof.
+
+Windows and Linux run the same copy tests. Windows has its own test for the
+private folder and for a saved model whose files are open. The app has no
+Windows screen for this yet.
