@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Zajedničko učenje. Pojedinačna optimizacija.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analizirajte posljednju dovršenu lokalnu sesiju aplikacije Autoference. Ne učitava se nijedan model, ne pokreće se nijedan eksperiment i ne šalju se nikakvi podaci.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Pronađena izvršna datoteka ne dokazuje ispravnost instalacije, kompatibilnost, upravljivost ni podršku za optimizaciju. Ništa se ne izvršava niti mijenja.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Prva je predviđena korist pomoći vam da odaberete i sigurno optimizirate lokalni AI. Šire istraživanje proučava hardver i softver s pomoću kontroliranih generiranih testova, a ne vašu osobnu aktivnost.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Validirano istraživanje može s vremenom poslužiti kao podloga za nativnu prilagodbu cijelog sustava BaryonOS. Na drugim operacijskim sustavima Autoference se ograničava na optimizaciju lokalnog AI-ja i dopuštene, ograničene i reverzibilne eksperimente, a ne na kontinuirano podešavanje cijelog sustava. Te buduće koristi nisu utvrđene.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Službena aplikacija Autoference namijenjena je sudionicima istraživačkog programa, ali ništa u njoj ne zahtijeva da se pridružite. Pridruživanje, dopuštanje testova i dijeljenje rezultata tri su odvojena odabira. Unutar programa doprinos je uzajaman: sudionici prilažu rezultate istraživanja i mogu se koristiti znanjem izgrađenim na temelju tih rezultata. Vi odlučujete hoće li se rezultati slati automatski, za svaki doprinos zasebno ili se uopće neće slati; to ne mijenja ono što aplikacija može. Možete napustiti program, a da ne izgubite funkcije, rezultate ni lokalne optimizacije koje već imate. Ova verzija čuva zapise testova na ovom uređaju i ne šalje istraživačke podatke. Potpuni uvjeti programa još nisu konačni. Postojeća prava iz licence MIT i lokalni resursi ostaju nepromijenjeni.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Indeks profila nije inicijaliziran",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Spremanjem preferencija ne instalira se model, ne dopušta se istraživanje i ne pokreće se inferencija.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1560,7 +1560,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Izvršno okruženje nije vratilo upotrebljivu tokenizaciju testnog upita. Ništa nije izmjereno.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1710,7 +1710,7 @@
     },
     "location_runtime_error": {
       "text": "Odaberite običnu lokalnu datoteku izvršnog okruženja bez poveznica i s prepoznatim nazivom, na primjer llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2125,7 +2125,7 @@
     },
     "invalid_response": {
       "text": "Neprepoznat odgovor s metapodacima",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

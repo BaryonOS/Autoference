@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Foghlaim le chéile. Optamú ar bhonn aonair.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Anailísigh an seisiún áitiúil Autoference is déanaí a críochnaíodh. Ní lódáiltear samhail, ní thosaítear turgnamh agus ní tharchuirtear sonraí.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "Ní chruthaíonn comhad inrite a aimsíodh sláinte na suiteála, comhoiriúnacht, inbhainistitheacht ná tacaíocht optamaithe. Ní ritear ná ní athraítear aon rud.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "Is é an chéad sochar atá beartaithe cabhrú leat IS áitiúil a roghnú agus a optamú go sábháilte. Déanann an taighde níos leithne staidéar ar chrua-earraí agus ar bhogearraí le tástálacha ginte rialaithe, ní ar do ghníomhaíocht phearsanta.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "D'fhéadfadh taighde bailíochtaithe bonn eolais a chur, in am trátha, faoi oiriúnú dúchasach BaryonOS ar fud an chórais. Ar chórais oibriúcháin eile, tá Autoference teoranta d'optamú IS áitiúil agus do thurgnaimh údaraithe, theoranta, inchúlaithe, ní do thiúnadh leanúnach ar fud an chórais. Níor cruthaíodh na sochair thodhchaíocha seo.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Tá feidhmchlár oifigiúil Autoference ceaptha do rannpháirtithe sa chlár taighde, ach níl aon rud ann a éilíonn ort dul isteach sa chlár. Trí rogha ar leith is ea dul isteach sa chlár, tástálacha a cheadú agus torthaí a chomhroinnt. Laistigh den chlár, tá an rannchuidiú frithpháirteach: cuireann rannpháirtithe torthaí taighde ar fáil agus is féidir leo an t-eolas a fhorbraítear as na torthaí sin a úsáid. Is tusa a chinneann an seoltar torthaí go huathoibríoch, de réir gach rannchuidithe ar leith, nó nach seoltar ar chor ar bith iad; ní athraíonn sé sin an méid is féidir leis an bhfeidhmchlár a dhéanamh. Is féidir leat an clár a fhágáil gan feidhmeanna, torthaí ná na hoptamuithe áitiúla atá agat cheana a chailleadh. Coinníonn an leagan seo taifid na dtástálacha ar an ngléas seo agus ní sheolann sé sonraí taighde. Níl téarmaí iomlána an chláir críochnaitheach fós. Níl aon athrú ar na cearta MIT atá ann cheana ná ar na hacmhainní áitiúla.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Níor túsaíodh innéacs na bpróifílí",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "Nuair a shábháiltear sainroghanna, ní shuiteáiltear samhail, ní údaraítear taighde agus ní thosaítear tátal.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1560,7 +1560,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Níor thug an córas am rite comharthú inúsáidte ar an leid tástála ar ais. Níor tomhaiseadh aon rud.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1710,7 +1710,7 @@
     },
     "location_runtime_error": {
       "text": "Roghnaigh gnáthchomhad am rite áitiúil gan naisc agus a bhfuil ainm aitheanta air, mar shampla llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2125,7 +2125,7 @@
     },
     "invalid_response": {
       "text": "Freagra meiteashonraí nár aithníodh",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

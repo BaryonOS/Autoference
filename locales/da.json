@@ -10,7 +10,7 @@
     },
     "subtitle": {
       "text": "Lær i fællesskab. Optimer individuelt.",
-      "source": "f39557a4",
+      "source": "c7c7d001",
       "status": "ai-verified"
     },
     "knowledge": {
@@ -75,7 +75,7 @@
     },
     "learning_intro": {
       "text": "Analysér den senest fuldførte lokale Autoference-session. Ingen model indlæses, intet eksperiment startes, og ingen data sendes.",
-      "source": "c6b2b403",
+      "source": "52978c56",
       "status": "ai-verified"
     },
     "learning_scope": {
@@ -310,7 +310,7 @@
     },
     "runtime_caution": {
       "text": "En fundet programfil beviser ikke, at installationen fungerer, er kompatibel, kan administreres eller understøtter optimering. Intet udføres eller ændres.",
-      "source": "179c9831",
+      "source": "ed280a27",
       "status": "ai-verified"
     },
     "language": {
@@ -350,7 +350,7 @@
     },
     "research_purpose": {
       "text": "At hjælpe dig med at vælge og sikkert optimere lokal AI er den første tilsigtede fordel. Den bredere forskning undersøger hardware og software ved hjælp af kontrollerede, genererede tests, ikke din personlige aktivitet.",
-      "source": "d7a62945",
+      "source": "70f7c3f6",
       "status": "ai-verified"
     },
     "research_exchange": {
@@ -360,7 +360,7 @@
     },
     "research_boundary": {
       "text": "Valideret forskning kan med tiden bidrage til BaryonOS' egen systemdækkende tilpasning. På andre operativsystemer er Autoference begrænset til lokal AI-optimering og autoriserede, afgrænsede, reversible eksperimenter, ikke løbende systemdækkende justering. Disse fremtidige fordele er ikke fastslået.",
-      "source": "2b208cd1",
+      "source": "4d18e36b",
       "status": "ai-verified"
     },
     "guide_title": {
@@ -470,7 +470,7 @@
     },
     "research_rules": {
       "text": "Den officielle Autoference-applikation er beregnet til deltagere i forskningsprogrammet, men intet i den kræver, at du deltager. At deltage, at tillade tests og at dele resultater er tre separate valg. I programmet er bidragene gensidige: Deltagerne bidrager med forskningsresultater og kan bruge den viden, der opbygges ud fra resultaterne. Du bestemmer, om resultater sendes automatisk, pr. bidrag eller slet ikke; det ændrer ikke på, hvad applikationen kan. Du kan forlade programmet uden at miste funktioner, resultater eller de lokale optimeringer, du allerede har. Denne version gemmer testrapporter på denne enhed og sender ikke forskningsdata. De fulde vilkår for programmet er ikke endelige endnu. Eksisterende MIT-rettigheder og lokale ressourcer er uændrede.",
-      "source": "eb86d3ed",
+      "source": "49cc6e23",
       "status": "ai-verified"
     },
     "refresh": {
@@ -510,7 +510,7 @@
     },
     "not_initialized": {
       "text": "Profilindeks ikke initialiseret",
-      "source": "f4205dbf",
+      "source": "741ebb7c",
       "status": "ai-verified"
     },
     "unsupported_schema": {
@@ -830,7 +830,7 @@
     },
     "needs_caution": {
       "text": "At gemme præferencer installerer ikke en model, autoriserer ikke forskning og starter ikke inferens.",
-      "source": "3cf7302b",
+      "source": "293c6b96",
       "status": "ai-verified"
     },
     "choose": {
@@ -1560,7 +1560,7 @@
     },
     "reference_prompt_unavailable": {
       "text": "Runtimen returnerede ikke en brugbar tokenisering af testprompten. Intet blev målt.",
-      "source": "d07e1a9c",
+      "source": "6d155b8c",
       "status": "ai-verified"
     },
     "reference_model_not_selected": {
@@ -1710,7 +1710,7 @@
     },
     "location_runtime_error": {
       "text": "Vælg en almindelig lokal runtime-fil uden links og med et genkendt navn, f.eks. llama-server.",
-      "source": "4bfed402",
+      "source": "a79f06ea",
       "status": "ai-verified"
     },
     "location_expired": {
@@ -2125,7 +2125,7 @@
     },
     "invalid_response": {
       "text": "Metadatasvar ikke genkendt",
-      "source": "f981f870",
+      "source": "94ffa328",
       "status": "ai-verified"
     },
     "model_loaded": {

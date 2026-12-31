@@ -12,7 +12,7 @@ STATES = {
         "Het modelbestandsplan is ongeldig. Een nieuw geverifieerd plan is nodig."
     ],
     "authorization_required": [
-        "Fresh native authorization is required. No transfer permission is established.",
+        "Fresh native authorisation is required. No transfer permission is established.",
         "Nieuwe native toestemming is nodig. Er is geen overdrachtstoestemming vastgesteld."
     ],
     "storage_unknown": [

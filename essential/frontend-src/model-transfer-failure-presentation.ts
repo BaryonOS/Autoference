@@ -3,7 +3,7 @@ type Language = "en" | "nl";
 const copy = {
   "en": {
     "invalid_manifest": "The model file plan is invalid. A new verified plan is needed.",
-    "authorization_required": "Fresh native authorization is required. No transfer permission is established.",
+    "authorization_required": "Fresh native authorisation is required. No transfer permission is established.",
     "storage_unknown": "Available storage is unknown. A new native storage check is needed.",
     "insufficient_storage": "Available space or the approved storage budget is insufficient. Review the required size and storage budget before requesting a fresh check.",
     "invalid_staging_file": "The staging file is invalid. Ownership and recovery must be verified before any further action.",
