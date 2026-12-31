@@ -102,6 +102,6 @@ A [trial](https://github.com/BaryonOS/Autoference/actions/runs/53042082216) buil
 | Two separate files beside the program: `vcruntime140.dll`, `vcruntime140_1.dll` | yes, folder `VC\redist` | 6,557,696 bytes, 90 KB more | nothing to do | a build step that copies them from the compiler; when Microsoft repairs them, a new version of the app, as for the linked form |
 | The runtime from the system | not needed | 6,447,104 bytes | without it the app does not start; then a separate installation of 18.9 MB, with administrator rights | an explanation on the download page, or a check in the installer |
 
-The app starts from the unpacked package and loads both files from its own folder. It was not tried on a computer without the runtime.
+On a hosted Windows whose own copies of the runtime were [set aside](https://github.com/BaryonOS/Autoference/actions/runs/53043743860), the app opened its window and loaded both files from its own folder. Without the two files no window came. A Windows on which the runtime was never installed was not tried.
 
 **Chosen:** the two separate files. That removes the question about the linked form for almost no cost. The conditions of section 8 still apply to them, so whether our own licence is enough for those stays a legal question. The package check compares both files, starts the program and refuses when it loads the runtime from elsewhere.
