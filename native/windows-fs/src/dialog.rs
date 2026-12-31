@@ -13,7 +13,7 @@ use windows_sys::Win32::UI::Controls::Dialogs::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DialogBoxIndirectParamW, EndDialog, GetDlgItem, SendMessageW, BS_DEFPUSHBUTTON, BS_PUSHBUTTON,
-    DS_CENTER, DS_FIXEDSYS, DS_MODALFRAME, DS_SETFONT, IDCANCEL, IDOK, LBN_DBLCLK, LBS_NOINTEGRALHEIGHT, LBS_NOTIFY,
+    DS_CENTER, DS_MODALFRAME, DS_SETFONT, IDCANCEL, IDOK, LBN_DBLCLK, LBS_NOINTEGRALHEIGHT, LBS_NOTIFY,
     LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL, WM_COMMAND, WM_INITDIALOG,
     WM_NEXTDLGCTL, WS_BORDER, WS_CAPTION, WS_CHILD, WS_POPUP, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
 };
@@ -99,13 +99,14 @@ fn template(question: &Question) -> Vec<u32> {
     let height = 8 + text + 6 + list + 8 + 15 + 8;
     let mut words: Vec<u16> = Vec::new();
     let long = |words: &mut Vec<u16>, value: u32| words.extend([value as u16, (value >> 16) as u16]);
-    long(&mut words, WS_POPUP | WS_CAPTION | WS_SYSMENU | (DS_MODALFRAME | DS_CENTER | DS_SETFONT | DS_FIXEDSYS) as u32);
+    long(&mut words, WS_POPUP | WS_CAPTION | WS_SYSMENU | (DS_MODALFRAME | DS_CENTER | DS_SETFONT) as u32);
     long(&mut words, 0);
     words.push(buttons.len() as u16 + 1 + u16::from(list > 0));
     words.extend([0, 0, width as u16, height as u16, 0, 0]);
     words.extend(wide(question.title));
-    words.push(8);
-    words.extend(wide("MS Shell Dlg"));
+    // The font and size of the windows of Windows itself.
+    words.push(9);
+    words.extend(wide("Segoe UI"));
     let mut control = |style: u32, place: [i16; 4], id: u16, class: u16, label: &str| {
         if words.len() % 2 == 1 { words.push(0); }
         long(&mut words, WS_CHILD | WS_VISIBLE | style);
