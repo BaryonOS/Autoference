@@ -2190,6 +2190,13 @@ made), saving, choosing the saved copy, no second copy of the same model, one
 changed byte (refused), and Cancel. Not shown: a real model, a screen reader, a
 person's Windows computer.
 
+One real transfer ran on a hosted Windows computer (run 52989761455, on a trial
+branch, with the owner's approval): a public model of 639,446,688 bytes. It was
+cancelled after about 200 MB, went on from the saved 201,333,641 bytes, matched
+its pinned SHA-256, was published and was recorded, in 236 seconds. Nothing was
+kept. It called the transfer code directly; the app has no download screen on
+Windows, and the model was not started.
+
 Known limits: a running check or copy has no Cancel button on Windows; closing
 the app stops it, and saving the same model again continues it. The question
 about a repair counts in the 30 minutes. The list tells

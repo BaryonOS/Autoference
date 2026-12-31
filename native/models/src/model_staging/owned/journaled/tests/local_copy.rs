@@ -579,6 +579,8 @@ fn pending(f: &Fixture, files: &[File], digests: &[String]) -> (JournaledQuarant
     (q, stage, id)
 }
 
+// The temporary folder of macOS lies behind a link, which the library refuses.
+#[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn a_first_save_without_enough_budget_leaves_an_empty_list() {
     use super::super::local_copy::{prepare_local_store, saved::saved_copies};
