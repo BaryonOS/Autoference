@@ -18,6 +18,8 @@ const PAGE_SIZE: usize = 128;
 pub struct SavedCopyPage {
     pub copies: Vec<SavedCopy>,
     pub next_after: Option<String>,
+    /// A folder on this page could not be read as a saved copy and is left out.
+    pub unreadable: bool,
 }
 
 /// A saved part as the picker saw it. This only refuses early: `verify` reads
@@ -114,7 +116,7 @@ pub fn saved_copies(
     let next_after = (candidates.len() > PAGE_SIZE).then(|| candidates[PAGE_SIZE - 1].clone());
     candidates.truncate(PAGE_SIZE);
     let mut copies = Vec::with_capacity(candidates.len());
-    for plan in candidates {
+    let read = |plan: String| -> Result<Option<SavedCopy>, BindingError> {
         check(deadline, cancel)?;
         let name = format!("installed-{plan}");
         let child = root.child(&name)?;
@@ -130,7 +132,7 @@ pub fn saved_copies(
         // An empty folder holds no copy to offer; skip it so it cannot hide the
         // other saved sets on this page. Nothing in it is trusted or reused.
         if count == 0 {
-            continue;
+            return Ok(None);
         }
         let mut bytes = 0u64;
         let mut stamps = Vec::with_capacity(count);
@@ -148,7 +150,7 @@ pub fn saved_copies(
             stamps.push(Stamp { changed: changed(&entry, &file), entry });
             paths.push(place);
         }
-        copies.push(SavedCopy {
+        Ok(Some(SavedCopy {
             app: app.to_owned(),
             root: root.clone(),
             installed: child,
@@ -156,10 +158,19 @@ pub fn saved_copies(
             plan,
             paths,
             bytes,
-        });
+        }))
+    };
+    let mut unreadable = false;
+    for plan in candidates {
+        match read(plan) {
+            Ok(copy) => copies.extend(copy),
+            Err(error @ BindingError::Ownership(OwnershipError::Staging(StageError::Cancelled | StageError::Deadline))) => return Err(error),
+            // One odd folder must not hide the good copies. Nothing in it is offered.
+            Err(_) => unreadable = true,
+        }
     }
     check(deadline, cancel)?;
-    Ok(SavedCopyPage { copies, next_after })
+    Ok(SavedCopyPage { copies, next_after, unreadable })
 }
 
 impl SavedCopy {
@@ -235,7 +246,8 @@ impl SavedCopy {
             .collect::<Result<Vec<_>, _>>()?;
         self.check_selection(files, deadline, cancel)?;
         store.is_child(ROOT, &self.root).map_err(|_| StageError::Changed)?;
-        let storage = storage_budget(&root, &plan, budget, deadline, cancel)?;
+        // Reading takes no space, so only this copy counts; an odd folder beside it does not matter.
+        let storage = StorageBudget { free_bytes: Some(root.free_bytes()?), reserve_bytes: RESERVE, authorized_additional_bytes: budget };
         let owner = JournaledQuarantine { path: place(&self.app, &root), root };
         owner.inspect_installed(plan, storage, deadline, cancel)?;
         self.check_selection(files, deadline, cancel)?;

@@ -38,18 +38,22 @@ fn pick(owner: isize, title: &str, pattern: &str) -> Result<PathBuf, &'static st
 
 /// Offer the saved copies before a file. `None` means that the person wants a file.
 fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> Result<Option<SavedCopy>, &'static str> {
-    let (mut copies, mut after) = (Vec::new(), None);
+    let (mut copies, mut after, mut unreadable) = (Vec::new(), None, false);
     loop {
         let deadline = Instant::now() + Duration::from_secs(10);
         let Ok(page) = saved_models::saved_page(app, deadline, &AtomicBool::new(false), after.as_deref()) else {
-            // Say so, but do not keep the person from the other copies or a file.
-            dialog::ask(owner, &Question { title: text.saved_copies, message: text.unavailable_message, rows: &[],
-                accept: None, other: None, cancel: text.close });
+            unreadable = true;
             break;
         };
+        unreadable |= page.unreadable;
         copies.extend(page.copies);
         after = page.next_after;
         if after.is_none() { break; }
+    }
+    if unreadable {
+        // Say so, but do not keep the person from the other copies or a file.
+        dialog::ask(owner, &Question { title: text.saved_copies, message: text.unavailable_message, rows: &[],
+            accept: None, other: None, cancel: text.close });
     }
     if copies.is_empty() { return Ok(None); }
     let rows: Vec<String> = copies.iter().enumerate().map(|(i, copy)| text.copy_entry
@@ -74,7 +78,11 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
         let mut files = Vec::with_capacity(paths.len());
         let mut bytes = 0u64;
         for path in &paths {
-            let file = File::open(path).map_err(|_| "location")?;
+            let file = File::open(path).map_err(|error| match error.raw_os_error() {
+                // A sharing or lock violation: another program holds it, so try again later.
+                Some(32 | 33) => "timeout",
+                _ => "location",
+            })?;
             let found = file.metadata().ok().filter(|found| found.is_file() && found.len() > 0).ok_or("location")?;
             bytes = bytes.checked_add(found.len()).ok_or("location")?;
             // A model that has no drive letter could be chosen but never measured.
@@ -132,8 +140,8 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
             let result = saved_models::save(app.clone(), files, digests, deadline, &never, |part, keep, tail| {
                 let question = text.repair_message.replace("{number}", &part.to_string())
                     .replace("{keep}", &keep.to_string()).replace("{tail}", &tail.to_string());
-                dialog::ask(owner, &Question { title: text.repair_title, message: &question, rows: &[],
-                    accept: Some(text.repair), other: None, cancel: text.cancel }) == Answer::Accepted(0)
+                dialog::ask_until(owner, &Question { title: text.repair_title, message: &question, rows: &[],
+                    accept: Some(text.repair), other: None, cancel: text.cancel }, Some(deadline)) == Answer::Accepted(0)
             });
             tell(result)?;
         }

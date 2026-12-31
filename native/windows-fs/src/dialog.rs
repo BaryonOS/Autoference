@@ -5,6 +5,7 @@ use std::mem::size_of;
 use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 use std::ptr::{null, null_mut};
+use std::time::Instant;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows_sys::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
 use windows_sys::Win32::UI::Controls::Dialogs::{
@@ -12,10 +13,10 @@ use windows_sys::Win32::UI::Controls::Dialogs::{
     OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DialogBoxIndirectParamW, EndDialog, GetDlgItem, SendMessageW, BS_DEFPUSHBUTTON, BS_PUSHBUTTON,
+    DialogBoxIndirectParamW, EndDialog, GetDlgItem, SendMessageW, SetTimer, BS_DEFPUSHBUTTON, BS_PUSHBUTTON,
     DS_CENTER, DS_MODALFRAME, DS_SETFONT, IDCANCEL, IDOK, LBN_DBLCLK, LBS_NOINTEGRALHEIGHT, LBS_NOTIFY,
     LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL, WM_COMMAND, WM_INITDIALOG,
-    WM_NEXTDLGCTL, WS_BORDER, WS_CAPTION, WS_CHILD, WS_POPUP, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
+    WM_NEXTDLGCTL, WM_TIMER, WS_BORDER, WS_CAPTION, WS_CHILD, WS_POPUP, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
 };
 
 fn wide(text: &str) -> Vec<u16> {
@@ -135,17 +136,23 @@ fn template(question: &Question) -> Vec<u32> {
 
 unsafe extern "system" fn answer(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> isize {
     // SAFETY: Windows calls this with the handle of the window made below; `l`
-    // of the first message is the row list that outlives the window.
+    // of the first message is the row list and the time limit, which outlive the window.
     unsafe {
         match message {
             WM_INITDIALOG => {
-                let rows = &*(l as *const Vec<Vec<u16>>);
+                let (rows, limit) = &*(l as *const (Vec<Vec<u16>>, Option<u32>));
                 let list = GetDlgItem(window, LIST.into());
                 for row in rows { SendMessageW(list, LB_ADDSTRING, 0, row.as_ptr() as LPARAM); }
                 SendMessageW(list, LB_SETCURSEL, 0, 0);
                 let first = if rows.is_empty() { GetDlgItem(window, IDCANCEL) } else { list };
                 SendMessageW(window, WM_NEXTDLGCTL, first as WPARAM, 1);
+                // Without its timer the window could stay open for ever.
+                if limit.is_some_and(|limit| SetTimer(window, 1, limit, None) == 0) { EndDialog(window, 1); }
                 0
+            }
+            WM_TIMER => {
+                EndDialog(window, 1);
+                1
             }
             WM_COMMAND => {
                 let (id, event) = (w as u16, (w >> 16) as u32);
@@ -163,11 +170,19 @@ unsafe extern "system" fn answer(window: HWND, message: u32, w: WPARAM, l: LPARA
 /// Ask a question with its own buttons and, if there are rows, a list to choose
 /// from. Closing the window is Cancel, and so is a window that cannot open. Blocks.
 pub fn ask(owner: isize, question: &Question) -> Answer {
+    ask_until(owner, question, None)
+}
+
+/// The same, but the window closes at `until`, and that is Cancel too.
+pub fn ask_until(owner: isize, question: &Question, until: Option<Instant>) -> Answer {
     let template = template(question);
     let rows: Vec<Vec<u16>> = question.rows.iter().map(|row| wide(row)).collect();
-    // SAFETY: the template and the rows outlive the call; `answer` reads only the rows.
+    // A little later than the limit, so that it has passed when the window closes.
+    let limit = until.map(|until| (until.saturating_duration_since(Instant::now()).as_millis() + 20).min(i32::MAX as u128) as u32);
+    let first = (rows, limit);
+    // SAFETY: the template and `first` outlive the call; `answer` reads only `first`.
     let result = unsafe {
-        DialogBoxIndirectParamW(null_mut(), template.as_ptr().cast(), owner as HWND, Some(answer), &raw const rows as LPARAM)
+        DialogBoxIndirectParamW(null_mut(), template.as_ptr().cast(), owner as HWND, Some(answer), &raw const first as LPARAM)
     };
     match result {
         2 => Answer::Other,
@@ -231,6 +246,10 @@ mod tests {
         assert_eq!(sent(&[], WM_CLOSE, 0, 0, Some("Something else")), Answer::Cancelled);
         assert_eq!(sent(&[], WM_CLOSE, 0, 1, None), Answer::Cancelled);
         assert_eq!(sent(&[], WM_COMMAND, IDCANCEL as u16, 1, None), Answer::Cancelled);
+        // Nobody answers: the window closes by itself.
+        let soon = Instant::now() + std::time::Duration::from_millis(200);
+        assert_eq!(ask_until(0, &Question { title: "Limit", message: "", rows: &[], accept: Some("Go on"), other: None, cancel: "Cancel" }, Some(soon)), Answer::Cancelled);
+        assert!(Instant::now() >= soon);
         // A window without an owner that exists cannot open.
         assert_eq!(ask(1, &Question { title: "No owner", message: "", rows: &[], accept: Some("Go on"), other: None, cancel: "Cancel" }), Answer::Cancelled);
     }

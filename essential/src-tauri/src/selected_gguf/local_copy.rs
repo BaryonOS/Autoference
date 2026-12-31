@@ -10,6 +10,7 @@ pub(super) async fn choose_saved(
     let cancel = text.cancel;
     let mut cursor: Option<String> = None;
     let mut previous: Vec<Option<String>> = Vec::new();
+    let mut told = false;
     loop {
         let (progress, stop) = progress_dialog(parent,
             text.finding_copies, cancel);
@@ -25,7 +26,14 @@ pub(super) async fn choose_saved(
         progress.close();
         if stopped { return Err("cancelled"); }
         let title = text.saved_copies;
-        let SavedCopyPage { mut copies, next_after } = result.map_err(|_| "unavailable")??;
+        let SavedCopyPage { mut copies, next_after, unreadable } = result.map_err(|_| "unavailable")??;
+        if unreadable && copies.is_empty() && next_after.is_none() && previous.is_empty() {
+            return Err("unavailable");
+        }
+        if unreadable && !told {
+            told = true;
+            show(parent, title, text.unavailable_message, &[(text.close, ResponseType::Cancel)]).await;
+        }
         // A page of only empty folders is skipped, not shown; Previous keeps the
         // last shown page because the skipped cursor is never recorded.
         if copies.is_empty() && next_after.is_some() {
