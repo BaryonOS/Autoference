@@ -82,3 +82,30 @@ Next: reconcile exact current heads, review, checks and actual queue for this ne
 At `8214fac7b7c92f4819aee0d92b6c2b7a5ebe06e0`, the check immediately before launch repeats deterministic card selection and node access alongside the memory check. A changed product or render minor, ambiguous selection or insufficient remaining budget refuses the run under ADR-008. The runtime mapping check remains independent.
 
 Synthetic filesystem tests cover exact reserve headroom, one byte beyond it, product replacement, duplicate cards and movement to a different minor. These observations cannot distinguish identical hardware replaced at the same node or guarantee an atomic snapshot. Physical launch and hotplug remain unverified.
+
+## A card that is missing at the start is another computer · 2026-12-31
+
+Decision by the builder of this application, open since the
+[clause map of 18 December](../progress/assessments/2026-12-18-H02.2-identity-admission-clause-map.json).
+The v2 measurement identity stays as it is:
+
+- A graphics card that is absent from the list at the start of a run gives
+  another identity. The results are kept, but not joined with those of the
+  computer with the card.
+- A card on another PCI address also gives another identity.
+- A card that is present but refused, busy, warm or on a slower link does not
+  change the identity. A reading that fails gives no identity at all, so a
+  failed reading is never recorded as a computer without a card.
+
+Why: joining results from different hardware cannot be undone later, while a
+wrong split only costs a new measurement. A run cannot tell a removed card from
+one whose driver did not load. Changing the rule would also need a new version
+of the identity, because stored v2 values must stay reproducible.
+
+The reported card list of a native Linux session has fed this identity since
+[#538](https://github.com/BaryonOS/Autoference/pull/538). The 18 December map
+says that nothing native does; that was true then. `platform.rs` tests the rule
+on a synthetic device tree and `h02_2_identity_admission.rs` on the contract.
+
+Still open for this task: no card was physically removed or moved, and no
+Windows or macOS card reaches this identity.
