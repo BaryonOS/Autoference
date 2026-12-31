@@ -131,6 +131,11 @@ impl PrivateQuarantine {
         Ok(file)
     }
 
+    /// Reading takes the same lock here. The chosen file holds none.
+    fn open_read(&self, name: &str, maximum: u64) -> Result<File, OwnershipError> {
+        self.open_locked(name, false, maximum)
+    }
+
     fn sync_names(&self) -> Result<(), OwnershipError> {
         fsync(&self.directory).map_err(|_| OwnershipError::Io)
     }
@@ -205,6 +210,22 @@ impl PrivateQuarantine {
         Ok(count)
     }
 
+    /// Visit every name here. A name that is not text is refused.
+    fn each_name<E: From<OwnershipError>>(&self, mut visit: impl FnMut(&str) -> Result<(), E>) -> Result<(), E> {
+        let mut entries = rustix::fs::Dir::read_from(&self.directory).map_err(|_| OwnershipError::Io)?;
+        while let Some(entry) = entries.read() {
+            let entry = entry.map_err(|_| OwnershipError::Io)?;
+            let name = entry.file_name().to_str().map_err(|_| OwnershipError::UnsafeArtifact)?;
+            if !matches!(name, "." | "..") { visit(name)?; }
+        }
+        Ok(())
+    }
+
+    fn free_bytes(&self) -> Result<u64, OwnershipError> {
+        let space = rustix::fs::fstatvfs(&self.directory).map_err(|_| StageError::StorageUnknown)?;
+        Ok(space.f_bavail.checked_mul(space.f_frsize).ok_or(StageError::StorageUnknown)?)
+    }
+
     /// Move a file or folder and never replace anything.
     fn move_new(&self, old: &str, to: &Self, new: &str) -> Result<(), OwnershipError> {
         rustix::fs::renameat_with(&self.directory, old, &to.directory, new, rustix::fs::RenameFlags::NOREPLACE)
@@ -260,11 +281,11 @@ impl PrivateQuarantine {
         &self, ticket: ArtifactTicket, mode: StagingMode, create: bool,
     ) -> Result<LockedStage<'_>, OwnershipError> {
         let name = leaf(&ticket);
-        self.lock_named(ticket, name, mode, create)
+        self.lock_named(ticket, name, mode, create, false)
     }
 
     fn lock_named(
-        &self, ticket: ArtifactTicket, name: String, mode: StagingMode, create: bool,
+        &self, ticket: ArtifactTicket, name: String, mode: StagingMode, create: bool, only_read: bool,
     ) -> Result<LockedStage<'_>, OwnershipError> {
         if let StagingMode::Resume(checkpoint) = &mode {
             if checkpoint.plan_sha256 != ticket.plan_sha256()
@@ -277,7 +298,8 @@ impl PrivateQuarantine {
                 return Err(StageError::ResumeMismatch.into());
             }
         }
-        let file = self.open_locked(&name, create, ticket.spec().bytes)?;
+        let file = if only_read { self.open_read(&name, ticket.spec().bytes)? }
+            else { self.open_locked(&name, create, ticket.spec().bytes)? };
         self.validate(&name, &file, ticket.spec().bytes)?;
         if create {
             if file.metadata().map_err(|_| OwnershipError::Io)?.len() != 0 {

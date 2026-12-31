@@ -1,6 +1,7 @@
 use super::super::local_copy::{copy_local, CopyOutcome::*};
 use super::*;
 
+#[cfg(unix)]
 #[test]
 fn private_library_never_follows_or_repairs_shared_locations() {
     use super::super::local_copy::prepare_local_store;
@@ -83,7 +84,10 @@ fn interrupted_schema(name: &str, orphan: bool) {
     let digests = [sha(&bytes)];
     let q = JournaledQuarantine::provision(&f.root).unwrap();
     let empty = |path: &Path| {
+        #[cfg(windows)]
+        q.root.create(path.file_name().unwrap().to_str().unwrap()).unwrap();
         fs::write(path, []).unwrap();
+        #[cfg(unix)]
         fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
     };
     if orphan {
@@ -111,6 +115,7 @@ fn interrupted_schema(name: &str, orphan: bool) {
     assert_eq!(fs::read(input).unwrap(), bytes);
 }
 
+#[cfg(unix)]
 #[test]
 fn saved_picker_rechecks_exact_files_and_record_without_external_sources() {
     use super::super::local_copy::{prepare_local_store, saved::saved_copies};
@@ -226,9 +231,14 @@ fn interrupted_private_copy_requires_a_fresh_locked_repair_decision() {
     }
     assert!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
         |_, _, _| {
+            #[cfg(unix)]
             fs::write(&stage, b"changed").unwrap();
-            true
+            // Windows lets nobody change the stage while the question is open.
+            #[cfg(windows)]
+            assert!(fs::write(&stage, b"changed").is_err());
+            cfg!(unix)
         }).is_err());
+    #[cfg(unix)]
     assert_eq!(fs::read(&stage).unwrap(), b"changed");
     assert_eq!(journal::load(&q.path.join(DB), &id).unwrap().unwrap(), before);
     fs::write(&stage, &partial).unwrap();
@@ -330,6 +340,7 @@ fn changed_local_source_cannot_be_recorded_or_requested_from_a_hub() {
 }
 
 
+#[cfg(unix)]
 #[test]
 fn saved_picker_pages_large_libraries_without_retaining_all_handles() {
     use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
@@ -359,6 +370,7 @@ fn saved_picker_pages_large_libraries_without_retaining_all_handles() {
     assert!(saved_copies(&app, true, deadline(), &c, Some("invalid")).is_err());
 }
 
+#[cfg(unix)]
 #[test]
 fn saved_picker_skips_empty_installed_folder() {
     use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
@@ -565,4 +577,127 @@ fn pending(f: &Fixture, files: &[File], digests: &[String]) -> (JournaledQuarant
     let q = JournaledQuarantine::provision(&f.root).unwrap();
     let (stage, id) = (q.path.join(leaf(&ticket)), key(&ticket).unwrap());
     (q, stage, id)
+}
+
+#[cfg(windows)]
+#[test]
+fn the_private_library_is_made_once_and_used_again() {
+    use super::super::local_copy::prepare_local_store;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.parent.join("test-app");
+    assert!(prepare_local_store(&app, false).is_err());
+    assert!(!app.exists());
+    let store = prepare_local_store(&app, true).unwrap();
+    assert_eq!(prepare_local_store(&app, true).unwrap(), store);
+    let bytes = complete_set::synthetic_gguf(None);
+    let path = f.parent.join("selected");
+    fs::write(&path, &bytes).unwrap();
+    let save = || copy_local(&store, vec![File::open(&path).unwrap()], &[sha(&bytes)], 1024, true,
+        deadline(), &AtomicBool::new(false));
+    assert_eq!(save(), Ok(Saved));
+    assert_eq!(save(), Ok(Reused));
+    // An open folder is never taken for the library.
+    let open = f.parent.join("open");
+    fs::create_dir(&open).unwrap();
+    assert!(prepare_local_store(&open, true).is_err());
+    // Behind a link nothing is made.
+    let link = f.parent.join("link");
+    let plain = |path: &Path| path.to_str().unwrap().trim_start_matches(r"\\?\").to_owned();
+    assert!(std::process::Command::new("cmd").args(["/c", "mklink", "/J", &plain(&link), &plain(&open)])
+        .status().unwrap().success());
+    assert!(prepare_local_store(&link.join("app"), true).is_err());
+    assert!(!open.join("app").exists());
+    fs::remove_dir(link).unwrap();
+}
+
+#[cfg(windows)]
+#[test]
+fn a_saved_copy_is_offered_and_checked_while_its_files_are_open() {
+    use std::{fs::OpenOptions, io::Write};
+    use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.parent.join("saved-app");
+    let c = AtomicBool::new(false);
+    let list = || saved_copies(&app, true, deadline(), &c, None).map(|page| page.copies);
+    assert!(list().is_err() && !app.exists(), "looking made a folder");
+    let store = prepare_local_store(&app, true).unwrap();
+    let (parts, _) = split_fixture();
+    let digests = parts.iter().map(|b| sha(b)).collect::<Vec<_>>();
+    let originals = [f.parent.join("original"), f.parent.join("second")];
+    let open = |paths: &[PathBuf]| paths.iter().map(|p| File::open(p).unwrap()).collect::<Vec<_>>();
+    for (p, bytes) in originals.iter().zip(&parts) { fs::write(p, bytes).unwrap(); }
+    assert_eq!(copy_local(&store, open(&originals), &digests, 1024, true, deadline(), &c), Ok(Saved));
+    assert!(saved_copies(&app, false, deadline(), &c, None).is_err());
+    let copies = list().unwrap();
+    assert_eq!(copies.len(), 1);
+    let copy = &copies[0];
+    // The originals hold the same bytes, but they are not the saved files.
+    assert!(copy.verify(&open(&originals), &digests, 1024, true, deadline(), &c).is_err());
+    let files = open(copy.paths());
+    assert!(copy.verify(&files, &digests, 1024, false, deadline(), &c).is_err());
+    copy.verify(&files, &digests, 1024, true, deadline(), &c).unwrap();
+    assert!(copy.verify(&files, &digests, copy.bytes() - 1, true, deadline(), &c).is_err());
+    // An open window keeps the folder that it offers in its place.
+    let path = &copy.paths()[0];
+    let installed = path.parent().unwrap();
+    assert!(fs::rename(installed, f.parent.join("moved")).is_err());
+    let q = JournaledQuarantine::provision(&store).unwrap();
+    let held = q.root.lock_store().unwrap();
+    assert!(matches!(copy.verify(&files, &digests, 1024, true, deadline(), &c),
+        Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::LockUnavailable)))));
+    drop(held);
+    // A writer beside the check, and changed bytes of the same length, are refused.
+    let writer = OpenOptions::new().write(true).open(path).unwrap();
+    assert!(copy.verify(&files, &digests, 1024, true, deadline(), &c).is_err());
+    drop(writer);
+    let mut bytes = fs::read(path).unwrap();
+    *bytes.last_mut().unwrap() ^= 1;
+    fs::write(path, bytes).unwrap();
+    assert!(copy.check_selection(&files, deadline(), &c).is_err());
+    let again = list().unwrap();
+    assert!(again[0].verify(&open(again[0].paths()), &digests, 1024, true, deadline(), &c).is_err());
+    // A list has pages, and an empty folder hides nothing.
+    for i in 0..130u32 {
+        let dir = q.root.create_child(&format!("installed-{i:064x}")).unwrap();
+        if i > 0 { dir.open_locked(&part_name(0, 1), true, 1).unwrap().write_all(&[1]).unwrap(); }
+    }
+    let first = saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert_eq!((first.copies.len(), first.next_after.is_some()), (127, true));
+    let second = saved_copies(&app, true, deadline(), &c, first.next_after.as_deref()).unwrap();
+    assert_eq!((second.copies.len(), second.next_after.is_none()), (3, true));
+}
+
+/// The copy stopped after the move and before the record, and the person then
+/// chooses the moved files themselves. They stay open while they are recorded.
+#[test]
+fn a_moved_copy_is_recorded_while_its_own_files_are_chosen() {
+    use super::super::{local_copy::manifest, publication::{part_name, PublicationStep}};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let c = AtomicBool::new(false);
+    let (parts, _) = split_fixture();
+    let digests = parts.iter().map(|b| sha(b)).collect::<Vec<_>>();
+    let originals = [f.parent.join("original"), f.parent.join("second")];
+    for (p, bytes) in originals.iter().zip(&parts) { fs::write(p, bytes).unwrap(); }
+    let open = |paths: &[PathBuf]| paths.iter().map(|p| File::open(p).unwrap()).collect::<Vec<_>>();
+    let set = manifest(&open(&originals), &digests).unwrap();
+    let approved = || set.clone().authorize(true, StorageBudget {
+        free_bytes: Some(1024), reserve_bytes: 0, authorized_additional_bytes: 1024,
+    }).unwrap();
+    let q = JournaledQuarantine::provision(&f.root).unwrap();
+    for (ticket, data) in approved().into_tickets().into_iter().zip(&parts) {
+        q.begin(ticket, deadline(), &c).unwrap()
+            .stage(&mut std::io::Cursor::new(data), deadline(), &c, |_, _| {}).unwrap();
+    }
+    for step in [PublicationStep::Prepare, PublicationStep::Rename] {
+        q.publication_step(approved(), step, true, deadline(), &c).unwrap();
+    }
+    let installed = q.path.join(format!("installed-{}", set.plan_sha256()));
+    let moved = [installed.join(part_name(0, 2)), installed.join(part_name(1, 2))];
+    let chosen = open(&moved);
+    drop(q);
+    assert_eq!(copy_local(&f.root, open(&moved), &digests, 1024, true, deadline(), &c), Ok(Saved));
+    drop(chosen);
 }
