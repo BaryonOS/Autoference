@@ -1,0 +1,59 @@
+name: windows reinstall trial
+on:
+  push:
+    branches: [claude/win-reinstall]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  walk:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Install back and forth without the installed runtime
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runs = @{ old = '53033448199'; new = '53048968606' }
+          foreach ($kind in $runs.Keys) {
+            gh run download $runs[$kind] -R $env:GITHUB_REPOSITORY -p 'essential-development-Windows-*' -D "$env:RUNNER_TEMP\$kind"
+            if ($LASTEXITCODE -ne 0) { throw "download $kind" }
+          }
+          foreach ($folder in 'System32', 'SysWOW64') {
+            Get-ChildItem "$env:SystemRoot\$folder" -Filter 'vcruntime140*.dll' | ForEach-Object {
+              takeown /f $_.FullName /a | Out-Null
+              icacls $_.FullName /grant '*S-1-5-32-544:F' | Out-Null
+              Rename-Item $_.FullName "$($_.Name).away"
+            }
+          }
+          $home1 = Join-Path $env:ProgramFiles 'Autoference Essential'
+          $step = 0
+          foreach ($kind in 'old', 'new', 'old', 'new', 'new') {
+            $step++
+            $msi = (Get-ChildItem "$env:RUNNER_TEMP\$kind" -Recurse -Filter *.msi | Select-Object -First 1).FullName
+            $log = "$env:RUNNER_TEMP\step$step.log"
+            $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$log`""
+            $files = (Get-ChildItem $home1 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name):$($_.Length)" }) -join ' '
+            "TRIAL $step $kind exit $($p.ExitCode) files $files"
+            $listed = @(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -eq 'Autoference Essential').Count
+            $exe = Join-Path $home1 'autoference-essential.exe'
+            if (Test-Path $exe) {
+              $run = Start-Process $exe -PassThru
+              Start-Sleep 15
+              $run.Refresh()
+              $title = if ($run.HasExited) { 'stopped' } else { "window '$($run.MainWindowTitle)'" }
+              "TRIAL $step $kind listed $listed $title"
+              Get-Process autoference-essential -ErrorAction SilentlyContinue | Stop-Process -Force
+              Start-Sleep 3
+            } else { "TRIAL $step $kind no program" }
+            if ($p.ExitCode -ne 0) { Get-Content $log | Select-String 'Error|1638|1603' | Select-Object -First 5 | ForEach-Object { "TRIAL log $_" } }
+          }
+          $data = Get-ChildItem "$env:APPDATA", "$env:LOCALAPPDATA" -Directory -Filter 'org.baryonos*' | ForEach-Object FullName
+          $before = @($data | Get-ChildItem -Recurse -File).Count
+          $code = (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -eq 'Autoference Essential' | Select-Object -First 1).PSChildName
+          $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/x', $code, '/qn', '/norestart'
+          "TRIAL removed exit $($p.ExitCode) program folder left $(Test-Path $home1) data files $before then $(@($data | Get-ChildItem -Recurse -File).Count)"
