@@ -101,18 +101,23 @@ try {
   Start-Sleep 5; Look '7-chosen'
   $copy = (Get-ChildItem "$env:LOCALAPPDATA/org.baryonos.autoference.models" -Recurse -Filter *.gguf | Select-Object -First 1).FullName
   $before = (Get-FileHash $copy).Hash
-  Press 'Run reference measurement'
-  # While it runs: the AI software reads the private copy, and nobody can change it.
-  $server_seen = $false; $refused = 0; $opened = 0; $begin = Get-Date
-  while (((Get-Date) - $begin).TotalSeconds -lt 25) {
-    if (Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'") {
-      $server_seen = $true
-      try { [IO.File]::Open($copy, 'Open', 'ReadWrite', 'ReadWrite').Dispose(); $opened++ } catch { $refused++ }
+  # Watch from another process, because a small model is ready within a second.
+  $watch = Start-Job -ArgumentList $copy -ScriptBlock { param($copy)
+    $seen = 0; $refused = 0; $allowed = 0; $begin = [DateTime]::UtcNow
+    'ready'
+    while (([DateTime]::UtcNow - $begin).TotalSeconds -lt 60) {
+      if ([Diagnostics.Process]::GetProcessesByName('llama-server').Count) {
+        $seen++
+        try { [IO.File]::Open($copy, 'Open', 'ReadWrite', 'ReadWrite').Dispose(); $allowed++ } catch { $refused++ }
+      }
+      [Threading.Thread]::Sleep(20)
     }
-    Start-Sleep -Milliseconds 300
+    "RUNNING seen=$seen write-refused=$refused write-allowed=$allowed"
   }
-  "RUNNING server=$server_seen write-refused=$refused write-allowed=$opened"; Look '8-running'
+  while (-not (Receive-Job $watch -Keep)) { Start-Sleep -Milliseconds 200 }
+  Press 'Run reference measurement'; Start-Sleep 3; Look '8-running'
   Until-Stopped 240; Look '9-measured'
+  Receive-Job $watch -Wait | Where-Object { $_ -ne 'ready' }
   "UNCHANGED $((Get-FileHash $copy).Hash -eq $before)"
   "LEFT-RUNNING $(@(Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'").Count)"
   Stop-Process -Id $app.Id; Start-Sleep 3
