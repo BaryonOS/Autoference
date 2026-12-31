@@ -1,0 +1,36 @@
+name: mldsa trial
+on:
+  push:
+    branches: [claude/mldsa-size]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, prebuilt: ''}
+          - {os: windows-latest, prebuilt: '1'}
+          - {os: macos-latest, prebuilt: ''}
+          - {os: ubuntu-24.04, prebuilt: ''}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build from nothing
+        run: |
+          command -v nasm && nasm -v || echo "TRIAL no nasm"
+          rustup show active-toolchain
+          [ -z "${{ matrix.prebuilt }}" ] || { d=$(dirname "$(command -v nasm)" 2>/dev/null); export PATH=$(echo "$PATH" | tr ':' '\n' | grep -vxF "$d" | paste -sd:); command -v nasm || echo "TRIAL nasm hidden"; }
+          cargo fetch --locked --manifest-path native/Cargo.toml
+          s=$(date +%s); cargo build -vv --release --locked --manifest-path native/Cargo.toml -p autoference-release-trust > build.log 2>&1 || { tail -30 build.log; exit 1; }; echo "TRIAL seconds $(( $(date +%s) - s ))"
+          grep -ciE "nasm(\.exe)?\"? .*-f win64|nasm.*\.asm" build.log | sed 's/^/TRIAL nasm lines /'
+          grep -iE "nasm" build.log | cut -c1-220 | head -8
+          find native/target essential/target -path '*aws-lc-sys*' -name '*.obj' 2>/dev/null | grep -i "prebuilt\|asm" | head -4
+          cargo test --release --locked --manifest-path native/Cargo.toml -p autoference-release-trust 2>&1 | grep "test result" | head -1
