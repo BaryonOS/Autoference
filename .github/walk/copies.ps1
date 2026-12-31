@@ -34,9 +34,13 @@ function Look($name) {
   Add-Content (Join-Path $shots 'notes.md') "# $name`n$(($lines | Select-Object -Unique) -join "`n")`n"
 }
 function Press($name) {
-  $button = Elements | Where-Object { $_.Current.Name -eq $name -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
-  if (-not $button) { "no button: $name"; return }
-  $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Start-Sleep 2
+  foreach ($n in 1..30) {
+    $button = Elements | Where-Object { $_.Current.Name -eq $name -and $_.Current.IsEnabled -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
+    if ($button) { "press: $name"; $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); return }
+    Start-Sleep 1
+  }
+  Look "no-button-$($name -replace '\W')"; throw "no button: $name"
 }
 
 # A system window of the app: the file picker or the question after it.
@@ -99,6 +103,6 @@ try {
   Answer 'Confirm model inspection' 'Inspect' '18-check-changed'
   Start-Sleep 4; Look '19-changed'
   Press 'Choose GGUF file'; Answer 'Saved copies' 'Cancel' '20-cancel'; Look '21-cancelled'
-} catch { "STOPPED: $_"; Shot 'stopped' }
+} catch { "STOPPED: $_"; Look 'stopped' }
 Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
 $seen = @{}; foreach ($line in Get-Content (Join-Path $shots 'notes.md')) { if ($line.StartsWith('# ') -or -not $seen[$line]) { $line; $seen[$line] = 1 } }
