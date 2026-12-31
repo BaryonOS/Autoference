@@ -2207,8 +2207,9 @@ Windows, and the model was not started.
 
 Checking, saving and copying a runtime now run behind a window with a Cancel
 button. The window closes when the work ends. Cancel stops the work at its next
-step, and after the last step the choice is dropped; saving the same model again continues it. A question about a repair belongs
-to that window, so only one of the two can be answered at a time.
+step, and after the last step the choice is dropped. Saving the same model again
+continues the copy. A question about a repair belongs to that window, so only one of
+the two can be answered at a time.
 
 On 31 December 2026 the installed package measured on a hosted Windows computer
 with only a saved copy (run 52998034531): a made-up model of 639,446,688 bytes was
@@ -2218,7 +2219,14 @@ change, and the last result was there after a restart. That computer has two
 cores, so a trial package counted every thread as a core; its speeds mean nothing.
 A real model was not started this way yet.
 
-Known limits: the search
+The same walk with the Cancel button (run 53005888527, before the last change of
+which message a late Cancel shows): Cancel after 104,857,600 bytes stopped the copy
+and the app said so. Saving the same file again kept the 67,108,864 verified bytes,
+asked before it wrote the rest again, and the finished copy was chosen and measured.
+
+Known limits: a damaged part with holes, or a disk that reports freed space late, can
+make a repair stop for lack of space with that part empty; the original stays. A held
+Enter key may press Cancel in the window that opens next. The search
 for saved copies has no Cancel button and stops after 10 seconds a page. The question
 about a repair counts in the 30 minutes. The list tells
 copies apart only by number and size, as on Linux. The file window still takes
