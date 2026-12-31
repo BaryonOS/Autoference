@@ -3796,7 +3796,7 @@
     "cold_note": {
       "text": "Testaa oletusasetuksen ja yhden vaihtoehdon uusilla kehotteilla ja laaduntarkistuksilla. Tallentaa testihistorian ja laitteistotiedot paikallisesti. Mitään ei oteta käyttöön eikä lähetetä.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Oletusasetus (tokenia/s)",

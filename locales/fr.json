@@ -3794,9 +3794,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Teste le réglage par défaut et une autre option avec de nouvelles consignes et des contrôles de qualité. Enregistre localement l’historique des tests, y compris les détails du matériel. Rien n’est appliqué ni envoyé.",
+      "text": "Teste le réglage par défaut et une autre option avec de nouveaux prompts de test et des contrôles de qualité. Enregistre localement l’historique des tests, y compris les détails du matériel. Rien n’est appliqué ni envoyé.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Réglage par défaut (jetons/s)",

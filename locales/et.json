@@ -3796,7 +3796,7 @@
     "cold_note": {
       "text": "Katsetab vaikesätet ja üht alternatiivi uute viipade ja kvaliteedikontrollidega. Salvestab testide ajaloo koos riistvara andmetega kohalikku seadmesse. Midagi ei rakendata ega saadeta.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Vaikesäte (tokenit/s)",

@@ -3794,9 +3794,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Testa a definição predefinida e uma alternativa com novas instruções e verificações de qualidade. Guarda localmente o histórico de testes, incluindo os dados do hardware. Nada é aplicado ou enviado.",
+      "text": "Testa a definição predefinida e uma alternativa com novos prompts de teste e verificações de qualidade. Guarda localmente o histórico de testes, incluindo os dados do hardware. Nada é aplicado ou enviado.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Predefinição (tokens/s)",

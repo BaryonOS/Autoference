@@ -1422,6 +1422,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Изтрити записи:",
     "research_deleted_all": "Записите са изтрити.",
     "cold_run": "Сравняване на две настройки на процесора",
+    "cold_note": "Тества стандартната настройка и една алтернатива с нови тестови подкани и проверки на качеството. Запазва историята на тестовете локално, включително данни за хардуера. Нищо не се прилага или изпраща.",
     "cold_baseline": "Стандартна настройка (токени/с)",
     "cold_candidate": "Алтернатива (токени/с)",
     "cold_unavailable": "Няма пълно сравнение. Проверете модела, средата за изпълнение и ограничението за време."
@@ -2120,6 +2121,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Smazané záznamy:",
     "research_deleted_all": "Záznamy jsou smazány.",
     "cold_run": "Porovnat dvě nastavení procesoru",
+    "cold_note": "Otestuje výchozí nastavení a jednu alternativu s novými testovacími prompty a kontrolami kvality. Uloží historii testů místně včetně údajů o hardwaru. Žádné nastavení se nezmění a nic se neodešle.",
     "cold_baseline": "Výchozí nastavení (tokeny/s)",
     "cold_candidate": "Alternativa (tokeny/s)",
     "cold_unavailable": "Úplné porovnání není k dispozici. Zkontrolujte model, běhové prostředí a časový limit."
@@ -2818,6 +2820,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Slettede rapporter:",
     "research_deleted_all": "Rapporterne er slettet.",
     "cold_run": "Sammenlign to CPU-indstillinger",
+    "cold_note": "Tester standardindstillingen og ét alternativ med nye testprompter og kvalitetskontrol. Gemmer testhistorikken lokalt, inklusive hardwareoplysninger. Intet anvendes eller sendes.",
     "cold_baseline": "Standardindstilling (tokens/s)",
     "cold_candidate": "Alternativ (tokens/s)",
     "cold_unavailable": "Der er ingen fuldstændig sammenligning. Kontrollér modellen, kørselsmiljøet og tidsgrænsen."
@@ -3516,6 +3519,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Gelöschte Protokolle:",
     "research_deleted_all": "Die Protokolle sind gelöscht.",
     "cold_run": "Zwei CPU-Einstellungen vergleichen",
+    "cold_note": "Testet die Standardeinstellung und eine Alternative mit neuen Test-Prompts und Qualitätsprüfungen. Speichert den Testverlauf einschließlich Hardwaredetails lokal. Nichts wird übernommen oder gesendet.",
     "cold_baseline": "Standardeinstellung (Token/s)",
     "cold_candidate": "Alternative (Token/s)",
     "cold_unavailable": "Kein vollständiger Vergleich verfügbar. Prüfen Sie Modell, Laufzeitumgebung und Zeitlimit."
@@ -4214,6 +4218,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Διαγραμμένες καταγραφές:",
     "research_deleted_all": "Οι καταγραφές έχουν διαγραφεί.",
     "cold_run": "Σύγκριση δύο ρυθμίσεων επεξεργαστή",
+    "cold_note": "Δοκιμάζει την προεπιλεγμένη ρύθμιση και μία εναλλακτική με νέες προτροπές και ελέγχους ποιότητας. Αποθηκεύει τοπικά το ιστορικό δοκιμών μαζί με στοιχεία του υλικού. Δεν εφαρμόζεται ούτε αποστέλλεται τίποτα.",
     "cold_baseline": "Προεπιλογή (token/s)",
     "cold_candidate": "Εναλλακτική (token/s)",
     "cold_unavailable": "Δεν υπάρχει πλήρης σύγκριση. Ελέγξτε το μοντέλο, το περιβάλλον εκτέλεσης και το χρονικό όριο."
@@ -4912,6 +4917,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Registros eliminados:",
     "research_deleted_all": "Los registros se han eliminado.",
     "cold_run": "Comparar dos ajustes de CPU",
+    "cold_note": "Prueba el ajuste predeterminado y una alternativa con nuevos prompts de prueba y controles de calidad. Guarda localmente el historial de pruebas, incluidos los datos del hardware. No se aplica ni se envía nada.",
     "cold_baseline": "Ajuste predeterminado (tokens/s)",
     "cold_candidate": "Alternativa (tokens/s)",
     "cold_unavailable": "No hay una comparación completa. Comprueba el modelo, el entorno de ejecución y el límite de tiempo."
@@ -5610,6 +5616,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Kustutatud kirjeid:",
     "research_deleted_all": "Kirjed on kustutatud.",
     "cold_run": "Võrdle kaht protsessori sätet",
+    "cold_note": "Katsetab vaikesätet ja üht alternatiivi uute viipade ja kvaliteedikontrollidega. Salvestab testide ajaloo koos riistvara andmetega kohalikku seadmesse. Midagi ei rakendata ega saadeta.",
     "cold_baseline": "Vaikesäte (tokenit/s)",
     "cold_candidate": "Alternatiiv (tokenit/s)",
     "cold_unavailable": "Täielik võrdlus puudub. Kontrolli mudelit, käituskeskkonda ja ajapiirangut."
@@ -6308,6 +6315,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Poistettuja tietueita:",
     "research_deleted_all": "Tietueet on poistettu.",
     "cold_run": "Vertaa kahta suoritinasetusta",
+    "cold_note": "Testaa oletusasetuksen ja yhden vaihtoehdon uusilla kehotteilla ja laaduntarkistuksilla. Tallentaa testihistorian ja laitteistotiedot paikallisesti. Mitään ei oteta käyttöön eikä lähetetä.",
     "cold_baseline": "Oletusasetus (tokenia/s)",
     "cold_candidate": "Vaihtoehto (tokenia/s)",
     "cold_unavailable": "Täydellistä vertailua ei ole saatavilla. Tarkista malli, suoritusympäristö ja aikaraja."
@@ -7006,6 +7014,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Fiches supprimées :",
     "research_deleted_all": "Les fiches sont supprimées.",
     "cold_run": "Comparer deux réglages du processeur",
+    "cold_note": "Teste le réglage par défaut et une autre option avec de nouveaux prompts de test et des contrôles de qualité. Enregistre localement l’historique des tests, y compris les détails du matériel. Rien n’est appliqué ni envoyé.",
     "cold_baseline": "Réglage par défaut (jetons/s)",
     "cold_candidate": "Autre option (jetons/s)",
     "cold_unavailable": "Aucune comparaison complète n’est disponible. Vérifiez le modèle, l’environnement d’exécution et la limite de temps."
@@ -7704,6 +7713,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Taifid scriosta:",
     "research_deleted_all": "Tá na taifid scriosta.",
     "cold_run": "Cuir dhá shocrú LAP i gcomparáid",
+    "cold_note": "Tástálann sé an socrú caighdeánach agus rogha eile le leideanna nua agus seiceálacha cáilíochta. Sábhálann sé stair na dtástálacha go háitiúil, sonraí na gcrua-earraí san áireamh. Ní chuirtear aon rud i bhfeidhm ná ní sheoltar aon rud.",
     "cold_baseline": "Socrú caighdeánach (comharthaí/s)",
     "cold_candidate": "Rogha eile (comharthaí/s)",
     "cold_unavailable": "Níl comparáid iomlán ar fáil. Seiceáil an tsamhail, an timpeallacht ama rite agus an teorainn ama."
@@ -8402,6 +8412,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Izbrisani zapisi:",
     "research_deleted_all": "Zapisi su izbrisani.",
     "cold_run": "Usporedi dvije postavke procesora",
+    "cold_note": "Ispituje zadanu postavku i jednu alternativu uz nove upite i provjere kvalitete. Lokalno sprema povijest testova, uključujući podatke o hardveru. Ništa se ne primjenjuje niti šalje.",
     "cold_baseline": "Zadana postavka (tokena/s)",
     "cold_candidate": "Alternativa (tokena/s)",
     "cold_unavailable": "Potpuna usporedba nije dostupna. Provjerite model, izvršno okruženje i vremensko ograničenje."
@@ -9100,6 +9111,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Törölt bejegyzések:",
     "research_deleted_all": "A bejegyzések törölve vannak.",
     "cold_run": "Két processzorbeállítás összehasonlítása",
+    "cold_note": "Új tesztpromptokkal és minőségellenőrzéssel teszteli az alapértelmezett beállítást és egy másik lehetőséget. Helyben menti a tesztelőzményeket a hardveradatokkal együtt. Semmit sem alkalmaz és nem küld el.",
     "cold_baseline": "Alapértelmezett beállítás (token/s)",
     "cold_candidate": "Másik beállítás (token/s)",
     "cold_unavailable": "Nincs teljes összehasonlítás. Ellenőrizze a modellt, a futtatókörnyezetet és az időkorlátot."
@@ -9798,6 +9810,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Resoconti eliminati:",
     "research_deleted_all": "I resoconti sono stati eliminati.",
     "cold_run": "Confronta due impostazioni della CPU",
+    "cold_note": "Prova l’impostazione predefinita e un’alternativa con nuovi prompt di test e controlli di qualità. Salva in locale la cronologia dei test, inclusi i dettagli hardware. Non applica né invia nulla.",
     "cold_baseline": "Impostazione predefinita (token/s)",
     "cold_candidate": "Alternativa (token/s)",
     "cold_unavailable": "Non è disponibile un confronto completo. Controlla il modello, l’ambiente di esecuzione e il limite di tempo."
@@ -10496,6 +10509,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Ištrinta įrašų:",
     "research_deleted_all": "Įrašai ištrinti.",
     "cold_run": "Palyginti dvi procesoriaus nuostatas",
+    "cold_note": "Tikrina numatytąją ir vieną alternatyvią nuostatą naudodama naujus bandomuosius raginimus ir atlikdama kokybės patikras. Bandymų istoriją su aparatinės įrangos duomenimis įrašo šiame įrenginyje. Nieko netaiko ir nesiunčia.",
     "cold_baseline": "Numatytoji nuostata (žetonai/s)",
     "cold_candidate": "Alternatyva (žetonai/s)",
     "cold_unavailable": "Išsamaus palyginimo nėra. Patikrinkite modelį, vykdymo aplinką ir laiko ribą."
@@ -11194,6 +11208,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Dzēsto ierakstu skaits:",
     "research_deleted_all": "Ieraksti ir izdzēsti.",
     "cold_run": "Salīdzināt divus procesora iestatījumus",
+    "cold_note": "Pārbauda noklusējuma iestatījumu un vienu alternatīvu ar jaunām testa uzvednēm un kvalitātes pārbaudēm. Saglabā testu vēsturi lokāli, ieskaitot datus par aparatūru. Iestatījumi netiek mainīti, un nekas netiek nosūtīts.",
     "cold_baseline": "Noklusējuma iestatījums (marķieri/s)",
     "cold_candidate": "Alternatīva (marķieri/s)",
     "cold_unavailable": "Pilns salīdzinājums nav pieejams. Pārbaudiet modeli, izpildvidi un laika ierobežojumu."
@@ -11892,6 +11907,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Rekords imħassra:",
     "research_deleted_all": "Ir-rekords tħassru.",
     "cold_run": "Qabbel żewġ settings tas-CPU",
+    "cold_note": "Jittestja s-setting standard u alternattiva waħda bi prompts ġodda u kontrolli tal-kwalità. Isalva l-istorja tat-testijiet lokalment, inklużi d-dettalji tal-ħardwer. Ma jiġi applikat jew mibgħut xejn.",
     "cold_baseline": "Setting standard (tokens/s)",
     "cold_candidate": "Alternattiva (tokens/s)",
     "cold_unavailable": "M’hemmx paragun sħiħ disponibbli. Iċċekkja l-mudell, l-ambjent tal-eżekuzzjoni u l-limitu taż-żmien."
@@ -12590,6 +12606,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Verslagen verwijderd:",
     "research_deleted_all": "De verslagen zijn verwijderd.",
     "cold_run": "Twee CPU-instellingen vergelijken",
+    "cold_note": "Test de standaardinstelling en één alternatief met nieuwe testprompts en kwaliteitscontroles. Slaat de testgeschiedenis lokaal op, inclusief hardwaregegevens. Er wordt niets toegepast of verzonden.",
     "cold_baseline": "Standaardinstelling (tokens/s)",
     "cold_candidate": "Alternatief (tokens/s)",
     "cold_unavailable": "Er is geen volledige vergelijking beschikbaar. Controleer het model, de runtime en de tijdslimiet."
@@ -13288,6 +13305,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Liczba usuniętych wpisów:",
     "research_deleted_all": "Wpisy zostały usunięte.",
     "cold_run": "Porównaj dwa ustawienia procesora",
+    "cold_note": "Testuje ustawienie domyślne i jedno alternatywne, używając nowych promptów testowych i sprawdzając jakość. Zapisuje historię testów lokalnie wraz z danymi sprzętu. Nie zmienia żadnych ustawień i niczego nie wysyła.",
     "cold_baseline": "Ustawienie domyślne (tokeny/s)",
     "cold_candidate": "Alternatywa (tokeny/s)",
     "cold_unavailable": "Pełne porównanie jest niedostępne. Sprawdź model, środowisko uruchomieniowe i limit czasu."
@@ -13986,6 +14004,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Registos eliminados:",
     "research_deleted_all": "Os registos foram eliminados.",
     "cold_run": "Comparar duas definições do processador",
+    "cold_note": "Testa a definição predefinida e uma alternativa com novos prompts de teste e verificações de qualidade. Guarda localmente o histórico de testes, incluindo os dados do hardware. Nada é aplicado ou enviado.",
     "cold_baseline": "Predefinição (tokens/s)",
     "cold_candidate": "Alternativa (tokens/s)",
     "cold_unavailable": "Não há uma comparação completa disponível. Verifique o modelo, o ambiente de execução e o limite de tempo."
@@ -14684,6 +14703,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Înregistrări șterse:",
     "research_deleted_all": "Înregistrările au fost șterse.",
     "cold_run": "Comparați două setări ale procesorului",
+    "cold_note": "Testează setarea implicită și o alternativă cu prompturi de test noi și verificări de calitate. Salvează local istoricul testelor, inclusiv detaliile hardware. Nu se aplică și nu se trimite nimic.",
     "cold_baseline": "Setare implicită (tokeni/s)",
     "cold_candidate": "Alternativă (tokeni/s)",
     "cold_unavailable": "Nu este disponibilă o comparație completă. Verificați modelul, mediul de execuție și limita de timp."
@@ -15382,6 +15402,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Vymazané záznamy:",
     "research_deleted_all": "Záznamy sú vymazané.",
     "cold_run": "Porovnať dve nastavenia procesora",
+    "cold_note": "Otestuje predvolené nastavenie a jednu alternatívu s novými testovacími promptmi a kontrolami kvality. Uloží históriu testov lokálne vrátane údajov o hardvéri. Žiadne nastavenie sa nezmení a nič sa neodošle.",
     "cold_baseline": "Predvolené nastavenie (tokeny/s)",
     "cold_candidate": "Alternatíva (tokeny/s)",
     "cold_unavailable": "Úplné porovnanie nie je k dispozícii. Skontrolujte model, prostredie spustenia a časový limit."
@@ -16080,6 +16101,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Izbrisani zapisi:",
     "research_deleted_all": "Zapisi so izbrisani.",
     "cold_run": "Primerjaj dve nastavitvi procesorja",
+    "cold_note": "Preizkusi privzeto in eno drugo nastavitev z novimi preskusnimi pozivi in preverjanjem kakovosti. Lokalno shrani zgodovino preizkusov, vključno s podatki o strojni opremi. Ničesar ne uveljavi in ničesar ne pošlje.",
     "cold_baseline": "Privzeta nastavitev (žetoni/s)",
     "cold_candidate": "Druga nastavitev (žetoni/s)",
     "cold_unavailable": "Celotna primerjava ni na voljo. Preverite model, izvajalno okolje in časovno omejitev."
@@ -16778,6 +16800,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_deleted": "Raderade protokoll:",
     "research_deleted_all": "Protokollen är raderade.",
     "cold_run": "Jämför två processorinställningar",
+    "cold_note": "Testar standardinställningen och ett alternativ med nya testprompter och kvalitetskontroller. Sparar testhistoriken lokalt, inklusive uppgifter om maskinvaran. Ingenting tillämpas eller skickas.",
     "cold_baseline": "Standardinställning (token/s)",
     "cold_candidate": "Alternativ (token/s)",
     "cold_unavailable": "Ingen fullständig jämförelse är tillgänglig. Kontrollera modellen, körmiljön och tidsgränsen."

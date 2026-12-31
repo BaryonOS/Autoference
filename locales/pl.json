@@ -3794,9 +3794,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Testuje ustawienie domyślne i jedno alternatywne, używając nowych poleceń i sprawdzając jakość. Zapisuje historię testów lokalnie wraz z danymi sprzętu. Niczego nie stosuje ani nie wysyła.",
+      "text": "Testuje ustawienie domyślne i jedno alternatywne, używając nowych promptów testowych i sprawdzając jakość. Zapisuje historię testów lokalnie wraz z danymi sprzętu. Nie zmienia żadnych ustawień i niczego nie wysyła.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Ustawienie domyślne (tokeny/s)",

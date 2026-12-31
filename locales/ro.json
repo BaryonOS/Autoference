@@ -3794,9 +3794,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Testează setarea implicită și o alternativă cu solicitări noi și verificări de calitate. Salvează local istoricul testelor, inclusiv detaliile hardware. Nu se aplică și nu se trimite nimic.",
+      "text": "Testează setarea implicită și o alternativă cu prompturi de test noi și verificări de calitate. Salvează local istoricul testelor, inclusiv detaliile hardware. Nu se aplică și nu se trimite nimic.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Setare implicită (tokeni/s)",

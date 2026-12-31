@@ -3794,9 +3794,9 @@
       "status": "machine-translated"
     },
     "cold_note": {
-      "text": "Prova l’impostazione predefinita e un’alternativa con nuove richieste e controlli di qualità. Salva in locale la cronologia dei test, inclusi i dettagli hardware. Non applica né invia nulla.",
+      "text": "Prova l’impostazione predefinita e un’alternativa con nuovi prompt di test e controlli di qualità. Salva in locale la cronologia dei test, inclusi i dettagli hardware. Non applica né invia nulla.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Impostazione predefinita (token/s)",

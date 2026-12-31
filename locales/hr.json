@@ -3796,7 +3796,7 @@
     "cold_note": {
       "text": "Ispituje zadanu postavku i jednu alternativu uz nove upite i provjere kvalitete. Lokalno sprema povijest testova, uključujući podatke o hardveru. Ništa se ne primjenjuje niti šalje.",
       "source": "3fda03f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cold_baseline": {
       "text": "Zadana postavka (tokena/s)",
