@@ -91,9 +91,29 @@ try {
   foreach ($n in 1..60) { if (Has 'Trust this copy') { break }; Start-Sleep 1 }
   Press 'Trust this copy'; Start-Sleep 4; Look '1-trusted'
   # Keep a private copy, then use only that copy: the chosen file goes away.
+  # First stop halfway through writing the copy, then go on with the same file.
+  Press 'Choose GGUF file'; Choose $model
+  Answer 'Confirm model inspection' 'Keep a copy…' '2-check'
+  Answer 'Confirm local copy' 'Save copy' '2-copy'
+  Dialog 'work'; $title = $dialog.Current.Name
+  $cancel = Everything | Where-Object { $_.Current.Name -eq 'Cancel' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
+  $handle = [IntPtr]$cancel.Current.NativeWindowHandle; $written = 0; $begin = Get-Date
+  while ($written -lt 100MB -and ((Get-Date) - $begin).TotalSeconds -lt 60) {
+    $stage = Get-ChildItem "$env:LOCALAPPDATA/org.baryonos.autoference.models" -Recurse -Filter *.stage -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($stage) { $stage.Refresh(); $written = $stage.Length }
+    Start-Sleep -Milliseconds 20
+  }
+  [void][Walk.Native]::PostMessageW($handle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+  "CANCEL in '$title' after $written bytes"; Start-Sleep 3
+  Dialog 'after cancel'; $after = $dialog.Current.Name; Shot '2-cancelled'
+  Everything | ForEach-Object { "  $($_.Current.Name)" }
+  Answer $after 'Close' '2-cancelled-close'; Library 'cancelled'
   Press 'Choose GGUF file'; Choose $model
   Answer 'Confirm model inspection' 'Keep a copy…' '2-check'
   Answer 'Confirm local copy' 'Save copy' '3-copy'
+  # The unverified end of the interrupted copy goes only after a question.
+  foreach ($n in 1..40) { Dialog 'next'; if ($dialog.Current.Name -in 'Repair interrupted copy', 'Local copy saved') { break }; Start-Sleep 1 }
+  if ($dialog.Current.Name -eq 'Repair interrupted copy') { Answer 'Repair interrupted copy' 'Repair' '3-repair' }
   Answer 'Local copy saved' 'Close' '4-saved'; Library 'saved'
   Remove-Item $model
   Press 'Choose GGUF file'; Answer 'Saved copies' 'Continue' '5-list'
