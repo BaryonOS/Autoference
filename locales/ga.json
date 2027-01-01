@@ -2688,6 +2688,36 @@
       "source": "6b9aff7e",
       "status": "ai-verified"
     },
+    "native_delete_copy": {
+      "text": "Scrios an chóip seo…",
+      "source": "a209514c",
+      "status": "ai-verified"
+    },
+    "native_delete_title": {
+      "text": "Scrios an chóip shábháilte",
+      "source": "9fceacc8",
+      "status": "ai-verified"
+    },
+    "native_delete_message": {
+      "text": "An chóip phríobháideach seo a scriosadh (bearta: {bytes})?\nNí féidir é seo a aisiompú. Fanann comhaid atá lasmuigh de stóras Autoference.\nMura bhfuil cóip eile agat, beidh ort an tsamhail a íoslódáil arís chun í a úsáid.",
+      "source": "5cd1310f",
+      "status": "ai-verified"
+    },
+    "native_delete_action": {
+      "text": "Scrios an chóip",
+      "source": "85e40bb7",
+      "status": "ai-verified"
+    },
+    "native_deleted_message": {
+      "text": "Scriosadh an chóip phríobháideach.",
+      "source": "e2613cd1",
+      "status": "ai-verified"
+    },
+    "native_not_deleted_message": {
+      "text": "Níorbh fhéidir le Autoference an chóip seo a scriosadh ina hiomláine.\nDún cláir eile atá ag úsáid na samhla agus bain triail eile as.\nMura bhfuil an chóip ar an liosta a thuilleadh, scriosfaidh Autoference an chuid eile an chéad uair eile a shábhálfaidh nó a scriosfaidh tú cóip.",
+      "source": "dc7e27b7",
+      "status": "ai-verified"
+    },
     "native_declined_title": {
       "text": "Cealaíodh an deisiú",
       "source": "6dee6e49",

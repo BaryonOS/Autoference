@@ -2688,6 +2688,36 @@
       "source": "6b9aff7e",
       "status": "ai-verified"
     },
+    "native_delete_copy": {
+      "text": "Smazat tuto kopii…",
+      "source": "a209514c",
+      "status": "ai-verified"
+    },
+    "native_delete_title": {
+      "text": "Smazat uloženou kopii",
+      "source": "9fceacc8",
+      "status": "ai-verified"
+    },
+    "native_delete_message": {
+      "text": "Smazat tuto soukromou kopii o velikosti {bytes} B?\nTuto akci nelze vrátit zpět. Soubory mimo úložiště Autoference zůstanou zachovány.\nPokud nemáte jinou kopii, budete muset model před dalším použitím znovu stáhnout.",
+      "source": "5cd1310f",
+      "status": "ai-verified"
+    },
+    "native_delete_action": {
+      "text": "Smazat kopii",
+      "source": "85e40bb7",
+      "status": "ai-verified"
+    },
+    "native_deleted_message": {
+      "text": "Soukromá kopie byla smazána.",
+      "source": "e2613cd1",
+      "status": "ai-verified"
+    },
+    "native_not_deleted_message": {
+      "text": "Aplikaci Autoference se nepodařilo smazat celou kopii.\nZavřete ostatní programy, které model používají, a zkuste to znovu.\nPokud už kopie není v seznamu, Autoference smaže zbytek, až budete příště ukládat nebo mazat některou kopii.",
+      "source": "dc7e27b7",
+      "status": "ai-verified"
+    },
     "native_declined_title": {
       "text": "Oprava zrušena",
       "source": "6dee6e49",

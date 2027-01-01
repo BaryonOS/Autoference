@@ -2688,6 +2688,36 @@
       "source": "6b9aff7e",
       "status": "ai-verified"
     },
+    "native_delete_copy": {
+      "text": "Διαγραφή αντιγράφου…",
+      "source": "a209514c",
+      "status": "ai-verified"
+    },
+    "native_delete_title": {
+      "text": "Διαγραφή αποθηκευμένου αντιγράφου",
+      "source": "9fceacc8",
+      "status": "ai-verified"
+    },
+    "native_delete_message": {
+      "text": "Να διαγραφεί αυτό το ιδιωτικό αντίγραφο των {bytes} byte;\nΑυτή η ενέργεια δεν μπορεί να αναιρεθεί. Τα αρχεία εκτός του χώρου αποθήκευσης του Autoference παραμένουν.\nΑν δεν έχετε άλλο αντίγραφο, θα πρέπει να κατεβάσετε ξανά το μοντέλο για να το χρησιμοποιήσετε.",
+      "source": "5cd1310f",
+      "status": "ai-verified"
+    },
+    "native_delete_action": {
+      "text": "Διαγραφή αντιγράφου",
+      "source": "85e40bb7",
+      "status": "ai-verified"
+    },
+    "native_deleted_message": {
+      "text": "Το ιδιωτικό αντίγραφο διαγράφηκε.",
+      "source": "e2613cd1",
+      "status": "ai-verified"
+    },
+    "native_not_deleted_message": {
+      "text": "Το Autoference δεν μπόρεσε να διαγράψει ολόκληρο το αντίγραφο.\nΚλείστε άλλα προγράμματα που χρησιμοποιούν το μοντέλο και δοκιμάστε ξανά.\nΑν το αντίγραφο δεν υπάρχει πλέον στη λίστα, το Autoference θα διαγράψει το υπόλοιπο την επόμενη φορά που θα αποθηκεύσετε ή θα διαγράψετε ένα αντίγραφο.",
+      "source": "dc7e27b7",
+      "status": "ai-verified"
+    },
     "native_declined_title": {
       "text": "Η επιδιόρθωση ακυρώθηκε",
       "source": "6dee6e49",

@@ -2688,6 +2688,36 @@
       "source": "6b9aff7e",
       "status": "ai-verified"
     },
+    "native_delete_copy": {
+      "text": "Izbriši to kopijo …",
+      "source": "a209514c",
+      "status": "ai-verified"
+    },
+    "native_delete_title": {
+      "text": "Izbrišite shranjeno kopijo",
+      "source": "9fceacc8",
+      "status": "ai-verified"
+    },
+    "native_delete_message": {
+      "text": "Želite izbrisati to zasebno kopijo (število bajtov: {bytes})?\nTega ni mogoče razveljaviti. Datoteke zunaj shrambe aplikacije Autoference ostanejo.\nČe nimate druge kopije, boste morali model za uporabo znova prenesti.",
+      "source": "5cd1310f",
+      "status": "ai-verified"
+    },
+    "native_delete_action": {
+      "text": "Izbriši kopijo",
+      "source": "85e40bb7",
+      "status": "ai-verified"
+    },
+    "native_deleted_message": {
+      "text": "Zasebna kopija je izbrisana.",
+      "source": "e2613cd1",
+      "status": "ai-verified"
+    },
+    "native_not_deleted_message": {
+      "text": "Aplikacija Autoference te kopije ni mogla izbrisati v celoti.\nZaprite druge programe, ki uporabljajo model, in poskusite znova.\nČe kopije ni več na seznamu, bo Autoference preostanek izbrisal, ko boste naslednjič shranili ali izbrisali kopijo.",
+      "source": "dc7e27b7",
+      "status": "ai-verified"
+    },
     "native_declined_title": {
       "text": "Popravilo preklicano",
       "source": "6dee6e49",
