@@ -20,7 +20,7 @@ The marks, logos and names of Baryon OS and Autoference, and everything else of 
 
 ## Pictures of the design on the website
 
-The 16 pictures `website/public/assets/*-390-*.png` and `website/public/assets/*-1366-*.png` show designs of Autoference with made-up data. They are not available under MIT. The owner decided on 1 January 2027 that they may stand in this public repository: anyone can see and download them here, all other rights stay reserved.
+The 16 pictures `*-390-*.png` and `*-1366-*.png` in `website/public/assets/`, and the same 16 in `website/src/horizon/`, show designs of Autoference with made-up data. They are not available under MIT. The owner decided on 1 January 2027 that they may stand in this public repository: anyone can see and download them here, all other rights stay reserved.
 
 ## Other components
 
