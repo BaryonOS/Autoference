@@ -2758,6 +2758,11 @@
       "source": "a9dc77ce",
       "status": "ai-verified"
     },
+    "native_budget_recovery": {
+      "text": "Pokud už uloženou kopii nepotřebujete, můžete ji odstranit.",
+      "source": "99e928c0",
+      "status": "ai-verified"
+    },
     "native_cancelled_title": {
       "text": "Kopírování zrušeno",
       "source": "0a1cddf4",

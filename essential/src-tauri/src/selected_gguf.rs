@@ -425,7 +425,7 @@ async fn choose(
             None => None,
         };
         let saved = unchecked.or_else(|| sources.zip(repair).filter(|_| matched).map(|(files, approve)|
-            local_copy::save(app, files, &observation.identity.shard_sha256, deadline, &token, approve)));
+            local_copy::save(app, files, bytes, &observation.identity.shard_sha256, deadline, &token, approve)));
         let estimate = estimate.filter(|m| matched && m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
         let details = match learning {
             Some((scope, database)) if matched => {

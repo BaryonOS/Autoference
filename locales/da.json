@@ -2758,6 +2758,11 @@
       "source": "a9dc77ce",
       "status": "ai-verified"
     },
+    "native_budget_recovery": {
+      "text": "Hvis du ikke længere har brug for en gemt kopi, kan du slette den.",
+      "source": "99e928c0",
+      "status": "ai-verified"
+    },
     "native_cancelled_title": {
       "text": "Kopiering annulleret",
       "source": "0a1cddf4",
