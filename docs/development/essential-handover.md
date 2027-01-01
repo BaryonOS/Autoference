@@ -1,5 +1,14 @@
 # Essential application — persistent development handover
 
+## M05.1 Unrecognised records when deleting a copy · 2027-01-01
+
+On a journal format mismatch before removal, Linux and Windows suggest
+checking for an update and warn against manual deletion. A newer format
+is one possible cause. No update is started. Changed selections still
+require reselection. Other failures, including open files, retain the
+previous guidance. The translations received model assessment and blind
+back-translation. Human language review remains open.
+
 ## M05.1 Reselect a changed copy before deletion · 2027-01-01
 
 When deletion reports a changed selection, the Linux and Windows dialogs

@@ -1,0 +1,12 @@
+{
+  "date": "2027-01-01",
+  "task": "M05.1",
+  "source_commit": "68fddf514e80af176cab245a72dfd1f3c658ff38",
+  "status": "in_progress",
+  "summary": "Distinguish unrecognised storage records from open files when deleting saved copies. No change to storage or consent.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/68fddf514e80af176cab245a72dfd1f3c658ff38/essential/src-tauri/src/saved_models.rs",
+    "https://github.com/BaryonOS/Autoference/blob/68fddf514e80af176cab245a72dfd1f3c658ff38/native/models/src/model_staging/owned/journaled/tests/local_copy.rs",
+    "https://github.com/BaryonOS/Autoference/blob/68fddf514e80af176cab245a72dfd1f3c658ff38/locales/en.json"
+  ]
+}
