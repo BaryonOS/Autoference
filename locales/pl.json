@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Dokończ usuwanie",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Dokończyć usuwanie kopii wybranych już do usunięcia?\nPozostałe zapisane kopie zostaną zachowane.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Usuwanie zakończone.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Aplikacji Autoference nie udało się dokończyć usuwania kopii.\nZamknij programy korzystające z plików i spróbuj ponownie.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikacji Autoference nie udało się usunąć całej kopii.\nZamknij inne programy, które używają modelu, i spróbuj ponownie.\nJeśli kopii nie ma już na liście, Autoference usunie pozostałą część, gdy następnym razem zapiszesz lub usuniesz jakąś kopię.",
       "source": "dc7e27b7",

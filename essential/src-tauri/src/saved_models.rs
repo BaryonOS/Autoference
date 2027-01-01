@@ -6,7 +6,7 @@ use autoference_models::model_staging::{
     complete_set::ObserveSetError,
     owned::{
         journaled::{
-            local_copy::{copy_local_with_repair, prepare_local_store, saved::{saved_copies, SavedCopy, SavedCopyPage}, CopyOutcome},
+            local_copy::{copy_local_with_repair, prepare_local_store, saved::{resume_removals, saved_copies, SavedCopy, SavedCopyPage}, CopyOutcome},
             BindingError, VerifiedSetError,
         },
         OwnershipError,
@@ -80,6 +80,19 @@ pub(crate) fn saved_page(app: &tauri::AppHandle, deadline: Instant, cancel: &Ato
         return Ok(SavedCopyPage::default());
     }
     saved_copies(&path, true, deadline, cancel, after).map_err(search_error)
+}
+
+/// Only called after explicit confirmation in the native picker. The pending
+/// copies have left the list, so keep any unrelated current model selected.
+pub(crate) fn finish_deletions(app: &tauri::AppHandle, text: &'static Texts) -> Result<&'static str, &'static str> {
+    let run = app.state::<super::reference_measurement::ReferenceRun>();
+    let _cleanup = run.reserve_idle()?;
+    let path = model_directory(app).ok_or("unavailable")?;
+    let deadline = Instant::now() + std::time::Duration::from_secs(10);
+    Ok(match resume_removals(&path, true, deadline, &AtomicBool::new(false)) {
+        Ok(()) => text.finish_done,
+        Err(_) => text.finish_failed,
+    })
 }
 
 /// Delete a saved copy that the person just agreed to lose. Gives the message that tells how it ended.

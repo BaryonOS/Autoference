@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Pabeigt dzēšanu",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Vai pabeigt to kopiju dzēšanu, kuras jau atlasījāt dzēšanai?\nPārējās saglabātās kopijas paliks neskartas.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Dzēšana ir pabeigta.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference nevarēja pabeigt kopiju dzēšanu.\nAizveriet programmas, kas izmanto failus, un mēģiniet vēlreiz.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference nevarēja pilnībā izdzēst šo kopiju.\nAizveriet citas programmas, kas izmanto modeli, un mēģiniet vēlreiz.\nJa kopijas vairs nav sarakstā, Autoference izdzēsīs atlikušo daļu, kad nākamreiz saglabāsiet vai dzēsīsiet kādu kopiju.",
       "source": "dc7e27b7",

@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Dokončiť vymazávanie",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Dokončiť vymazávanie kópií, ktoré ste už vybrali na vymazanie?\nOstatné uložené kópie zostanú zachované.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Vymazávanie sa dokončilo.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Aplikácii Autoference sa nepodarilo dokončiť vymazávanie kópií.\nZavrite programy, ktoré používajú súbory, a skúste to znova.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikácii Autoference sa nepodarilo vymazať celú kópiu.\nZavrite ostatné programy, ktoré model používajú, a skúste to znova.\nAk kópia už nie je v zozname, Autoference vymaže zvyšok, keď budete nabudúce ukladať alebo mazať niektorú kópiu.",
       "source": "dc7e27b7",

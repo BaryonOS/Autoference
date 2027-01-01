@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Viimeistele poisto",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Viimeistelläänkö niiden kopioiden poisto, jotka olet jo valinnut poistettaviksi?\nMuut tallennetut kopiot säilyvät.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Poisto on valmis.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference ei voinut suorittaa kopioiden poistoa loppuun.\nSulje tiedostoja käyttävät ohjelmat ja yritä uudelleen.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference ei voinut poistaa tätä kopiota kokonaan.\nSulje muut mallia käyttävät ohjelmat ja yritä uudelleen.\nJos kopio ei ole enää luettelossa, Autoference poistaa loput, kun seuraavan kerran tallennat tai poistat kopion.",
       "source": "dc7e27b7",

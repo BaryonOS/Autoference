@@ -6,11 +6,13 @@ pub(super) async fn choose_saved(
     parent: &gtk::ApplicationWindow,
     text: &'static Texts,
     app: tauri::AppHandle,
+    allow_removal: bool,
 ) -> Result<SavedCopy, &'static str> {
     let cancel = text.cancel;
     let mut cursor: Option<String> = None;
     let mut previous: Vec<Option<String>> = Vec::new();
     let mut told = false;
+    let mut offer_recovery = allow_removal;
     loop {
         let (progress, stop) = progress_dialog(parent,
             text.finding_copies, cancel);
@@ -26,13 +28,30 @@ pub(super) async fn choose_saved(
         progress.close();
         if stopped { return Err("cancelled"); }
         let title = text.saved_copies;
-        let SavedCopyPage { mut copies, next_after, unreadable } = result.map_err(|_| "unavailable")??;
-        if unreadable && copies.is_empty() && next_after.is_none() && previous.is_empty() {
+        let SavedCopyPage { mut copies, next_after, unreadable, pending_removals } = result.map_err(|_| "unavailable")??;
+        if unreadable && !(offer_recovery && pending_removals) && copies.is_empty() && next_after.is_none() && previous.is_empty() {
             return Err("unavailable");
         }
         if unreadable && !told {
             told = true;
             show(parent, title, text.unavailable_message, &[(text.close, ResponseType::Cancel)]).await;
+        }
+        if offer_recovery && pending_removals {
+            offer_recovery = false;
+            let mut buttons = vec![(cancel, ResponseType::Cancel)];
+            if !copies.is_empty() || next_after.is_some() {
+                buttons.push((text.next_step, ResponseType::Other(1)));
+            }
+            buttons.push((text.finish_action, ResponseType::Accept));
+            match show(parent, title, text.finish_prompt, &buttons).await {
+                ResponseType::Accept => {
+                    let message = spawn_blocking(move || finish_deletions(&app, text)).await.map_err(|_| "unavailable")??;
+                    show(parent, title, message, &[(text.close, ResponseType::Cancel)]).await;
+                    return Err("cancelled");
+                }
+                ResponseType::Other(1) => {}
+                _ => return Err("cancelled"),
+            }
         }
         // A page of only empty folders is skipped, not shown; Previous keeps the
         // last shown page because the skipped cursor is never recorded.

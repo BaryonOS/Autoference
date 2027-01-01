@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Fuldfør sletning",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Vil du fuldføre sletningen af de kopier, du allerede har valgt at slette?\nDe andre gemte kopier bevares.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Sletningen er fuldført.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference kunne ikke fuldføre sletningen af kopierne.\nLuk de programmer, der bruger filerne, og prøv igen.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kunne ikke slette hele kopien.\nLuk andre programmer, der bruger modellen, og prøv igen.\nHvis kopien ikke længere er på listen, sletter Autoference resten, næste gang du gemmer eller sletter en kopi.",
       "source": "dc7e27b7",

@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Löschen abschließen",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Das Löschen der Kopien abschließen, die du bereits zum Löschen ausgewählt hast?\nDie anderen gespeicherten Kopien bleiben erhalten.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Löschen abgeschlossen.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference konnte das Löschen der Kopien nicht abschließen.\nSchließe die Programme, die die Dateien verwenden, und versuche es erneut.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference konnte diese Kopie nicht vollständig löschen.\nSchließe andere Programme, die das Modell verwenden, und versuche es erneut.\nWenn die Kopie nicht mehr in der Liste steht, löscht Autoference den Rest, sobald du das nächste Mal eine Kopie speicherst oder löschst.",
       "source": "dc7e27b7",

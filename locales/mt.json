@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Lesti t-tħassir",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Trid tlesti t-tħassir tal-kopji li diġà għażilt li tħassar?\nIl-kopji l-oħra ssejvjati se jibqgħu.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "It-tħassir tlesta.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference ma setax ilesti t-tħassir tal-kopji.\nAgħlaq il-programmi li qed jużaw il-fajls u erġa’ pprova.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference ma setax iħassar din il-kopja kompletament.\nAgħlaq programmi oħra li qed jużaw il-mudell u erġa' pprova.\nJekk il-kopja m'għadhiex fil-lista, Autoference iħassar il-bqija d-darba li jmiss li tissejvja jew tħassar kopja.",
       "source": "dc7e27b7",

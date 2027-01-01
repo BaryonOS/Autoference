@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Завършване на изтриването",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Да се завърши ли изтриването на копията, които вече избрахте за изтриване?\nДругите запазени копия ще останат.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Изтриването завърши.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference не успя да завърши изтриването на копията.\nЗатворете програмите, които използват файловете, и опитайте отново.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference не можа да изтрие изцяло това копие.\nЗатворете другите програми, които използват модела, и опитайте отново.\nАко копието вече не е в списъка, Autoference ще изтрие останалото следващия път, когато запазите или изтриете копие.",
       "source": "dc7e27b7",
