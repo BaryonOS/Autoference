@@ -348,7 +348,7 @@ async fn choose(
     let can_copy = learning.is_none() && stored.is_none();
     if can_copy {
         confirm.add_button(text.keep_copy, ResponseType::Apply);
-    } else if stored.is_some() {
+    } else if learning.is_none() {
         confirm.add_button(text.delete_copy, ResponseType::Reject);
     }
     let bytes = selected.bytes();

@@ -168,7 +168,7 @@ fn charge(
                     }
                     Ok(())
                 }) {
-                    Err(BindingError::Ownership(OwnershipError::UnsafeArtifact)) => Ok(()),
+                    Err(BindingError::Ownership(OwnershipError::UnsafeArtifact | OwnershipError::Io)) => Ok(()),
                     other => other,
                 };
             }
@@ -289,7 +289,7 @@ impl JournaledQuarantine {
         Ok(())
     }
 
-    /// Delete the records, the parts and then the folder of a copy that has its
+    /// Delete the parts, the records and then the folder of a copy that has its
     /// removal name. The folder goes last, so a stop anywhere can be repeated.
     /// With anything unknown inside, nothing of it is deleted.
     fn finish_removal(&self, plan: &str) -> Result<(), BindingError> {
@@ -308,12 +308,13 @@ impl JournaledQuarantine {
                 parts.push(part.to_owned());
                 Ok(())
             })?;
-            self.records(plan, true)?;
-            step()?;
+            // First the parts: on a full disk no record can be deleted until they are gone.
             for part in parts {
                 dir.remove(&part)?;
                 step()?;
             }
+            self.records(plan, true)?;
+            step()?;
             Ok(self.root.remove_child(&name, dir)?)
         };
         finish().map_err(|_| BindingError::RecoveryRequired)

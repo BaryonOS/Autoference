@@ -1,5 +1,14 @@
 # Essential application — persistent development handover
 
+## M05.1 Deleting a saved model copy · 2027-01-01
+
+- After choosing a saved copy, the window that asks to inspect it also has "Delete this copy…". A second window asks again, with the focus on Cancel. The way through an existing test session does not offer it.
+- `SavedCopy::remove` checks that the copy is the one that was shown, then renames `installed-<plan>` to `.removing-<plan>` in one step. After that it deletes the parts, the records of both journals and the folder, in this order: on a full disk SQLite cannot delete a record until the parts are gone.
+- An interruption is finished by the next save or deletion. Something unknown in such a folder stays, and stops only that model.
+- An app from before this change refuses every new save while a `.removing-` folder is left. A newer one repairs that. No version has been released yet.
+- "Close other programs" is the only advice after a failure. It does not help when a newer version wrote the records or when a part is read-only on Windows.
+- The texts were translated, assessed and translated back in separate runs of a model. No person read them.
+
 ## P02.1 The Windows package fetches nothing · 2027-01-01
 
 On a computer without the WebView2 Runtime the package fetched an installer of Microsoft with PowerShell and ran it, without a question and without checking what came: the standard choice of Tauri, found in the package of [run 53121117073](https://github.com/BaryonOS/Autoference/actions/runs/53121117073). `webviewInstallMode` is now `skip`. Windows 11 has the runtime. Where it is missing, the app says so and does not open; that message comes from Tauri and was read in its source, not seen on such a computer.

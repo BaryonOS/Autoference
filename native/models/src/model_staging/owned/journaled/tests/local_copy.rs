@@ -1004,15 +1004,15 @@ fn an_interrupted_removal_is_finished_by_the_next_save_or_removal() {
     use super::super::local_copy::STOP;
     let _serial = serial_fixture();
     let f = Fixture::new();
-    // After the new name, after the records and after the first of two parts.
-    for stop in 1..=3 {
+    // After the new name, after each of the two parts and after the records.
+    for stop in 1..=4 {
         for next in 0..3 {
             let l = Library::new(&f, &format!("stop-{stop}-{next}"));
             for model in [0, 1] { assert_eq!(l.save(model), Ok(Saved)); }
             STOP.set(stop);
             assert_eq!(l.remove(0), Err(BindingError::RecoveryRequired));
-            assert_eq!((l.copies().len(), l.leftovers(), l.has_rows(0)), (1, 1, stop == 1));
-            assert_eq!(fs::read_dir(l.folder(".removing-", 0)).unwrap().count(), if stop == 3 { 1 } else { 2 });
+            assert_eq!((l.copies().len(), l.leftovers(), l.has_rows(0)), (1, 1, stop < 4));
+            assert_eq!(fs::read_dir(l.folder(".removing-", 0)).unwrap().count(), 3usize.saturating_sub(stop));
             match next {
                 0 => assert_eq!((l.save(0), l.save(0)), (Ok(Saved), Ok(Reused))),
                 1 => assert_eq!(l.save(2), Ok(Saved)),
