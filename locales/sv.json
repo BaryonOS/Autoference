@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference känner inte igen lagringsposterna.\nSök efter en uppdatering. Radera inte filer manuellt.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kunde inte radera hela kopian.\nStäng andra program som använder modellen och försök igen.\nOm kopian inte längre finns i listan raderar Autoference resten nästa gång du sparar eller raderar en kopia.",
       "source": "dc7e27b7",

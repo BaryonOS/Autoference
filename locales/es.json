@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference no reconoce los registros de almacenamiento.\nComprueba si hay alguna actualización disponible. No elimines archivos manualmente.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference no ha podido eliminar esta copia por completo.\nCierra los demás programas que usen el modelo y vuelve a intentarlo.\nSi la copia ya no está en la lista, Autoference eliminará el resto la próxima vez que guardes o elimines una copia.",
       "source": "dc7e27b7",

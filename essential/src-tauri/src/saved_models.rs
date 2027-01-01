@@ -13,6 +13,7 @@ use autoference_models::model_staging::{
     },
     StageError,
 };
+use autoference_storage::model_journal::JournalError;
 use autoference_storage::preferences::{self, Load};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -93,6 +94,7 @@ fn removal_message(text: &'static Texts, result: Result<(), BindingError>) -> &'
     match result {
         Ok(()) => text.deleted_message,
         Err(BindingError::Ownership(OwnershipError::Staging(StageError::Changed))) => text.reselect_message,
+        Err(BindingError::Journal(JournalError::WrongSchema)) => text.records_message,
         Err(_) => text.not_deleted_message,
     }
 }
@@ -244,6 +246,18 @@ mod tests {
                 assert_eq!(removal_message(text, Err(error)), text.not_deleted_message);
             }
             assert_eq!(removal_message(text, Ok(())), text.deleted_message);
+        }
+    }
+
+    #[test]
+    fn only_unrecognised_storage_records_suggest_checking_for_updates() {
+        for language in ["en", "nl"] {
+            let text = crate::native_text::texts(language);
+            assert_eq!(removal_message(text, Err(JournalError::WrongSchema.into())), text.records_message);
+            assert_ne!(text.records_message, text.not_deleted_message);
+            for error in [JournalError::Unavailable, JournalError::Conflict, JournalError::Invalid, JournalError::NotAuthorized] {
+                assert_eq!(removal_message(text, Err(error.into())), text.not_deleted_message);
+            }
         }
     }
 

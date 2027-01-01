@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference herkent de opslaggegevens niet.\nControleer of er een update beschikbaar is. Verwijder geen bestanden handmatig.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kon deze kopie niet volledig verwijderen.\nSluit andere programma's die het model gebruiken en probeer het opnieuw.\nStaat de kopie niet meer in de lijst, dan verwijdert Autoference de rest de volgende keer dat je een kopie bewaart of verwijdert.",
       "source": "dc7e27b7",

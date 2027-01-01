@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference erkennt die Speichereinträge nicht.\nSuche nach einem Update. Lösche keine Dateien von Hand.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference konnte diese Kopie nicht vollständig löschen.\nSchließe andere Programme, die das Modell verwenden, und versuche es erneut.\nWenn die Kopie nicht mehr in der Liste steht, löscht Autoference den Rest, sobald du das nächste Mal eine Kopie speicherst oder löschst.",
       "source": "dc7e27b7",
