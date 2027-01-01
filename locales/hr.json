@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference ne prepoznaje zapise o pohrani.\nProvjerite je li dostupno ažuriranje. Nemojte ručno brisati datoteke.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikacija Autoference nije mogla izbrisati cijelu kopiju.\nZatvorite druge programe koji koriste model i pokušajte ponovno.\nAko kopija više nije na popisu, Autoference će izbrisati ostatak kad sljedeći put spremite ili izbrišete neku kopiju.",
       "source": "dc7e27b7",

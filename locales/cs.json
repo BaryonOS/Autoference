@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference nerozpoznává záznamy úložiště.\nZkontrolujte, zda je k dispozici aktualizace. Nemažte soubory ručně.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikaci Autoference se nepodařilo smazat celou kopii.\nZavřete ostatní programy, které model používají, a zkuste to znovu.\nPokud už kopie není v seznamu, Autoference smaže zbytek, až budete příště ukládat nebo mazat některou kopii.",
       "source": "dc7e27b7",

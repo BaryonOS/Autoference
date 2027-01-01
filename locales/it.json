@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference non riconosce i record di archiviazione.\nVerifica se è disponibile un aggiornamento. Non eliminare file manualmente.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference non è riuscito a eliminare completamente questa copia.\nChiudi gli altri programmi che usano il modello e riprova.\nSe la copia non è più nell'elenco, Autoference eliminerà il resto la prossima volta che salvi o elimini una copia.",
       "source": "dc7e27b7",

@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Ní aithníonn Autoference na taifid stórais.\nSeiceáil an bhfuil nuashonrú ar fáil. Ná scrios comhaid de láimh.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Níorbh fhéidir le Autoference an chóip seo a scriosadh ina hiomláine.\nDún cláir eile atá ag úsáid na samhla agus bain triail eile as.\nMura bhfuil an chóip ar an liosta a thuilleadh, scriosfaidh Autoference an chuid eile an chéad uair eile a shábhálfaidh nó a scriosfaidh tú cóip.",
       "source": "dc7e27b7",

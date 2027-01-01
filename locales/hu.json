@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Az Autoference nem ismeri fel a tárolási bejegyzéseket.\nEllenőrizze, hogy elérhető-e frissítés. Ne töröljön fájlokat kézzel.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Az Autoference nem tudta teljesen törölni ezt a másolatot.\nZárja be a modellt használó többi programot, és próbálja újra.\nHa a másolat már nem szerepel a listában, az Autoference a maradékot akkor törli, amikor legközelebb ment vagy töröl egy másolatot.",
       "source": "dc7e27b7",

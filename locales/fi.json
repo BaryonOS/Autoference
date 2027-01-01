@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference ei tunnista tallennustietoja.\nTarkista, onko päivitystä saatavilla. Älä poista tiedostoja käsin.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference ei voinut poistaa tätä kopiota kokonaan.\nSulje muut mallia käyttävät ohjelmat ja yritä uudelleen.\nJos kopio ei ole enää luettelossa, Autoference poistaa loput, kun seuraavan kerran tallennat tai poistat kopion.",
       "source": "dc7e27b7",

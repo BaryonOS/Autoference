@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "„Autoference“ neatpažįsta saugyklos įrašų.\nPatikrinkite, ar yra naujinys. Netrinkite failų rankiniu būdu.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "„Autoference“ nepavyko ištrinti visos šios kopijos.\nUžverkite kitas programas, kurios naudoja modelį, ir bandykite dar kartą.\nJei kopijos sąraše nebėra, „Autoference“ ištrins likusią dalį, kai kitą kartą įrašysite arba ištrinsite kopiją.",
       "source": "dc7e27b7",

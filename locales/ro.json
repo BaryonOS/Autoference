@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference nu recunoaște înregistrările de stocare.\nVerificați dacă există o actualizare disponibilă. Nu ștergeți fișiere manual.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference nu a putut șterge complet această copie.\nÎnchideți alte programe care folosesc modelul și încercați din nou.\nDacă această copie nu mai este în listă, Autoference va șterge restul data viitoare când salvați sau ștergeți o copie.",
       "source": "dc7e27b7",

@@ -2718,6 +2718,11 @@
       "source": "2f209d45",
       "status": "ai-verified"
     },
+    "native_records_message": {
+      "text": "Autoference ei tunne salvestuskirjeid ära.\nKontrolli, kas värskendus on saadaval. Ära kustuta faile käsitsi.",
+      "source": "8444bb17",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference ei saanud seda koopiat täielikult kustutada.\nSulge teised programmid, mis mudelit kasutavad, ja proovi uuesti.\nKui koopiat enam loendis ei ole, kustutab Autoference ülejäänu järgmisel korral, kui mõne koopia salvestad või kustutad.",
       "source": "dc7e27b7",
