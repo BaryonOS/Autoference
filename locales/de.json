@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Autoference konnte das Löschen der Kopie nicht abschließen.\nPrüfe, ob die Kopie oder ihr Speicherort schreibgeschützt ist, und versuche es dann erneut.\nWenn die Kopie nicht mehr in der Liste steht, löscht Autoference den Rest, sobald du das nächste Mal eine Kopie speicherst oder löschst.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference konnte diese Kopie nicht vollständig löschen.\nSchließe andere Programme, die das Modell verwenden, und versuche es erneut.\nWenn die Kopie nicht mehr in der Liste steht, löscht Autoference den Rest, sobald du das nächste Mal eine Kopie speicherst oder löschst.",
       "source": "dc7e27b7",

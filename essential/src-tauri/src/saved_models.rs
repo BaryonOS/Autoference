@@ -95,6 +95,7 @@ fn removal_message(text: &'static Texts, result: Result<(), BindingError>) -> &'
         Ok(()) => text.deleted_message,
         Err(BindingError::Ownership(OwnershipError::Staging(StageError::Changed))) => text.reselect_message,
         Err(BindingError::Journal(JournalError::WrongSchema)) => text.records_message,
+        Err(BindingError::Ownership(OwnershipError::Io)) => text.copy_io_message,
         Err(_) => text.not_deleted_message,
     }
 }
@@ -258,6 +259,17 @@ mod tests {
             for error in [JournalError::Unavailable, JournalError::Conflict, JournalError::Invalid, JournalError::NotAuthorized] {
                 assert_eq!(removal_message(text, Err(error.into())), text.not_deleted_message);
             }
+        }
+    }
+
+    #[test]
+    fn removal_io_advice_keeps_recovery_guidance_and_does_not_assume_a_lock() {
+        for language in ["en", "nl"] {
+            let text = crate::native_text::texts(language);
+            let io = removal_message(text, Err(OwnershipError::Io.into()));
+            assert_eq!(io, text.copy_io_message);
+            assert_ne!(io, removal_message(text, Err(OwnershipError::LockUnavailable.into())));
+            assert_eq!(io.lines().last(), text.not_deleted_message.lines().last());
         }
     }
 

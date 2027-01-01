@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Autoference kunde inte slutföra borttagningen av kopian.\nKontrollera om kopian eller lagringsplatsen är skrivskyddad och försök sedan igen.\nOm kopian inte längre finns i listan raderar Autoference resten nästa gång du sparar eller raderar en kopia.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kunde inte radera hela kopian.\nStäng andra program som använder modellen och försök igen.\nOm kopian inte längre finns i listan raderar Autoference resten nästa gång du sparar eller raderar en kopia.",
       "source": "dc7e27b7",

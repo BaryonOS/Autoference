@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Autoference kon het verwijderen van de kopie niet voltooien.\nControleer of de kopie of de opslaglocatie alleen-lezen is en probeer het daarna opnieuw.\nStaat de kopie niet meer in de lijst, dan verwijdert Autoference de rest de volgende keer dat je een kopie bewaart of verwijdert.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kon deze kopie niet volledig verwijderen.\nSluit andere programma's die het model gebruiken en probeer het opnieuw.\nStaat de kopie niet meer in de lijst, dan verwijdert Autoference de rest de volgende keer dat je een kopie bewaart of verwijdert.",
       "source": "dc7e27b7",

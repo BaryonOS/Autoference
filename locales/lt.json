@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "„Autoference“ nepavyko baigti trinti kopijos.\nPatikrinkite, ar kopija arba jos saugojimo vieta skirta tik skaityti, tada bandykite dar kartą.\nJei kopijos sąraše nebėra, „Autoference“ ištrins likusią dalį, kai kitą kartą įrašysite arba ištrinsite kopiją.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "„Autoference“ nepavyko ištrinti visos šios kopijos.\nUžverkite kitas programas, kurios naudoja modelį, ir bandykite dar kartą.\nJei kopijos sąraše nebėra, „Autoference“ ištrins likusią dalį, kai kitą kartą įrašysite arba ištrinsite kopiją.",
       "source": "dc7e27b7",

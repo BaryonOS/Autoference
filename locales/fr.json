@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Autoference n’a pas pu terminer la suppression de la copie.\nVérifiez si la copie ou son emplacement de stockage est en lecture seule, puis réessayez.\nSi la copie ne figure plus dans la liste, Autoference supprimera le reste la prochaine fois que vous enregistrerez ou supprimerez une copie.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference n'a pas pu supprimer entièrement cette copie.\nFermez les autres programmes qui utilisent le modèle et réessayez.\nSi la copie ne figure plus dans la liste, Autoference supprimera le reste la prochaine fois que vous enregistrerez ou supprimerez une copie.",
       "source": "dc7e27b7",

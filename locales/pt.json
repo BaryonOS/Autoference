@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "O Autoference não conseguiu concluir a eliminação da cópia.\nVerifique se a cópia ou o local onde está guardada é só de leitura e tente novamente.\nSe a cópia já não estiver na lista, o Autoference eliminará o resto da próxima vez que guardar ou eliminar uma cópia.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "O Autoference não conseguiu eliminar totalmente esta cópia.\nFeche outros programas que utilizem o modelo e tente novamente.\nSe a cópia já não estiver na lista, o Autoference eliminará o resto da próxima vez que guardar ou eliminar uma cópia.",
       "source": "dc7e27b7",

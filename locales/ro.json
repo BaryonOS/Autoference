@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Autoference nu a putut finaliza ștergerea copiei.\nVerificați dacă copia sau spațiul în care este stocată permite doar citirea, apoi încercați din nou.\nDacă această copie nu mai este în listă, Autoference va șterge restul data viitoare când salvați sau ștergeți o copie.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference nu a putut șterge complet această copie.\nÎnchideți alte programe care folosesc modelul și încercați din nou.\nDacă această copie nu mai este în listă, Autoference va șterge restul data viitoare când salvați sau ștergeți o copie.",
       "source": "dc7e27b7",

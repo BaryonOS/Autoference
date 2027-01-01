@@ -1,5 +1,16 @@
 # Essential application — persistent development handover
 
+## M05.1 Write access when deleting a copy · 2027-01-01
+
+For a storage I/O error during removal, Linux and Windows ask the person
+to check whether the copy or its storage is read-only. This is a possible
+cause. Lock failures still suggest closing other programs. Both messages
+retain the recovery guidance for copies no longer listed. The application
+does not change permissions. A Windows test sets the read-only attribute
+on a temporary model part and checks that removal preserves it and the
+copy. The translations received model assessment and blind back-translation.
+Human review remains open.
+
 ## M05.1 Unrecognised records when deleting a copy · 2027-01-01
 
 On a journal format mismatch before removal, Linux and Windows suggest

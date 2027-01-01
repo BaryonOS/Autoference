@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Aplikacija Autoference ni mogla dokončati brisanja kopije.\nPreverite, ali je kopija ali mesto, kjer je shranjena, samo za branje, nato poskusite znova.\nČe kopije ni več na seznamu, bo Autoference preostanek izbrisal, ko boste naslednjič shranili ali izbrisali kopijo.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikacija Autoference te kopije ni mogla izbrisati v celoti.\nZaprite druge programe, ki uporabljajo model, in poskusite znova.\nČe kopije ni več na seznamu, bo Autoference preostanek izbrisal, ko boste naslednjič shranili ali izbrisali kopijo.",
       "source": "dc7e27b7",

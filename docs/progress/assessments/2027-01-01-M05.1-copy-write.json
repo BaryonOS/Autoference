@@ -1,0 +1,12 @@
+{
+  "date": "2027-01-01",
+  "task": "M05.1",
+  "source_commit": "e868e13cbfb34b7dc574e37ae10a4d5729a010bf",
+  "status": "in_progress",
+  "summary": "Separate storage I/O guidance from busy file advice during deletion and check read-only model part preservation on Windows.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/e868e13cbfb34b7dc574e37ae10a4d5729a010bf/essential/src-tauri/src/saved_models.rs",
+    "https://github.com/BaryonOS/Autoference/blob/e868e13cbfb34b7dc574e37ae10a4d5729a010bf/native/models/src/model_staging/owned/journaled/tests/local_copy.rs",
+    "https://github.com/BaryonOS/Autoference/blob/e868e13cbfb34b7dc574e37ae10a4d5729a010bf/locales/en.json"
+  ]
+}

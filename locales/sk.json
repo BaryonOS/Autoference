@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Aplikácii Autoference sa nepodarilo dokončiť odstraňovanie kópie.\nSkontrolujte, či je kópia alebo jej úložisko iba na čítanie, a potom to skúste znova.\nAk kópia už nie je v zozname, Autoference vymaže zvyšok, keď budete nabudúce ukladať alebo mazať niektorú kópiu.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikácii Autoference sa nepodarilo vymazať celú kópiu.\nZavrite ostatné programy, ktoré model používajú, a skúste to znova.\nAk kópia už nie je v zozname, Autoference vymaže zvyšok, keď budete nabudúce ukladať alebo mazať niektorú kópiu.",
       "source": "dc7e27b7",

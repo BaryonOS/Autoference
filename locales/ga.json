@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Níorbh fhéidir le Autoference scriosadh na cóipe a chur i gcrích.\nSeiceáil an bhfuil an chóip nó a suíomh stórála inléite amháin, ansin bain triail eile as.\nMura bhfuil an chóip ar an liosta a thuilleadh, scriosfaidh Autoference an chuid eile an chéad uair eile a shábhálfaidh nó a scriosfaidh tú cóip.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Níorbh fhéidir le Autoference an chóip seo a scriosadh ina hiomláine.\nDún cláir eile atá ag úsáid na samhla agus bain triail eile as.\nMura bhfuil an chóip ar an liosta a thuilleadh, scriosfaidh Autoference an chuid eile an chéad uair eile a shábhálfaidh nó a scriosfaidh tú cóip.",
       "source": "dc7e27b7",
