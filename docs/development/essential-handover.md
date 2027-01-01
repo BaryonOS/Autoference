@@ -1,5 +1,19 @@
 # Essential application — persistent development handover
 
+## M05.1 Storage guidance when saving a model · 2027-01-01
+
+When a model fits the selected budget but the store reports insufficient
+space, the Linux and Windows dialogs now include an optional route through
+Saved copies to Delete this copy. The budget and 2 GiB reserve remain visible.
+An unset budget, a model larger than the budget, unknown capacity or a failure
+while inspecting an existing copy gives no deletion suggestion. No files are
+listed or deleted by the message. Removal still requires a separate choice
+and confirmation.
+
+The 23 translations went through separate model assessment, blind back-translation
+and comparison. A GTK layout check covered all 24 languages. No human language
+review, interactive Windows trial or physical full disk was involved.
+
 ## M05.1 Deleting a saved model copy · 2027-01-01
 
 - After choosing a saved copy, the window that asks to inspect it also has "Delete this copy…". A second window asks again, with the focus on Cancel. The way through an existing test session does not offer it.

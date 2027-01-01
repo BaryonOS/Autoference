@@ -1,0 +1,13 @@
+{
+  "date": "2027-01-01",
+  "task": "M05.1",
+  "source_commit": "7f749ff512ed0b265e388d7f23792902397b0eec",
+  "status": "in_progress",
+  "summary": "Distinguish insufficient copy space from a missing or too small budget and unknown storage. Show the optional removal route in 24 languages.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/7f749ff512ed0b265e388d7f23792902397b0eec/essential/src-tauri/src/saved_models.rs",
+    "https://github.com/BaryonOS/Autoference/blob/7f749ff512ed0b265e388d7f23792902397b0eec/essential/src-tauri/src/selected_gguf.rs",
+    "https://github.com/BaryonOS/Autoference/blob/7f749ff512ed0b265e388d7f23792902397b0eec/essential/src-tauri/src/selected_windows.rs",
+    "https://github.com/BaryonOS/Autoference/blob/7f749ff512ed0b265e388d7f23792902397b0eec/essential/src-tauri/src/native_text.rs"
+  ]
+}
