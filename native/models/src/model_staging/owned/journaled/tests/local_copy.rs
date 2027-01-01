@@ -1058,7 +1058,9 @@ fn an_unknown_entry_in_an_interrupted_removal_is_kept_and_counted() {
     // Two names that look like a part but are none, a link and a folder.
     for kind in 0..4 {
         assert_eq!(l.save(0), Ok(Saved));
-        if kind > 1 { assert_eq!(l.save(1), Ok(Saved)); }
+        // On Windows a file made here is not private, so it is not measured either.
+        let measured = cfg!(unix) && kind < 2;
+        if !measured { assert_eq!(l.save(1), Ok(Saved)); }
         STOP.set(1);
         assert_eq!(l.remove(0), Err(BindingError::RecoveryRequired));
         let left = l.folder(".removing-", 0);
@@ -1070,7 +1072,7 @@ fn an_unknown_entry_in_an_interrupted_removal_is_kept_and_counted() {
         let inside = || l.all().into_iter().filter(|(path, _)| path.starts_with(&left)).collect::<Vec<_>>();
         let before = inside();
         assert_eq!(l.save(0), Err(BindingError::RecoveryRequired.into()));
-        if kind < 2 {
+        if measured {
             // A file takes space, so it counts, but it stops no other model.
             assert_eq!(l.save_within(1, size(0) + size(1) - 1), Err(StageError::InsufficientStorage.into()));
             assert_eq!(l.save_within(1, size(0) + size(1) + 16), Ok(Saved));
