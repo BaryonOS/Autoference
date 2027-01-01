@@ -7,8 +7,9 @@ space, the Linux and Windows dialogs can show an optional route through
 Saved copies to Delete this copy. The budget and 2 GiB reserve remain visible.
 An unset budget, a model larger than the budget, unknown capacity or a failure
 while inspecting an existing copy gives no deletion suggestion. The hint
-requires a selectable copy on the first private picker
-page. The metadata check has at most one second within the original deadline.
+requires a selectable copy. The metadata check skips empty picker pages and
+shares one second across all pages within the original deadline. A failed
+lookup leaves the original storage advice intact.
 It exposes no names and removal still requires a separate choice and confirmation.
 
 The 23 translations went through separate model assessment, blind back-translation
