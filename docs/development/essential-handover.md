@@ -1,5 +1,21 @@
 # Essential application — persistent development handover
 
+## M05.1 Finish interrupted deletion without a new save · 2027-01-01
+
+After a confirmed deletion leaves a pending directory, open Saved copies
+on Linux or the model picker on Windows. Finish deletion retries all
+previously requested removals, even if the last copy has left the list.
+Cancel is the default. Listing alone never starts cleanup. The Linux
+learning path does not offer this action. Cleanup and the start of a
+reference measurement exclude each other without clearing the current
+selection. The existing save and deletion recovery paths remain available.
+
+Unknown entries block removal of their directory. An incomplete retry
+reports failure, even if another pending directory was removed. The
+storage tests inject interruptions at four steps. They do not simulate
+a physical power cut. All 23 translations received model assessment and
+blind back-translation. Human language review remains open.
+
 ## M05.1 Write access when deleting a copy · 2027-01-01
 
 For a storage I/O error during removal, Linux and Windows ask the person
