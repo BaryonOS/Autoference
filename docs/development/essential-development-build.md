@@ -79,7 +79,7 @@ npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.
 ```
 
 Use `app` on macOS. On Windows, first run `./windows-runtime.ps1` in PowerShell. It needs
-Visual Studio 2026. Then build with a second settings file; without it the package
+Visual Studio 2026 with the exact runtime version that the script names. Then build with a second settings file; without it the package
 links the Visual C++ runtime into the program, a form that we do not distribute:
 
 ```sh

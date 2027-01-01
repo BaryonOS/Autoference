@@ -6,12 +6,21 @@
 - `SavedCopy::remove` checks that the copy is the one that was shown, then renames `installed-<plan>` to `.removing-<plan>` in one step. After that it deletes the parts, the records of both journals and the folder, in this order: on a full disk SQLite cannot delete a record until the parts are gone.
 - An interruption is finished by the next save or deletion. Something unknown in such a folder stays, and stops only that model.
 - An app from before this change refuses every new save while a `.removing-` folder is left. A newer one repairs that. No version has been released yet.
-- "Close other programs" is the only advice after a failure. It does not help when a newer version wrote the records or when a part is read-only on Windows.
+- "Close other programs" is the only advice after a failure. It does not help when a newer version wrote the records, when a part is read-only on Windows, or when the copy changed after it was chosen; choosing it again does help then.
 - The texts were translated, assessed and translated back in separate runs of a model. No person read them.
+- One [walk](https://github.com/BaryonOS/Autoference/actions/runs/53148125228) through the installed package on hosted Windows, with a generated 200 MB file: Cancel kept the copy, a copy held open by another program stayed whole and the app said so, deleting removed the file, the original did not change, and saving and deleting the same model again worked. Not shown: a full disk, the installed app on Linux, a person's computer.
+
+## P02.1 Fixed runtime files, no WebView2, two versions · 2027-01-01
+
+One [trial run](https://github.com/BaryonOS/Autoference/actions/runs/53139865338) on hosted Windows:
+
+- `essential/windows-runtime.ps1` accepts only the two Visual C++ runtime files of version 14.52.37029.0. With the first ten digits of either hash changed it stopped and named what it found. That computer had three versions side by side, so a newer Visual Studio does not have to remove the fixed one; when it does, the package build stops until someone has reviewed the new files.
+- With WebView2 set aside, the installed app showed a window "Error" with "Could not find the WebView2 Runtime." and an OK button. After closing it the app ended. It is a fixed English text of Tauri, also for a person who chose another language.
+- Packages 0.1.0 and 0.2.0 were installed over each other, back and forth: each time one entry in the list of apps, the right program version, and the app opened its window. An older package also replaces a newer one. These were silent installations, so what the installer shows a person was not seen. This run saved no choices. That the choice, the trust and the copied files stay with two version numbers was already [seen on 31 December](https://github.com/BaryonOS/Autoference/actions/runs/52948085702) with 0.1.0 and 0.1.1; new here are the runtime files beside the program.
 
 ## P02.1 The Windows package fetches nothing · 2027-01-01
 
-On a computer without the WebView2 Runtime the package fetched an installer of Microsoft with PowerShell and ran it, without a question and without checking what came: the standard choice of Tauri, found in the package of [run 53121117073](https://github.com/BaryonOS/Autoference/actions/runs/53121117073). `webviewInstallMode` is now `skip`. Windows 11 has the runtime. Where it is missing, the app says so and does not open; that message comes from Tauri and was read in its source, not seen on such a computer.
+On a computer without the WebView2 Runtime the package fetched an installer of Microsoft with PowerShell and ran it, without a question and without checking what came: the standard choice of Tauri, found in the package of [run 53121117073](https://github.com/BaryonOS/Autoference/actions/runs/53121117073). `webviewInstallMode` is now `skip`. Windows 11 has the runtime. Where it is missing, the app says so and does not open; that message comes from Tauri and was later [seen](https://github.com/BaryonOS/Autoference/actions/runs/53139865338).
 
 ## S02.2 The small security review, prepared · 2027-01-01
 
