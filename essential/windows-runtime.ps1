@@ -7,14 +7,24 @@ $fixed = [ordered]@{
 }
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -version '[18.0,19.0)' -latest -products * -property installationPath
 if (-not $vs) { throw 'Visual Studio 2026 is needed: the licence texts and the list of redistributable files belong to that version' }
-$to = New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'src-tauri/gen/vcruntime')
+$sources = [ordered]@{}
 foreach ($name in $fixed.Keys) {
   $found = @(Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT\$name" | ForEach-Object {
-    [pscustomobject]@{ Path = $_.FullName; Version = $_.VersionInfo.FileVersion; Hash = (Get-FileHash $_).Hash.ToLower() } })
+    [pscustomobject]@{ Path = $_.FullName; Version = $_.VersionInfo.FileVersion; Hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower() } })
   $found | ForEach-Object { "$name $($_.Version) SHA-256 $($_.Hash)" }
   $file = @($found | Where-Object Hash -eq $fixed[$name])[0]
   if (-not $file) { throw "$name is not the fixed version: see the versions found above and the two lines in this script" }
-  $signature = Get-AuthenticodeSignature $file.Path
+  $signature = Get-AuthenticodeSignature -LiteralPath $file.Path
   if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') { throw "$name is not signed by Microsoft" }
-  Copy-Item $file.Path $to
+  $sources[$name] = $file.Path
+}
+
+# A rejected second file must leave an existing pair untouched.
+$to = New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'src-tauri/gen/vcruntime')
+foreach ($name in $fixed.Keys) {
+  $target = Join-Path $to.FullName $name
+  Copy-Item -LiteralPath $sources[$name] -Destination $target
+  if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $fixed[$name]) {
+    throw "$name changed during staging"
+  }
 }
