@@ -236,9 +236,14 @@ mod desktop {
                 let worker=thread::spawn(move||{
                     let (mut socket,_)=listener.accept().unwrap();
                     socket.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
-                    let mut request=[0;2048];
-                    let count=socket.read(&mut request).unwrap();
-                    assert!(String::from_utf8_lossy(&request[..count]).starts_with("GET /fixture "));
+                    // TCP may split even the request line. Force short reads and
+                    // drain the bounded headers before closing the Windows socket.
+                    let mut reader=std::io::BufReader::with_capacity(8, (&socket).take(2048));
+                    let mut request=Vec::new();
+                    while !request.ends_with(b"\r\n\r\n") {
+                        assert!(std::io::BufRead::read_until(&mut reader,b'\n',&mut request).unwrap()>0);
+                    }
+                    assert!(request.starts_with(b"GET /fixture "));
                     socket.write_all(response.as_bytes()).unwrap();
                 });
                 assert!(get(&client().unwrap(),&url).is_err());
