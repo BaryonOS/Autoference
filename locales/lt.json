@@ -2758,6 +2758,11 @@
       "source": "a9dc77ce",
       "status": "ai-verified"
     },
+    "native_budget_recovery": {
+      "text": "Jei išsaugotos kopijos nebereikia, galite ją ištrinti.",
+      "source": "99e928c0",
+      "status": "ai-verified"
+    },
     "native_cancelled_title": {
       "text": "Kopijavimas atšauktas",
       "source": "0a1cddf4",

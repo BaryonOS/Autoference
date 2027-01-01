@@ -151,7 +151,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
                 result = saved_models::check_saved(&app, saved, files, digests, deadline, stop).map_err(refused)?;
             }
             if let (true, Some(files)) = (copy, sources) {
-                result = Some(saved_models::save(app.clone(), files, digests, deadline, stop, |part, keep, tail| {
+                result = Some(saved_models::save(app.clone(), files, bytes, digests, deadline, stop, |part, keep, tail| {
                     let question = text.repair_message.replace("{number}", &part.to_string())
                         .replace("{keep}", &keep.to_string()).replace("{tail}", &tail.to_string());
                     dialog::ask_until(working.owner(owner), &Question { title: text.repair_title, message: &question, rows: &[],

@@ -2758,6 +2758,11 @@
       "source": "a9dc77ce",
       "status": "ai-verified"
     },
+    "native_budget_recovery": {
+      "text": "Ако запазено копие вече не ви е нужно, можете да го изтриете.",
+      "source": "99e928c0",
+      "status": "ai-verified"
+    },
     "native_cancelled_title": {
       "text": "Копирането е отменено",
       "source": "0a1cddf4",

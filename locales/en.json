@@ -1895,6 +1895,10 @@
       "text": "Save a model storage budget in Your needs.\nAllow enough free space for the whole model and a 2 GiB reserve.",
       "critical": true
     },
+    "native_budget_recovery": {
+      "text": "If you no longer need a saved copy, you can delete it.",
+      "critical": true
+    },
     "native_cancelled_title": {
       "text": "Copy cancelled"
     },

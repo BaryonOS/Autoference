@@ -2758,6 +2758,11 @@
       "source": "a9dc77ce",
       "status": "ai-verified"
     },
+    "native_budget_recovery": {
+      "text": "Om du inte längre behöver en sparad kopia kan du ta bort den.",
+      "source": "99e928c0",
+      "status": "ai-verified"
+    },
     "native_cancelled_title": {
       "text": "Kopieringen avbröts",
       "source": "0a1cddf4",

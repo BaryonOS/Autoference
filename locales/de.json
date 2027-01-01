@@ -2758,6 +2758,11 @@
       "source": "a9dc77ce",
       "status": "ai-verified"
     },
+    "native_budget_recovery": {
+      "text": "Wenn du eine gespeicherte Kopie nicht mehr brauchst, kannst du sie löschen.",
+      "source": "99e928c0",
+      "status": "ai-verified"
+    },
     "native_cancelled_title": {
       "text": "Kopieren abgebrochen",
       "source": "0a1cddf4",

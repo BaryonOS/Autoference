@@ -2758,6 +2758,11 @@
       "source": "a9dc77ce",
       "status": "ai-verified"
     },
+    "native_budget_recovery": {
+      "text": "Mura bhfuil cóip shábháilte de dhíth ort a thuilleadh, is féidir leat í a scriosadh.",
+      "source": "99e928c0",
+      "status": "ai-verified"
+    },
     "native_cancelled_title": {
       "text": "Cealaíodh an chóipeáil",
       "source": "0a1cddf4",

@@ -2758,6 +2758,11 @@
       "source": "a9dc77ce",
       "status": "ai-verified"
     },
+    "native_budget_recovery": {
+      "text": "Kui sa salvestatud koopiat enam ei vaja, võid selle kustutada.",
+      "source": "99e928c0",
+      "status": "ai-verified"
+    },
     "native_cancelled_title": {
       "text": "Kopeerimine tühistatud",
       "source": "0a1cddf4",

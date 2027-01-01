@@ -2758,6 +2758,11 @@
       "source": "a9dc77ce",
       "status": "ai-verified"
     },
+    "native_budget_recovery": {
+      "text": "Ja saglabātā kopija vairs nav vajadzīga, varat to izdzēst.",
+      "source": "99e928c0",
+      "status": "ai-verified"
+    },
     "native_cancelled_title": {
       "text": "Kopēšana atcelta",
       "source": "0a1cddf4",
