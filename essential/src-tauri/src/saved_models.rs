@@ -131,18 +131,24 @@ pub(crate) fn save(
     match copy_local_with_repair(&parent, sources, digests, budget, true, deadline, cancel, approve) {
         Ok(CopyOutcome::Saved) => ResultView::Saved,
         Ok(CopyOutcome::Reused) => ResultView::Reused,
-        Err(error) => save_failure(error, bytes, budget),
+        Err(error) => save_failure(error, bytes, budget, || {
+            // Only check the first picker page, within the original cancellation and time limits.
+            let until = deadline.min(Instant::now() + std::time::Duration::from_secs(1));
+            saved_page(&app, until, cancel, None).is_ok_and(|page| !page.copies.is_empty())
+        }),
     }
 }
 
-fn save_failure(error: VerifiedSetError, bytes: u64, budget: u64) -> ResultView {
+fn save_failure(error: VerifiedSetError, bytes: u64, budget: u64, has_copy: impl FnOnce() -> bool) -> ResultView {
     match error {
         VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(StageError::NotAuthorized))) => ResultView::Declined,
         VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
             StageError::InsufficientStorage,
-        ))) if bytes <= budget => ResultView::InsufficientSpace,
+        ))) => {
+            if bytes <= budget && has_copy() { ResultView::InsufficientSpace } else { ResultView::Budget }
+        }
         VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
-            StageError::InsufficientStorage | StageError::StorageUnknown,
+            StageError::StorageUnknown,
         ))) => ResultView::Budget,
         error => match verified_observation_error(error) {
             ObservationError::Cancelled => ResultView::Cancelled,
@@ -210,10 +216,13 @@ mod tests {
 
     #[test]
     fn only_a_shortfall_for_a_model_within_budget_suggests_freeing_space() {
-        let short = |bytes| save_failure(StageError::InsufficientStorage.into(), bytes, 10);
-        let unknown = save_failure(StageError::StorageUnknown.into(), 8, 10);
+        let short = |bytes| save_failure(StageError::InsufficientStorage.into(), bytes, 10, || true);
+        let empty = save_failure(StageError::InsufficientStorage.into(), 8, 10, || false);
+        assert_eq!(empty, ResultView::Budget);
+        let unknown = save_failure(StageError::StorageUnknown.into(), 8, 10, || panic!("unexpected lookup"));
         assert_eq!(short(10), ResultView::InsufficientSpace);
-        assert_eq!(short(11), ResultView::Budget);
+        assert_eq!(save_failure(StageError::InsufficientStorage.into(), 11, 10,
+            || panic!("unexpected lookup")), ResultView::Budget);
         assert_eq!(unknown, ResultView::Budget);
         for language in ["en", "nl"] {
             let text = crate::native_text::texts(language);
@@ -221,7 +230,7 @@ mod tests {
             assert!(message.starts_with(text.budget_message));
             assert!(message.contains(text.budget_recovery));
             assert!(message.ends_with(&format!("{} → {}", text.saved_copies, text.delete_copy)));
-            for result in [short(11), unknown, ResultView::Unchecked] {
+            for result in [empty, short(11), unknown, ResultView::Unchecked] {
                 assert_eq!(outcome(text, result, false).1, text.budget_message);
             }
         }
