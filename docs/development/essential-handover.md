@@ -1,5 +1,9 @@
 # Essential application — persistent development handover
 
+## P02.1 The Windows package fetches nothing · 2027-01-01
+
+On a computer without the WebView2 Runtime the package fetched an installer of Microsoft with PowerShell and ran it, without a question and without checking what came: the standard choice of Tauri, found in the package of [run 53121117073](https://github.com/BaryonOS/Autoference/actions/runs/53121117073). `webviewInstallMode` is now `skip`. Windows 11 has the runtime. Where it is missing, the app says so and does not open; that message comes from Tauri and was read in its source, not seen on such a computer.
+
 ## O04.3 A real model in the Windows app · 2027-01-01
 
 - `Qwen3-0.6B-Q8_0.gguf` (639 MB, checksum checked) went through the installed app on a hosted Windows computer. The owner allowed at most three downloads; two were used.

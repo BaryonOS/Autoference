@@ -5,6 +5,11 @@
     }
   },
   "bundle": {
+    "windows": {
+      "webviewInstallMode": {
+        "type": "skip"
+      }
+    },
     "resources": {
       "gen/vcruntime/vcruntime140.dll": "vcruntime140.dll",
       "gen/vcruntime/vcruntime140_1.dll": "vcruntime140_1.dll"

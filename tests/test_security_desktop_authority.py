@@ -122,7 +122,9 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
                          {"tauri.conf.json", "tauri.package-dev.conf.json", "tauri.package-windows.conf.json"})
         files = {f"gen/vcruntime/{name}": name for name in ("vcruntime140.dll", "vcruntime140_1.dll")}
         self.assertEqual(read_config(TAURI / "tauri.package-windows.conf.json"),
-                         {"build": {"windows": {"staticVCRuntime": False}}, "bundle": {"resources": files}})
+                         {"build": {"windows": {"staticVCRuntime": False}}, "bundle": {
+                             # Without "skip" the package fetches a program from the internet and runs it.
+                             "windows": {"webviewInstallMode": {"type": "skip"}}, "resources": files}})
 
     def check(self, **overrides):
         inputs = {k: getattr(self, k) for k in
