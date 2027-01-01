@@ -237,18 +237,29 @@ pub fn ask_until(owner: isize, question: &Question, until: Option<Instant>) -> A
 }
 
 fn show(owner: isize, question: &Question, limit: Option<u32>, work: Option<&Working>) -> Answer {
+    let result = show_raw(owner, question, limit, work);
+    match result {
+        2 => Answer::Other,
+        3.. => Answer::Accepted(result as usize - 3),
+        _ => Answer::Cancelled,
+    }
+}
+
+/// A close-only notice has no decision to make. A failed window must still
+/// leave the caller able to report a problem through its normal status area.
+pub fn notice(owner: isize, title: &str, message: &str, close: &str) -> bool {
+    let question = Question { title, message, rows: &[], accept: None, other: None, cancel: close };
+    show_raw(owner, &question, None, None) > 0
+}
+
+fn show_raw(owner: isize, question: &Question, limit: Option<u32>, work: Option<&Working>) -> isize {
     let template = template(question);
     let rows: Vec<Vec<u16>> = question.rows.iter().map(|row| wide(row)).collect();
     // With work, the timer looks ten times a second whether it is done.
     let first = First { rows, limit: work.map_or(limit, |_| Some(100)), work };
     // SAFETY: the template and `first` outlive the call; `answer` reads only `first`.
-    let result = unsafe {
+    unsafe {
         DialogBoxIndirectParamW(null_mut(), template.as_ptr().cast(), owner as HWND, Some(answer), &raw const first as LPARAM)
-    };
-    match result {
-        2 => Answer::Other,
-        3.. => Answer::Accepted(result as usize - 3),
-        _ => Answer::Cancelled,
     }
 }
 
@@ -264,7 +275,7 @@ mod tests {
     }
 
     /// Open the window, choose `row` if there is one, and send `message`.
-    fn sent(rows: &[String], message: u32, button: u16, row: usize, other: Option<&str>) -> Answer {
+    fn with_window<T>(rows: &[String], message: u32, button: u16, row: usize, open: impl FnOnce(&str) -> T) -> T {
         let title = format!("Autoference question {} {message} {button} {row}", std::process::id());
         std::thread::scope(|threads| {
             threads.spawn(|| {
@@ -288,7 +299,13 @@ mod tests {
                     }
                 }
             });
-            ask(0, &Question { title: &title, message: "First line\nSecond & l\0ast", rows,
+            open(&title)
+        })
+    }
+
+    fn sent(rows: &[String], message: u32, button: u16, row: usize, other: Option<&str>) -> Answer {
+        with_window(rows, message, button, row, |title| {
+            ask(0, &Question { title, message: "First line\nSecond & l\0ast", rows,
                 accept: other.map(|_| "Go on"), other, cancel: "Cancel" })
         })
     }
@@ -350,6 +367,9 @@ mod tests {
         assert_eq!(ask_until(0, &Question { title: "Limit", message: "", rows: &[], accept: Some("Go on"), other: None, cancel: "Cancel" }, Some(soon)), Answer::Cancelled);
         assert!(Instant::now() >= soon);
         // A window without an owner that exists cannot open.
+        assert!(!notice(1, "No owner", "Result", "Close"));
+        assert!(with_window(&[], WM_CLOSE, 0, 2, |title| notice(0, title, "Result", "Close")));
+        assert!(with_window(&[], WM_COMMAND, IDCANCEL as u16, 2, |title| notice(0, title, "Result", "Close")));
         assert_eq!(ask(1, &Question { title: "No owner", message: "", rows: &[], accept: Some("Go on"), other: None, cancel: "Cancel" }), Answer::Cancelled);
     }
 }
