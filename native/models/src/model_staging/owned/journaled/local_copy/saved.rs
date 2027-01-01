@@ -259,7 +259,7 @@ impl SavedCopy {
     /// `RecoveryRequired` and, on Unix, `Io` means that this copy is unchanged.
     /// `RecoveryRequired` means that a removal of this model began and is not
     /// finished: it is no longer offered, and the next save or removal goes on.
-    /// A stop or the deadline counts only until the copy has its removal name.
+    /// That includes a stop or the deadline once the copy has its removal name.
     pub fn remove(self, affirmative: bool, deadline: Instant, cancel: &AtomicBool) -> Result<(), BindingError> {
         if !affirmative {
             return Err(StageError::NotAuthorized.into());
@@ -299,6 +299,6 @@ impl SavedCopy {
         #[cfg(windows)]
         let moved = moved.map_err(|_| OwnershipError::LockUnavailable);
         moved?;
-        owner.finish_removal(&plan, deadline, cancel)
+        owner.finish_removal(&plan, deadline, cancel).map_err(|_| BindingError::RecoveryRequired)
     }
 }
