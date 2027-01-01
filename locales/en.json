@@ -1871,6 +1871,10 @@
       "text": "Autoference does not recognise the storage records.\nCheck for an update. Do not delete files manually.",
       "critical": true
     },
+    "native_copy_io_message": {
+      "text": "Autoference could not finish deleting the copy.\nCheck whether the copy or its storage is read-only, then try again.\nIf the copy is no longer in the list, Autoference deletes the rest the next time you save or delete a copy.",
+      "critical": true
+    },
     "native_not_deleted_message": {
       "text": "Autoference could not delete all of this copy.\nClose other programs that use the model and try again.\nIf the copy is no longer in the list, Autoference deletes the rest the next time you save or delete a copy.",
       "critical": true

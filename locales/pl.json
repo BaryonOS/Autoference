@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Aplikacji Autoference nie udało się dokończyć usuwania kopii.\nSprawdź, czy kopia lub miejsce jej przechowywania jest tylko do odczytu, a następnie spróbuj ponownie.\nJeśli kopii nie ma już na liście, Autoference usunie pozostałą część, gdy następnym razem zapiszesz lub usuniesz jakąś kopię.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikacji Autoference nie udało się usunąć całej kopii.\nZamknij inne programy, które używają modelu, i spróbuj ponownie.\nJeśli kopii nie ma już na liście, Autoference usunie pozostałą część, gdy następnym razem zapiszesz lub usuniesz jakąś kopię.",
       "source": "dc7e27b7",

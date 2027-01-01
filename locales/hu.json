@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Az Autoference nem tudta befejezni a másolat törlését.\nEllenőrizze, hogy a másolat vagy a tárolóhelye írásvédett-e, majd próbálja újra.\nHa a másolat már nem szerepel a listában, az Autoference a maradékot akkor törli, amikor legközelebb ment vagy töröl egy másolatot.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Az Autoference nem tudta teljesen törölni ezt a másolatot.\nZárja be a modellt használó többi programot, és próbálja újra.\nHa a másolat már nem szerepel a listában, az Autoference a maradékot akkor törli, amikor legközelebb ment vagy töröl egy másolatot.",
       "source": "dc7e27b7",

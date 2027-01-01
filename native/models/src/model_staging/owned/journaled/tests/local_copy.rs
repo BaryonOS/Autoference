@@ -974,6 +974,17 @@ fn a_copy_that_changed_or_is_in_use_is_not_removed() {
         };
         refused(&|| version(2), &|| version(1), JournalError::WrongSchema.into());
     }
+    #[cfg(windows)]
+    {
+        let original = fs::metadata(&parts[1]).unwrap().permissions();
+        let mut protected = original.clone();
+        protected.set_readonly(true);
+        refused(&|| fs::set_permissions(&parts[1], protected.clone()).unwrap(),
+            &|| {
+                assert!(fs::metadata(&parts[1]).unwrap().permissions().readonly());
+                fs::set_permissions(&parts[1], original.clone()).unwrap();
+            }, OwnershipError::Io.into());
+    }
     // Someone uses a part. Windows refuses an open file, Unix a locked one.
     let copy = l.copy(0).unwrap();
     let held = File::open(&parts[1]).unwrap();

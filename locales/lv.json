@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Autoference nevarēja pabeigt kopijas dzēšanu.\nPārbaudiet, vai kopija vai tās glabāšanas vieta ir tikai lasāma, un pēc tam mēģiniet vēlreiz.\nJa kopijas vairs nav sarakstā, Autoference izdzēsīs atlikušo daļu, kad nākamreiz saglabāsiet vai dzēsīsiet kādu kopiju.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference nevarēja pilnībā izdzēst šo kopiju.\nAizveriet citas programmas, kas izmanto modeli, un mēģiniet vēlreiz.\nJa kopijas vairs nav sarakstā, Autoference izdzēsīs atlikušo daļu, kad nākamreiz saglabāsiet vai dzēsīsiet kādu kopiju.",
       "source": "dc7e27b7",

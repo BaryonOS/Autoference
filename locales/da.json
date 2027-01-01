@@ -2723,6 +2723,11 @@
       "source": "8444bb17",
       "status": "ai-verified"
     },
+    "native_copy_io_message": {
+      "text": "Autoference kunne ikke fuldføre sletningen af kopien.\nKontrollér, om kopien eller det sted, hvor den er gemt, er skrivebeskyttet, og prøv derefter igen.\nHvis kopien ikke længere er på listen, sletter Autoference resten, næste gang du gemmer eller sletter en kopi.",
+      "source": "f6a7a0c7",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kunne ikke slette hele kopien.\nLuk andre programmer, der bruger modellen, og prøv igen.\nHvis kopien ikke længere er på listen, sletter Autoference resten, næste gang du gemmer eller sletter en kopi.",
       "source": "dc7e27b7",
