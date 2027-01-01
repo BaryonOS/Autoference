@@ -79,17 +79,28 @@ pub fn saved_copies(
     cancel: &AtomicBool,
     after: Option<&str>,
 ) -> Result<SavedCopyPage, BindingError> {
-    saved_copies_with_pending(app, affirmative, deadline, cancel, after).map(|(page, _)| page)
+    scan_copies(app, affirmative, deadline, cancel, after, false).map(|(page, _)| page)
 }
 
-/// Return the same page and whether a removal name exists anywhere in the
-/// library. Discovery never retries a removal.
+/// Also report pending removal names. If a malformed installed name blocks
+/// listing, expose only the recovery option and the unreadable warning.
 pub fn saved_copies_with_pending(
     app: &Path,
     affirmative: bool,
     deadline: Instant,
     cancel: &AtomicBool,
     after: Option<&str>,
+) -> Result<(SavedCopyPage, bool), BindingError> {
+    scan_copies(app, affirmative, deadline, cancel, after, true)
+}
+
+fn scan_copies(
+    app: &Path,
+    affirmative: bool,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    after: Option<&str>,
+    allow_recovery: bool,
 ) -> Result<(SavedCopyPage, bool), BindingError> {
     if !affirmative {
         return Err(StageError::NotAuthorized.into());
@@ -108,6 +119,7 @@ pub fn saved_copies_with_pending(
     let path = place(app, &root);
     let root = Arc::new(root);
     let mut pending_removals = false;
+    let mut malformed = false;
     let mut candidates = Vec::new();
     let mut remaining = 16384usize;
     root.each_name::<BindingError>(|name| {
@@ -118,13 +130,20 @@ pub fn saved_copies_with_pending(
             return Ok(());
         };
         if !lower_hex(plan, 64) {
-            return Err(OwnershipError::UnsafeArtifact.into());
+            if !allow_recovery { return Err(OwnershipError::UnsafeArtifact.into()); }
+            malformed = true;
+            return Ok(());
         }
         if after.is_none_or(|cursor| plan > cursor) {
             candidates.push(plan.to_owned());
         }
         Ok(())
     })?;
+    if malformed {
+        check(deadline, cancel)?;
+        if !pending_removals { return Err(OwnershipError::UnsafeArtifact.into()); }
+        return Ok((SavedCopyPage { unreadable: true, ..SavedCopyPage::default() }, true));
+    }
     // Sort only bounded names. Retain at most one page of directory handles.
     candidates.sort_unstable();
     let next_after = (candidates.len() > PAGE_SIZE).then(|| candidates[PAGE_SIZE - 1].clone());
