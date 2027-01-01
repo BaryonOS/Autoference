@@ -1,0 +1,12 @@
+{
+  "date": "2027-01-01",
+  "task": "M05.1",
+  "source_commit": "c457fc1199c6565734703839f7789ce60b74136b",
+  "status": "in_progress",
+  "summary": "Keep native deletion results distinct from inspection cancellation and preserve fallback feedback on a failed Windows notice.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/c457fc1199c6565734703839f7789ce60b74136b/essential/frontend-src/reference-cancel.ts",
+    "https://github.com/BaryonOS/Autoference/blob/c457fc1199c6565734703839f7789ce60b74136b/tests/essential_reference_cancel.test.mjs",
+    "https://github.com/BaryonOS/Autoference/blob/c457fc1199c6565734703839f7789ce60b74136b/native/windows-fs/src/dialog.rs"
+  ]
+}
