@@ -62,6 +62,19 @@ $mode = $args[0]
             self.assertEqual(accepted.returncode, 0, accepted.stderr)
             for name in NAMES:
                 self.assertEqual((target / name).read_bytes(), name.encode("ascii"))
+            for name in NAMES:
+                (target / name).write_bytes(b"previous")
             changed = run("changed")
             self.assertNotEqual(changed.returncode, 0)
             self.assertIn("vcruntime140_1.dll changed during staging", changed.stderr)
+            for name in NAMES:
+                self.assertEqual((target / name).read_bytes(), b"previous")
+            self.assertEqual(list(target.parent.iterdir()), [target])
+
+            (target / "unrelated").write_bytes(b"keep")
+            (source / NAMES[1]).write_bytes(NAMES[1].encode("ascii"))
+            unexpected = run("accept")
+            self.assertNotEqual(unexpected.returncode, 0)
+            self.assertIn("Unexpected runtime folder contents", unexpected.stderr)
+            self.assertEqual((target / "unrelated").read_bytes(), b"keep")
+            self.assertEqual(list(target.parent.iterdir()), [target])

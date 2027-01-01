@@ -19,12 +19,39 @@ foreach ($name in $fixed.Keys) {
   $sources[$name] = $file.Path
 }
 
-# A rejected second file must leave an existing pair untouched.
-$to = New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'src-tauri/gen/vcruntime')
-foreach ($name in $fixed.Keys) {
-  $target = Join-Path $to.FullName $name
-  Copy-Item -LiteralPath $sources[$name] -Destination $target
-  if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $fixed[$name]) {
-    throw "$name changed during staging"
+# Publish a complete directory only after both copies pass their checks.
+$root = New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'src-tauri/gen')
+$to = Join-Path $root.FullName 'vcruntime'
+$stage = Join-Path $root.FullName ("vcruntime-" + [guid]::NewGuid())
+$backup = "$stage-previous"
+[IO.Directory]::CreateDirectory($stage) | Out-Null
+try {
+  foreach ($name in $fixed.Keys) {
+    $target = Join-Path $stage $name
+    Copy-Item -LiteralPath $sources[$name] -Destination $target
+    if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $fixed[$name]) {
+      throw "$name changed during staging"
+    }
   }
+
+  $replace = Test-Path -LiteralPath $to
+  if ($replace) {
+    if ((Get-Item -LiteralPath $to).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected runtime link' }
+    foreach ($item in (Get-ChildItem -LiteralPath $to -Force)) {
+      if ($item.PSIsContainer -or $item.Name -cnotin $fixed.Keys) { throw 'Unexpected runtime folder contents' }
+    }
+    [IO.Directory]::Move($to, $backup)
+  }
+  try {
+    [IO.Directory]::Move($stage, $to)
+  } catch {
+    if ($replace) { [IO.Directory]::Move($backup, $to) }
+    throw
+  }
+  if ($replace) {
+    foreach ($name in $fixed.Keys) { [IO.File]::Delete((Join-Path $backup $name)) }
+    [IO.Directory]::Delete($backup)
+  }
+} finally {
+  if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 }
