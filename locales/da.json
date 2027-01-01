@@ -2688,6 +2688,36 @@
       "source": "6b9aff7e",
       "status": "ai-verified"
     },
+    "native_delete_copy": {
+      "text": "Slet denne kopi…",
+      "source": "a209514c",
+      "status": "ai-verified"
+    },
+    "native_delete_title": {
+      "text": "Slet gemt kopi",
+      "source": "9fceacc8",
+      "status": "ai-verified"
+    },
+    "native_delete_message": {
+      "text": "Vil du slette denne private kopi på {bytes} byte?\nDette kan ikke fortrydes. Filer uden for Autoferences lager bevares.\nHvis du ikke har en anden kopi, skal du downloade modellen igen for at bruge den.",
+      "source": "5cd1310f",
+      "status": "ai-verified"
+    },
+    "native_delete_action": {
+      "text": "Slet kopi",
+      "source": "85e40bb7",
+      "status": "ai-verified"
+    },
+    "native_deleted_message": {
+      "text": "Den private kopi er slettet.",
+      "source": "e2613cd1",
+      "status": "ai-verified"
+    },
+    "native_not_deleted_message": {
+      "text": "Autoference kunne ikke slette hele kopien.\nLuk andre programmer, der bruger modellen, og prøv igen.\nHvis kopien ikke længere er på listen, sletter Autoference resten, næste gang du gemmer eller sletter en kopi.",
+      "source": "dc7e27b7",
+      "status": "ai-verified"
+    },
     "native_declined_title": {
       "text": "Reparation annulleret",
       "source": "6dee6e49",

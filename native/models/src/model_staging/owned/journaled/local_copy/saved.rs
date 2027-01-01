@@ -253,4 +253,52 @@ impl SavedCopy {
         self.check_selection(files, deadline, cancel)?;
         Ok(())
     }
+
+    /// Delete this saved copy and its records for good. Takes the copy itself,
+    /// because Windows moves no folder that is still held. Every error except
+    /// `RecoveryRequired` and, on Unix, `Io` means that this copy is unchanged.
+    /// `RecoveryRequired` means that a removal of this model began and is not
+    /// finished: it is no longer offered, and the next save or removal goes on.
+    /// That includes a stop or the deadline once the copy has its removal name.
+    pub fn remove(self, affirmative: bool, deadline: Instant, cancel: &AtomicBool) -> Result<(), BindingError> {
+        if !affirmative {
+            return Err(StageError::NotAuthorized.into());
+        }
+        check(deadline, cancel)?;
+        let (store, root) = library(&self.app)?;
+        // The same lock as in `lock_store`.
+        #[cfg(unix)]
+        let _lock = store.lock_names(true)?;
+        #[cfg(windows)]
+        let _lock = root.lock_store()?;
+        store.is_child(ROOT, &self.root).map_err(|_| StageError::Changed)?;
+        let owner = JournaledQuarantine { path: place(&self.app, &root), root };
+        owner.finish_removals(&self.plan, deadline, cancel)?;
+        let _names = owner.root.lock_names(true)?;
+        // A journal that cannot be changed must refuse before the copy is.
+        owner.records(&self.plan, false)?;
+        let installed = names(&self.plan).1;
+        let unchanged = || -> Result<(), BindingError> {
+            owner.root.is_child(&installed, &self.installed)?;
+            let count = self.stamps.len();
+            // Refuses a part that is locked, and on Windows one that is open anywhere.
+            let files = (0..count)
+                .map(|i| self.installed.open_locked(&part_name(i, count), false, u64::MAX))
+                .collect::<Result<Vec<_>, _>>()?;
+            publication::exact_count(&self.installed, count)?;
+            self.check_selection(&files, deadline, cancel)
+        };
+        unchanged().map_err(|error| match error {
+            BindingError::Ownership(OwnershipError::UnsafeArtifact | OwnershipError::UnsafeDirectory) => StageError::Changed.into(),
+            other => other,
+        })?;
+        let plan = self.plan.clone();
+        drop(self);
+        let moved = owner.root.move_new(&installed, &owner.root, &format!("{REMOVING}{plan}"));
+        // Every part could be opened just now, so something else holds the folder.
+        #[cfg(windows)]
+        let moved = moved.map_err(|_| OwnershipError::LockUnavailable);
+        moved?;
+        owner.finish_removal(&plan, deadline, cancel).map_err(|_| BindingError::RecoveryRequired)
+    }
 }

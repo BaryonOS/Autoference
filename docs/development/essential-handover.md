@@ -1,5 +1,15 @@
 # Essential application — persistent development handover
 
+## M05.1 Deleting a saved model copy · 2027-01-01
+
+- After choosing a saved copy, the window that asks to inspect it also has "Delete this copy…". A second window asks again, with the focus on Cancel. The way through an existing test session does not offer it.
+- `SavedCopy::remove` checks that the copy is the one that was shown, then renames `installed-<plan>` to `.removing-<plan>` in one step. After that it deletes the parts, the records of both journals and the folder, in this order: on a full disk SQLite cannot delete a record until the parts are gone.
+- An interruption is finished by the next save or deletion. Finishing stops between two steps at the time limit, and during a save also at Cancel. Something unknown in such a folder stays and stops that model. An unknown private file counts as used storage; what cannot be measured, such as a link, a folder or a file that is not private, also stops every new save, as it does in a saved copy.
+- An app from before this change refuses every new save while a `.removing-` folder is left. A newer one repairs that. No version has been released yet.
+- "Close other programs" is the only advice after a failure. It does not help when a newer version wrote the records, when a part is read-only on Windows, or when the copy changed after it was chosen; choosing it again does help then.
+- The texts were translated, assessed and translated back in separate runs of a model. No person read them.
+- One [walk](https://github.com/BaryonOS/Autoference/actions/runs/53148125228) through the installed package on hosted Windows, with a generated 200 MB file: Cancel kept the copy, a copy held open by another program stayed whole and the app said so, deleting removed the file, the original did not change, and saving and deleting the same model again worked. Not shown: a full disk, the installed app on Linux, a person's computer.
+
 ## P02.1 Fixed runtime files, no WebView2, two versions · 2027-01-01
 
 One [trial run](https://github.com/BaryonOS/Autoference/actions/runs/53139865338) on hosted Windows:

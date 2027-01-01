@@ -2688,6 +2688,36 @@
       "source": "6b9aff7e",
       "status": "ai-verified"
     },
+    "native_delete_copy": {
+      "text": "Изтриване на това копие…",
+      "source": "a209514c",
+      "status": "ai-verified"
+    },
+    "native_delete_title": {
+      "text": "Изтриване на запазено копие",
+      "source": "9fceacc8",
+      "status": "ai-verified"
+    },
+    "native_delete_message": {
+      "text": "Да се изтрие ли това частно копие от {bytes} B?\nТова действие не може да бъде отменено. Файловете извън хранилището на Autoference остават.\nАко нямате друго копие, ще трябва да изтеглите модела отново, за да го използвате.",
+      "source": "5cd1310f",
+      "status": "ai-verified"
+    },
+    "native_delete_action": {
+      "text": "Изтриване на копието",
+      "source": "85e40bb7",
+      "status": "ai-verified"
+    },
+    "native_deleted_message": {
+      "text": "Частното копие е изтрито.",
+      "source": "e2613cd1",
+      "status": "ai-verified"
+    },
+    "native_not_deleted_message": {
+      "text": "Autoference не можа да изтрие изцяло това копие.\nЗатворете другите програми, които използват модела, и опитайте отново.\nАко копието вече не е в списъка, Autoference ще изтрие останалото следващия път, когато запазите или изтриете копие.",
+      "source": "dc7e27b7",
+      "status": "ai-verified"
+    },
     "native_declined_title": {
       "text": "Поправката е отменена",
       "source": "6dee6e49",

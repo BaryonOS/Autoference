@@ -2688,6 +2688,36 @@
       "source": "6b9aff7e",
       "status": "ai-verified"
     },
+    "native_delete_copy": {
+      "text": "Poista tämä kopio…",
+      "source": "a209514c",
+      "status": "ai-verified"
+    },
+    "native_delete_title": {
+      "text": "Poista tallennettu kopio",
+      "source": "9fceacc8",
+      "status": "ai-verified"
+    },
+    "native_delete_message": {
+      "text": "Poistetaanko tämä yksityinen kopio (tavuja: {bytes})?\nPoistoa ei voi kumota. Autoferencen tallennustilan ulkopuoliset tiedostot säilyvät.\nJos sinulla ei ole toista kopiota, malli on ladattava uudelleen, jotta voit käyttää sitä.",
+      "source": "5cd1310f",
+      "status": "ai-verified"
+    },
+    "native_delete_action": {
+      "text": "Poista kopio",
+      "source": "85e40bb7",
+      "status": "ai-verified"
+    },
+    "native_deleted_message": {
+      "text": "Yksityinen kopio poistettiin.",
+      "source": "e2613cd1",
+      "status": "ai-verified"
+    },
+    "native_not_deleted_message": {
+      "text": "Autoference ei voinut poistaa tätä kopiota kokonaan.\nSulje muut mallia käyttävät ohjelmat ja yritä uudelleen.\nJos kopio ei ole enää luettelossa, Autoference poistaa loput, kun seuraavan kerran tallennat tai poistat kopion.",
+      "source": "dc7e27b7",
+      "status": "ai-verified"
+    },
     "native_declined_title": {
       "text": "Korjaus peruttu",
       "source": "6dee6e49",

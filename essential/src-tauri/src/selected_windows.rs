@@ -70,7 +70,7 @@ fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> R
 
 pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Reply {
     blocking(window, language, |app, owner, text| {
-        let stored = choose_saved(&app, owner, text)?;
+        let mut stored = choose_saved(&app, owner, text)?;
         let paths = match &stored {
             Some(copy) => copy.paths().to_vec(),
             None => vec![pick(owner, text.gguf_title, "*.gguf")?],
@@ -91,9 +91,21 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
         }
         let question = text.confirm_check_windows.replace("{bytes}", &bytes.to_string());
         let copy = match dialog::ask(owner, &Question { title: text.confirm_title, message: &question, rows: &[],
-            accept: Some(text.inspect), other: stored.is_none().then_some(text.keep_copy), cancel: text.cancel }) {
+            accept: Some(text.inspect), other: Some(if stored.is_some() { text.delete_copy } else { text.keep_copy }), cancel: text.cancel }) {
             Answer::Accepted(_) => false,
             Answer::Other => {
+                if let Some(saved) = stored.take() {
+                    // Windows deletes no file that is still open here.
+                    drop(files);
+                    let question = text.delete_message.replace("{bytes}", &bytes.to_string());
+                    if dialog::ask(owner, &Question { title: text.delete_title, message: &question, rows: &[],
+                        accept: Some(text.delete_action), other: None, cancel: text.cancel }) == Answer::Accepted(0) {
+                        let message = saved_models::remove(&app, text, saved)?;
+                        dialog::ask(owner, &Question { title: text.delete_title, message, rows: &[],
+                            accept: None, other: None, cancel: text.close });
+                    }
+                    return Err("cancelled");
+                }
                 let question = text.copy_message.replace("{bytes}", &bytes.to_string());
                 if dialog::ask(owner, &Question { title: text.copy_title, message: &question, rows: &[],
                     accept: Some(text.copy_action), other: None, cancel: text.cancel }) != Answer::Accepted(0) {

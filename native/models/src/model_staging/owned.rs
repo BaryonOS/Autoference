@@ -1,5 +1,5 @@
-//! Quarantine acquisition relative to a held private directory. No renderer path, network,
-//! installation or deletion authority. A trusted native caller must supply a
+//! Quarantine acquisition relative to a held private directory. No renderer path, network
+//! or installation authority; only removing a saved copy deletes. A trusted native caller must supply a
 //! dedicated app-owned directory and bind every write to the model journal.
 use super::*;
 #[cfg(unix)]
@@ -32,7 +32,7 @@ impl From<StageError> for OwnershipError {
 /// The directory must be a dedicated, native-app-owned quarantine, not a
 /// user-selected model root or provider cache. Ownership/mode checks do not
 /// authenticate the app's choice of directory or sandbox a malicious same-UID
-/// process. No directory is created, chmodded or removed here.
+/// process. Opening it creates, chmods or removes no directory.
 pub struct PrivateQuarantine {
     directory: File,
 }
@@ -231,6 +231,19 @@ impl PrivateQuarantine {
         rustix::fs::renameat_with(&self.directory, old, &to.directory, new, rustix::fs::RenameFlags::NOREPLACE)
             .map_err(|_| OwnershipError::Io)?;
         to.sync_names()?;
+        self.sync_names()
+    }
+
+    /// Remove one private file. A link, a folder or a file with a second name stays.
+    fn remove(&self, name: &str) -> Result<(), OwnershipError> {
+        self.entry(name)?.ok_or(OwnershipError::UnsafeArtifact)?;
+        rustix::fs::unlinkat(&self.directory, name, AtFlags::empty()).map_err(|_| OwnershipError::Io)
+    }
+
+    /// Remove this folder below the current one, only when it is empty.
+    fn remove_child(&self, name: &str, dir: Self) -> Result<(), OwnershipError> {
+        self.is_child(name, &dir)?;
+        rustix::fs::unlinkat(&self.directory, name, AtFlags::REMOVEDIR).map_err(|_| OwnershipError::Io)?;
         self.sync_names()
     }
 

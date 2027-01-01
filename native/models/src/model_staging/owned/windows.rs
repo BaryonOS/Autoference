@@ -2,7 +2,7 @@
 //! advisory Unix lock: while a stage is held, nobody else can open its content.
 use super::{File, OwnershipError};
 use crate::model_staging::windows_probe::{open_existing, open_shared, open_to_read, open_directory, ProbeError, WindowsQuarantineProbe, READ_CONTROL};
-use autoference_windows_fs::{create_private_file, create_private_folder, private_volume_capacity};
+use autoference_windows_fs::{create_private_file, create_private_folder, private_volume_capacity, program::RemovalTarget};
 pub(super) use autoference_windows_fs::PrivateIdentity as Identity;
 use crate::model_staging::StageError;
 use std::path::Path;
@@ -157,6 +157,30 @@ impl PrivateQuarantine {
     /// Move a closed file or folder and never replace anything.
     pub(super) fn move_new(&self, old: &str, to: &Self, new: &str) -> Result<(), OwnershipError> {
         autoference_windows_fs::moves::move_new(&self.path().join(old), &to.path().join(new)).map_err(|_| OwnershipError::Io)
+    }
+
+    /// Remove one private file that nobody else has open. A link, a folder or a
+    /// file with a second name stays.
+    pub(super) fn remove(&self, name: &str) -> Result<(), OwnershipError> {
+        let file = self.open_locked(name, false, u64::MAX)?;
+        self.validate(name, &file, u64::MAX)?;
+        self.discard(name, file)
+    }
+
+    /// Remove this folder below the current one, only when it is empty.
+    pub(super) fn remove_child(&self, name: &str, dir: Self) -> Result<(), OwnershipError> {
+        self.is_child(name, &dir)?;
+        let Self { probe, root } = dir;
+        drop(probe);
+        self.discard(name, root)
+    }
+
+    /// The held handle refuses a deletion, so it closes once its identity is kept.
+    fn discard(&self, name: &str, held: File) -> Result<(), OwnershipError> {
+        let path = self.path().join(name);
+        let target = RemovalTarget::capture(&held, &path).map_err(|_| OwnershipError::Io)?;
+        drop(held);
+        target.discard(&path).map_err(|_| OwnershipError::Io)
     }
 
     /// The held handles keep the path leading to this folder.

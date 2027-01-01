@@ -2688,6 +2688,36 @@
       "source": "6b9aff7e",
       "status": "ai-verified"
     },
+    "native_delete_copy": {
+      "text": "Ħassar din il-kopja…",
+      "source": "a209514c",
+      "status": "ai-verified"
+    },
+    "native_delete_title": {
+      "text": "Ħassar il-kopja ssejvjata",
+      "source": "9fceacc8",
+      "status": "ai-verified"
+    },
+    "native_delete_message": {
+      "text": "Trid tħassar din il-kopja privata (bytes: {bytes})?\nDin l-azzjoni ma tistax titreġġa' lura. Il-fajls barra mill-ħażna ta' Autoference jibqgħu.\nJekk m'għandekx kopja oħra, ikollok terġa' tniżżel il-mudell biex tużah.",
+      "source": "5cd1310f",
+      "status": "ai-verified"
+    },
+    "native_delete_action": {
+      "text": "Ħassar il-kopja",
+      "source": "85e40bb7",
+      "status": "ai-verified"
+    },
+    "native_deleted_message": {
+      "text": "Il-kopja privata tħassret.",
+      "source": "e2613cd1",
+      "status": "ai-verified"
+    },
+    "native_not_deleted_message": {
+      "text": "Autoference ma setax iħassar din il-kopja kompletament.\nAgħlaq programmi oħra li qed jużaw il-mudell u erġa' pprova.\nJekk il-kopja m'għadhiex fil-lista, Autoference iħassar il-bqija d-darba li jmiss li tissejvja jew tħassar kopja.",
+      "source": "dc7e27b7",
+      "status": "ai-verified"
+    },
     "native_declined_title": {
       "text": "Tiswija kkanċellata",
       "source": "6dee6e49",

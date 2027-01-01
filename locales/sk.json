@@ -2688,6 +2688,36 @@
       "source": "6b9aff7e",
       "status": "ai-verified"
     },
+    "native_delete_copy": {
+      "text": "Vymazať túto kópiu…",
+      "source": "a209514c",
+      "status": "ai-verified"
+    },
+    "native_delete_title": {
+      "text": "Vymazať uloženú kópiu",
+      "source": "9fceacc8",
+      "status": "ai-verified"
+    },
+    "native_delete_message": {
+      "text": "Vymazať túto súkromnú kópiu (bajty: {bytes})?\nTúto akciu nemožno vrátiť späť. Súbory mimo úložiska Autoference zostanú zachované.\nAk nemáte inú kópiu, budete musieť model pred ďalším použitím znova stiahnuť.",
+      "source": "5cd1310f",
+      "status": "ai-verified"
+    },
+    "native_delete_action": {
+      "text": "Vymazať kópiu",
+      "source": "85e40bb7",
+      "status": "ai-verified"
+    },
+    "native_deleted_message": {
+      "text": "Súkromná kópia bola vymazaná.",
+      "source": "e2613cd1",
+      "status": "ai-verified"
+    },
+    "native_not_deleted_message": {
+      "text": "Aplikácii Autoference sa nepodarilo vymazať celú kópiu.\nZavrite ostatné programy, ktoré model používajú, a skúste to znova.\nAk kópia už nie je v zozname, Autoference vymaže zvyšok, keď budete nabudúce ukladať alebo mazať niektorú kópiu.",
+      "source": "dc7e27b7",
+      "status": "ai-verified"
+    },
     "native_declined_title": {
       "text": "Oprava zrušená",
       "source": "6dee6e49",
