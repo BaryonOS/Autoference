@@ -49,6 +49,8 @@ enum Phase {
 
 #[derive(Default)]
 pub(crate) struct ReferenceRun {
+    // Keep progress queries responsive while the picker finishes a deletion.
+    start_or_cleanup: Mutex<()>,
     /// When both locks are needed, take the runtime folder switch first.
     phase: Mutex<Phase>,
     wake: Condvar,
@@ -159,11 +161,36 @@ fn forgetting_or_replacing_an_inspection_prevents_late_publication() {
     assert_eq!(pending.finish(current), Ok(()));
 }
 
+impl ReferenceRun {
+    /// Refuse competing starts immediately. Keep the guard until the run
+    /// enters Measuring or cleanup finishes.
+    pub(crate) fn reserve_idle(&self) -> Result<std::sync::MutexGuard<'_, ()>, &'static str> {
+        let guard = self.start_or_cleanup.try_lock().map_err(|_| "reference_busy")?;
+        if *self.phase.lock().map_err(|_| "unavailable")? != Phase::Idle { return Err("reference_busy"); }
+        Ok(guard)
+    }
+}
+
+#[test]
+fn cleanup_and_start_are_exclusive_without_blocking_progress() {
+    let run = ReferenceRun::default();
+    let cleanup = run.reserve_idle().unwrap();
+    assert_eq!(run.reserve_idle().unwrap_err(), "reference_busy");
+    assert_eq!(run.progress(None)["running"], false);
+    drop(cleanup);
+    let start = run.reserve_idle().unwrap();
+    *run.phase.lock().unwrap() = Phase::Measuring([1, 2]);
+    drop(start);
+    assert_eq!(run.reserve_idle().unwrap_err(), "reference_busy");
+    *run.phase.lock().unwrap() = Phase::Idle;
+    assert!(run.reserve_idle().is_ok());
+}
+
 /// A new model check releases the earlier model and its result, so a run can
 /// never measure another model than the one last checked.
 pub(crate) fn release_model(app: &tauri::AppHandle) -> Result<Arc<()>, &'static str> {
-    let run = app.state::<ReferenceRun>();
     let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+    let run = app.state::<ReferenceRun>();
     if *run.phase.lock().map_err(|_| "unavailable")? != Phase::Idle { return Err("reference_busy"); }
     if let Ok(mut model) = app.state::<HeldModel>().0.lock() { *model = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
@@ -415,7 +442,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
     let (model, runtime, folder, selection) = {
         let run = app.state::<ReferenceRun>();
         let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
-        if *run.phase.lock().map_err(|_| "unavailable")? != Phase::Idle { return Err("reference_busy"); }
+        let _start = run.reserve_idle()?;
         let (model, model_sha256) = app.state::<HeldModel>().for_run()?;
         let runtime_identity = app.state::<HeldIdentity>().identity().ok_or("reference_runtime_not_selected")?;
         let selection = ReferenceSelection { model_sha256, runtime_identity };

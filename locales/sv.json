@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Slutför raderingen",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Vill du slutföra raderingen av de kopior som du redan har valt att radera?\nÖvriga sparade kopior behålls.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Raderingen är klar.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference kunde inte slutföra raderingen av kopiorna.\nStäng programmen som använder filerna och försök igen.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kunde inte radera hela kopian.\nStäng andra program som använder modellen och försök igen.\nOm kopian inte längre finns i listan raderar Autoference resten nästa gång du sparar eller raderar en kopia.",
       "source": "dc7e27b7",

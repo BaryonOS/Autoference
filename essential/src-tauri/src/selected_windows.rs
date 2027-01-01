@@ -38,13 +38,15 @@ fn pick(owner: isize, title: &str, pattern: &str) -> Result<PathBuf, &'static st
 
 /// Offer the saved copies before a file. `None` means that the person wants a file.
 fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> Result<Option<SavedCopy>, &'static str> {
+    let mut pending = false;
     let (mut copies, mut after, mut unreadable) = (Vec::new(), None, false);
     loop {
         let deadline = Instant::now() + Duration::from_secs(10);
-        let Ok(page) = saved_models::saved_page(app, deadline, &AtomicBool::new(false), after.as_deref()) else {
+        let Ok((page, pending_removals)) = saved_models::saved_page(app, deadline, &AtomicBool::new(false), after.as_deref()) else {
             unreadable = true;
             break;
         };
+        pending |= pending_removals;
         unreadable |= page.unreadable;
         copies.extend(page.copies);
         after = page.next_after;
@@ -54,6 +56,20 @@ fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> R
         // Say so, but do not keep the person from the other copies or a file.
         dialog::ask(owner, &Question { title: text.saved_copies, message: text.unavailable_message, rows: &[],
             accept: None, other: None, cancel: text.close });
+    }
+    if pending {
+        let skip = if copies.is_empty() { text.gguf_title } else { text.next_step };
+        match dialog::ask(owner, &Question { title: text.saved_copies, message: text.finish_prompt, rows: &[],
+            accept: Some(text.finish_action), other: Some(skip), cancel: text.cancel }) {
+            Answer::Accepted(0) => {
+                let message = saved_models::finish_deletions(app, text)?;
+                dialog::ask(owner, &Question { title: text.saved_copies, message, rows: &[],
+                    accept: None, other: None, cancel: text.close });
+                return Err("cancelled");
+            }
+            Answer::Other => {}
+            _ => return Err("cancelled"),
+        }
     }
     if copies.is_empty() { return Ok(None); }
     let rows: Vec<String> = copies.iter().enumerate().map(|(i, copy)| text.copy_entry

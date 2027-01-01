@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Dokončit mazání",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Dokončit mazání kopií, které jste už vybrali ke smazání?\nOstatní uložené kopie zůstanou zachovány.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Mazání bylo dokončeno.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Aplikaci Autoference se nepodařilo dokončit mazání kopií.\nZavřete programy, které soubory používají, a zkuste to znovu.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikaci Autoference se nepodařilo smazat celou kopii.\nZavřete ostatní programy, které model používají, a zkuste to znovu.\nPokud už kopie není v seznamu, Autoference smaže zbytek, až budete příště ukládat nebo mazat některou kopii.",
       "source": "dc7e27b7",

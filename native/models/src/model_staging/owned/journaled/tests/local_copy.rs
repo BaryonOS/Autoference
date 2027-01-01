@@ -1017,7 +1017,7 @@ fn an_interrupted_removal_is_finished_by_the_next_save_or_removal() {
     let f = Fixture::new();
     // After the new name, after each of the two parts and after the records.
     for stop in 1..=4 {
-        for next in 0..3 {
+        for next in 0..4 {
             let l = Library::new(&f, &format!("stop-{stop}-{next}"));
             for model in [0, 1] { assert_eq!(l.save(model), Ok(Saved)); }
             STOP.set(stop);
@@ -1027,12 +1027,47 @@ fn an_interrupted_removal_is_finished_by_the_next_save_or_removal() {
             match next {
                 0 => assert_eq!((l.save(0), l.save(0)), (Ok(Saved), Ok(Reused))),
                 1 => assert_eq!(l.save(2), Ok(Saved)),
-                _ => assert_eq!(l.remove(1), Ok(())),
+                2 => assert_eq!(l.remove(1), Ok(())),
+                _ => {
+                    let live = l.copy(1).unwrap().paths().to_vec();
+                    assert_eq!(super::super::local_copy::saved::resume_removals(&l.app, true, deadline(), &l.c), Ok(()));
+                    assert_eq!(l.copy(1).unwrap().paths(), live.as_slice());
+                    for (path, digest) in live.iter().zip(l.digests(1)) {
+                        assert_eq!(sha(&fs::read(path).unwrap()), digest);
+                    }
+                }
             }
             assert_eq!((l.leftovers(), l.has_rows(0), l.has_rows(1)), (0, next == 0, next != 2));
-            assert_eq!(l.copies().len(), if next == 2 { 0 } else { 2 });
+            assert_eq!(l.copies().len(), match next { 2 => 0, 3 => 1, _ => 2 });
             assert_eq!(l.save(0), Ok(if next == 0 { Reused } else { Saved }));
         }
+    }
+}
+
+#[test]
+fn the_last_removal_can_be_finished_without_saving_another_copy() {
+    use super::super::local_copy::{saved::{resume_removals, saved_copies_with_pending}, STOP};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    for stop in 1..=4 {
+        let l = Library::new(&f, &format!("resume-{stop}"));
+        let page = || saved_copies_with_pending(&l.app, true, deadline(), &l.c, None).unwrap();
+        assert_eq!(l.save(0), Ok(Saved));
+        assert!(!page().1);
+        STOP.set(stop);
+        assert_eq!(l.remove(0), Err(BindingError::RecoveryRequired));
+        let before = l.all();
+        let (pending, needs_cleanup) = page();
+        assert!(needs_cleanup && pending.copies.is_empty());
+        assert!(l.all() == before);
+        assert_eq!(resume_removals(&l.app, false, deadline(), &l.c), Err(StageError::NotAuthorized.into()));
+        assert_eq!(resume_removals(&l.app, true, Instant::now(), &l.c), Err(StageError::Deadline.into()));
+        assert_eq!(resume_removals(&l.app, true, deadline(), &AtomicBool::new(true)), Err(StageError::Cancelled.into()));
+        assert!(l.all() == before);
+        assert_eq!(resume_removals(&l.app, true, deadline(), &l.c), Ok(()));
+        assert_eq!((l.leftovers(), l.has_rows(0)), (0, false));
+        let (finished, needs_cleanup) = page();
+        assert!(!needs_cleanup && finished.copies.is_empty());
     }
 }
 
@@ -1082,6 +1117,8 @@ fn an_unknown_entry_in_an_interrupted_removal_is_kept_and_counted() {
         if kind < 2 { fs::set_permissions(&odd, fs::Permissions::from_mode(0o600)).unwrap(); }
         let inside = || l.all().into_iter().filter(|(path, _)| path.starts_with(&left)).collect::<Vec<_>>();
         let before = inside();
+        assert!(super::super::local_copy::saved::resume_removals(&l.app, true, deadline(), &l.c).is_err());
+        assert!(inside() == before && l.has_rows(0));
         assert_eq!(l.save(0), Err(BindingError::RecoveryRequired.into()));
         if measured {
             // A file takes space, so it counts, but it stops no other model.

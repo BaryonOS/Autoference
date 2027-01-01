@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Dokončaj brisanje",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Želite dokončati brisanje kopij, ki ste jih že izbrali za brisanje?\nDruge shranjene kopije bodo ostale nedotaknjene.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Brisanje je končano.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Aplikacija Autoference ni mogla dokončati brisanja kopij.\nZaprite programe, ki uporabljajo datoteke, in poskusite znova.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikacija Autoference te kopije ni mogla izbrisati v celoti.\nZaprite druge programe, ki uporabljajo model, in poskusite znova.\nČe kopije ni več na seznamu, bo Autoference preostanek izbrisal, ko boste naslednjič shranili ali izbrisali kopijo.",
       "source": "dc7e27b7",

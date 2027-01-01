@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Baigti trinti",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Baigti trinti kopijas, kurias jau pasirinkote ištrinti?\nKitos išsaugotos kopijos liks.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Trinti baigta.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "„Autoference“ nepavyko baigti trinti kopijų.\nUžverkite programas, kurios naudoja failus, ir bandykite dar kartą.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "„Autoference“ nepavyko ištrinti visos šios kopijos.\nUžverkite kitas programas, kurios naudoja modelį, ir bandykite dar kartą.\nJei kopijos sąraše nebėra, „Autoference“ ištrins likusią dalį, kai kitą kartą įrašysite arba ištrinsite kopiją.",
       "source": "dc7e27b7",

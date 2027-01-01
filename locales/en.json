@@ -1875,6 +1875,22 @@
       "text": "Autoference could not finish deleting the copy.\nCheck whether the copy or its storage is read-only, then try again.\nIf the copy is no longer in the list, Autoference deletes the rest the next time you save or delete a copy.",
       "critical": true
     },
+    "native_finish_action": {
+      "text": "Finish deletion",
+      "critical": true
+    },
+    "native_finish_prompt": {
+      "text": "Finish deleting the copies you already chose to delete?\nOther saved copies will stay.",
+      "critical": true
+    },
+    "native_finish_done": {
+      "text": "Deletion finished.",
+      "critical": true
+    },
+    "native_finish_failed": {
+      "text": "Autoference could not finish deleting the copies.\nClose programs using the files and try again.",
+      "critical": true
+    },
     "native_not_deleted_message": {
       "text": "Autoference could not delete all of this copy.\nClose other programs that use the model and try again.\nIf the copy is no longer in the list, Autoference deletes the rest the next time you save or delete a copy.",
       "critical": true

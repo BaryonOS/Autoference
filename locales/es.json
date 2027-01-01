@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Completar la eliminación",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "¿Completar la eliminación de las copias que ya elegiste eliminar?\nLas demás copias guardadas se conservarán.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Eliminación completada.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference no pudo terminar de eliminar las copias.\nCierra los programas que estén usando los archivos y vuelve a intentarlo.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference no ha podido eliminar esta copia por completo.\nCierra los demás programas que usen el modelo y vuelve a intentarlo.\nSi la copia ya no está en la lista, Autoference eliminará el resto la próxima vez que guardes o elimines una copia.",
       "source": "dc7e27b7",

@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Críochnaigh an scriosadh",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "An scriosadh a chríochnú do na cóipeanna a roghnaigh tú a scriosadh cheana féin?\nCoinneofar na cóipeanna eile a sábháladh.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Tá an scriosadh críochnaithe.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Níorbh fhéidir le Autoference scriosadh na gcóipeanna a chríochnú.\nDún na cláir atá ag úsáid na gcomhad agus bain triail eile as.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Níorbh fhéidir le Autoference an chóip seo a scriosadh ina hiomláine.\nDún cláir eile atá ag úsáid na samhla agus bain triail eile as.\nMura bhfuil an chóip ar an liosta a thuilleadh, scriosfaidh Autoference an chuid eile an chéad uair eile a shábhálfaidh nó a scriosfaidh tú cóip.",
       "source": "dc7e27b7",

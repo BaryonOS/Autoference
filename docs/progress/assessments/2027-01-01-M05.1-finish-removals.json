@@ -1,0 +1,13 @@
+{
+  "date": "2027-01-01",
+  "task": "M05.1",
+  "source_commit": "56db85d3c3b9e42ba53e580466cdb9ae8c83350b",
+  "status": "in_progress",
+  "summary": "Finish previously requested removals from the native picker without saving or deleting another copy. Preserve other copies and refuse unknown contents.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/56db85d3c3b9e42ba53e580466cdb9ae8c83350b/essential/src-tauri/src/saved_models.rs",
+    "https://github.com/BaryonOS/Autoference/blob/56db85d3c3b9e42ba53e580466cdb9ae8c83350b/native/models/src/model_staging/owned/journaled/tests/local_copy.rs",
+    "https://github.com/BaryonOS/Autoference/blob/56db85d3c3b9e42ba53e580466cdb9ae8c83350b/essential/src-tauri/src/selected_windows.rs",
+    "https://github.com/BaryonOS/Autoference/blob/56db85d3c3b9e42ba53e580466cdb9ae8c83350b/essential/src-tauri/src/selected_gguf/local_copy.rs"
+  ]
+}

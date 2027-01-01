@@ -9,6 +9,10 @@ const RESERVE: u64 = 2 * 1024 * 1024 * 1024;
 /// A saved copy that the person chose to delete, until all of it is gone.
 const REMOVING: &str = ".removing-";
 
+fn removal_plan(name: &str) -> Option<&str> {
+    name.strip_prefix(REMOVING).filter(|plan| lower_hex(plan, 64))
+}
+
 /// A name that `part_name` gives for some part of some copy.
 fn is_part(name: &str) -> bool {
     name == part_name(0, 1) || name.strip_prefix("model-").and_then(|rest| rest.strip_suffix(".gguf"))
@@ -256,23 +260,37 @@ impl JournaledQuarantine {
     /// already. Only a failure for the wanted plan is an error: another one
     /// stays for the next time. A stop between two steps is safe.
     pub(super) fn finish_removals(&self, wanted: &str, deadline: Instant, cancel: &AtomicBool) -> Result<(), BindingError> {
+        self.finish_selected(Some(wanted), deadline, cancel)
+    }
+
+    /// An explicit retry covers every pending plan, including independent
+    /// ones after a blocked copy. Never report success with unfinished work.
+    fn finish_selected(&self, wanted: Option<&str>, deadline: Instant, cancel: &AtomicBool) -> Result<(), BindingError> {
         let mut plans = Vec::new();
+        let mut remaining = 16384usize;
         self.root.each_name::<BindingError>(|name| {
-            plans.extend(name.strip_prefix(REMOVING).filter(|plan| lower_hex(plan, 64)).map(str::to_owned));
+            check(deadline, cancel)?;
+            if wanted.is_none() {
+                remaining = remaining.checked_sub(1).ok_or(StageError::StorageUnknown)?;
+            }
+            plans.extend(removal_plan(name).map(str::to_owned));
             Ok(())
         })?;
         if plans.is_empty() {
             return Ok(());
         }
         let _names = self.root.lock_names(true)?;
+        let mut result = Ok(());
         for plan in plans {
             check(deadline, cancel)?;
             let done = self.finish_removal(&plan, deadline, cancel);
-            if plan == wanted {
+            if wanted == Some(plan.as_str()) {
                 done?;
+            } else if wanted.is_none() && done.is_err() {
+                result = done;
             }
         }
-        Ok(())
+        result
     }
 
     /// Delete the parts, the records and then the folder of a copy that has its
@@ -288,7 +306,8 @@ impl JournaledQuarantine {
             let dir = self.root.child(&name)?;
             let mut parts = Vec::new();
             dir.each_name::<BindingError>(|part| {
-                if !is_part(part) || dir.entry(part)?.is_none() {
+                check(deadline, cancel)?;
+                if parts.len() >= MAX_PARTS || !is_part(part) || dir.entry(part)?.is_none() {
                     return Err(OwnershipError::UnsafeArtifact.into());
                 }
                 parts.push(part.to_owned());

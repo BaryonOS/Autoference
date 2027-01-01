@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Törlés befejezése",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Befejezi a korábban törlésre kijelölt másolatok törlését?\nA többi mentett másolat megmarad.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "A törlés befejeződött.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Az Autoference nem tudta befejezni a másolatok törlését.\nZárja be a fájlokat használó programokat, és próbálja újra.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Az Autoference nem tudta teljesen törölni ezt a másolatot.\nZárja be a modellt használó többi programot, és próbálja újra.\nHa a másolat már nem szerepel a listában, az Autoference a maradékot akkor törli, amikor legközelebb ment vagy töröl egy másolatot.",
       "source": "dc7e27b7",

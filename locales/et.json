@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Vii kustutamine lõpule",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Kas viia lõpule nende koopiate kustutamine, mille oled juba kustutamiseks valinud?\nTeised salvestatud koopiad jäävad alles.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Kustutamine on lõpule viidud.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference ei saanud koopiate kustutamist lõpule viia.\nSulge neid faile kasutavad programmid ja proovi uuesti.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference ei saanud seda koopiat täielikult kustutada.\nSulge teised programmid, mis mudelit kasutavad, ja proovi uuesti.\nKui koopiat enam loendis ei ole, kustutab Autoference ülejäänu järgmisel korral, kui mõne koopia salvestad või kustutad.",
       "source": "dc7e27b7",

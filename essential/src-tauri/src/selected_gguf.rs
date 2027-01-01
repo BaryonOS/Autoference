@@ -222,7 +222,7 @@ async fn choose(
         if response == ResponseType::Other(1) && purpose == Purpose::Gguf && paths.is_empty()
             && entry.text().is_empty() && checksum.as_ref().is_some_and(|(input, _)| input.text().is_empty()) {
             picker.hide();
-            match local_copy::choose_saved(parent, text, app.clone()).await {
+            match local_copy::choose_saved(parent, text, app.clone(), learning.is_none()).await {
                 Ok(copy) => {
                     paths.extend_from_slice(copy.paths());
                     stored = Some(copy);

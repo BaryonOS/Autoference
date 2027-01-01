@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Finalizați ștergerea",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Finalizați ștergerea copiilor pe care ați ales deja să le ștergeți?\nCelelalte copii salvate vor fi păstrate.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Ștergerea s-a încheiat.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference nu a putut finaliza ștergerea copiilor.\nÎnchideți programele care utilizează fișierele și încercați din nou.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference nu a putut șterge complet această copie.\nÎnchideți alte programe care folosesc modelul și încercați din nou.\nDacă această copie nu mai este în listă, Autoference va șterge restul data viitoare când salvați sau ștergeți o copie.",
       "source": "dc7e27b7",

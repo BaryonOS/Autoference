@@ -79,6 +79,18 @@ pub fn saved_copies(
     cancel: &AtomicBool,
     after: Option<&str>,
 ) -> Result<SavedCopyPage, BindingError> {
+    saved_copies_with_pending(app, affirmative, deadline, cancel, after).map(|(page, _)| page)
+}
+
+/// Return the same page and whether a removal name exists anywhere in the
+/// library. Discovery never retries a removal.
+pub fn saved_copies_with_pending(
+    app: &Path,
+    affirmative: bool,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    after: Option<&str>,
+) -> Result<(SavedCopyPage, bool), BindingError> {
     if !affirmative {
         return Err(StageError::NotAuthorized.into());
     }
@@ -90,16 +102,18 @@ pub fn saved_copies(
     let store = app.join("local-models-v1");
     if std::fs::symlink_metadata(&store).is_ok_and(|found| found.is_dir())
         && std::fs::symlink_metadata(store.join(ROOT)).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound) {
-        return Ok(SavedCopyPage::default());
+        return Ok((SavedCopyPage::default(), false));
     }
     let (_, root) = library(app)?;
     let path = place(app, &root);
     let root = Arc::new(root);
+    let mut pending_removals = false;
     let mut candidates = Vec::new();
     let mut remaining = 16384usize;
     root.each_name::<BindingError>(|name| {
         check(deadline, cancel)?;
         remaining = remaining.checked_sub(1).ok_or(StageError::StorageUnknown)?;
+        pending_removals |= removal_plan(name).is_some();
         let Some(plan) = name.strip_prefix("installed-") else {
             return Ok(());
         };
@@ -170,7 +184,23 @@ pub fn saved_copies(
         }
     }
     check(deadline, cancel)?;
-    Ok(SavedCopyPage { copies, next_after, unreadable })
+    Ok((SavedCopyPage { copies, next_after, unreadable }, pending_removals))
+}
+
+/// Retry previously approved deletions only. No installed copy is renamed.
+pub fn resume_removals(app: &Path, affirmative: bool, deadline: Instant, cancel: &AtomicBool) -> Result<(), BindingError> {
+    if !affirmative {
+        return Err(StageError::NotAuthorized.into());
+    }
+    check(deadline, cancel)?;
+    let (store, root) = library(app)?;
+    #[cfg(unix)]
+    let _lock = store.lock_names(true)?;
+    #[cfg(windows)]
+    let _lock = root.lock_store()?;
+    store.is_child(ROOT, &root)?;
+    let owner = JournaledQuarantine { path: place(app, &root), root };
+    owner.finish_selected(None, deadline, cancel)
 }
 
 impl SavedCopy {

@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Verwijderen afronden",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Het verwijderen afronden van de kopieën die je al voor verwijdering hebt geselecteerd?\nDe andere opgeslagen kopieën blijven behouden.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Verwijderen afgerond.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference kon het verwijderen van de kopieën niet afronden.\nSluit de programma’s die de bestanden gebruiken en probeer het opnieuw.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kon deze kopie niet volledig verwijderen.\nSluit andere programma's die het model gebruiken en probeer het opnieuw.\nStaat de kopie niet meer in de lijst, dan verwijdert Autoference de rest de volgende keer dat je een kopie bewaart of verwijdert.",
       "source": "dc7e27b7",

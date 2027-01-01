@@ -2728,6 +2728,26 @@
       "source": "f6a7a0c7",
       "status": "ai-verified"
     },
+    "native_finish_action": {
+      "text": "Terminer la suppression",
+      "source": "e800f1ac",
+      "status": "ai-verified"
+    },
+    "native_finish_prompt": {
+      "text": "Terminer la suppression des copies que vous avez déjà choisi de supprimer ?\nLes autres copies enregistrées seront conservées.",
+      "source": "b45ab26e",
+      "status": "ai-verified"
+    },
+    "native_finish_done": {
+      "text": "Suppression terminée.",
+      "source": "eeeda037",
+      "status": "ai-verified"
+    },
+    "native_finish_failed": {
+      "text": "Autoference n’a pas pu terminer la suppression des copies.\nFermez les programmes qui utilisent les fichiers et réessayez.",
+      "source": "99cc47b8",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference n'a pas pu supprimer entièrement cette copie.\nFermez les autres programmes qui utilisent le modèle et réessayez.\nSi la copie ne figure plus dans la liste, Autoference supprimera le reste la prochaine fois que vous enregistrerez ou supprimerez une copie.",
       "source": "dc7e27b7",
