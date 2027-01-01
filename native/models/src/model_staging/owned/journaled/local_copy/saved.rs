@@ -273,7 +273,7 @@ impl SavedCopy {
         let _lock = root.lock_store()?;
         store.is_child(ROOT, &self.root).map_err(|_| StageError::Changed)?;
         let owner = JournaledQuarantine { path: place(&self.app, &root), root };
-        owner.finish_removals(&self.plan)?;
+        owner.finish_removals(&self.plan, deadline, cancel)?;
         let _names = owner.root.lock_names(true)?;
         // A journal that cannot be changed must refuse before the copy is.
         owner.records(&self.plan, false)?;
@@ -299,6 +299,6 @@ impl SavedCopy {
         #[cfg(windows)]
         let moved = moved.map_err(|_| OwnershipError::LockUnavailable);
         moved?;
-        owner.finish_removal(&plan)
+        owner.finish_removal(&plan, deadline, cancel)
     }
 }

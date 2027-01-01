@@ -157,22 +157,7 @@ fn charge(
             {
                 return Ok(());
             }
-            if name.starts_with(REMOVING) {
-                // What a removal could not finish counts, but never stops another save.
-                let Ok(rest) = dir.child(name) else { return Ok(()) };
-                return match rest.each_name(|part| {
-                    check(deadline, cancel)?;
-                    *entries = entries.checked_sub(1).ok_or(StageError::StorageUnknown)?;
-                    if let Ok(Some(file)) = rest.entry(part) {
-                        *left = left.checked_sub(size(&file)).ok_or(StageError::InsufficientStorage)?;
-                    }
-                    Ok(())
-                }) {
-                    Err(BindingError::Ownership(OwnershipError::UnsafeArtifact | OwnershipError::Io)) => Ok(()),
-                    other => other,
-                };
-            }
-            if name.starts_with("installed-") || name.starts_with(".pending-") {
+            if name.starts_with("installed-") || name.starts_with(".pending-") || name.starts_with(REMOVING) {
                 return charge(&dir.child(name)?, None, left, entries, deadline, cancel);
             }
         }
@@ -269,8 +254,8 @@ impl JournaledQuarantine {
 
     /// Finish every removal that was interrupted. The person approved each one
     /// already. Only a failure for the wanted plan is an error: another one
-    /// stays for the next time and never stops this save or removal.
-    fn finish_removals(&self, wanted: &str) -> Result<(), BindingError> {
+    /// stays for the next time. A stop between two steps is safe.
+    pub(super) fn finish_removals(&self, wanted: &str, deadline: Instant, cancel: &AtomicBool) -> Result<(), BindingError> {
         let mut plans = Vec::new();
         self.root.each_name::<BindingError>(|name| {
             plans.extend(name.strip_prefix(REMOVING).filter(|plan| lower_hex(plan, 64)).map(str::to_owned));
@@ -281,7 +266,8 @@ impl JournaledQuarantine {
         }
         let _names = self.root.lock_names(true)?;
         for plan in plans {
-            let done = self.finish_removal(&plan);
+            check(deadline, cancel)?;
+            let done = self.finish_removal(&plan, deadline, cancel);
             if plan == wanted {
                 done?;
             }
@@ -292,7 +278,7 @@ impl JournaledQuarantine {
     /// Delete the parts, the records and then the folder of a copy that has its
     /// removal name. The folder goes last, so a stop anywhere can be repeated.
     /// With anything unknown inside, nothing of it is deleted.
-    fn finish_removal(&self, plan: &str) -> Result<(), BindingError> {
+    fn finish_removal(&self, plan: &str, deadline: Instant, cancel: &AtomicBool) -> Result<(), BindingError> {
         let finish = || -> Result<(), BindingError> {
             step()?;
             if self.root.present(&names(plan).1)? {
@@ -310,14 +296,16 @@ impl JournaledQuarantine {
             })?;
             // First the parts: on a full disk no record can be deleted until they are gone.
             for part in parts {
+                check(deadline, cancel)?;
                 dir.remove(&part)?;
                 step()?;
             }
+            check(deadline, cancel)?;
             self.records(plan, true)?;
             step()?;
             Ok(self.root.remove_child(&name, dir)?)
         };
-        finish().map_err(|_| BindingError::RecoveryRequired)
+        finish().map_err(|_| check(deadline, cancel).err().map_or(BindingError::RecoveryRequired, Into::into))
     }
 
     /// Write the damaged parts of an installed copy again from the approved
@@ -450,7 +438,7 @@ pub fn copy_local_with_repair(
     }
     let (_lock, owner) = lock_store(parent)?;
     let plan = manifest.plan_sha256();
-    owner.finish_removals(&plan)?;
+    owner.finish_removals(&plan, deadline, cancel)?;
     let storage = storage_budget(&owner.root, &manifest, budget, deadline, cancel)?;
     let (pending, installed) = names(&plan);
     let saved = owner.root.present(&installed)?;

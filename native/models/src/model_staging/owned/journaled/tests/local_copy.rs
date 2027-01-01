@@ -1026,7 +1026,28 @@ fn an_interrupted_removal_is_finished_by_the_next_save_or_removal() {
 }
 
 #[test]
-fn an_unknown_entry_in_an_interrupted_removal_is_kept_and_stops_only_that_model() {
+fn finishing_a_removal_stops_at_the_deadline_or_a_cancel() {
+    use super::super::local_copy::STOP;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let l = Library::new(&f, "late-app");
+    assert_eq!(l.save(0), Ok(Saved));
+    STOP.set(1);
+    assert_eq!(l.remove(0), Err(BindingError::RecoveryRequired));
+    let before = l.all();
+    {
+        let q = JournaledQuarantine::provision(&l.store).unwrap();
+        for plan in [l.plan(0), l.plan(1)] {
+            assert_eq!(q.finish_removals(&plan, Instant::now(), &l.c), Err(StageError::Deadline.into()));
+            assert_eq!(q.finish_removals(&plan, deadline(), &AtomicBool::new(true)), Err(StageError::Cancelled.into()));
+        }
+    }
+    assert!(l.all() == before);
+    assert_eq!((l.save(0), l.leftovers()), (Ok(Saved), 0));
+}
+
+#[test]
+fn an_unknown_entry_in_an_interrupted_removal_is_kept_and_counted() {
     use super::super::local_copy::STOP;
     let _serial = serial_fixture();
     let f = Fixture::new();
@@ -1037,6 +1058,7 @@ fn an_unknown_entry_in_an_interrupted_removal_is_kept_and_stops_only_that_model(
     // Two names that look like a part but are none, a link and a folder.
     for kind in 0..4 {
         assert_eq!(l.save(0), Ok(Saved));
+        if kind > 1 { assert_eq!(l.save(1), Ok(Saved)); }
         STOP.set(1);
         assert_eq!(l.remove(0), Err(BindingError::RecoveryRequired));
         let left = l.folder(".removing-", 0);
@@ -1048,9 +1070,14 @@ fn an_unknown_entry_in_an_interrupted_removal_is_kept_and_stops_only_that_model(
         let inside = || l.all().into_iter().filter(|(path, _)| path.starts_with(&left)).collect::<Vec<_>>();
         let before = inside();
         assert_eq!(l.save(0), Err(BindingError::RecoveryRequired.into()));
-        // The leftover still takes space, so it counts, but it stops no other model.
-        assert_eq!(l.save_within(1, size(0) + size(1) - 1), Err(StageError::InsufficientStorage.into()));
-        assert_eq!(l.save_within(1, size(0) + size(1) + 16), Ok(Saved));
+        if kind < 2 {
+            // A file takes space, so it counts, but it stops no other model.
+            assert_eq!(l.save_within(1, size(0) + size(1) - 1), Err(StageError::InsufficientStorage.into()));
+            assert_eq!(l.save_within(1, size(0) + size(1) + 16), Ok(Saved));
+        } else {
+            // What cannot be measured could exceed the limit, so nothing is saved.
+            assert!(l.save(2).is_err() && !l.folder("installed-", 2).exists());
+        }
         assert_eq!(l.remove(1), Ok(()));
         assert!(inside() == before && l.has_rows(0));
         assert_eq!(fs::read(&outside).unwrap(), b"outside");
