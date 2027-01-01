@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference nevarēja pārbaudīt atlasīto kopiju.\nPirms mēģināt to dzēst, atlasiet to vēlreiz.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference nevarēja pilnībā izdzēst šo kopiju.\nAizveriet citas programmas, kas izmanto modeli, un mēģiniet vēlreiz.\nJa kopijas vairs nav sarakstā, Autoference izdzēsīs atlikušo daļu, kad nākamreiz saglabāsiet vai dzēsīsiet kādu kopiju.",
       "source": "dc7e27b7",

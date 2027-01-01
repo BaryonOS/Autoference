@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Níorbh fhéidir le Autoference an chóip roghnaithe a fhíorú.\nRoghnaigh arís í sula ndéanfaidh tú iarracht í a scriosadh.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Níorbh fhéidir le Autoference an chóip seo a scriosadh ina hiomláine.\nDún cláir eile atá ag úsáid na samhla agus bain triail eile as.\nMura bhfuil an chóip ar an liosta a thuilleadh, scriosfaidh Autoference an chuid eile an chéad uair eile a shábhálfaidh nó a scriosfaidh tú cóip.",
       "source": "dc7e27b7",

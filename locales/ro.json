@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference nu a putut verifica copia selectată.\nSelectați-o din nou înainte de a încerca să o ștergeți.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference nu a putut șterge complet această copie.\nÎnchideți alte programe care folosesc modelul și încercați din nou.\nDacă această copie nu mai este în listă, Autoference va șterge restul data viitoare când salvați sau ștergeți o copie.",
       "source": "dc7e27b7",

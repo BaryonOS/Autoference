@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference ei voinut tarkistaa valittua kopiota.\nValitse se uudelleen ennen kuin yrität poistaa sen.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference ei voinut poistaa tätä kopiota kokonaan.\nSulje muut mallia käyttävät ohjelmat ja yritä uudelleen.\nJos kopio ei ole enää luettelossa, Autoference poistaa loput, kun seuraavan kerran tallennat tai poistat kopion.",
       "source": "dc7e27b7",

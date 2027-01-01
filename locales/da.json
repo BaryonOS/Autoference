@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference kunne ikke bekræfte den valgte kopi.\nVælg den igen, før du forsøger at slette den.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kunne ikke slette hele kopien.\nLuk andre programmer, der bruger modellen, og prøv igen.\nHvis kopien ikke længere er på listen, sletter Autoference resten, næste gang du gemmer eller sletter en kopi.",
       "source": "dc7e27b7",

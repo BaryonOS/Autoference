@@ -1863,6 +1863,10 @@
       "text": "The private copy was deleted.",
       "critical": true
     },
+    "native_reselect_message": {
+      "text": "Autoference could not verify the selected copy.\nSelect it again before trying to delete it.",
+      "critical": true
+    },
     "native_not_deleted_message": {
       "text": "Autoference could not delete all of this copy.\nClose other programs that use the model and try again.\nIf the copy is no longer in the list, Autoference deletes the rest the next time you save or delete a copy.",
       "critical": true

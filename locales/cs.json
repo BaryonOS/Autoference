@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Aplikaci Autoference se nepodařilo ověřit vybranou kopii.\nNež ji zkusíte smazat, vyberte ji znovu.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikaci Autoference se nepodařilo smazat celou kopii.\nZavřete ostatní programy, které model používají, a zkuste to znovu.\nPokud už kopie není v seznamu, Autoference smaže zbytek, až budete příště ukládat nebo mazat některou kopii.",
       "source": "dc7e27b7",

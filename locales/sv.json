@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference kunde inte verifiera den valda kopian.\nVälj den igen innan du försöker ta bort den.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kunde inte radera hela kopian.\nStäng andra program som använder modellen och försök igen.\nOm kopian inte längre finns i listan raderar Autoference resten nästa gång du sparar eller raderar en kopia.",
       "source": "dc7e27b7",
