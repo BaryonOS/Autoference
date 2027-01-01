@@ -65,7 +65,7 @@ fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> R
                 let message = saved_models::finish_deletions(app, text)?;
                 dialog::ask(owner, &Question { title: text.saved_copies, message, rows: &[],
                     accept: None, other: None, cancel: text.close });
-                return Err("cancelled");
+                return Err("copy_result_shown");
             }
             Answer::Other => {}
             _ => return Err("cancelled"),
@@ -119,6 +119,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
                         let message = saved_models::remove(&app, text, saved)?;
                         dialog::ask(owner, &Question { title: text.delete_title, message, rows: &[],
                             accept: None, other: None, cancel: text.close });
+                        return Err("copy_result_shown");
                     }
                     return Err("cancelled");
                 }

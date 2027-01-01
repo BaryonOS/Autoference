@@ -47,7 +47,7 @@ pub(super) async fn choose_saved(
                 ResponseType::Accept => {
                     let message = spawn_blocking(move || finish_deletions(&app, text)).await.map_err(|_| "unavailable")??;
                     show(parent, title, message, &[(text.close, ResponseType::Cancel)]).await;
-                    return Err("cancelled");
+                    return Err("copy_result_shown");
                 }
                 ResponseType::Other(1) => {}
                 _ => return Err("cancelled"),
@@ -181,8 +181,9 @@ pub(super) async fn delete(parent: &gtk::ApplicationWindow, text: &'static Texts
         &[(text.cancel, ResponseType::Cancel), (text.delete_action, ResponseType::Accept)]).await == ResponseType::Accept {
         let message = spawn_blocking(move || remove(&app, text, saved)).await.map_err(|_| "unavailable")??;
         show(parent, text.delete_title, message, &[(text.close, ResponseType::Cancel)]).await;
+        return Ok(());
     }
-    Ok(())
+    Err("cancelled")
 }
 
 // The inspection may expire even though the copy was durably committed.

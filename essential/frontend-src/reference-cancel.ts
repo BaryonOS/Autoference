@@ -116,3 +116,10 @@ export function measurementStep(folderRefused: boolean, runtimeSelected: boolean
   if (!runtimeSelected) return {control: "trust-runtime", label: "gguf_go_runtime"};
   return {control: "reference-limit", label: "gguf_go_measurement"};
 }
+
+export function ggufFailure(reason: unknown): string {
+  // The native copy dialog already reported the outcome, including any failure.
+  if (reason === "copy_result_shown") return "";
+  return typeof reason === "string" && ["cancelled","timeout","split","invalid","location","checksum","mismatch"].includes(reason)
+    ? "gguf_" + reason : reason === "inspection_busy" ? "inspection_busy" : "unavailable";
+}

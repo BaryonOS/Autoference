@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ReferenceCancel, measurementStep, missingInputControl, parseRunId, recoveryState} from "../essential/frontend/reference-cancel.js";
+import {ggufFailure, ReferenceCancel, measurementStep, missingInputControl, parseRunId, recoveryState} from "../essential/frontend/reference-cancel.js";
 
 const early = {running: false, cancel_requested: false};
 
@@ -209,4 +209,12 @@ test("a refused storage folder takes priority over runtime setup and measurement
   }
   assert.equal(measurementStep(false, false).control, "trust-runtime");
   assert.equal(measurementStep(false, true).control, "reference-limit");
+});
+
+test("a native copy result does not become an inspection cancellation", () => {
+  assert.equal(ggufFailure("copy_result_shown"), "");
+  assert.equal(ggufFailure("cancelled"), "gguf_cancelled");
+  assert.equal(ggufFailure("timeout"), "gguf_timeout");
+  assert.equal(ggufFailure("inspection_busy"), "inspection_busy");
+  assert.equal(ggufFailure({message: "copy_result_shown"}), "unavailable");
 });
