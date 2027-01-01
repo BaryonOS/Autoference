@@ -42,11 +42,11 @@ fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> R
     let (mut copies, mut after, mut unreadable) = (Vec::new(), None, false);
     loop {
         let deadline = Instant::now() + Duration::from_secs(10);
-        let Ok(page) = saved_models::saved_page(app, deadline, &AtomicBool::new(false), after.as_deref()) else {
+        let Ok((page, pending_removals)) = saved_models::saved_page(app, deadline, &AtomicBool::new(false), after.as_deref()) else {
             unreadable = true;
             break;
         };
-        pending |= page.pending_removals;
+        pending |= pending_removals;
         unreadable |= page.unreadable;
         copies.extend(page.copies);
         after = page.next_after;

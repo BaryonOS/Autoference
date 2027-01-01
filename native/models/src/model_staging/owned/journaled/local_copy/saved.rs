@@ -20,8 +20,6 @@ pub struct SavedCopyPage {
     pub next_after: Option<String>,
     /// A folder on this page could not be read as a saved copy and is left out.
     pub unreadable: bool,
-    /// A removal name exists anywhere in the library. Discovery never retries it.
-    pub pending_removals: bool,
 }
 
 /// A saved part as the picker saw it. This only refuses early: `verify` reads
@@ -81,6 +79,18 @@ pub fn saved_copies(
     cancel: &AtomicBool,
     after: Option<&str>,
 ) -> Result<SavedCopyPage, BindingError> {
+    saved_copies_with_pending(app, affirmative, deadline, cancel, after).map(|(page, _)| page)
+}
+
+/// Return the same page and whether a removal name exists anywhere in the
+/// library. Discovery never retries a removal.
+pub fn saved_copies_with_pending(
+    app: &Path,
+    affirmative: bool,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    after: Option<&str>,
+) -> Result<(SavedCopyPage, bool), BindingError> {
     if !affirmative {
         return Err(StageError::NotAuthorized.into());
     }
@@ -92,7 +102,7 @@ pub fn saved_copies(
     let store = app.join("local-models-v1");
     if std::fs::symlink_metadata(&store).is_ok_and(|found| found.is_dir())
         && std::fs::symlink_metadata(store.join(ROOT)).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound) {
-        return Ok(SavedCopyPage::default());
+        return Ok((SavedCopyPage::default(), false));
     }
     let (_, root) = library(app)?;
     let path = place(app, &root);
@@ -174,7 +184,7 @@ pub fn saved_copies(
         }
     }
     check(deadline, cancel)?;
-    Ok(SavedCopyPage { copies, next_after, unreadable, pending_removals })
+    Ok((SavedCopyPage { copies, next_after, unreadable }, pending_removals))
 }
 
 /// Retry previously approved deletions only. No installed copy is renamed.

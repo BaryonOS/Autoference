@@ -6,7 +6,7 @@ use autoference_models::model_staging::{
     complete_set::ObserveSetError,
     owned::{
         journaled::{
-            local_copy::{copy_local_with_repair, prepare_local_store, saved::{resume_removals, saved_copies, SavedCopy, SavedCopyPage}, CopyOutcome},
+            local_copy::{copy_local_with_repair, prepare_local_store, saved::{resume_removals, saved_copies_with_pending, SavedCopy, SavedCopyPage}, CopyOutcome},
             BindingError, VerifiedSetError,
         },
         OwnershipError,
@@ -74,12 +74,12 @@ fn model_directory(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
 
 /// One page of saved copies; empty when nothing was ever saved.
 pub(crate) fn saved_page(app: &tauri::AppHandle, deadline: Instant, cancel: &AtomicBool, after: Option<&str>)
-    -> Result<SavedCopyPage, &'static str> {
+    -> Result<(SavedCopyPage, bool), &'static str> {
     let path = model_directory(app).ok_or("unavailable")?;
     if !path.try_exists().map_err(|_| "unavailable")? {
-        return Ok(SavedCopyPage::default());
+        return Ok((SavedCopyPage::default(), false));
     }
-    saved_copies(&path, true, deadline, cancel, after).map_err(search_error)
+    saved_copies_with_pending(&path, true, deadline, cancel, after).map_err(search_error)
 }
 
 /// Only called after explicit confirmation in the native picker. The pending
@@ -156,7 +156,7 @@ pub(crate) fn save(
             // One shared deadline for every picker page.
             let until = deadline.min(Instant::now() + std::time::Duration::from_secs(1));
             has_saved_copy(|after| {
-                let page = saved_page(&app, until, cancel, after)?;
+                let (page, _) = saved_page(&app, until, cancel, after)?;
                 Ok((!page.copies.is_empty(), page.next_after))
             })
         }),

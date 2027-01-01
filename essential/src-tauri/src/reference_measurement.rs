@@ -162,7 +162,8 @@ fn forgetting_or_replacing_an_inspection_prevents_late_publication() {
 }
 
 impl ReferenceRun {
-    /// Hold until the run enters Measuring or cleanup has finished.
+    /// Refuse competing starts immediately. Keep the guard until the run
+    /// enters Measuring or cleanup finishes.
     pub(crate) fn reserve_idle(&self) -> Result<std::sync::MutexGuard<'_, ()>, &'static str> {
         let guard = self.start_or_cleanup.try_lock().map_err(|_| "reference_busy")?;
         if *self.phase.lock().map_err(|_| "unavailable")? != Phase::Idle { return Err("reference_busy"); }

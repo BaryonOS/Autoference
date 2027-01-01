@@ -1046,19 +1046,19 @@ fn an_interrupted_removal_is_finished_by_the_next_save_or_removal() {
 
 #[test]
 fn the_last_removal_can_be_finished_without_saving_another_copy() {
-    use super::super::local_copy::{saved::{resume_removals, saved_copies}, STOP};
+    use super::super::local_copy::{saved::{resume_removals, saved_copies_with_pending}, STOP};
     let _serial = serial_fixture();
     let f = Fixture::new();
     for stop in 1..=4 {
         let l = Library::new(&f, &format!("resume-{stop}"));
-        let page = || saved_copies(&l.app, true, deadline(), &l.c, None).unwrap();
+        let page = || saved_copies_with_pending(&l.app, true, deadline(), &l.c, None).unwrap();
         assert_eq!(l.save(0), Ok(Saved));
-        assert!(!page().pending_removals);
+        assert!(!page().1);
         STOP.set(stop);
         assert_eq!(l.remove(0), Err(BindingError::RecoveryRequired));
         let before = l.all();
-        let pending = page();
-        assert!(pending.pending_removals && pending.copies.is_empty());
+        let (pending, needs_cleanup) = page();
+        assert!(needs_cleanup && pending.copies.is_empty());
         assert!(l.all() == before);
         assert_eq!(resume_removals(&l.app, false, deadline(), &l.c), Err(StageError::NotAuthorized.into()));
         assert_eq!(resume_removals(&l.app, true, Instant::now(), &l.c), Err(StageError::Deadline.into()));
@@ -1066,8 +1066,8 @@ fn the_last_removal_can_be_finished_without_saving_another_copy() {
         assert!(l.all() == before);
         assert_eq!(resume_removals(&l.app, true, deadline(), &l.c), Ok(()));
         assert_eq!((l.leftovers(), l.has_rows(0)), (0, false));
-        let finished = page();
-        assert!(!finished.pending_removals && finished.copies.is_empty());
+        let (finished, needs_cleanup) = page();
+        assert!(!needs_cleanup && finished.copies.is_empty());
     }
 }
 

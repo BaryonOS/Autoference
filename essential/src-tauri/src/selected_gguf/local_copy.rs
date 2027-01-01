@@ -28,7 +28,7 @@ pub(super) async fn choose_saved(
         progress.close();
         if stopped { return Err("cancelled"); }
         let title = text.saved_copies;
-        let SavedCopyPage { mut copies, next_after, unreadable, pending_removals } = result.map_err(|_| "unavailable")??;
+        let (SavedCopyPage { mut copies, next_after, unreadable }, pending_removals) = result.map_err(|_| "unavailable")??;
         if unreadable && !(offer_recovery && pending_removals) && copies.is_empty() && next_after.is_none() && previous.is_empty() {
             return Err("unavailable");
         }
