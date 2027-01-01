@@ -144,6 +144,10 @@ try {
   "LEFT-RUNNING $(@(Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'").Count)"
   Start-Sleep 150  # the rest the app asks for
   Press 'Compare settings'; Start-Sleep 20; Look '10-comparing'; Until-Stopped 1500; Look '11-compared'
+  if (Has 'Use the estimated time limit') {
+    Press 'Use the estimated time limit'; Look '11-longer'; Start-Sleep 240
+    Press 'Compare settings'; Until-Stopped 1800; Look '11-compared-longer'
+  }
   if (Has 'Measured times') { Press 'Measured times'; Start-Sleep 2; Look '11-times' }
   "UNCHANGED after comparing $((Get-FileHash $copy).Hash -eq $before)"
   "LEFT-RUNNING after comparing $(@(Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'").Count)"
