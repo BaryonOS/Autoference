@@ -231,6 +231,22 @@ pub fn record(path:&Path,entry:&PublicationEntry,source:Location<'_>,destination
     Ok(PublicationEntry{key:entry.key.clone(),generation:next as u64,phase:Phase::Recorded})
 }
 
+/// Whether `forget_plan` can use this journal. Missing is fine and stays so.
+pub fn check(path:&Path)->Result<(),JournalError> {
+    if path_exists(path)? {open(path,true,false)?;}
+    Ok(())
+}
+
+/// Delete the record of one plan, under the same conditions as the staging
+/// journal's `forget_plan`. Nothing to delete is success.
+pub fn forget_plan(path:&Path,plan_sha256:&str,affirmative:bool)->Result<(),JournalError> {
+    if !affirmative {return Err(JournalError::NotAuthorized);}
+    if !hash(plan_sha256) {return Err(JournalError::Invalid);}
+    if !path_exists(path)? {return Ok(());}
+    open(path,true,false)?.execute("DELETE FROM model_publication WHERE plan_sha256=?1",[plan_sha256])?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -354,5 +370,27 @@ mod tests {
         assert_eq!(prepare(&foreign,&k,true),Err(JournalError::WrongSchema));
         let c=Connection::open(&foreign).unwrap();
         assert_eq!(c.query_row("SELECT n FROM unrelated",[],|r|r.get::<_,i64>(0)).unwrap(),7);
+    }
+    #[test]
+    fn forgetting_a_plan_deletes_its_record_and_nothing_else() {
+        let f=Fixture::new();let k=key();
+        assert_eq!((check(&f.path),forget_plan(&f.path,&k.plan_sha256,true)),(Ok(()),Ok(())));
+        assert!(!f.path.exists());
+        let mut other=k.clone();other.plan_sha256="d".repeat(64);
+        prepare(&f.path,&k,true).unwrap();
+        let kept=prepare(&f.path,&other,true).unwrap();
+        assert_eq!(forget_plan(&f.path,&k.plan_sha256,false),Err(JournalError::NotAuthorized));
+        assert_eq!(forget_plan(&f.path,"%",true),Err(JournalError::Invalid));
+        assert!(load(&f.path,&k).unwrap().is_some());
+        for _ in 0..2 {
+            forget_plan(&f.path,&k.plan_sha256,true).unwrap();
+            assert_eq!((load(&f.path,&k),load(&f.path,&other)),(Ok(None),Ok(Some(kept.clone()))));
+        }
+        prepare(&f.path,&k,true).unwrap();
+        Connection::open(&f.path).unwrap().execute_batch("PRAGMA user_version=2;").unwrap();
+        let before=fs::read(&f.path).unwrap();
+        assert_eq!(check(&f.path),Err(JournalError::WrongSchema));
+        assert_eq!(forget_plan(&f.path,&k.plan_sha256,true),Err(JournalError::WrongSchema));
+        assert_eq!(fs::read(&f.path).unwrap(),before);
     }
 }

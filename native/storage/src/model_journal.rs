@@ -368,6 +368,23 @@ pub fn discard(path: &Path, key: &JournalKey, generation: u64, affirmative: bool
     Ok(())
 }
 
+/// Whether `forget_plan` can use this journal. Missing is fine and stays so.
+pub fn check(path: &Path) -> Result<(), JournalError> {
+    if path_exists(path)? { open_writable(path, false)?; }
+    Ok(())
+}
+
+/// Delete every record of one plan, so that the same model can be saved as
+/// new. Nothing to delete is success. The caller holds the library lock and
+/// already took the saved copy away from its published name.
+pub fn forget_plan(path: &Path, plan_sha256: &str, affirmative: bool) -> Result<(), JournalError> {
+    if !affirmative { return Err(JournalError::NotAuthorized); }
+    if !hash(plan_sha256) { return Err(JournalError::Invalid); }
+    if !path_exists(path)? { return Ok(()); }
+    open_writable(path, false)?.execute("DELETE FROM model_stage WHERE plan_sha256=?1", [plan_sha256])?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -569,5 +586,31 @@ mod tests {
         let c=Connection::open(&f.path).unwrap();
         assert_eq!(identity(&c).unwrap(),(0,0));
         assert_eq!(c.query_row("SELECT n FROM unrelated",[],|r|r.get::<_,i64>(0)).unwrap(),7);
+    }
+    #[test]
+    fn forgetting_a_plan_deletes_all_its_records_and_nothing_else() {
+        let f=Fixture::new();
+        let plan="a".repeat(64);
+        assert_eq!((check(&f.path),forget_plan(&f.path,&plan,true)),(Ok(()),Ok(())));
+        assert!(!f.path.exists());
+        let second=JournalKey::new(plan.clone(),"c".repeat(64),100).unwrap();
+        let other=JournalKey::new("d".repeat(64),"b".repeat(64),100).unwrap();
+        begin(&f.path,key(),true).unwrap().mark_verified(100,&"b".repeat(64)).unwrap();
+        for k in [&second,&other] {begin(&f.path,k.clone(),true).unwrap();}
+        let kept=load(&f.path,&other).unwrap();
+        assert_eq!(forget_plan(&f.path,&plan,false),Err(JournalError::NotAuthorized));
+        assert_eq!(forget_plan(&f.path,"%",true),Err(JournalError::Invalid));
+        assert!(load(&f.path,&key()).unwrap().is_some());
+        for _ in 0..2 {
+            forget_plan(&f.path,&plan,true).unwrap();
+            assert_eq!((load(&f.path,&key()),load(&f.path,&second)),(Ok(None),Ok(None)));
+            assert_eq!(load(&f.path,&other).unwrap(),kept);
+        }
+        assert!(begin(&f.path,key(),true).is_ok());
+        Connection::open(&f.path).unwrap().execute_batch("PRAGMA user_version=2;").unwrap();
+        let before=std::fs::read(&f.path).unwrap();
+        assert_eq!(check(&f.path),Err(JournalError::WrongSchema));
+        assert_eq!(forget_plan(&f.path,&plan,true),Err(JournalError::WrongSchema));
+        assert_eq!(std::fs::read(&f.path).unwrap(),before);
     }
 }
