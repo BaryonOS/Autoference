@@ -832,3 +832,230 @@ fn a_moved_copy_is_recorded_while_its_own_files_are_chosen() {
     assert_eq!(copy_local(&f.root, open(&moved), &digests, 1024, true, deadline(), &c), Ok(Saved));
     drop(chosen);
 }
+
+/// Three models in one library: one of two parts and two of one part.
+struct Library { app: PathBuf, store: PathBuf, sources: Vec<Vec<PathBuf>>, c: AtomicBool }
+
+impl Library {
+    fn new(f: &Fixture, name: &str) -> Self {
+        #[cfg(unix)]
+        let app = f.parent.canonicalize().unwrap().join(name);
+        #[cfg(windows)]
+        let app = f.parent.join(name);
+        let store = super::super::local_copy::prepare_local_store(&app, true).unwrap();
+        let (two, _) = split_fixture();
+        let one = complete_set::synthetic_gguf(None);
+        let other = [&one[..], b"other"].concat();
+        let sources = [two.to_vec(), vec![one], vec![other]].iter().enumerate().map(|(model, parts)| {
+            parts.iter().enumerate().map(|(part, bytes)| {
+                let path = f.parent.join(format!("{name}-source-{model}-{part}"));
+                fs::write(&path, bytes).unwrap();
+                path
+            }).collect()
+        }).collect();
+        Self { app, store, sources, c: AtomicBool::new(false) }
+    }
+    fn files(&self, model: usize) -> Vec<File> { self.sources[model].iter().map(|path| File::open(path).unwrap()).collect() }
+    fn digests(&self, model: usize) -> Vec<String> { self.sources[model].iter().map(|path| sha(&fs::read(path).unwrap())).collect() }
+    fn save_within(&self, model: usize, budget: u64) -> Result<super::super::local_copy::CopyOutcome, VerifiedSetError> {
+        copy_local(&self.store, self.files(model), &self.digests(model), budget, true, deadline(), &self.c)
+    }
+    fn save(&self, model: usize) -> Result<super::super::local_copy::CopyOutcome, VerifiedSetError> { self.save_within(model, 1 << 20) }
+    fn plan(&self, model: usize) -> String {
+        super::super::local_copy::manifest(&self.files(model), &self.digests(model)).unwrap().plan_sha256()
+    }
+    fn folder(&self, kind: &str, model: usize) -> PathBuf { self.store.join(ROOT).join(format!("{kind}{}", self.plan(model))) }
+    fn copies(&self) -> Vec<super::super::local_copy::saved::SavedCopy> {
+        let page = super::super::local_copy::saved::saved_copies(&self.app, true, deadline(), &self.c, None).unwrap();
+        assert!(!page.unreadable);
+        page.copies
+    }
+    fn copy(&self, model: usize) -> Option<super::super::local_copy::saved::SavedCopy> {
+        let folder = self.folder("installed-", model);
+        self.copies().into_iter().find(|copy| copy.paths()[0].parent().unwrap().file_name() == folder.file_name())
+    }
+    fn remove(&self, model: usize) -> Result<(), BindingError> { self.copy(model).unwrap().remove(true, deadline(), &self.c) }
+    fn has_rows(&self, model: usize) -> bool {
+        let plan = self.plan(model);
+        // The two journals hold the plan as text in their only table.
+        let found = |name: &str| fs::read(self.store.join(ROOT).join(name)).unwrap().windows(64).any(|text| text == plan.as_bytes());
+        let id = key(&ticket(&self.files(model), &self.digests(model))).unwrap();
+        let staged = journal::load(&self.store.join(ROOT).join(DB), &id).unwrap().is_some();
+        assert!(!staged || (found(DB) && found("model-publication.sqlite3")));
+        staged
+    }
+    /// Every name and every byte of the private folder.
+    fn all(&self) -> std::collections::BTreeMap<PathBuf, Option<Vec<u8>>> {
+        let mut seen = std::collections::BTreeMap::new();
+        let mut folders = vec![self.store.join(ROOT)];
+        while let Some(folder) = folders.pop() {
+            for entry in fs::read_dir(folder).unwrap() {
+                let entry = entry.unwrap();
+                let kind = entry.file_type().unwrap();
+                if kind.is_dir() { folders.push(entry.path()); }
+                seen.insert(entry.path(), kind.is_file().then(|| fs::read(entry.path()).unwrap()));
+            }
+        }
+        seen
+    }
+    fn leftovers(&self) -> usize {
+        self.all().keys().filter(|path| path.file_name().unwrap().to_str().unwrap().starts_with(".removing-")).count()
+    }
+}
+
+#[test]
+fn a_removed_copy_is_gone_and_can_be_saved_again() {
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let l = Library::new(&f, "remove-app");
+    let sources = || l.sources.iter().flatten().map(|path| fs::read(path).unwrap()).collect::<Vec<_>>();
+    let originals = sources();
+    for model in [0, 1] { assert_eq!(l.save(model), Ok(Saved)); }
+    let before = l.all();
+    assert_eq!(l.copy(0).unwrap().remove(false, deadline(), &l.c), Err(StageError::NotAuthorized.into()));
+    assert_eq!(l.copy(0).unwrap().remove(true, Instant::now(), &l.c), Err(StageError::Deadline.into()));
+    assert_eq!(l.copy(0).unwrap().remove(true, deadline(), &AtomicBool::new(true)), Err(StageError::Cancelled.into()));
+    assert!(l.all() == before);
+    for _ in 0..2 {
+        assert_eq!(l.remove(0), Ok(()));
+        assert!(!l.folder("installed-", 0).exists() && l.leftovers() == 0);
+        assert_eq!((l.has_rows(0), l.has_rows(1), l.copies().len()), (false, true, 1));
+        let other = l.folder("installed-", 1);
+        assert!(l.all().iter().filter(|(path, _)| path.starts_with(&other)).eq(before.iter().filter(|(path, _)| path.starts_with(&other))));
+        let copy = l.copy(1).unwrap();
+        let files = copy.paths().iter().map(|path| File::open(path).unwrap()).collect::<Vec<_>>();
+        copy.verify(&files, &l.digests(1), 1 << 20, true, deadline(), &l.c).unwrap();
+        assert!(sources() == originals);
+        drop((copy, files));
+        assert_eq!((l.save(0), l.save(0)), (Ok(Saved), Ok(Reused)));
+    }
+}
+
+#[test]
+fn a_copy_that_changed_or_is_in_use_is_not_removed() {
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let l = Library::new(&f, "changed-app");
+    assert_eq!(l.save(0), Ok(Saved));
+    let parts = l.copy(0).unwrap().paths().to_vec();
+    let bytes = fs::read(&parts[1]).unwrap();
+    let extra = parts[0].with_file_name("extra");
+    let outside = f.parent.join("outside");
+    fs::write(&outside, b"outside").unwrap();
+    let refused = |change: &dyn Fn(), undo: &dyn Fn(), error: BindingError| {
+        let copy = l.copy(0).unwrap();
+        change();
+        let before = l.all();
+        assert_eq!(copy.remove(true, deadline(), &l.c), Err(error));
+        assert!(l.all() == before);
+        undo();
+    };
+    let changed = || StageError::Changed.into();
+    let restore = || fs::write(&parts[1], &bytes).unwrap();
+    let mut other = bytes.clone();
+    *other.last_mut().unwrap() ^= 1;
+    refused(&|| fs::write(&parts[1], &other).unwrap(), &restore, changed());
+    refused(&|| fs::write(&parts[1], b"short").unwrap(), &restore, changed());
+    refused(&|| fs::rename(&parts[1], &outside).unwrap(), &|| fs::rename(&outside, &parts[1]).unwrap(), changed());
+    fs::write(&outside, b"outside").unwrap();
+    refused(&|| fs::write(&extra, b"x").unwrap(), &|| fs::remove_file(&extra).unwrap(), changed());
+    refused(&|| fs::create_dir(&extra).unwrap(), &|| fs::remove_dir(&extra).unwrap(), changed());
+    refused(&|| link(&outside, &extra), &|| unlink(&extra), changed());
+    refused(&|| fs::hard_link(&parts[1], f.parent.join("second-name")).unwrap(),
+        &|| fs::remove_file(f.parent.join("second-name")).unwrap(), changed());
+    assert_eq!(fs::read(&outside).unwrap(), b"outside");
+    // A journal of a newer version: its version number is at byte 60.
+    for name in [DB, "model-publication.sqlite3"] {
+        let path = l.store.join(ROOT).join(name);
+        let version = |value: u8| {
+            let mut all = fs::read(&path).unwrap();
+            all[63] = value;
+            fs::write(&path, all).unwrap();
+        };
+        refused(&|| version(2), &|| version(1), JournalError::WrongSchema.into());
+    }
+    // Someone uses a part. Windows refuses an open file, Unix a locked one.
+    let copy = l.copy(0).unwrap();
+    let held = File::open(&parts[1]).unwrap();
+    held.try_lock().unwrap();
+    assert_eq!(copy.remove(true, deadline(), &l.c), Err(OwnershipError::LockUnavailable.into()));
+    drop(held);
+    assert_eq!(fs::read(&parts[1]).unwrap(), bytes);
+    // A second list shows the same copy. On Windows it holds the folder.
+    let (first, second) = (l.copy(0).unwrap(), l.copy(0).unwrap());
+    #[cfg(windows)]
+    {
+        assert_eq!(first.remove(true, deadline(), &l.c), Err(OwnershipError::LockUnavailable.into()));
+        assert_eq!((fs::read(&parts[1]).unwrap() == bytes, l.has_rows(0)), (true, true));
+        assert_eq!(second.remove(true, deadline(), &l.c), Ok(()));
+    }
+    #[cfg(unix)]
+    {
+        assert_eq!(first.remove(true, deadline(), &l.c), Ok(()));
+        let before = l.all();
+        assert_eq!(second.remove(true, deadline(), &l.c), Err(changed()));
+        assert!(l.all() == before);
+    }
+    assert_eq!((l.copies().len(), l.leftovers()), (0, 0));
+}
+
+#[test]
+fn an_interrupted_removal_is_finished_by_the_next_save_or_removal() {
+    use super::super::local_copy::STOP;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    // After the new name, after the records and after the first of two parts.
+    for stop in 1..=3 {
+        for next in 0..3 {
+            let l = Library::new(&f, &format!("stop-{stop}-{next}"));
+            for model in [0, 1] { assert_eq!(l.save(model), Ok(Saved)); }
+            STOP.set(stop);
+            assert_eq!(l.remove(0), Err(BindingError::RecoveryRequired));
+            assert_eq!((l.copies().len(), l.leftovers(), l.has_rows(0)), (1, 1, stop == 1));
+            assert_eq!(fs::read_dir(l.folder(".removing-", 0)).unwrap().count(), if stop == 3 { 1 } else { 2 });
+            match next {
+                0 => assert_eq!((l.save(0), l.save(0)), (Ok(Saved), Ok(Reused))),
+                1 => assert_eq!(l.save(2), Ok(Saved)),
+                _ => assert_eq!(l.remove(1), Ok(())),
+            }
+            assert_eq!((l.leftovers(), l.has_rows(0), l.has_rows(1)), (0, next == 0, next != 2));
+            assert_eq!(l.copies().len(), if next == 2 { 0 } else { 2 });
+            assert_eq!(l.save(0), Ok(if next == 0 { Reused } else { Saved }));
+        }
+    }
+}
+
+#[test]
+fn an_unknown_entry_in_an_interrupted_removal_is_kept_and_stops_only_that_model() {
+    use super::super::local_copy::STOP;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let l = Library::new(&f, "unknown-app");
+    let outside = f.parent.join("outside");
+    fs::write(&outside, b"outside").unwrap();
+    let size = |model: usize| l.sources[model].iter().map(|path| fs::metadata(path).unwrap().len()).sum::<u64>();
+    // Two names that look like a part but are none, a link and a folder.
+    for kind in 0..4 {
+        assert_eq!(l.save(0), Ok(Saved));
+        STOP.set(1);
+        assert_eq!(l.remove(0), Err(BindingError::RecoveryRequired));
+        let left = l.folder(".removing-", 0);
+        let odd = left.join(["model-00003-of-00002.gguf", "model-1-of-2.gguf", "model-00001-of-00003.gguf", "model.gguf"][kind]);
+        match kind { 0 | 1 => fs::write(&odd, b"x").unwrap(), 2 => link(&outside, &odd), _ => folder(&odd) }
+        // As private as a real part, so only the name tells them apart.
+        #[cfg(unix)]
+        if kind < 2 { fs::set_permissions(&odd, fs::Permissions::from_mode(0o600)).unwrap(); }
+        let inside = || l.all().into_iter().filter(|(path, _)| path.starts_with(&left)).collect::<Vec<_>>();
+        let before = inside();
+        assert_eq!(l.save(0), Err(BindingError::RecoveryRequired.into()));
+        // The leftover still takes space, so it counts, but it stops no other model.
+        assert_eq!(l.save_within(1, size(0) + size(1) - 1), Err(StageError::InsufficientStorage.into()));
+        assert_eq!(l.save_within(1, size(0) + size(1) + 16), Ok(Saved));
+        assert_eq!(l.remove(1), Ok(()));
+        assert!(inside() == before && l.has_rows(0));
+        assert_eq!(fs::read(&outside).unwrap(), b"outside");
+        if kind == 3 { fs::remove_dir(&odd).unwrap() } else { unlink(&odd) }
+    }
+    assert_eq!(l.save(0), Ok(Saved));
+    assert_eq!(l.leftovers(), 0);
+}

@@ -6,6 +6,29 @@ use publication::{part_name, PublicationStep};
 pub mod saved;
 
 const RESERVE: u64 = 2 * 1024 * 1024 * 1024;
+/// A saved copy that the person chose to delete, until all of it is gone.
+const REMOVING: &str = ".removing-";
+
+/// A name that `part_name` gives for some part of some copy.
+fn is_part(name: &str) -> bool {
+    name == part_name(0, 1) || name.strip_prefix("model-").and_then(|rest| rest.strip_suffix(".gguf"))
+        .and_then(|rest| rest.split_once("-of-"))
+        .and_then(|(part, count)| Some((part.parse::<usize>().ok()?, count.parse::<usize>().ok()?)))
+        .is_some_and(|(part, count)| (1..=count).contains(&part) && (2..=MAX_PARTS).contains(&count)
+            && name == part_name(part - 1, count))
+}
+
+// Tests stop a removal at its n-th step, as a crash would.
+#[cfg(test)]
+thread_local! { pub(super) static STOP: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+fn step() -> Result<(), BindingError> {
+    #[cfg(test)]
+    if STOP.replace(STOP.get().saturating_sub(1)) == 1 {
+        return Err(BindingError::RecoveryRequired);
+    }
+    Ok(())
+}
 
 /// Create only the app directory and its dedicated private store below a
 /// native local data directory. Refuse links above it. The caller must give a
@@ -134,6 +157,21 @@ fn charge(
             {
                 return Ok(());
             }
+            if name.starts_with(REMOVING) {
+                // What a removal could not finish counts, but never stops another save.
+                let Ok(rest) = dir.child(name) else { return Ok(()) };
+                return match rest.each_name(|part| {
+                    check(deadline, cancel)?;
+                    *entries = entries.checked_sub(1).ok_or(StageError::StorageUnknown)?;
+                    if let Ok(Some(file)) = rest.entry(part) {
+                        *left = left.checked_sub(size(&file)).ok_or(StageError::InsufficientStorage)?;
+                    }
+                    Ok(())
+                }) {
+                    Err(BindingError::Ownership(OwnershipError::UnsafeArtifact)) => Ok(()),
+                    other => other,
+                };
+            }
             if name.starts_with("installed-") || name.starts_with(".pending-") {
                 return charge(&dir.child(name)?, None, left, entries, deadline, cancel);
             }
@@ -227,6 +265,58 @@ impl JournaledQuarantine {
             return Err(StageError::Changed.into());
         }
         stage.stage(&mut source, deadline, cancel, |_, _| {}).map(drop)
+    }
+
+    /// Finish every removal that was interrupted. The person approved each one
+    /// already. Only a failure for the wanted plan is an error: another one
+    /// stays for the next time and never stops this save or removal.
+    fn finish_removals(&self, wanted: &str) -> Result<(), BindingError> {
+        let mut plans = Vec::new();
+        self.root.each_name::<BindingError>(|name| {
+            plans.extend(name.strip_prefix(REMOVING).filter(|plan| lower_hex(plan, 64)).map(str::to_owned));
+            Ok(())
+        })?;
+        if plans.is_empty() {
+            return Ok(());
+        }
+        let _names = self.root.lock_names(true)?;
+        for plan in plans {
+            let done = self.finish_removal(&plan);
+            if plan == wanted {
+                done?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Delete the records, the parts and then the folder of a copy that has its
+    /// removal name. The folder goes last, so a stop anywhere can be repeated.
+    /// With anything unknown inside, nothing of it is deleted.
+    fn finish_removal(&self, plan: &str) -> Result<(), BindingError> {
+        let finish = || -> Result<(), BindingError> {
+            step()?;
+            if self.root.present(&names(plan).1)? {
+                return Err(BindingError::RecoveryRequired);
+            }
+            let name = format!("{REMOVING}{plan}");
+            let dir = self.root.child(&name)?;
+            let mut parts = Vec::new();
+            dir.each_name::<BindingError>(|part| {
+                if !is_part(part) || dir.entry(part)?.is_none() {
+                    return Err(OwnershipError::UnsafeArtifact.into());
+                }
+                parts.push(part.to_owned());
+                Ok(())
+            })?;
+            self.records(plan, true)?;
+            step()?;
+            for part in parts {
+                dir.remove(&part)?;
+                step()?;
+            }
+            Ok(self.root.remove_child(&name, dir)?)
+        };
+        finish().map_err(|_| BindingError::RecoveryRequired)
     }
 
     /// Write the damaged parts of an installed copy again from the approved
@@ -359,6 +449,7 @@ pub fn copy_local_with_repair(
     }
     let (_lock, owner) = lock_store(parent)?;
     let plan = manifest.plan_sha256();
+    owner.finish_removals(&plan)?;
     let storage = storage_budget(&owner.root, &manifest, budget, deadline, cancel)?;
     let (pending, installed) = names(&plan);
     let saved = owner.root.present(&installed)?;

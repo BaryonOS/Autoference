@@ -75,6 +75,27 @@ impl JournaledQuarantine {
         Ok((path, self.entry(PUBLICATION)?.ok_or(BindingError::UnsafeJournal)?))
     }
 
+    /// Forget every record of one plan, or only check that both journals allow
+    /// it. They are two databases, so a stop can leave one of them done; the
+    /// caller repeats this until both are.
+    pub(super) fn records(&self, plan: &str, forget: bool) -> Result<(), BindingError> {
+        type Check = fn(&Path) -> Result<(), JournalError>;
+        type Forget = fn(&Path, &str, bool) -> Result<(), JournalError>;
+        let journals: [(&str, [&str; 3], Check, Forget); 2] = [
+            (DB, SIDECARS, journal::check, journal::forget_plan),
+            (PUBLICATION, HELPERS, intent::check, intent::forget_plan),
+        ];
+        for (name, sidecars, check, forget_plan) in journals {
+            let (path, _) = self.checked_database(name, sidecars, false)?;
+            let Some(db) = self.entry(name)? else { continue };
+            if self.uninitialized(&db, sidecars)? {
+                continue;
+            }
+            if forget { forget_plan(&path, plan, true)? } else { check(&path)? }
+        }
+        Ok(())
+    }
+
     /// Verify a previously installed set without reserving space for a
     /// second copy. This private path can only inspect: it never returns a
     /// transfer ticket, prepares a publication or authorizes another write.
