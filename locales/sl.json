@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference ni mogel preveriti izbrane kopije.\nPreden jo poskusite izbrisati, jo znova izberite.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikacija Autoference te kopije ni mogla izbrisati v celoti.\nZaprite druge programe, ki uporabljajo model, in poskusite znova.\nČe kopije ni več na seznamu, bo Autoference preostanek izbrisal, ko boste naslednjič shranili ali izbrisali kopijo.",
       "source": "dc7e27b7",

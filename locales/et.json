@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference ei saanud valitud koopiat kontrollida.\nEnne kustutamise proovimist vali see uuesti.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference ei saanud seda koopiat täielikult kustutada.\nSulge teised programmid, mis mudelit kasutavad, ja proovi uuesti.\nKui koopiat enam loendis ei ole, kustutab Autoference ülejäänu järgmisel korral, kui mõne koopia salvestad või kustutad.",
       "source": "dc7e27b7",

@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference kon de gekozen kopie niet controleren.\nKies de kopie opnieuw voordat je die probeert te verwijderen.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference kon deze kopie niet volledig verwijderen.\nSluit andere programma's die het model gebruiken en probeer het opnieuw.\nStaat de kopie niet meer in de lijst, dan verwijdert Autoference de rest de volgende keer dat je een kopie bewaart of verwijdert.",
       "source": "dc7e27b7",

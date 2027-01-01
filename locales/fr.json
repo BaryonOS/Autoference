@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference n’a pas pu vérifier la copie sélectionnée.\nSélectionnez-la à nouveau avant d’essayer de la supprimer.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference n'a pas pu supprimer entièrement cette copie.\nFermez les autres programmes qui utilisent le modèle et réessayez.\nSi la copie ne figure plus dans la liste, Autoference supprimera le reste la prochaine fois que vous enregistrerez ou supprimerez une copie.",
       "source": "dc7e27b7",

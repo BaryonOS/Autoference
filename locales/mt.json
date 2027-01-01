@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference ma setax jivverifika l-kopja magħżula.\nErġa’ agħżilha qabel tipprova tħassarha.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Autoference ma setax iħassar din il-kopja kompletament.\nAgħlaq programmi oħra li qed jużaw il-mudell u erġa' pprova.\nJekk il-kopja m'għadhiex fil-lista, Autoference iħassar il-bqija d-darba li jmiss li tissejvja jew tħassar kopja.",
       "source": "dc7e27b7",

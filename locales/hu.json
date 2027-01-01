@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Az Autoference nem tudta ellenőrizni a kiválasztott másolatot.\nVálassza ki újra, mielőtt megpróbálja törölni.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Az Autoference nem tudta teljesen törölni ezt a másolatot.\nZárja be a modellt használó többi programot, és próbálja újra.\nHa a másolat már nem szerepel a listában, az Autoference a maradékot akkor törli, amikor legközelebb ment vagy töröl egy másolatot.",
       "source": "dc7e27b7",

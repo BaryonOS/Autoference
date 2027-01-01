@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Autoference nie mógł zweryfikować wybranej kopii.\nWybierz ją ponownie, zanim spróbujesz ją usunąć.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikacji Autoference nie udało się usunąć całej kopii.\nZamknij inne programy, które używają modelu, i spróbuj ponownie.\nJeśli kopii nie ma już na liście, Autoference usunie pozostałą część, gdy następnym razem zapiszesz lub usuniesz jakąś kopię.",
       "source": "dc7e27b7",

@@ -1,0 +1,11 @@
+{
+  "date": "2027-01-01",
+  "task": "M05.1",
+  "source_commit": "2f02eaf48365fda5c46bf732736b822b9ed6368d",
+  "status": "in_progress",
+  "summary": "Request a fresh selection when deletion cannot verify the chosen copy. Keep existing confirmation and recovery behaviour.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/2f02eaf48365fda5c46bf732736b822b9ed6368d/essential/src-tauri/src/saved_models.rs",
+    "https://github.com/BaryonOS/Autoference/blob/2f02eaf48365fda5c46bf732736b822b9ed6368d/locales/en.json"
+  ]
+}

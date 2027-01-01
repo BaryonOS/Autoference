@@ -86,10 +86,15 @@ pub(crate) fn remove(app: &tauri::AppHandle, text: &'static Texts, saved: SavedC
     // Lets go of the chosen model, which can be this copy; refuses while a measurement runs.
     super::reference_measurement::release_model(app)?;
     let deadline = Instant::now() + std::time::Duration::from_secs(10);
-    Ok(match saved.remove(true, deadline, &AtomicBool::new(false)) {
+    Ok(removal_message(text, saved.remove(true, deadline, &AtomicBool::new(false))))
+}
+
+fn removal_message(text: &'static Texts, result: Result<(), BindingError>) -> &'static str {
+    match result {
         Ok(()) => text.deleted_message,
+        Err(BindingError::Ownership(OwnershipError::Staging(StageError::Changed))) => text.reselect_message,
         Err(_) => text.not_deleted_message,
-    })
+    }
 }
 
 pub(crate) fn storage_budget(app: &tauri::AppHandle) -> Option<u64> {
@@ -228,6 +233,19 @@ pub(crate) fn outcome(text: &'static Texts, result: ResultView, details_withheld
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_changed_selection_calls_for_reselection_when_deleting() {
+        for language in ["en", "nl"] {
+            let text = crate::native_text::texts(language);
+            assert_eq!(removal_message(text, Err(StageError::Changed.into())), text.reselect_message);
+            assert_ne!(text.reselect_message, text.not_deleted_message);
+            for error in [OwnershipError::LockUnavailable.into(), BindingError::RecoveryRequired] {
+                assert_eq!(removal_message(text, Err(error)), text.not_deleted_message);
+            }
+            assert_eq!(removal_message(text, Ok(())), text.deleted_message);
+        }
+    }
 
     #[test]
     fn empty_pages_are_skipped_and_lookup_failure_keeps_the_save_result() {

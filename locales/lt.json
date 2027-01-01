@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "„Autoference“ nepavyko patikrinti pasirinktos kopijos.\nPrieš bandydami ją ištrinti, pasirinkite ją iš naujo.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "„Autoference“ nepavyko ištrinti visos šios kopijos.\nUžverkite kitas programas, kurios naudoja modelį, ir bandykite dar kartą.\nJei kopijos sąraše nebėra, „Autoference“ ištrins likusią dalį, kai kitą kartą įrašysite arba ištrinsite kopiją.",
       "source": "dc7e27b7",

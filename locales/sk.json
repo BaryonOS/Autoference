@@ -2713,6 +2713,11 @@
       "source": "e2613cd1",
       "status": "ai-verified"
     },
+    "native_reselect_message": {
+      "text": "Aplikácii Autoference sa nepodarilo overiť vybranú kópiu.\nSkôr než ju skúsite odstrániť, vyberte ju znova.",
+      "source": "2f209d45",
+      "status": "ai-verified"
+    },
     "native_not_deleted_message": {
       "text": "Aplikácii Autoference sa nepodarilo vymazať celú kópiu.\nZavrite ostatné programy, ktoré model používajú, a skúste to znova.\nAk kópia už nie je v zozname, Autoference vymaže zvyšok, keď budete nabudúce ukladať alebo mazať niektorú kópiu.",
       "source": "dc7e27b7",
