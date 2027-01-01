@@ -2,7 +2,7 @@
 
 ## S02.2 The small security review, prepared · 2027-01-01
 
-[Files and questions](security-review-brief.md) for a qualified person outside the project: about 8,900 lines and nine questions, for Windows. Nobody was asked; that is the owner's choice. S02.2 stays open.
+[Files and questions](security-review-brief.md) for a qualified person outside the project: about 13,900 lines and ten questions, for Windows. Nobody was asked; that is the owner's choice. S02.2 stays open.
 
 ## O04.3 A real model in the Windows app · 2027-01-01
 
