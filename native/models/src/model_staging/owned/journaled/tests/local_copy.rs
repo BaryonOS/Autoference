@@ -1072,6 +1072,30 @@ fn the_last_removal_can_be_finished_without_saving_another_copy() {
 }
 
 #[test]
+fn an_invalid_installed_name_does_not_hide_or_join_pending_removals() {
+    use super::super::local_copy::{saved::{resume_removals, saved_copies, saved_copies_with_pending}, STOP};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let l = Library::new(&f, "mixed-app");
+    assert_eq!(l.save(0), Ok(Saved));
+    STOP.set(1);
+    assert_eq!(l.remove(0), Err(BindingError::RecoveryRequired));
+    let odd = l.store.join(ROOT).join("installed-invalid");
+    fs::create_dir(&odd).unwrap();
+    let unrelated = odd.join("keep");
+    fs::write(&unrelated, b"untouched").unwrap();
+    let before = l.all();
+    assert!(matches!(saved_copies(&l.app, true, deadline(), &l.c, None),
+        Err(BindingError::Ownership(OwnershipError::UnsafeArtifact))));
+    let (page, pending) = saved_copies_with_pending(&l.app, true, deadline(), &l.c, None).unwrap();
+    assert!(pending && page.unreadable && page.copies.is_empty());
+    assert!(l.all() == before);
+    assert_eq!(resume_removals(&l.app, true, deadline(), &l.c), Ok(()));
+    assert_eq!(l.leftovers(), 0);
+    assert_eq!(fs::read(unrelated).unwrap(), b"untouched");
+}
+
+#[test]
 fn finishing_a_removal_stops_at_the_deadline_or_a_cancel() {
     use super::super::local_copy::STOP;
     let _serial = serial_fixture();
