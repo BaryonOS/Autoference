@@ -142,8 +142,12 @@ try {
   Receive-Job $watch -Wait | Where-Object { $_ -ne 'ready' }
   "UNCHANGED $((Get-FileHash $copy).Hash -eq $before)"
   "LEFT-RUNNING $(@(Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'").Count)"
+  Start-Sleep 150  # the rest the app asks for
+  Press 'Compare settings'; Start-Sleep 20; Look '10-comparing'; Until-Stopped 900; Look '11-compared'
+  "UNCHANGED after comparing $((Get-FileHash $copy).Hash -eq $before)"
+  "LEFT-RUNNING after comparing $(@(Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'").Count)"
   Stop-Process -Id $app.Id; Start-Sleep 3
-  Open-App; Press 'Local AI'; Look '10-restarted'
+  Open-App; Press 'Local AI'; Look '12-restarted'
 } catch { "STOPPED: $_"; Look 'stopped' }
 Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
 $seen = @{}; foreach ($line in Get-Content (Join-Path $shots 'notes.md')) { if ($line.StartsWith('# ') -or -not $seen[$line]) { $line; $seen[$line] = 1 } }
