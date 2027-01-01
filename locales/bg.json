@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Намирането на по-бърза настройка засега работи само под Linux",
-      "source": "860a8552",
+      "text": "Намирането на по-бърза настройка все още не работи на този вид компютър",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

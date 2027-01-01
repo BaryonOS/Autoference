@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Iskanje hitrejše nastavitve za zdaj deluje samo v sistemu Linux",
-      "source": "860a8552",
+      "text": "Iskanje hitrejše nastavitve v tej vrsti računalnika še ne deluje",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

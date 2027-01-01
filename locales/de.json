@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Eine schnellere Einstellung zu finden funktioniert vorerst nur unter Linux",
-      "source": "860a8552",
+      "text": "Eine schnellere Einstellung zu finden, funktioniert auf dieser Art von Computer noch nicht",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

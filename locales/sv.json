@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Att hitta en snabbare inställning fungerar tills vidare bara på Linux",
-      "source": "860a8552",
+      "text": "Att hitta en snabbare inställning fungerar ännu inte på den här typen av dator",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

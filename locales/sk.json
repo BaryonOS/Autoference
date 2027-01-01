@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Hľadanie rýchlejšieho nastavenia zatiaľ funguje len v systéme Linux",
-      "source": "860a8552",
+      "text": "Hľadanie rýchlejšieho nastavenia na tomto druhu počítača zatiaľ nefunguje",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

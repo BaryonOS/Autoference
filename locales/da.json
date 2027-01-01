@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "At finde en hurtigere indstilling virker indtil videre kun på Linux",
-      "source": "860a8552",
+      "text": "At finde en hurtigere indstilling virker endnu ikke på denne type computer",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Znajdowanie szybszego ustawienia działa na razie tylko w systemie Linux",
-      "source": "860a8552",
+      "text": "Znajdowanie szybszego ustawienia nie działa jeszcze na tym rodzaju komputera",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Η εύρεση ταχύτερης ρύθμισης λειτουργεί προς το παρόν μόνο σε Linux",
-      "source": "860a8552",
+      "text": "Η εύρεση ταχύτερης ρύθμισης δεν λειτουργεί ακόμη σε αυτό το είδος υπολογιστή",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

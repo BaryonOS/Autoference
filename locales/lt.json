@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Rasti greitesnę nuostatą kol kas galima tik sistemoje „Linux“",
-      "source": "860a8552",
+      "text": "Rasti greitesnę nuostatą tokio tipo kompiuteryje dar negalima",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

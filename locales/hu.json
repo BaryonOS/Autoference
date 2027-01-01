@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "A gyorsabb beállítás keresése egyelőre csak Linuxon működik",
-      "source": "860a8552",
+      "text": "A gyorsabb beállítás keresése ezen a számítógéptípuson még nem működik",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

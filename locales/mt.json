@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Is-sejba ta' ssettjar aktar mgħaġġel għalissa taħdem biss fuq Linux",
-      "source": "860a8552",
+      "text": "Is-sejba ta' ssettjar aktar mgħaġġel għadha ma taħdimx fuq dan it-tip ta' kompjuter",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

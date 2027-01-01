@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Trovare un'impostazione più veloce per ora funziona solo su Linux",
-      "source": "860a8552",
+      "text": "Trovare un'impostazione più veloce non funziona ancora su questo tipo di computer",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {

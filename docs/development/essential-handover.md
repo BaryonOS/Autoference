@@ -1,5 +1,10 @@
 # Essential application — persistent development handover
 
+## P02.1 The installed app on Linux and macOS · 2027-01-01
+
+- [One trial run](https://github.com/BaryonOS/Autoference/actions/runs/53058205004) installed the Debian package and unpacked the macOS app on hosted computers. Both started, and Settings shows the two licence files with their right paths. On Linux the texts were read through the accessibility interface, on macOS from a picture. This run is no standing check.
+- On macOS the app still said that finding a faster setting works only on Linux. Windows x86-64 can do it too since #456. The sentence now says that it does not work on this kind of computer yet, in 24 languages; macOS and Windows for ARM show it. The sentence about the research tests stays: those do need Linux.
+
 ## P02.1 Where a person finds the licence texts · 2026-12-31
 
 - Settings names the licence files of the installed package. `application_status` gives their paths; without a package, as in a development build, the part stays hidden.

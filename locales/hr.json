@@ -2829,8 +2829,8 @@
       "status": "ai-verified"
     },
     "research_linux_only": {
-      "text": "Pronalaženje brže postavke zasad radi samo na sustavu Linux",
-      "source": "860a8552",
+      "text": "Pronalaženje brže postavke još ne radi na ovoj vrsti računala",
+      "source": "18f124e5",
       "status": "ai-verified"
     },
     "research_stop": {
