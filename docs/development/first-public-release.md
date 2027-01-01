@@ -85,8 +85,9 @@ asks for one. The signature above stays necessary in every case.
 | None | 0 | S02.2 is not met, so there is no official release |
 
 No route that is certainly free was found. Automated review does not replace this.
-Advice: prepare the small review, with a fixed list of files and questions, so
-that a quotation or a volunteer needs little time.
+Advice: ask for the small review. The [list of files and
+questions](security-review-brief.md) is ready, so that a quotation or a volunteer
+needs little time.
 
 ## Visual C++ runtime
 
