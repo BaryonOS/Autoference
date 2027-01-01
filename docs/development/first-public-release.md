@@ -18,7 +18,7 @@ terms and privacy notice (S03.2), or a new decision by the maintainer.
 
 | Part | State | Done when |
 |---|---|---|
-| First use on Windows | Walked with a trial build and a 68 KB model on a hosted computer ([run](https://github.com/BaryonOS/Autoference/actions/runs/52941504109)) | A normal build measures and compares a real model on a person's own computer with at least three cores |
+| First use on Windows | Walked on a hosted computer with trial builds that count threads as cores: with a 68 KB model ([run](https://github.com/BaryonOS/Autoference/actions/runs/52941504109)) and with a real one of 639 MB ([measured](https://github.com/BaryonOS/Autoference/actions/runs/53123579775), [compared](https://github.com/BaryonOS/Autoference/actions/runs/53124781074)) | A normal build measures and compares a real model on a person's own computer with at least three cores |
 | Signature of a release | Rule set: [ML-DSA-65](../architecture/essential-release-trust.md#production-signatures-need-ml-dsa). `native/release-trust` can check it; no key, signed release or check in the app exists | Test vectors and refusals pass on all three systems; the verifier library is chosen and reviewed |
 | Update and return | No updater, and no network path for one. A person installs a newer package. Tried on hosted Windows with two trial packages, also over an open app: the choice, the trust and the copied files stayed, and a measurement worked after the update. No data format has changed yet; the app says so when a newer version wrote data that it cannot use, and leaves that data alone | Installing the next version over this one, and this one over the next, keeps choices, trust and measurements, or refuses with a clear reason |
 | Removal | Debian package only: installed and removed on a clean Ubuntu system; keeping other files is tested in isolation with made-up files. Windows: the package was removed on a hosted computer and the app's own files stayed. Its uninstaller has no step for them. The [text for users](public-test-version.md#what-users-must-know) names the folders that stay | Removing the package on Windows and Linux leaves the person's own files and says what stays |
@@ -42,7 +42,8 @@ installed or downloaded there before the maintainer agrees.
   The person downloads the last two; the app does not do that.
 - Steps: install, copy and trust the runtime, choose the model, measure once,
   close and open the app, compare settings, remove the app.
-- Time: about half an hour. The app itself never measures longer than two
+- Time: about half an hour. On a hosted computer with two cores the standard time
+  was too short to compare this model; the app proposed 17 minutes and needed 13. The app itself never measures longer than two
   minutes at a time and rests at least as long.
 - Written down: whether each step worked, the speeds, the size of the memory and
   the number of cores. No names, serial numbers or file paths.

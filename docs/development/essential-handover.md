@@ -1,5 +1,13 @@
 # Essential application — persistent development handover
 
+## O04.3 A real model in the Windows app · 2027-01-01
+
+- `Qwen3-0.6B-Q8_0.gguf` (639 MB, checksum checked) went through the installed app on a hosted Windows computer. The owner allowed at most three downloads; two were used.
+- [First run](https://github.com/BaryonOS/Autoference/actions/runs/53123579775): a copy stopped partway, repaired and finished; one measurement of about 20 tokens per second. The comparison stopped after nearly four minutes because the standard time was too short, and the app proposed 17 minutes. The last measurement returned after the app was closed and opened again.
+- [Second run](https://github.com/BaryonOS/Autoference/actions/runs/53124781074): with the proposed time the comparison finished in 787 seconds: no setting was clearly faster than the standard one. The walk script then stopped by its own mistake (it pressed a part that unfolds as if it were a button), so opening the app again after this comparison was not seen.
+- A second process was refused write access to the saved copy every time it tried, during the first minute of the measurement. The copy was unchanged and no `llama-server` kept running after the measurement (both runs) and after the comparison of the first run; the second run stopped before that check.
+- The package was a trial build from main that counts every thread as a core, because that computer has two cores and a measurement needs three. Not shown: a normal build, a person's own computer, a faster setting that is found and saved, a graphics card.
+
 ## P02.1 The installed app on Linux and macOS · 2027-01-01
 
 - [One trial run](https://github.com/BaryonOS/Autoference/actions/runs/53058205004) installed the Debian package and unpacked the macOS app on hosted computers. Both started, and Settings shows the two licence files with their right paths. On Linux the texts were read through the accessibility interface, on macOS from a picture. This run is no standing check.
