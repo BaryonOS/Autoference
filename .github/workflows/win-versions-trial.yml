@@ -1,0 +1,126 @@
+name: windows versions trial
+on:
+  push:
+    branches: [claude/win-versions]
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: pwsh
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  refuse:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          $script = 'essential/windows-runtime.ps1'
+          $to = 'essential/src-tauri/gen/vcruntime'
+          $good = Get-Content $script -Raw
+          foreach ($hash in 'eb1ee979bf', 'a14b4a42a2') {
+            if (Test-Path $to) { Remove-Item $to -Recurse }
+            if (-not $good.Contains($hash)) { throw "no $hash in the script" }
+            Set-Content $script $good.Replace($hash, '0000000000')
+            try { & "./$script" | ForEach-Object { "TRIAL $_" }; throw 'ACCEPTED' } catch { "TRIAL wrong ${hash}: $_"; if ("$_" -notmatch 'is not the fixed version') { throw } }
+            "TRIAL files in place: $(@(Get-ChildItem $to -ErrorAction SilentlyContinue).Name -join ' ')"
+          }
+          Set-Content $script $good
+          & "./$script" | ForEach-Object { "TRIAL good $_" }
+          "TRIAL files in place: $(@(Get-ChildItem $to).Name -join ' ')"
+  no-webview:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          $ErrorActionPreference = 'Stop'
+          gh run download 53132014744 -R $env:GITHUB_REPOSITORY -p 'essential-development-Windows-*' -D "$env:RUNNER_TEMP\msi"
+          $msi = (Get-ChildItem "$env:RUNNER_TEMP\msi" -Recurse -Filter *.msi)[0].FullName
+          $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart'
+          "TRIAL install exit $($p.ExitCode)"
+          $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          foreach ($key in "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id", "HKCU:\Software\Microsoft\EdgeUpdate\Clients\$id") {
+            if (Test-Path $key) { "TRIAL registered $((Get-ItemProperty $key).pv)"; Remove-Item $key -Recurse -Force }
+          }
+          $web = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView"
+          Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (Test-Path $web) { Rename-Item $web 'EdgeWebView.away'; 'TRIAL runtime folder set aside' }
+          $run = Start-Process "$env:ProgramFiles\Autoference Essential\autoference-essential.exe" -PassThru
+          Start-Sleep 15
+          $run.Refresh()
+          "TRIAL exited $($run.HasExited) title '$($run.MainWindowTitle)'"
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+          $mine = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $run.Id)
+          [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Descendants', $mine) | ForEach-Object { "TRIAL $($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)'" }
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = [System.Drawing.Bitmap]::new($area.Width, $area.Height)
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $image.Save("$env:RUNNER_TEMP\no-webview.png")
+          if (-not $run.HasExited) { $null = $run.CloseMainWindow(); Start-Sleep 5; $run.Refresh(); "TRIAL after closing: exited $($run.HasExited) code $(if ($run.HasExited) { $run.ExitCode })" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: no-webview
+          path: ${{ runner.temp }}/no-webview.png
+          retention-days: 7
+  two-versions:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Build version 0.2.0
+        shell: bash
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          sed -i 's/"version": "0.1.0"/"version": "0.2.0"/' essential/src-tauri/tauri.conf.json
+          sed -i '0,/^version = "0.1.0"/s//version = "0.2.0"/' essential/src-tauri/Cargo.toml
+          sed -i '/^name = "autoference-essential"/{n;s/0.1.0/0.2.0/}' essential/src-tauri/Cargo.lock
+          git diff --stat
+          cd essential
+          npm ci --ignore-scripts --no-audit --no-fund
+          pwsh ./windows-runtime.ps1
+          python ../tools/essential_package_licences.py
+          npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --config src-tauri/tauri.package-windows.conf.json --bundles msi -- --locked
+      - name: Install both versions over each other
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh run download 53132014744 -R $env:GITHUB_REPOSITORY -p 'essential-development-Windows-*' -D "$env:RUNNER_TEMP\old"
+          $msi = @{ '0.1.0' = (Get-ChildItem "$env:RUNNER_TEMP\old" -Recurse -Filter *.msi)[0].FullName
+                    '0.2.0' = (Get-ChildItem essential/src-tauri/target/release/bundle/msi -Filter *.msi)[0].FullName }
+          $home1 = Join-Path $env:ProgramFiles 'Autoference Essential'
+          $exe = Join-Path $home1 'autoference-essential.exe'
+          $list = { @(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -eq 'Autoference Essential') }
+          $data = { Get-ChildItem "$env:APPDATA", "$env:LOCALAPPDATA" -Directory -Filter 'org.baryonos*' | Get-ChildItem -Recurse -File | Where-Object FullName -notmatch 'EBWebView' }
+          $step = 0
+          foreach ($version in '0.1.0', '0.2.0', '0.1.0', '0.2.0') {
+            $step++
+            $log = "$env:RUNNER_TEMP\step$step.log"
+            $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i', "`"$($msi[$version])`"", '/qn', '/norestart', '/l*v', "`"$log`""
+            $found = & $list
+            "TRIAL $step $version exit $($p.ExitCode) listed $($found.Count) as $($found.DisplayVersion -join ',') program $((Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.FileVersion) files $(@(Get-ChildItem $home1 -Recurse -File -ErrorAction SilentlyContinue).Count)"
+            if ($p.ExitCode -ne 0) { Get-Content $log | Select-String 'Error|1638|1603|newer' | Select-Object -First 5 | ForEach-Object { "TRIAL log $_" } }
+            if (Test-Path $exe) {
+              $run = Start-Process $exe -PassThru
+              Start-Sleep 12
+              $run.Refresh()
+              "TRIAL $step $(if ($run.HasExited) { 'stopped' } else { "window '$($run.MainWindowTitle)'" })"
+              Get-Process autoference-essential -ErrorAction SilentlyContinue | Stop-Process -Force
+              Start-Sleep 3
+            }
+            & $data | ForEach-Object { "TRIAL $step data $($_.Name) $($_.Length) $((Get-FileHash $_).Hash.Substring(0, 12))" }
+          }
+          $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/x', (& $list)[0].PSChildName, '/qn', '/norestart'
+          "TRIAL removed exit $($p.ExitCode) listed $((& $list).Count) program folder left $(Test-Path $home1)"
