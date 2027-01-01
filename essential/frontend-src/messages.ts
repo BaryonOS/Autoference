@@ -27,7 +27,7 @@ export const languageNames: Record<Language, string> = {
   "sv": "Svenska"
 };
 // Languages users may choose; see offered() in tools/localisation.py.
-export const offeredLanguages: readonly Language[] = ["en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "ga", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv"];
+export const offeredLanguages: readonly Language[] = ["en"];
 export const messages: Record<Language, Record<string, string>> = {
   "en": {
     "skip": "Skip to content",

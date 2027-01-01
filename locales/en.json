@@ -1844,6 +1844,29 @@
       "text": "Save copy",
       "context": "Button"
     },
+    "native_delete_copy": {
+      "text": "Delete this copy…",
+      "context": "Button: delete the private copy of the model that is chosen now"
+    },
+    "native_delete_title": {
+      "text": "Delete saved copy"
+    },
+    "native_delete_message": {
+      "text": "Delete this private copy of {bytes} bytes?\nThis cannot be undone. Files outside Autoference's storage stay.\nIf you have no other copy, you must download the model again to use it.",
+      "critical": true
+    },
+    "native_delete_action": {
+      "text": "Delete copy",
+      "context": "Button: confirms the deletion"
+    },
+    "native_deleted_message": {
+      "text": "The private copy was deleted.",
+      "critical": true
+    },
+    "native_not_deleted_message": {
+      "text": "Autoference could not delete all of this copy.\nClose other programs that use the model and try again.\nIf the copy is no longer in the list, Autoference deletes the rest the next time you save or delete a copy.",
+      "critical": true
+    },
     "native_declined_title": {
       "text": "Repair cancelled"
     },

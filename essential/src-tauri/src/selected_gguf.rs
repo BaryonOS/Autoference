@@ -348,6 +348,8 @@ async fn choose(
     let can_copy = learning.is_none() && stored.is_none();
     if can_copy {
         confirm.add_button(text.keep_copy, ResponseType::Apply);
+    } else if stored.is_some() {
+        confirm.add_button(text.delete_copy, ResponseType::Reject);
     }
     let bytes = selected.bytes();
     let model_required = learning.is_some();
@@ -377,6 +379,11 @@ async fn choose(
     let answer = confirm.run_future().await;
     confirm.hide();
     confirm.close();
+    if let Some(saved) = stored.take_if(|_| answer == ResponseType::Reject) {
+        drop(selected);
+        local_copy::delete(parent, text, app, saved).await?;
+        return Err("cancelled");
+    }
     let copy = match answer {
         ResponseType::Accept => false,
         ResponseType::Apply if can_copy && local_copy::confirm(parent, text, bytes).await => true,

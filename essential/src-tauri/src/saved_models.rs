@@ -80,6 +80,17 @@ pub(crate) fn saved_page(app: &tauri::AppHandle, deadline: Instant, cancel: &Ato
     saved_copies(&path, true, deadline, cancel, after).map_err(search_error)
 }
 
+/// Delete a saved copy that the person just agreed to lose. Gives the message that tells how it ended.
+pub(crate) fn remove(app: &tauri::AppHandle, text: &'static Texts, saved: SavedCopy) -> Result<&'static str, &'static str> {
+    // Lets go of the chosen model, which can be this copy; refuses while a measurement runs.
+    super::reference_measurement::release_model(app)?;
+    let deadline = Instant::now() + std::time::Duration::from_secs(10);
+    Ok(match saved.remove(true, deadline, &AtomicBool::new(false)) {
+        Ok(()) => text.deleted_message,
+        Err(_) => text.not_deleted_message,
+    })
+}
+
 pub(crate) fn storage_budget(app: &tauri::AppHandle) -> Option<u64> {
     let path = super::preferences_path(app)?;
     let Load::Loaded(needs) = preferences::load(&path) else { return None };

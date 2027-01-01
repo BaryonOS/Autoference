@@ -154,6 +154,18 @@ pub(super) async fn confirm(parent: &gtk::ApplicationWindow, text: &'static Text
         == ResponseType::Accept
 }
 
+/// Ask, delete the saved copy and tell how that ended.
+pub(super) async fn delete(parent: &gtk::ApplicationWindow, text: &'static Texts, app: tauri::AppHandle, saved: SavedCopy)
+    -> Result<(), &'static str> {
+    let message = text.delete_message.replace("{bytes}", &saved.bytes().to_string());
+    if show(parent, text.delete_title, &message,
+        &[(text.cancel, ResponseType::Cancel), (text.delete_action, ResponseType::Accept)]).await == ResponseType::Accept {
+        let message = spawn_blocking(move || remove(&app, text, saved)).await.map_err(|_| "unavailable")??;
+        show(parent, text.delete_title, message, &[(text.close, ResponseType::Cancel)]).await;
+    }
+    Ok(())
+}
+
 // The inspection may expire even though the copy was durably committed.
 // The caller reports the copy outcome first; stale inspection details are
 // withheld separately and cannot change the recorded copy result.
