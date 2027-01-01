@@ -1,5 +1,9 @@
 # Essential application — persistent development handover
 
+## S02.2 The small security review, prepared · 2027-01-01
+
+[Files and questions](security-review-brief.md) for a qualified person outside the project: about 13,900 lines and ten questions, for Windows. Nobody was asked; that is the owner's choice. S02.2 stays open.
+
 ## O04.3 A real model in the Windows app · 2027-01-01
 
 - `Qwen3-0.6B-Q8_0.gguf` (639 MB, checksum checked) went through the installed app on a hosted Windows computer. The owner allowed at most three downloads; two were used.
