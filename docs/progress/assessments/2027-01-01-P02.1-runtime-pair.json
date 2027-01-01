@@ -1,0 +1,11 @@
+{
+  "date": "2027-01-01",
+  "task": "P02.1",
+  "source_commit": "cb8a0fcdf4d3a1244f644bde1fe2c02cf57e3636",
+  "status": "in_progress",
+  "summary": "Check both Windows runtime sources before staging and verify each copy. Redistribution and release signing remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/cb8a0fcdf4d3a1244f644bde1fe2c02cf57e3636/essential/windows-runtime.ps1",
+    "https://github.com/BaryonOS/Autoference/blob/cb8a0fcdf4d3a1244f644bde1fe2c02cf57e3636/tests/test_essential_package_windows_runtime.py"
+  ]
+}
