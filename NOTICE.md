@@ -18,6 +18,10 @@ The owner decided on 22 December 2026 that the colours and symbols of the approv
 
 The marks, logos and names of Baryon OS and Autoference, and everything else of Baryon OS, are not covered and stay reserved. The drawing data of the symbols was compared with Lucide 1.8.0 and Phosphor; only plain straight lines were the same. Their drawn shapes were compared with Adwaita, Yaru and Codicons; some show the same common sign, such as a check mark, a lock or a window, each with its own line. The twelve files drawn on 23 December 2026 came after that comparison and show common signs too. Other sets were not compared, and this is no statement about the rights of others.
 
+## Pictures of the design on the website
+
+The 16 pictures `website/public/assets/*-390-*.png` and `website/public/assets/*-1366-*.png` show designs of Autoference with made-up data. They are not available under MIT. The owner decided on 1 January 2027 that they may stand in this public repository: anyone can see and download them here, all other rights stay reserved.
+
 ## Other components
 
 Every package of Autoference Essential contains `THIRD-PARTY-LICENCES.txt` with the licence texts of the Rust packages in the app and of the Rust standard library, and `LICENCE.txt` with our own licence. `tools/essential_package_licences.py` writes the first one before each build. It refuses when a text is missing, also for a new version, a licence is not on its list, or a package brings compiled files that nobody looked at, and without the file no package can be built. The [texts that some packages leave out](essential/licences) come from the same projects or are the standard texts; `dlopen2.txt` leaves out two e-mail addresses. Not covered: Microsoft's Visual C++ runtime (see below), parts that the Windows installer tool itself puts into the MSI, and files that belong to the operating system.
