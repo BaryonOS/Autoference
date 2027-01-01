@@ -132,10 +132,25 @@ pub(crate) fn save(
         Ok(CopyOutcome::Saved) => ResultView::Saved,
         Ok(CopyOutcome::Reused) => ResultView::Reused,
         Err(error) => save_failure(error, bytes, budget, || {
-            // Only check the first picker page, within the original cancellation and time limits.
+            // One shared deadline for every picker page.
             let until = deadline.min(Instant::now() + std::time::Duration::from_secs(1));
-            saved_page(&app, until, cancel, None).is_ok_and(|page| !page.copies.is_empty())
+            has_saved_copy(|after| {
+                let page = saved_page(&app, until, cancel, after)?;
+                Ok((!page.copies.is_empty(), page.next_after))
+            })
         }),
+    }
+}
+
+// A failed hint lookup cannot change the reason the save already failed.
+fn has_saved_copy(mut page: impl FnMut(Option<&str>) -> Result<(bool, Option<String>), &'static str>) -> bool {
+    let mut after = None;
+    loop {
+        match page(after.as_deref()) {
+            Ok((true, _)) => return true,
+            Ok((false, Some(next))) => after = Some(next),
+            Ok((false, None)) | Err(_) => return false,
+        }
     }
 }
 
@@ -213,6 +228,21 @@ pub(crate) fn outcome(text: &'static Texts, result: ResultView, details_withheld
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_pages_are_skipped_and_lookup_failure_keeps_the_save_result() {
+        assert!(has_saved_copy(|after| match after {
+            None => Ok((false, Some("next".into()))),
+            Some("next") => Ok((true, Some("unused".into()))),
+            _ => panic!("read past a selectable copy"),
+        }));
+        assert!(!has_saved_copy(|_| Ok((false, None))));
+        for reason in ["timeout", "cancelled", "unavailable"] {
+            let result = save_failure(StageError::InsufficientStorage.into(), 8, 10,
+                || has_saved_copy(|_| Err(reason)));
+            assert_eq!(result, ResultView::Budget);
+        }
+    }
 
     #[test]
     fn only_a_shortfall_for_a_model_within_budget_suggests_freeing_space() {
