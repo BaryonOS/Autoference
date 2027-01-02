@@ -1,0 +1,11 @@
+{
+  "date": "2027-01-02",
+  "task": "U02.1",
+  "source_commit": "b221fdc43204c8f410d7f5f8470a65cc6dfb3ed8",
+  "status": "done",
+  "summary": "Commit the language selected via accessibility on focus exit. A Linux debug trial confirmed the switch and persistence after restart. Human screen reader validation remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/b221fdc43204c8f410d7f5f8470a65cc6dfb3ed8/essential/frontend-src/app.ts",
+    "https://github.com/BaryonOS/Autoference/blob/b221fdc43204c8f410d7f5f8470a65cc6dfb3ed8/tools/essential_onboarding_probe.py"
+  ]
+}
