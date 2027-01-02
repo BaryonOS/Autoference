@@ -1,5 +1,7 @@
 //! Private copies of a chosen model, the same on Linux and Windows. Nothing here
 //! opens a window or gives a path to the WebView.
+mod byte_count;
+
 use crate::native_text::Texts;
 use autoference_core::local_model::ObservationError;
 use autoference_models::model_staging::{

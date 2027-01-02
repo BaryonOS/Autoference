@@ -1,5 +1,13 @@
 # Essential application — persistent development handover
 
+## M05.1 Exact model sizes · 2027-01-02
+
+Native Linux and Windows model questions group the exact byte count in the
+selected app language. Check the grouping separator and four-digit threshold
+against Intl.NumberFormat when adding languages. An isolated Linux debug
+trial showed the same size in the picker, inspection and deletion prompts.
+Cancelling preserved the synthetic copy. Windows interaction remains untested.
+
 ## M05.1 Native deletion feedback · 2027-01-01
 
 Closing a deletion result clears the pending inspection status. Cancelling
