@@ -1,0 +1,12 @@
+{
+  "date": "2027-01-02",
+  "task": "M05.1",
+  "source_commit": "97077639a1bdccfeedd711004cb2ff95e77ecc19",
+  "status": "in_progress",
+  "summary": "Use exact locale-aware byte counts for native model choices and confirmations.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/97077639a1bdccfeedd711004cb2ff95e77ecc19/essential/src-tauri/src/saved_models/byte_count.rs",
+    "https://github.com/BaryonOS/Autoference/blob/97077639a1bdccfeedd711004cb2ff95e77ecc19/essential/src-tauri/src/selected_gguf/local_copy.rs",
+    "https://github.com/BaryonOS/Autoference/blob/97077639a1bdccfeedd711004cb2ff95e77ecc19/essential/src-tauri/src/selected_windows.rs"
+  ]
+}
