@@ -362,7 +362,7 @@ async fn choose(
     } else {
         text.confirm_check.to_owned()
     };
-    let message = message.replace("{count}", &count.to_string()).replace("{bytes}", &bytes.to_string());
+    let message = message.replace("{count}", &count.to_string()).replace("{bytes}", &text.byte_count(bytes));
     let message = if expected.is_empty() { message } else { format!("{message}\n{}", text.confirm_checksum) };
     let label = gtk::Label::new(Some(&message));
     wrap(&label);

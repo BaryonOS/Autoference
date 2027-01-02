@@ -85,7 +85,7 @@ pub(super) async fn choose_saved(
         for (i, copy) in copies.iter().enumerate() {
             let n = copy.paths().len();
             list.append_text(&text.copy_entry.replace("{number}", &(i + 1).to_string())
-                .replace("{count}", &n.to_string()).replace("{bytes}", &copy.bytes().to_string()));
+                .replace("{count}", &n.to_string()).replace("{bytes}", &text.byte_count(copy.bytes())));
         }
         list.set_active(Some(0));
         let label = gtk::Label::with_mnemonic(prompt);
@@ -162,7 +162,7 @@ pub(super) fn repair_prompt(
 }
 
 pub(super) async fn confirm(parent: &gtk::ApplicationWindow, text: &'static Texts, bytes: u64) -> bool {
-    let message = text.copy_message.replace("{bytes}", &bytes.to_string());
+    let message = text.copy_message.replace("{bytes}", &text.byte_count(bytes));
     show(
         parent,
         text.copy_title,
@@ -176,7 +176,7 @@ pub(super) async fn confirm(parent: &gtk::ApplicationWindow, text: &'static Text
 /// Ask, delete the saved copy and tell how that ended.
 pub(super) async fn delete(parent: &gtk::ApplicationWindow, text: &'static Texts, app: tauri::AppHandle, saved: SavedCopy)
     -> Result<(), &'static str> {
-    let message = text.delete_message.replace("{bytes}", &saved.bytes().to_string());
+    let message = text.delete_message.replace("{bytes}", &text.byte_count(saved.bytes()));
     if show(parent, text.delete_title, &message,
         &[(text.cancel, ResponseType::Cancel), (text.delete_action, ResponseType::Accept)]).await == ResponseType::Accept {
         let (message, _) = spawn_blocking(move || remove(&app, text, saved)).await.map_err(|_| "unavailable")??;

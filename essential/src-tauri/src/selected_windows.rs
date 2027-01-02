@@ -76,7 +76,7 @@ fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> R
     if copies.is_empty() { return Ok(None); }
     let rows: Vec<String> = copies.iter().enumerate().map(|(i, copy)| text.copy_entry
         .replace("{number}", &(i + 1).to_string()).replace("{count}", &copy.paths().len().to_string())
-        .replace("{bytes}", &copy.bytes().to_string())).collect();
+        .replace("{bytes}", &text.byte_count(copy.bytes()))).collect();
     // The Linux texts mark an access key with an underscore.
     match dialog::ask(owner, &Question { title: text.saved_copies, message: &text.choose_copy.replace('_', ""),
         rows: &rows, accept: Some(text.next_step), other: Some(text.gguf_title), cancel: text.cancel }) {
@@ -107,7 +107,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
             path_of(&file).map_err(|_| "location")?;
             files.push(file);
         }
-        let question = text.confirm_check_windows.replace("{bytes}", &bytes.to_string());
+        let question = text.confirm_check_windows.replace("{bytes}", &text.byte_count(bytes));
         let copy = match dialog::ask(owner, &Question { title: text.confirm_title, message: &question, rows: &[],
             accept: Some(text.inspect), other: Some(if stored.is_some() { text.delete_copy } else { text.keep_copy }), cancel: text.cancel }) {
             Answer::Accepted(_) => false,
@@ -115,7 +115,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
                 if let Some(saved) = stored.take() {
                     // Windows deletes no file that is still open here.
                     drop(files);
-                    let question = text.delete_message.replace("{bytes}", &bytes.to_string());
+                    let question = text.delete_message.replace("{bytes}", &text.byte_count(bytes));
                     if dialog::ask(owner, &Question { title: text.delete_title, message: &question, rows: &[],
                         accept: Some(text.delete_action), other: None, cancel: text.cancel }) == Answer::Accepted(0) {
                         let message = saved_models::remove(&app, text, saved)?;
@@ -123,7 +123,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
                     }
                     return Err("cancelled");
                 }
-                let question = text.copy_message.replace("{bytes}", &bytes.to_string());
+                let question = text.copy_message.replace("{bytes}", &text.byte_count(bytes));
                 if dialog::ask(owner, &Question { title: text.copy_title, message: &question, rows: &[],
                     accept: Some(text.copy_action), other: None, cancel: text.cancel }) != Answer::Accepted(0) {
                     return Err("cancelled");
