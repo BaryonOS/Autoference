@@ -3,8 +3,9 @@
 ## M05.1 Native deletion feedback · 2027-01-01
 
 Closing a deletion result clears the pending inspection status. Cancelling
-the picker still reports cancellation. Windows retains fallback feedback
-if the result dialog cannot open.
+the picker still reports cancellation. If the Windows result dialog cannot
+open, the status area shows the same
+localised outcome using a fixed message key.
 
 An unsigned Linux package from d444906f was installed into an isolated
 dpkg root using host libraries. With synthetic pending copies, Enter

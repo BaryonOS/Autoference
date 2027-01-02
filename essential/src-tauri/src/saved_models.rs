@@ -82,34 +82,37 @@ pub(crate) fn saved_page(app: &tauri::AppHandle, deadline: Instant, cancel: &Ato
     saved_copies_with_pending(&path, true, deadline, cancel, after).map_err(search_error)
 }
 
+// Dialog text and its status key for a window that cannot be opened.
+pub(crate) type CopyNotice = (&'static str, &'static str);
+
 /// Only called after explicit confirmation in the native picker. The pending
 /// copies have left the list, so keep any unrelated current model selected.
-pub(crate) fn finish_deletions(app: &tauri::AppHandle, text: &'static Texts) -> Result<&'static str, &'static str> {
+pub(crate) fn finish_deletions(app: &tauri::AppHandle, text: &'static Texts) -> Result<CopyNotice, &'static str> {
     let run = app.state::<super::reference_measurement::ReferenceRun>();
     let _cleanup = run.reserve_idle()?;
     let path = model_directory(app).ok_or("unavailable")?;
     let deadline = Instant::now() + std::time::Duration::from_secs(10);
     Ok(match resume_removals(&path, true, deadline, &AtomicBool::new(false)) {
-        Ok(()) => text.finish_done,
-        Err(_) => text.finish_failed,
+        Ok(()) => (text.finish_done, "native_finish_done"),
+        Err(_) => (text.finish_failed, "native_finish_failed"),
     })
 }
 
 /// Delete a saved copy that the person just agreed to lose. Gives the message that tells how it ended.
-pub(crate) fn remove(app: &tauri::AppHandle, text: &'static Texts, saved: SavedCopy) -> Result<&'static str, &'static str> {
+pub(crate) fn remove(app: &tauri::AppHandle, text: &'static Texts, saved: SavedCopy) -> Result<CopyNotice, &'static str> {
     // Lets go of the chosen model, which can be this copy; refuses while a measurement runs.
     super::reference_measurement::release_model(app)?;
     let deadline = Instant::now() + std::time::Duration::from_secs(10);
     Ok(removal_message(text, saved.remove(true, deadline, &AtomicBool::new(false))))
 }
 
-fn removal_message(text: &'static Texts, result: Result<(), BindingError>) -> &'static str {
+fn removal_message(text: &'static Texts, result: Result<(), BindingError>) -> CopyNotice {
     match result {
-        Ok(()) => text.deleted_message,
-        Err(BindingError::Ownership(OwnershipError::Staging(StageError::Changed))) => text.reselect_message,
-        Err(BindingError::Journal(JournalError::WrongSchema)) => text.records_message,
-        Err(BindingError::Ownership(OwnershipError::Io)) => text.copy_io_message,
-        Err(_) => text.not_deleted_message,
+        Ok(()) => (text.deleted_message, "native_deleted_message"),
+        Err(BindingError::Ownership(OwnershipError::Staging(StageError::Changed))) => (text.reselect_message, "native_reselect_message"),
+        Err(BindingError::Journal(JournalError::WrongSchema)) => (text.records_message, "native_records_message"),
+        Err(BindingError::Ownership(OwnershipError::Io)) => (text.copy_io_message, "native_copy_io_message"),
+        Err(_) => (text.not_deleted_message, "native_not_deleted_message"),
     }
 }
 
@@ -254,12 +257,12 @@ mod tests {
     fn only_a_changed_selection_calls_for_reselection_when_deleting() {
         for language in ["en", "nl"] {
             let text = crate::native_text::texts(language);
-            assert_eq!(removal_message(text, Err(StageError::Changed.into())), text.reselect_message);
+            assert_eq!(removal_message(text, Err(StageError::Changed.into())), (text.reselect_message, "native_reselect_message"));
             assert_ne!(text.reselect_message, text.not_deleted_message);
             for error in [OwnershipError::LockUnavailable.into(), BindingError::RecoveryRequired] {
-                assert_eq!(removal_message(text, Err(error)), text.not_deleted_message);
+                assert_eq!(removal_message(text, Err(error)), (text.not_deleted_message, "native_not_deleted_message"));
             }
-            assert_eq!(removal_message(text, Ok(())), text.deleted_message);
+            assert_eq!(removal_message(text, Ok(())), (text.deleted_message, "native_deleted_message"));
         }
     }
 
@@ -267,10 +270,10 @@ mod tests {
     fn only_unrecognised_storage_records_suggest_checking_for_updates() {
         for language in ["en", "nl"] {
             let text = crate::native_text::texts(language);
-            assert_eq!(removal_message(text, Err(JournalError::WrongSchema.into())), text.records_message);
+            assert_eq!(removal_message(text, Err(JournalError::WrongSchema.into())), (text.records_message, "native_records_message"));
             assert_ne!(text.records_message, text.not_deleted_message);
             for error in [JournalError::Unavailable, JournalError::Conflict, JournalError::Invalid, JournalError::NotAuthorized] {
-                assert_eq!(removal_message(text, Err(error.into())), text.not_deleted_message);
+                assert_eq!(removal_message(text, Err(error.into())), (text.not_deleted_message, "native_not_deleted_message"));
             }
         }
     }
@@ -279,9 +282,10 @@ mod tests {
     fn removal_io_advice_keeps_recovery_guidance_and_does_not_assume_a_lock() {
         for language in ["en", "nl"] {
             let text = crate::native_text::texts(language);
-            let io = removal_message(text, Err(OwnershipError::Io.into()));
+            let (io, key) = removal_message(text, Err(OwnershipError::Io.into()));
             assert_eq!(io, text.copy_io_message);
-            assert_ne!(io, removal_message(text, Err(OwnershipError::LockUnavailable.into())));
+            assert_eq!(key, "native_copy_io_message");
+            assert_ne!(io, removal_message(text, Err(OwnershipError::LockUnavailable.into())).0);
             assert_eq!(io.lines().last(), text.not_deleted_message.lines().last());
         }
     }

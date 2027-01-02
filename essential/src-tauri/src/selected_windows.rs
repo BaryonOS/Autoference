@@ -36,8 +36,8 @@ fn pick(owner: isize, title: &str, pattern: &str) -> Result<PathBuf, &'static st
     dialog::pick_file(owner, title, pattern).map_err(|_| "unavailable")?.ok_or("cancelled")
 }
 
-fn copy_notice(owner: isize, title: &str, message: &str, close: &str) -> &'static str {
-    if dialog::notice(owner, title, message, close) { "copy_result_shown" } else { "unavailable" }
+fn copy_notice(owner: isize, title: &str, (message, key): saved_models::CopyNotice, close: &str) -> &'static str {
+    if dialog::notice(owner, title, message, close) { "copy_result_shown" } else { key }
 }
 
 /// Offer the saved copies before a file. `None` means that the person wants a file.
