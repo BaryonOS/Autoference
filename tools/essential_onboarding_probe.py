@@ -928,6 +928,10 @@ def probe_cold_rates(page, url):
         if (window.__fixture.speeds === "refused") throw "unavailable";
         return {schema:"essential-remembered-choice-v1", names:[], speeds:window.__fixture.speeds};
       }
+      if (command === "trusted_runtimes") {
+        window.__fixture.calls.push(command);
+        return {schema:"essential-trusted-runtimes-v1", copies:[["a".repeat(64), "llama.cpp", "r1", "2024-02-29"]]};
+      }
       if (command === "reference_time_limits") {
         window.__fixture.calls.push(command);
         return {schema:"essential-reference-time-limits-v1", presets:[{name:"standard", minutes:10}],
@@ -964,7 +968,14 @@ def probe_cold_rates(page, url):
     expect(state).to_contain_text("Prompt processing 201 – 202 Generation 13 – 14")
     sent = page.evaluate("window.__fixture.sent")
     assert sent["context"] == 524288 and sent["cold"] is True and sent["compare"] is False
+    trusted = page.locator("#trust-others-list")
+    prefix = "llama.cpp · r1 · aaaaaaaaaaaa · "
+    expect(trusted.locator("span")).to_be_visible()
+    expect(trusted.locator("span")).to_have_text(prefix + "29 Feb 2024")
+    expect(trusted.locator("button")).to_have_accessible_description(prefix + "29 Feb 2024")
     page.locator("#language").select_option("nl")
+    expect(trusted.locator("span")).to_have_text(prefix + "29 feb 2024")
+    expect(trusted.locator("button")).to_have_accessible_description(prefix + "29 feb 2024")
     expect(state).to_contain_text("Promptverwerking 101 – 102 Generatie 11 – 12")
     expect(state).to_contain_text("Promptverwerking 201 – 202 Generatie 13 – 14")
     context.select_option("4096")

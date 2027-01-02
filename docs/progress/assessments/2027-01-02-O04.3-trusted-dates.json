@@ -1,0 +1,12 @@
+{
+  "date": "2027-01-02",
+  "task": "O04.3",
+  "source_commit": "ead123bd739bcff4d9e167e5937cdd7c59b63ad9",
+  "status": "in_progress",
+  "summary": "Reject malformed trust list dates and use the same localised UTC day as history. Synthetic browser checks cover both the visible date and the accessible revoke description. Trust decisions are unchanged.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/ead123bd739bcff4d9e167e5937cdd7c59b63ad9/essential/frontend-src/settings-presentation.ts",
+    "https://github.com/BaryonOS/Autoference/blob/ead123bd739bcff4d9e167e5937cdd7c59b63ad9/tests/essential_settings_presentation.test.mjs",
+    "https://github.com/BaryonOS/Autoference/blob/ead123bd739bcff4d9e167e5937cdd7c59b63ad9/tools/essential_onboarding_probe.py"
+  ]
+}

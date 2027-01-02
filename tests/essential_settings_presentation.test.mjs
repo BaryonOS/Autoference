@@ -445,6 +445,11 @@ test("every trusted copy is listed, and a damaged answer is refused as a whole",
   const answer = (...copies) => ({schema: "essential-trusted-runtimes-v1", copies});
   assert.deepEqual(parseTrusted(answer()), []);
   assert.deepEqual(parseTrusted(answer(good)), [{identity: good[0], backend: "cpu", revision: "b13069", day: "2026-12-30"}]);
+  const dated = day => [...good.slice(0, 3), day];
+  assert.equal(parseTrusted(answer(dated("2024-02-29")))[0].day, "2024-02-29");
+  for (const invalid of ["2025-02-29", "2024-04-31", "2024-02", "2024-02-29T23:00:00-03:00", "03/04/2024"]) {
+    assert.throws(() => parseTrusted(answer(good, dated(invalid))), /trusted copies/);
+  }
   for (const bad of [null, {copies: [good]}, answer(good, ["x", "cpu", "b1", "2026-12-30"]), answer(good.slice(0, 3)), answer([...good.slice(0, 3), "soon"])]) {
     assert.throws(() => parseTrusted(bad));
   }
