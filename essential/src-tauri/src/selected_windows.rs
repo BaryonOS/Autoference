@@ -36,6 +36,10 @@ fn pick(owner: isize, title: &str, pattern: &str) -> Result<PathBuf, &'static st
     dialog::pick_file(owner, title, pattern).map_err(|_| "unavailable")?.ok_or("cancelled")
 }
 
+fn copy_notice(owner: isize, title: &str, (message, key): saved_models::CopyNotice, close: &str) -> &'static str {
+    if dialog::notice(owner, title, message, close) { "copy_result_shown" } else { key }
+}
+
 /// Offer the saved copies before a file. `None` means that the person wants a file.
 fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> Result<Option<SavedCopy>, &'static str> {
     let mut pending = false;
@@ -63,9 +67,7 @@ fn choose_saved(app: &tauri::AppHandle, owner: isize, text: &'static Texts) -> R
             accept: Some(text.finish_action), other: Some(skip), cancel: text.cancel }) {
             Answer::Accepted(0) => {
                 let message = saved_models::finish_deletions(app, text)?;
-                dialog::ask(owner, &Question { title: text.saved_copies, message, rows: &[],
-                    accept: None, other: None, cancel: text.close });
-                return Err("cancelled");
+                return Err(copy_notice(owner, text.saved_copies, message, text.close));
             }
             Answer::Other => {}
             _ => return Err("cancelled"),
@@ -117,8 +119,7 @@ pub async fn inspect_model(window: tauri::WebviewWindow, language: &str) -> Repl
                     if dialog::ask(owner, &Question { title: text.delete_title, message: &question, rows: &[],
                         accept: Some(text.delete_action), other: None, cancel: text.cancel }) == Answer::Accepted(0) {
                         let message = saved_models::remove(&app, text, saved)?;
-                        dialog::ask(owner, &Question { title: text.delete_title, message, rows: &[],
-                            accept: None, other: None, cancel: text.close });
+                        return Err(copy_notice(owner, text.delete_title, message, text.close));
                     }
                     return Err("cancelled");
                 }

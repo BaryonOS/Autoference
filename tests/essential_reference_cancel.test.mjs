@@ -1,6 +1,7 @@
+import {messages} from "../essential/frontend/messages.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ReferenceCancel, measurementStep, missingInputControl, parseRunId, recoveryState} from "../essential/frontend/reference-cancel.js";
+import {ggufFailure, ReferenceCancel, measurementStep, missingInputControl, parseRunId, recoveryState} from "../essential/frontend/reference-cancel.js";
 
 const early = {running: false, cancel_requested: false};
 
@@ -209,4 +210,25 @@ test("a refused storage folder takes priority over runtime setup and measurement
   }
   assert.equal(measurementStep(false, false).control, "trust-runtime");
   assert.equal(measurementStep(false, true).control, "reference-limit");
+});
+
+test("a native copy result does not become an inspection cancellation", () => {
+  assert.equal(ggufFailure("copy_result_shown"), "");
+  assert.equal(ggufFailure("cancelled"), "gguf_cancelled");
+  assert.equal(ggufFailure("timeout"), "gguf_timeout");
+  assert.equal(ggufFailure("inspection_busy"), "inspection_busy");
+  assert.equal(ggufFailure({message: "copy_result_shown"}), "unavailable");
+});
+
+test("a missing result window preserves only known copy outcomes", () => {
+  for (const key of ["native_deleted_message", "native_not_deleted_message", "native_reselect_message",
+      "native_records_message", "native_copy_io_message", "native_finish_done", "native_finish_failed"]) {
+    assert.equal(ggufFailure(key), key);
+    assert.ok(messages.en[key]);
+  }
+  assert.notEqual(messages.en.native_finish_done, messages.en.native_finish_failed);
+  assert.notEqual(messages.en.native_deleted_message, messages.en.native_not_deleted_message);
+  for (const other of ["native_finish_prompt", "native_unknown", "gguf_done", "toString"]) {
+    assert.equal(ggufFailure(other), "unavailable");
+  }
 });

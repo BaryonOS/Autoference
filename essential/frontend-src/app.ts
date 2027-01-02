@@ -1,4 +1,4 @@
-import { ReferenceCancel, measurementStep, missingInputControl, parseRunId, recoveryState } from "./reference-cancel.js";
+import { ggufFailure, ReferenceCancel, measurementStep, missingInputControl, parseRunId, recoveryState } from "./reference-cancel.js";
 import { acceleratorReport, inventoryCount } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
@@ -1446,11 +1446,6 @@ function paintGguf(): void {
       : value === null ? t("unknown") : new Intl.NumberFormat(language).format(value);
     list.append(term, description);
   }
-}
-
-function ggufFailure(reason: unknown): string {
-  return typeof reason === "string" && ["cancelled","timeout","split","invalid","location","checksum","mismatch"].includes(reason)
-    ? "gguf_" + reason : reason === "inspection_busy" ? "inspection_busy" : "unavailable";
 }
 
 async function inspectGguf(): Promise<void> {

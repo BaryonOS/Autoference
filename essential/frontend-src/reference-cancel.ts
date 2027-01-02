@@ -1,3 +1,5 @@
+import {copyResults} from "./messages.js";
+
 /** One measurement. Only its final result can confirm that it stopped. */
 export class ReferenceCancel {
   private state: "open" | "sent" | "early" | "closed" = "open";
@@ -115,4 +117,12 @@ export function measurementStep(folderRefused: boolean, runtimeSelected: boolean
   if (folderRefused) return {control: "runtime-folder-choose", label: "gguf_go_folder"};
   if (!runtimeSelected) return {control: "trust-runtime", label: "gguf_go_runtime"};
   return {control: "reference-limit", label: "gguf_go_measurement"};
+}
+
+export function ggufFailure(reason: unknown): string {
+  // The native copy dialog already reported the outcome, including any failure.
+  if (reason === "copy_result_shown") return "";
+  if (typeof reason === "string" && copyResults.includes(reason)) return reason;
+  return typeof reason === "string" && ["cancelled","timeout","split","invalid","location","checksum","mismatch"].includes(reason)
+    ? "gguf_" + reason : reason === "inspection_busy" ? "inspection_busy" : "unavailable";
 }

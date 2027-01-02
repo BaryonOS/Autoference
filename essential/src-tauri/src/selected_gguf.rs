@@ -382,7 +382,7 @@ async fn choose(
     if let Some(saved) = stored.take_if(|_| answer == ResponseType::Reject) {
         drop(selected);
         local_copy::delete(parent, text, app, saved).await?;
-        return Err("cancelled");
+        return Err("copy_result_shown");
     }
     let copy = match answer {
         ResponseType::Accept => false,

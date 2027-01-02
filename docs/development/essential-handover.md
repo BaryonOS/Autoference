@@ -1,5 +1,19 @@
 # Essential application — persistent development handover
 
+## M05.1 Native deletion feedback · 2027-01-01
+
+Closing a deletion result clears the pending inspection status. Cancelling
+the picker still reports cancellation. If the Windows result dialog cannot
+open, the status area shows the same
+localised outcome using a fixed message key.
+
+An unsigned Linux package from d444906f was installed into an isolated
+dpkg root using host libraries. With synthetic pending copies, Enter
+cancelled safely, unknown content blocked deletion, and recovery survived
+an unrelated unreadable entry. Closing the final result left no stale
+status. Restart confirmed the empty list after removing the last copy.
+This trial did not cover a clean machine, live model or physical power loss.
+
 ## M05.1 Finish interrupted deletion without a new save · 2027-01-01
 
 After a confirmed deletion leaves a pending directory, open Saved copies
