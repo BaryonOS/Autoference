@@ -2185,8 +2185,9 @@ element("requirements-form").addEventListener("submit", async event => {
   } catch { needsState = "needs_save_failed"; }
   finally { needsRevision++; disableNeeds(false); paint(); }
 });
-element("language").addEventListener("change", event => {
-  const chosen = (event.target as HTMLSelectElement).value;
+function applyLanguageChoice(): void {
+  const chosen = languageMenu.value;
+  if (chosen === language) return;
   language = isLanguage(chosen) ? chosen : "en";
   try {
     window.localStorage.setItem(languageKey, language);
@@ -2194,7 +2195,10 @@ element("language").addEventListener("change", event => {
   } catch { languageState = "language_session_only"; }
   paintLanguageMenu();
   paint();
-});
+}
+languageMenu.addEventListener("change", applyLanguageChoice);
+// WebKit can update the selection through AT-SPI without dispatching change.
+languageMenu.addEventListener("blur", applyLanguageChoice);
 document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button => {
   button.addEventListener("click", () => {
     const next = button.dataset.view as View;

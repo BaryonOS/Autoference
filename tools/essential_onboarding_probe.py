@@ -195,7 +195,9 @@ def probe(page, url, output):
     expect(page.locator("#ram-available")).to_have_text("Unknown")
     capture(page, output, "device-en")
     open_panel(page, "Next: view local AI options", "#runtimes-title")
-    expect(page.locator("#runtimes")).to_contain_text("It skips relative paths and empty entries")
+    expect(page.locator('#runtimes [data-i18n="runtime_scope"]')).to_have_text(
+        "Autoference looks in the folders where your system finds programs and in known places for libraries. "
+        "Looking for these programs and libraries contacts no running program.")
     expect(page.locator("#rocm-missing dt").first).to_have_text("ROCm / HIP (AMD) · HIP runtime library")
     assert "inspect_local_models" not in page.evaluate("window.__fixture.calls")
     unavailable = {
@@ -244,6 +246,14 @@ def probe(page, url, output):
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {
         "save_requirements", "inspect_local_models"}
 
+    # WebKit can change the selected option via AT-SPI without a change event.
+    menu = page.get_by_role("combobox", name="App language")
+    menu.focus()
+    menu.evaluate("select => select.value = 'fr'")
+    menu.press("Tab")
+    expect(page.locator("html")).to_have_attribute("lang", "fr")
+    assert page.evaluate("localStorage.getItem('autoference.ui-language.v1')") == "fr"
+    page.locator("#language").select_option("en")
     page.get_by_role("combobox", name="App language").select_option("nl")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
     expect(page.locator("#language-state")).to_have_text("Apptaal op dit apparaat opgeslagen.")
