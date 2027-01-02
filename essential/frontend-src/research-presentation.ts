@@ -235,9 +235,14 @@ type Named = string | {key: string};
 export const researchLocales = (language: string): string[] => language === "en" ? ["en-GB"] : [language, "en-GB"];
 
 /** A record stores a UTC calendar day. Invalid dates must not roll into a different day. */
-export function recordDay(day: string, language: string): Named {
+export function utcDay(day: string): Date | null {
   const utc = new Date(day + "T00:00:00Z");
-  if (!Number.isFinite(utc.getTime()) || utc.toISOString().slice(0, 10) !== day) return {key: "unknown"};
+  return Number.isFinite(utc.getTime()) && utc.toISOString().slice(0, 10) === day ? utc : null;
+}
+
+export function recordDay(day: string, language: string): Named {
+  const utc = utcDay(day);
+  if (!utc) return {key: "unknown"};
   return utc.toLocaleDateString(researchLocales(language), {dateStyle: "medium", timeZone: "UTC"});
 }
 

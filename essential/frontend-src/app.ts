@@ -573,8 +573,9 @@ function paintTrusted(): void {
     const item = document.createElement("li"), text = document.createElement("span"), button = document.createElement("button");
     // The start of the digest that the question about trust showed in full.
     text.id = "trusted-" + copy.identity;
+    const day = recordDay(copy.day, language);
     text.textContent = [copy.backend, copy.revision, copy.identity.slice(0, 12),
-      new Intl.DateTimeFormat(language, {dateStyle: "medium", timeZone: "UTC"}).format(new Date(copy.day))].join(" · ") + " ";
+      typeof day === "string" ? day : t(day.key)].join(" · ") + " ";
     button.type = "button";
     button.textContent = t("trust_revoke");
     button.setAttribute("aria-describedby", text.id);

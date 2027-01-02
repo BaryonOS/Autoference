@@ -1,4 +1,4 @@
-import {researchLocales} from "./research-presentation.js";
+import {researchLocales, utcDay} from "./research-presentation.js";
 
 interface Profile extends Setting {
   label: "settings_saved_profile" | "settings_faster_profile" | "settings_undo_profile";
@@ -266,7 +266,7 @@ export function parseTrusted(value: unknown): TrustedCopy[] {
   if (!record(value) || value.schema !== "essential-trusted-runtimes-v1" || !Array.isArray(value.copies)) throw new Error("trusted copies");
   return value.copies.map((row: unknown) => {
     if (!Array.isArray(row) || row.length !== 4 || !row.every((cell): cell is string => typeof cell === "string") ||
-        !/^[0-9a-f]{64}$/.test(row[0]!) || Number.isNaN(Date.parse(row[3]!))) throw new Error("trusted copies");
+        !/^[0-9a-f]{64}$/.test(row[0]!) || !utcDay(row[3]!)) throw new Error("trusted copies");
     return {identity: row[0]!, backend: row[1]!, revision: row[2]!, day: row[3]!};
   });
 }
